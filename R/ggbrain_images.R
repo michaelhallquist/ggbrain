@@ -99,6 +99,8 @@ ggbrain_images <- R6::R6Class(
         checkmate::assert_named(images, type = "unique") # unique names
         sapply(images, function(x) checkmate::assert_class(x, "niftiImage") ) # enforce RNifti objects
         img_list <- images
+      } else {
+        stop("images must be a character vector of NIfTI file paths or a named list of niftiImage objects.")
       }
 
       img_dims <- cbind(sapply(img_list, dim), extant=private$pvt_dims) # xyz x images matrix augmented by stored dims
@@ -383,11 +385,11 @@ ggbrain_images <- R6::R6Class(
     #'   values to be filtered, such as \code{'value > 10'}.
     filter_images = function(filter = NULL) {
       checkmate::assert_named(filter, type="unique")
-      if (checkmate::test_list(filter)) {
-        checkmate::assert_subset(names(filter), private$pvt_img_names)
-      } else if (checkmate::test_character(filter)) {
+      if (checkmate::test_character(filter) || checkmate::test_numeric(filter)) {
         filter <- as.list(filter)
       }
+      checkmate::assert_list(filter, names = "unique")
+      checkmate::assert_subset(names(filter), private$pvt_img_names)
 
       for (ii in seq_along(filter)) {
         img_name <- names(filter)[ii]
@@ -511,14 +513,18 @@ ggbrain_images <- R6::R6Class(
       checkmate::assert_character(img_names)
       checkmate::assert_subset(img_names, private$pvt_img_names)
       private$pvt_imgs[img_names] <- lapply(private$pvt_imgs[img_names], function(img) {
+        valid <- is.finite(img) & abs(img) > private$pvt_zero_tol
+        if (!any(valid)) return(img)
+
+        vals <- img[valid]
         if (quantiles[1] > 0) {
-          lthresh <- quantile(img[img > 0], quantiles[1])
-          img[img < lthresh & img > 0] <- lthresh
+          lthresh <- quantile(vals, quantiles[1], na.rm = TRUE)
+          img[valid & img < lthresh] <- lthresh
         }
 
         if (quantiles[2] < 1) {
-          uthresh <- quantile(img[img > 0], quantiles[2])
-          img[img > uthresh] <- uthresh
+          uthresh <- quantile(vals, quantiles[2], na.rm = TRUE)
+          img[valid & img > uthresh] <- uthresh
         }
 
         return(img)
@@ -828,7 +834,7 @@ ggbrain_images <- R6::R6Class(
               data.frame() %>%
               setNames(c("dim1", "dim2", "n")) %>%
               dplyr::bind_cols(value = uvals, slice_index = dd) %>%
-              dplyr::arrange(uvals)
+              dplyr::arrange(value)
           })
         })
       } else {
@@ -1130,7 +1136,8 @@ ggbrain_images <- R6::R6Class(
         } else {
           if (coord == "world") { # xyz
             coords <- switch(plane, sagittal = xcoords, coronal = ycoords, axial = zcoords)
-            checkmate::assert_number(number, lower=min(coords), upper=max(coords))
+            coord_tol <- 1e-4
+            checkmate::assert_number(number, lower = min(coords) - coord_tol, upper = max(coords) + coord_tol)
             slc_num <- which.min(abs(number - coords))
           } else if (coord == "voxel") { #ijk
             coords <- switch(plane, sagittal = slc_range_full$i, coronal = slc_range_full$j, axial = slc_range_full$k)
@@ -1187,7 +1194,7 @@ ggbrain_images <- R6::R6Class(
 #'   the $add() method.
 #' @export
 `+.ggbrain_images` <- function(o1, o2) {
-  if (!identical(o1$dim(), o2$dim())) {
+  if (!is.null(o1$dim()) && !is.null(o2$dim()) && !identical(o1$dim(), o2$dim())) {
     stop("ggbrain_images objects must have the same dimensions to be added together")
   }
 

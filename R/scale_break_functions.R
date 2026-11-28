@@ -6,7 +6,7 @@
 #' @export
 integer_breaks <- function(n = 5, ...) {
   fxn <- function(x) {
-    breaks <- floor(pretty(x, n, ...))
+    breaks <- unique(floor(pretty(x, n, ...)))
     names(breaks) <- attr(breaks, "labels")
     breaks
   }
@@ -19,15 +19,25 @@ integer_breaks <- function(n = 5, ...) {
 #' @return a function for generating breaks on a continuous scale with the min and max labeled
 #' @export
 range_breaks <- function(n=3, digits=2) {
+  checkmate::assert_count(n)
+  checkmate::assert_count(digits)
   fxn <- function(x) {
     if (is.null(x) || all(is.na(x)) || all(is.infinite(x))) {
       breaks <- logical(0) # no breaks
     } else {
-      breaks <- seq(from = min(x, na.rm = TRUE), to = max(x, na.rm = TRUE), length.out = n + 2)
-
-      bnames <- as.character(round(breaks, digits)) # for formatting, don't display so many digits
-      bnames[2:(length(bnames) - 1)] <- "" # don't label interior breaks
-      names(breaks) <- bnames
+      mn <- min(x, na.rm = TRUE)
+      mx <- max(x, na.rm = TRUE)
+      if (isTRUE(all.equal(mn, mx))) {
+        breaks <- mn
+        names(breaks) <- as.character(round(mn, digits))
+      } else {
+        breaks <- seq(from = mn, to = mx, length.out = n + 2L)
+        bnames <- as.character(round(breaks, digits)) # for formatting, don't display so many digits
+        if (length(bnames) > 2L) {
+          bnames[2L:(length(bnames) - 1L)] <- "" # don't label interior breaks
+        }
+        names(breaks) <- bnames
+      }
     }
     return(breaks)
   }

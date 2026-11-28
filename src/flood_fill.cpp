@@ -23,7 +23,9 @@ void flood_fill(LogicalMatrix& im, const int x, const int y, const int& r, const
   stk.push({x, y});
   
   while (!stk.empty()) {
-    auto [cx, cy] = stk.top();
+    std::pair<int, int> cur = stk.top();
+    int cx = cur.first;
+    int cy = cur.second;
     stk.pop();
     
     // bounds check
@@ -31,11 +33,11 @@ void flood_fill(LogicalMatrix& im, const int x, const int y, const int& r, const
       continue;
     
     // already filled
-    if (im(cx, cy) == true)
+    if (im(cx, cy) == TRUE)
       continue;
     
     // fill current position
-    im(cx, cy) = true;
+    im(cx, cy) = TRUE;
     
     // push neighbors (south, north, east, west)
     stk.push({cx + 1, cy});

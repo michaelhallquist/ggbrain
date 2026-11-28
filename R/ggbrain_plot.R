@@ -109,7 +109,7 @@ ggbrain_plot <- R6::R6Class(
         } else if (all(l_li)) {
           # the input is a list of lists
           # use ggbrain_layer constructor to create layers for each element
-          private$pvt_layers <- do.call(ggbrain_layer$new, value)
+          private$pvt_layers <- lapply(value, function(v) do.call(ggbrain_layer$new, v))
         } else {
           stop("Cannot determine how to assign layers based on input.")
         }
@@ -319,7 +319,7 @@ ggbrain_plot <- R6::R6Class(
         ll <- list()
         f_cols <- sapply(layers, "[[", "fill_column")
         f_src <- sapply(layers, "[[", "source")
-        for (pos in which(f_cat)) ll[[f_src[pos]]] <- unname(f_cols[pos])
+        for (pos in which(f_cat)) ll[[f_src[pos]]] <- union(ll[[f_src[pos]]], unname(f_cols[pos]))
       } else {
         ll <- NULL
       }
@@ -349,19 +349,21 @@ ggbrain_plot <- R6::R6Class(
         }
         # ggplot scales are mutable. Each mapping needs its own trained copy,
         # including when the caller supplies the same scale to two layers.
+        scale <- clone_fill_scale(layer$fill_scale)
+        layer$fill_scale <- scale
         scale <- layer$fill_scale
         if (isTRUE(layer$bisided)) {
-          scale$pos_scale <- scale$pos_scale$clone()
-          scale$neg_scale <- scale$neg_scale$clone()
-          layer$fill_scale <- scale
-          pos <- continuous_fill_limits(scale$pos_scale, values[which(values >= 0)])
-          neg <- continuous_fill_limits(scale$neg_scale, values[which(values < 0)])
-          if (!is.null(pos)) layer$set_pos_limits(pos)
-          if (!is.null(neg)) layer$set_neg_limits(neg)
-        } else {
-          layer$fill_scale <- scale$clone()
+          if (is.null(scale$pos_scale$limits)) {
+            pos <- continuous_fill_limits(scale$pos_scale, values[which(values >= 0)])
+            if (!is.null(pos)) layer$set_pos_limits(pos)
+          }
+          if (is.null(scale$neg_scale$limits)) {
+            neg <- continuous_fill_limits(scale$neg_scale, values[which(values < 0)])
+            if (!is.null(neg)) layer$set_neg_limits(neg)
+          }
+        } else if (is.null(scale$limits)) {
           limits <- continuous_fill_limits(scale, values)
-          if (!is.null(limits)) layer$set_limits(limits)
+          if (!is.null(limits)) layer$set_limits(limits, transformed = TRUE)
         }
       }
 
@@ -374,6 +376,9 @@ ggbrain_plot <- R6::R6Class(
         # list of layers
         slc_layers <- lapply(seq_along(layers), function(j) {
           l_obj <- layers[[j]]$clone(deep = TRUE)
+          if (!is.null(l_obj$fill_scale)) {
+            l_obj$fill_scale <- clone_fill_scale(l_obj$fill_scale)
+          }
           layer_data <- comb_data[[j]]
 
           # Opacity can use unplotted images and named contrasts on the same display grid.
@@ -563,7 +568,8 @@ ggbrain_plot <- R6::R6Class(
           ylab = pan_i$ylab,
           theme_custom = pan_i$theme_custom,
           annotations = if (length(annotations)) annotations else NULL,
-          region_labels = slc_labels
+          region_labels = slc_labels,
+          base_size = pan_i$base_size
         )
       })
 
@@ -594,10 +600,13 @@ ggbrain_plot <- R6::R6Class(
   )
 )
 
-#' S3 method to allow for plot() syntax with ggbrain_panel objects
+#' S3 method to allow for plot() syntax with ggbrain_plot objects
 #' @param x the \code{ggbrain_plot} object to be plotted
-#' @param ... additional argument passed to the plot method
+#' @param ... additional arguments passed to the plot method
+#' @return The rendered \code{ggbrain_patchwork} object, invisibly.
 #' @export
 plot.ggbrain_plot <- function(x, ...) {
-  x$plot()
+  p <- x$plot(...)
+  if (!is.null(p)) plot(p, ...)
+  invisible(p)
 }

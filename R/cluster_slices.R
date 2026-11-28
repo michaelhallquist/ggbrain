@@ -314,7 +314,17 @@ compute_cluster_slices <- function(images, definition, nclusters, min_clust_size
     top_clusters$slice_value <- as.numeric(contrast_values[indices])
     slice_coords <- sprintf("%s = %d", c("i", "j", "k")[coord_idx], voxels[, coord_idx])
   } else {
-    slice_coords <- sprintf("%s = %s", c("x", "y", "z")[coord_idx], round(com_world[, coord_idx], 1))
+    xform_mat <- RNifti::xform(img_obj$get_images(img_names = reference_image, drop = TRUE))
+    axis_world <- xform_mat[coord_idx, 4L] +
+      (seq_len(img_obj$dim()[coord_idx]) - 1) * xform_mat[coord_idx, coord_idx]
+    axis_min <- min(axis_world)
+    axis_max <- max(axis_world)
+    coord_vals <- round(com_world[, coord_idx], 1)
+    oob <- coord_vals < axis_min | coord_vals > axis_max
+    if (any(oob)) {
+      coord_vals[oob] <- pmin(axis_max, pmax(axis_min, com_world[oob, coord_idx]))
+    }
+    slice_coords <- sprintf("%s = %s", c("x", "y", "z")[coord_idx], coord_vals)
   }
 
   top_clusters$slice_coord <- slice_coords

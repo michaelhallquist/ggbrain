@@ -4,7 +4,12 @@
 \alias{annotate_coordinates}
 \title{Adds the coordinate labels to each panel based on the location of the slice along the slicing axis (e.g., z = 15)}
 \usage{
-annotate_coordinates(x = "right", y = "bottom", ..., placement = c("panel", "caption"))
+annotate_coordinates(
+  x = "right",
+  y = "bottom",
+  ...,
+  placement = c("panel", "caption")
+)
 }
 \arguments{
 \item{x}{For panel placement, the x position of the coordinate label. If numeric, it is assumed to be the pixel position along the x axis (e.g., 26).

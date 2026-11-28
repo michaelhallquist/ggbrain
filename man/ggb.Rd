@@ -4,70 +4,68 @@
 \alias{ggb}
 \title{Generic R6 base class that is used to support + semantics}
 \description{
-Generic R6 base class that is used to support + semantics
-
-Generic R6 base class that is used to support + semantics
-}
-\details{
 this object becomes a simple storage class that contains all relevant objects
 (e.g., ggbrain_images) required to generate a brain plot
 }
 \keyword{internal}
 \section{Public fields}{
-\if{html}{\out{<div class="r6-fields">}}
-\describe{
-\item{\code{ggb_images}}{ggbrain_images object for this plot}
+  \if{html}{\out{<div class="r6-fields">}}
+  \describe{
+    \item{\code{ggb_images}}{ggbrain_images object for this plot}
 
-\item{\code{ggb_image_labels}}{a named list of data.frames that label corresponding images}
+    \item{\code{ggb_image_labels}}{a named list of data.frames that label corresponding images}
 
-\item{\code{ggb_slices}}{list slices to extract for this plot}
+    \item{\code{ggb_slices}}{list slices to extract for this plot}
 
-\item{\code{ggb_cluster_slices}}{a list of cluster_slices_spec objects for deferred slice computation}
+    \item{\code{ggb_cluster_slices}}{a list of cluster_slices_spec objects for deferred slice computation}
 
-\item{\code{ggb_cluster_data}}{a list of data.frames containing cluster information from resolved cluster_slices}
+    \item{\code{ggb_cluster_data}}{a list of data.frames containing cluster information from resolved cluster_slices}
 
-\item{\code{ggb_contrasts}}{a character vector of contrasts to be computed as part of this plot}
+    \item{\code{ggb_contrasts}}{a character vector of contrasts to be computed as part of this plot}
 
-\item{\code{ggb_layers}}{a list of ggbrain_layer objects containing the bottom-to-top layers to be plotted}
+    \item{\code{ggb_layers}}{a list of ggbrain_layer objects containing the bottom-to-top layers to be plotted}
 
-\item{\code{ggb_plot}}{a ggbrain_plot object containing the specification of the plot}
+    \item{\code{ggb_plot}}{a ggbrain_plot object containing the specification of the plot}
 
-\item{\code{ggb_annotations}}{a list of annotation objects}
+    \item{\code{ggb_annotations}}{a list of annotation objects}
 
-\item{\code{ggb_region_labels}}{a list of ggbrain_label objects to be added as text to label regions}
+    \item{\code{ggb_region_labels}}{a list of ggbrain_label objects to be added as text to label regions}
 
-\item{\code{ggb_target_resolution}}{a list with target resolution settings (voxel_size, interpolation, interpolation_value)}
+    \item{\code{ggb_target_resolution}}{a list with target resolution settings (voxel_size, interpolation, interpolation_value)}
 
-\item{\code{action}}{what should this ggb object contribute to another when added with it?}
-}
-\if{html}{\out{</div>}}
+    \item{\code{ggb_render_args}}{optional list of arguments forwarded to $render() when using + render(...)}
+
+    \item{\code{action}}{what should this ggb object contribute to another when added with it?}
+  }
+  \if{html}{\out{</div>}}
 }
 \section{Methods}{
 \subsection{Public methods}{
-\itemize{
-\item \href{#method-ggb-new}{\code{ggb$new()}}
-\item \href{#method-ggb-add_layers}{\code{ggb$add_layers()}}
-\item \href{#method-ggb-add_slices}{\code{ggb$add_slices()}}
-\item \href{#method-ggb-add_cluster_slices}{\code{ggb$add_cluster_slices()}}
-\item \href{#method-ggb-get_cluster_data}{\code{ggb$get_cluster_data()}}
-\item \href{#method-ggb-add_contrasts}{\code{ggb$add_contrasts()}}
-\item \href{#method-ggb-add_annotations}{\code{ggb$add_annotations()}}
-\item \href{#method-ggb-add_image_labels}{\code{ggb$add_image_labels()}}
-\item \href{#method-ggb-add_region_labels}{\code{ggb$add_region_labels()}}
-\item \href{#method-ggb-render}{\code{ggb$render()}}
-\item \href{#method-ggb-get_slice_data}{\code{ggb$get_slice_data()}}
-\item \href{#method-ggb-plot}{\code{ggb$plot()}}
-\item \href{#method-ggb-clone}{\code{ggb$clone()}}
-}
+  \itemize{
+    \item \href{#method-ggb-initialize}{\code{ggb$new()}}
+    \item \href{#method-ggb-add_layers}{\code{ggb$add_layers()}}
+    \item \href{#method-ggb-add_slices}{\code{ggb$add_slices()}}
+    \item \href{#method-ggb-add_cluster_slices}{\code{ggb$add_cluster_slices()}}
+    \item \href{#method-ggb-get_cluster_data}{\code{ggb$get_cluster_data()}}
+    \item \href{#method-ggb-add_contrasts}{\code{ggb$add_contrasts()}}
+    \item \href{#method-ggb-add_annotations}{\code{ggb$add_annotations()}}
+    \item \href{#method-ggb-add_image_labels}{\code{ggb$add_image_labels()}}
+    \item \href{#method-ggb-add_region_labels}{\code{ggb$add_region_labels()}}
+    \item \href{#method-ggb-render}{\code{ggb$render()}}
+    \item \href{#method-ggb-get_slice_data}{\code{ggb$get_slice_data()}}
+    \item \href{#method-ggb-plot}{\code{ggb$plot()}}
+    \item \href{#method-ggb-clone}{\code{ggb$clone()}}
+  }
 }
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-ggb-new"></a>}}
-\if{latex}{\out{\hypertarget{method-ggb-new}{}}}
-\subsection{Method \code{new()}}{
-create a new ggb object. Note that inputs are always cloned to avoid
+\if{html}{\out{<a id="method-ggb-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-ggb-initialize}{}}}
+\subsection{\code{ggb$new()}}{
+  create a new ggb object. Note that inputs are always cloned to avoid
 unintended modify-in-place behaviors of R6 classes.
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{ggb$new(
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ggb$new(
   images = NULL,
   slices = NULL,
   contrasts = NULL,
@@ -80,276 +78,285 @@ unintended modify-in-place behaviors of R6 classes.
   text_color = NULL,
   base_size = NULL,
   action = NULL
-)}\if{html}{\out{</div>}}
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{images}}{a ggbrain_images object containing relevant images}
+      \item{\code{slices}}{a character vector of slices to extract}
+      \item{\code{contrasts}}{a character vector of contrasts to define and compute}
+      \item{\code{layers}}{a list of ggbrain_layer objects}
+      \item{\code{labels}}{a list of data.frames with labels that align with one or more images}
+      \item{\code{annotations}}{a list of data.frames with annotations that will be added to specific slices}
+      \item{\code{region_labels}}{a list of ggbrain_label objects with text-based labels to be drawn on the plot}
+      \item{\code{title}}{overall title of the plot}
+      \item{\code{bg_color}}{the background color of the overall plot}
+      \item{\code{text_color}}{the text color of the overall plot; if NULL, a contrasting color is chosen from the background}
+      \item{\code{base_size}}{the base size of text on the plot}
+      \item{\code{action}}{the action to be taken when adding this object to an existing ggb}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{images}}{a ggbrain_images object containing relevant images}
-
-\item{\code{slices}}{a character vector of slices to extract}
-
-\item{\code{contrasts}}{a character vector of contrasts to define and compute}
-
-\item{\code{layers}}{a list of ggbrain_layer objects}
-
-\item{\code{labels}}{a list of data.frames with labels that align with one or more images}
-
-\item{\code{annotations}}{a list of data.frames with annotations that will be added to specific slices}
-
-\item{\code{region_labels}}{a list of ggbrain_label objects with text-based labels to be drawn on the plot}
-
-\item{\code{title}}{overall title of the plot}
-
-\item{\code{bg_color}}{the background color of the overall plot}
-
-\item{\code{text_color}}{the text color of the overall plot; if NULL, a contrasting color is chosen from the background}
-
-\item{\code{base_size}}{the base size of text on the plot}
-
-\item{\code{action}}{the action to be taken when adding this object to an existing ggb}
-}
-\if{html}{\out{</div>}}
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-ggb-add_layers"></a>}}
 \if{latex}{\out{\hypertarget{method-ggb-add_layers}{}}}
-\subsection{Method \code{add_layers()}}{
-add layers from another ggb object to this one
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{ggb$add_layers(ilist)}\if{html}{\out{</div>}}
+\subsection{\code{ggb$add_layers()}}{
+  add layers from another ggb object to this one
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ggb$add_layers(ilist)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{ilist}}{a list of ggbrain_layer objects. If a ggb object is passed, we
+will get this list from obj$ggb_layers}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{ilist}}{a list of ggbrain_layer objects. If a ggb object is passed, we
-will get this list from obj$ggb_layers}
-}
-\if{html}{\out{</div>}}
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-ggb-add_slices"></a>}}
 \if{latex}{\out{\hypertarget{method-ggb-add_slices}{}}}
-\subsection{Method \code{add_slices()}}{
-add slices to the existing vector of slices
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{ggb$add_slices(slices = NULL)}\if{html}{\out{</div>}}
+\subsection{\code{ggb$add_slices()}}{
+  add slices to the existing vector of slices
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ggb$add_slices(slices = NULL)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{slices}}{a character vector of slices to be appended to the existing slices}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{slices}}{a character vector of slices to be appended to the existing slices}
-}
-\if{html}{\out{</div>}}
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-ggb-add_cluster_slices"></a>}}
 \if{latex}{\out{\hypertarget{method-ggb-add_cluster_slices}{}}}
-\subsection{Method \code{add_cluster_slices()}}{
-add a cluster_slices_spec for deferred slice computation
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{ggb$add_cluster_slices(spec = NULL)}\if{html}{\out{</div>}}
+\subsection{\code{ggb$add_cluster_slices()}}{
+  add a cluster_slices_spec for deferred slice computation
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ggb$add_cluster_slices(spec = NULL)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{spec}}{a cluster_slices_spec object from cluster_slices()}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{spec}}{a cluster_slices_spec object from cluster_slices()}
-}
-\if{html}{\out{</div>}}
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-ggb-get_cluster_data"></a>}}
 \if{latex}{\out{\hypertarget{method-ggb-get_cluster_data}{}}}
-\subsection{Method \code{get_cluster_data()}}{
-retrieve cluster data from resolved cluster_slices specifications
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{ggb$get_cluster_data()}\if{html}{\out{</div>}}
-}
-
-\subsection{Details}{
-This method returns the cluster information computed during rendering.
+\subsection{\code{ggb$get_cluster_data()}}{
+  retrieve cluster data from resolved cluster_slices specifications
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ggb$get_cluster_data()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Details}{
+    This method returns the cluster information computed during rendering.
 It must be called after plot() or render() has been invoked, otherwise it returns NULL.
 The returned data.frame contains columns: cluster_id, size (in voxels), com_i, com_j, com_k
 (center of mass in voxel coordinates), com_x, com_y, com_z (center of mass in world/mm coordinates),
 and slice_coord (the slice coordinate string used for plotting).
 With \code{cluster_slices(slice_at = "peak")} or \code{cluster_slices(slice_at = "nearest")},
 the selected voxel is reported in slice_i, slice_j, and slice_k, with its statistic in slice_value.
+  }
+  \subsection{Returns}{
+    A data.frame with cluster information, or NULL if no cluster_slices were used or render() hasn't been called
+  }
 }
 
-\subsection{Returns}{
-A data.frame with cluster information, or NULL if no cluster_slices were used or render() hasn't been called
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-ggb-add_contrasts"></a>}}
 \if{latex}{\out{\hypertarget{method-ggb-add_contrasts}{}}}
-\subsection{Method \code{add_contrasts()}}{
-add contrast definitions to the plot object
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{ggb$add_contrasts(contrasts)}\if{html}{\out{</div>}}
+\subsection{\code{ggb$add_contrasts()}}{
+  add contrast definitions to the plot object
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ggb$add_contrasts(contrasts)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{contrasts}}{a character vector of contrasts to compute as part of the plot generation}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{contrasts}}{a character vector of contrasts to compute as part of the plot generation}
-}
-\if{html}{\out{</div>}}
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-ggb-add_annotations"></a>}}
 \if{latex}{\out{\hypertarget{method-ggb-add_annotations}{}}}
-\subsection{Method \code{add_annotations()}}{
-add annotations to panels
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{ggb$add_annotations(annotations = NULL)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{annotations}}{a list or data.frame containing the annotations to add to each panel. Minimally,
+\subsection{\code{ggb$add_annotations()}}{
+  add annotations to panels
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ggb$add_annotations(annotations = NULL)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{annotations}}{a list or data.frame containing the annotations to add to each panel. Minimally,
 the list or data.frame must contain \code{position} and \code{label} columns that define the position
 and text to be added. Other arguments that pass through to ggplot2::annotate() can be provided as columns/elements
 in \code{annotations} and these will be passed through to annotate}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
-}
-}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-ggb-add_image_labels"></a>}}
 \if{latex}{\out{\hypertarget{method-ggb-add_image_labels}{}}}
-\subsection{Method \code{add_image_labels()}}{
-add labels to a given image
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{ggb$add_image_labels(...)}\if{html}{\out{</div>}}
+\subsection{\code{ggb$add_image_labels()}}{
+  add labels to a given image
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ggb$add_image_labels(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{a named list of arguments where each is a data.frame with labels denoting corresponding images}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{...}}{a named list of arguments where each is a data.frame with labels denoting corresponding images}
-}
-\if{html}{\out{</div>}}
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-ggb-add_region_labels"></a>}}
 \if{latex}{\out{\hypertarget{method-ggb-add_region_labels}{}}}
-\subsection{Method \code{add_region_labels()}}{
-add a list of ggbrain_label objects to the overall ggb for compiling a plot
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{ggb$add_region_labels(labels = NULL)}\if{html}{\out{</div>}}
+\subsection{\code{ggb$add_region_labels()}}{
+  add a list of ggbrain_label objects to the overall ggb for compiling a plot
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ggb$add_region_labels(labels = NULL)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{labels}}{a list of data.frames with region labels that should be plotted on each slice. This is generated
+internally by ggbrain_images$get_slices() in the $slice_labels field.}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{labels}}{a list of data.frames with region labels that should be plotted on each slice. This is generated
-internally by ggbrain_images$get_slices() in the $slice_labels field.}
-}
-\if{html}{\out{</div>}}
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-ggb-render"></a>}}
 \if{latex}{\out{\hypertarget{method-ggb-render}{}}}
-\subsection{Method \code{render()}}{
-this method converts the ggb object into a compiled ggplot2 object that can then be passed to other
+\subsection{\code{ggb$render()}}{
+  this method converts the ggb object into a compiled ggplot2 object that can then be passed to other
 functions from cowplot, ggplot2, and patchwork. Once the object is rendered, it no longer retains the underlying ggb
 fields that contain the elemental data.
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{ggb$render(guides = "collect")}\if{html}{\out{</div>}}
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ggb$render(guides = "collect")}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{guides}}{Passes through to patchwork::plot_layout to control how legends are combined across plots. The default
+is "collect", which collects legends within a given nesting level (removes duplicates).}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{guides}}{Passes through to patchwork::plot_layout to control how legends are combined across plots. The default
-is "collect", which collects legends within a given nesting level (removes duplicates).}
-}
-\if{html}{\out{</div>}}
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-ggb-get_slice_data"></a>}}
 \if{latex}{\out{\hypertarget{method-ggb-get_slice_data}{}}}
-\subsection{Method \code{get_slice_data()}}{
-get the slice data from the rendered plot for inspection
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{ggb$get_slice_data(image_name = NULL, slice_index = NULL, as_matrix = FALSE)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{image_name}}{optional character string specifying a single image to extract. If NULL, returns
+\subsection{\code{ggb$get_slice_data()}}{
+  get the slice data from the rendered plot for inspection
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ggb$get_slice_data(image_name = NULL, slice_index = NULL, as_matrix = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{image_name}}{optional character string specifying a single image to extract. If NULL, returns
 all images for each slice.}
-
-\item{\code{slice_index}}{optional integer vector specifying which slices to return. If NULL, returns all slices.}
-
-\item{\code{as_matrix}}{if TRUE, convert data.frames to matrices using df2mat(). Default: FALSE}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Details}{
-If \code{render()} has not been called yet, this method will call it automatically to
+      \item{\code{slice_index}}{optional integer vector specifying which slices to return. If NULL, returns all slices.}
+      \item{\code{as_matrix}}{if TRUE, convert data.frames to matrices using df2mat(). Default: FALSE}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Details}{
+    If \code{render()} has not been called yet, this method will call it automatically to
 populate the slice data. This is useful for verifying that resampling/interpolation occurred
 as expected when using \code{target_resolution()}.
-}
-
-\subsection{Returns}{
-A list of slice data. If \code{image_name} is specified, returns a list of data.frames (or matrices)
+  }
+  \subsection{Returns}{
+    A list of slice data. If \code{image_name} is specified, returns a list of data.frames (or matrices)
 for that image across slices. If \code{image_name} is NULL, returns a nested list where each element
 contains all images for that slice.
+  }
 }
-}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-ggb-plot"></a>}}
 \if{latex}{\out{\hypertarget{method-ggb-plot}{}}}
-\subsection{Method \code{plot()}}{
-plot this ggb object -- just an alias for render
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{ggb$plot(guides = "collect")}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{guides}}{Passes through to patchwork::plot_layout to control how legends are combined across plots. The default
+\subsection{\code{ggb$plot()}}{
+  plot this ggb object -- just an alias for render
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ggb$plot(guides = "collect")}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{guides}}{Passes through to patchwork::plot_layout to control how legends are combined across plots. The default
 is "collect", which collects legends within a given nesting level (removes duplicates).}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Details}{
-requires that required elements are in place already.
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Details}{
+    requires that required elements are in place already.
+  }
 }
 
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-ggb-clone"></a>}}
 \if{latex}{\out{\hypertarget{method-ggb-clone}{}}}
-\subsection{Method \code{clone()}}{
-The objects of this class are cloneable with this method.
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{ggb$clone(deep = FALSE)}\if{html}{\out{</div>}}
+\subsection{\code{ggb$clone()}}{
+  The objects of this class are cloneable with this method.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ggb$clone(deep = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{deep}}{Whether to make a deep clone.}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{deep}}{Whether to make a deep clone.}
-}
-\if{html}{\out{</div>}}
-}
-}
 }

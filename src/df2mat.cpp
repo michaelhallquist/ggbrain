@@ -16,32 +16,43 @@
 
 // [[Rcpp::export]]
 NumericMatrix df2mat(const DataFrame& df, Nullable<NumericVector> replace_na = R_NilValue) {
-  
+  if (df.nrow() == 0) {
+    return NumericMatrix(0, 0);
+  }
+
   // Rcpp uses references, not copies, of the columns: https://teuder.github.io/rcpp4everyone_en/140_dataframe.html
   IntegerVector dim1 = df["dim1"];
   IntegerVector dim2 = df["dim2"];
   NumericVector value = df["value"];
-  
-  int nrow = max(dim1);
-  int ncol = max(dim2);
+
+  int nrow = 0;
+  int ncol = 0;
+  for (int i = 0; i < df.nrow(); i++) {
+    int r = dim1(i);
+    int c = dim2(i);
+    if (r == NA_INTEGER || c == NA_INTEGER || r < 1 || c < 1) {
+      Rcpp::stop("df2mat requires positive, non-missing integer indices in dim1 and dim2");
+    }
+    if (r > nrow) nrow = r;
+    if (c > ncol) ncol = c;
+  }
+
   bool repna = false;
-  double repval;
+  double repval = NA_REAL;
   if (replace_na.isNotNull()) {
     NumericVector r(replace_na); // cast nullable to numeric vector
+    if (r.size() < 1) {
+      Rcpp::stop("replace_na must be a length-1 numeric value when provided");
+    }
     repval = r(0); // get numeric value
     repna = true;
   }
-  
-  double v;
-  
-  // populate matrix using dim1 and dim2 keys
+
+  // populate matrix using dim1 and dim2 keys, initializing absent entries to NA (or repval)
   NumericMatrix mat(nrow, ncol);
+  std::fill(mat.begin(), mat.end(), repna ? repval : NA_REAL);
   for (int i = 0; i < df.nrow(); i++) {
-    if (repna && NumericVector::is_na(value[i])) {
-      v = repval;
-    } else {
-      v = value(i);
-    }
+    double v = (repna && NumericVector::is_na(value[i])) ? repval : value(i);
     mat(dim1(i) - 1, dim2(i) - 1) = v;
   }
 

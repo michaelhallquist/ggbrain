@@ -2,14 +2,13 @@
 #define _ggbrain_GGBRAIN_h
 
 #include <RcppArmadillo.h>
-#define ARMA_NO_DEBUG
 
 using namespace Rcpp;
 using namespace arma;
 
 //function definitions
 
-Rcpp::LogicalMatrix fill_from_edge(LogicalMatrix im, int x, int y);
+Rcpp::LogicalMatrix fill_from_edge(LogicalMatrix im, int nedges);
 void flood_fill(Rcpp::LogicalMatrix& im, const int x, const int y, const int& r, const int& c);
 arma::imat count_neighbors(const arma::umat& im, bool diagonal);
 Rcpp::LogicalMatrix find_threads(const arma::mat& img, int min_neighbors, int maxit, bool diagonal);

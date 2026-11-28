@@ -13,31 +13,41 @@
 // [[Rcpp::export]]
 
 int integer_mode(arma::ivec v, bool demote_zeros) {
+  if (v.n_elem == 0) {
+    return NA_INTEGER;
+  }
+
   v = arma::sort(v); // sort vector to allow for grouped counting
-  int number; // the current value being evaluated as a candidate mode
-  int start; //starting position of the current candidate for mode within the vector
-  
-  int mode = v[0]; //initialize mode of chunk to first element of sorted vector
-  int largest_count = 0; //number to beat (current winning mode)
-  int this_count = 0;
-  
-  int j = 0;
-  while (j < v.size()) {
-    number = v[j];
-    start  = j;
-    
-    //grouped loop over all values of this number
-    while(j < v.size() && v[j] == number) { j++; }
-    
-    this_count = j - start;
-    
-    if (this_count > largest_count || (demote_zeros && mode == 0)) {
+  int mode = v[0];
+  bool has_mode = false;
+  arma::uword largest_count = 0;
+
+  arma::uword j = 0;
+  while (j < v.n_elem) {
+    int number = v[j];
+    arma::uword start = j;
+
+    // grouped loop over all values of this number
+    while (j < v.n_elem && v[j] == number) { j++; }
+
+    arma::uword this_count = j - start;
+
+    if (demote_zeros && number == 0) {
+      continue;
+    }
+
+    if (!has_mode || this_count > largest_count) {
       mode = number;
       largest_count = this_count;
+      has_mode = true;
     }
   }
-  
-  return(mode);
+
+  if (!has_mode) {
+    return 0; // all elements were 0
+  }
+
+  return mode;
 }
 
 

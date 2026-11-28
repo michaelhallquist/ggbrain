@@ -169,7 +169,7 @@ ggbrain_slices <- R6::R6Class(
       private$pvt_coord_input <- if ("coord_input" %in% df_names) slice_df$coord_input else empty_list
       private$pvt_coord_label <- if ("coord_label" %in% df_names) slice_df$coord_label else empty_list
       private$pvt_plane <- if ("plane" %in% df_names) slice_df$plane else empty_list
-      private$pvt_slice_index <- if ("slice_index" %in% df_names) slice_df$slice_index else seq_along(df_names)
+      private$pvt_slice_index <- if ("slice_index" %in% df_names) slice_df$slice_index else seq_len(nrow(slice_df))
       private$pvt_slice_number <- if ("slice_number" %in% df_names) slice_df$slice_number else empty_list
       private$pvt_slice_data <- if ("slice_data" %in% df_names) slice_df$slice_data else empty_list
       private$pvt_slice_labels <- if ("slice_labels" %in% df_names) slice_df$slice_labels else empty_list
@@ -218,14 +218,16 @@ ggbrain_slices <- R6::R6Class(
         stop("Cannot use $compute_contrasts() if there are no slice_data in the object")
       }
 
-      # quietly ensure that we are not recomputing the same contrast
+      # quietly ensure that we are not recomputing the same contrast (without mutating while iterating)
+      keep_con <- rep(TRUE, length(contrast_list))
       for (cc in seq_along(contrast_list)) {
         nm_match <- which(names(private$pvt_contrast_definitions) == names(contrast_list)[cc])
         if (length(nm_match) == 1L && trimws(private$pvt_contrast_definitions[[nm_match]]) == trimws(contrast_list[[cc]])) {
           # identical contrast with the same name -- no need to do anything further with this one
-          contrast_list[[cc]] <- NULL
+          keep_con[cc] <- FALSE
         }
       }
+      contrast_list <- contrast_list[keep_con]
 
       if (length(contrast_list) == 0L) return(self) # skip out if no contrasts to compute
 
@@ -281,11 +283,17 @@ ggbrain_slices <- R6::R6Class(
         return(ss)
       })
 
-      # loop over slices in the wide structure
+      # loop over slices in the wide structure, exposing each computed contrast to
+      # subsequent contrasts in the same call (supporting chained define() expressions)
       for (ww in seq_along(wide)) {
-        c_data <- lapply(seq_along(contrast_list), function(cc) {
-          df <- contrast_parser(contrast_list[[cc]], data = wide[[ww]]) %>%
-            mutate(image = names(contrast_list)[cc]) # tag contrasts with a label column
+        wide_ww <- wide[[ww]]
+        c_data <- vector("list", length(contrast_list))
+        names(c_data) <- names(contrast_list)
+
+        for (cc in seq_along(contrast_list)) {
+          con_name <- names(contrast_list)[cc]
+          df <- contrast_parser(contrast_list[[cc]], data = wide_ww) %>%
+            mutate(image = con_name) # tag contrasts with a label column
 
           # if user passes a simple subset operation, keep all other columns from original image in contrast
           # this helps preserve labels when we use a subsetting operation
@@ -298,10 +306,22 @@ ggbrain_slices <- R6::R6Class(
             attr(df, "table_columns") <- attr(src_df, "table_columns") # copy through numeric/table columns for subset contrast
           }
 
-          return(df)
-        }) %>% setNames(names(contrast_list))
+          c_data[[cc]] <- df
+          private$pvt_slice_data[[ww]][[con_name]] <- df
 
-        private$pvt_slice_data[[ww]][names(c_data)] <- c_data # update/set relevant elements of slice data
+          # Make the newly computed contrast and any carried-through columns available to downstream contrasts.
+          attr_cols <- unique(c("value", attr(df, "label_columns"), attr(df, "table_columns")))
+          attr_cols <- intersect(attr_cols, names(df))
+          for (ac in attr_cols) {
+            wide_ww[[paste(con_name, ac, sep = ".")]] <- df[[ac]]
+          }
+          attr(wide_ww, "image") <- unique(c(attr(wide_ww, "image"), con_name))
+          if (isTRUE(attr(df, "measured_statistic"))) {
+            attr(wide_ww, "measured_images") <- unique(c(attr(wide_ww, "measured_images"), con_name))
+          } else {
+            attr(wide_ww, "measured_images") <- setdiff(attr(wide_ww, "measured_images"), con_name)
+          }
+        }
       }
 
       private$pvt_layer_names <- names(private$pvt_slice_data[[1]]) # update object with new names

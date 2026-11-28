@@ -33,7 +33,7 @@ ggbrain_layer_outline <- R6::R6Class(
 
     # function that traces the outline of the slice, grouped by image
     slice_to_outline = function(df, group_cols = NULL, blur_sigma = 0.9, dil_ero=0) {
-      if (is.null(df)) return(NULL) # don't attempt to outline an empty object
+      if (is.null(df) || nrow(df) == 0L) return(df) # don't attempt to outline an empty object
 
       # always drop NAs before proceeding with outline since only non-NA points can contribute
       max_dim1 <- max(df$dim1) # extent of x axis (before na.omit)
@@ -45,15 +45,16 @@ ggbrain_layer_outline <- R6::R6Class(
       df <- df[keep_rows, , drop = FALSE]
       attr(df, "dim1") <- max_dim1
       attr(df, "dim2") <- max_dim2
-      # preserve the original cluster id in a dedicated column for coloring
-      df$outline_id <- df$value
+      # preserve an existing factor outline_id (e.g., from cluster_slices), otherwise copy value
+      if (!"outline_id" %in% names(df)) {
+        df$outline_id <- df$value
+      }
 
-      # only force grouping when the user has supplied a grouping mapping (e.g., outline or group)
-      # otherwise, treat the entire mask as one object so continuous outlines don't degenerate into per-voxel groups
+      # only group when the user has supplied a grouping mapping (e.g., outline or group)
+      # without forcing per-ROI outline_id splits when outlining a coarser column such as network
       use_grouping <- !is.null(group_cols) && length(group_cols) > 0L
       if (isTRUE(use_grouping)) {
-        group_cols <- unique(gsub("^value$", "outline_id", group_cols))
-        group_cols <- unique(c("outline_id", group_cols))
+        group_cols <- unique(group_cols)
       } else {
         group_cols <- NULL
       }
@@ -78,11 +79,6 @@ ggbrain_layer_outline <- R6::R6Class(
         slc_mat <- as.matrix(Matrix::sparseMatrix(i = dd$dim1, j = dd$dim2, x = 1, dims = c(max_dim1, max_dim2)))
         slc_img <- imager::as.cimg(slc_mat) # convert to cimg object
 
-        # follows this logic: https://stackoverflow.com/questions/29878844/how-do-i-find-the-perimeter-of-objects-in-a-binary-image
-        # er <- imager::erode_square(slc_img, 3) # erode by very small square
-        # res1 <- abs(er - slc_img) # retained images become -1 -- not sure why this is needed...
-        # res <- slc_img - er # retained images become -1
-        
         # handle dilation and erosion
         if (dil_ero > 0L) {
           ker <- imager::px.circle(dil_ero) # circular kernel
@@ -108,16 +104,12 @@ ggbrain_layer_outline <- R6::R6Class(
         # need to protect value in AsIs I() notation to get simple alpha mapping in ggplot2
         # https://www.andrea-rau.com/post/alpha-transparency-in-ggplot2/
         # isoblur generates some tiny values! If alpha is less than 5%, treat it as NA/empty
-        ret <- mat2df(as.matrix(res)) %>%
-          mutate(
-            value = if_else(value < .05, 0, value),
-            # rescale_max is obviated by approach of keeping the pixset values at 1.0 in the post-blur image
-            #value = !!base_alpha*scales::rescale_max(value), # sets the max to 1.0 -- blur can sometimes have values ~0.96
-            value = !!base_alpha*value,
-            alpha = I(value)
-          )
+        ret_raw <- mat2df(as.matrix(res))
+        mask_val <- ifelse(ret_raw$value < .05, 0, ret_raw$value) * base_alpha
+        zvals <- mask_val < 1e-6
+        ret <- data.frame(dim1 = ret_raw$dim1, dim2 = ret_raw$dim2, alpha = I(mask_val))
 
-        # copy across factor levels for categorical data
+        # copy across grouping key columns (including factor(value) or label columns)
         if (isTRUE(by_roi)) {
           key_df <- df_keys[ii, , drop = FALSE]
 
@@ -129,31 +121,34 @@ ggbrain_layer_outline <- R6::R6Class(
 
           ret <- ret %>% dplyr::bind_cols(key_df)
         }
-        
-        zvals <- ret$value < 1e-6
-        ret[zvals, c("value", "outline_id")] <- NA # set alpha==0 pixels to NA (and drop cluster id there)
-        
+
+        if (!"value" %in% names(ret)) {
+          ret$value <- mask_val
+        }
+
+        na_cols <- setdiff(names(ret), c("dim1", "dim2"))
+        if (any(zvals)) {
+          ret[zvals, na_cols] <- NA # set alpha==0 pixels to NA (and drop grouping keys there)
+        }
+
         return(ret)
       }))
 
-      # ensure cluster id used for coloring is a factor for discrete scales
-      if ("outline_id" %in% names(df_melt)) {
+      # ensure cluster id used for coloring is a factor for discrete scales (preserving existing levels)
+      if ("outline_id" %in% names(df_melt) && !is.factor(df_melt$outline_id)) {
         df_melt$outline_id <- factor(df_melt$outline_id)
       }
 
-      # handle alpha layering -- need to convert to an alpha mapping internally to get antialiasing to work
+      # handle alpha layering -- convert to an alpha mapping internally for antialiasing without erasing pvt_alpha
       if (!is.null(blur_sigma)) {
-        private$pvt_alpha_column <- "alpha" # set alpha aes mapping
-        private$pvt_alpha <- NULL # unset the fixed alpha mapping since it has been blended with an alpha mapping
+        private$pvt_alpha_column <- "alpha"
+      } else {
+        private$pvt_alpha_column <- NULL
       }
 
       attr(df_melt, "dim1") <- max_dim1
       attr(df_melt, "dim2") <- max_dim2
 
-      # geom_raster does not render transparent NAs when there is not a scale_fill_* object -- so if it's a simple
-      # fixed-color outline, the NAs will render in that color, too. Hence, for outlines, we must drop NAs.
-      # In v0.8, this is now handled at the add_raster level so that fixed fills for geom_brain work, too
-      #return(df_melt %>% na.omit())
       return(df_melt)
     }
   ),
@@ -173,6 +168,7 @@ ggbrain_layer_outline <- R6::R6Class(
 
         if (is.null(value$outline)) {
           private$pvt_fill_column <- NULL
+          private$pvt_group_column <- NULL
         } else {
           private$pvt_fill_column <- all.vars(value$outline) # pull out the outline column from aes
           if (length(private$pvt_fill_column) > 1L) stop("Cannot pass multiple columns as a fill mapping")
@@ -276,7 +272,7 @@ ggbrain_layer_outline <- R6::R6Class(
     #' @param data the data.frame containing image data for this layer. Must contain "dim1", "dim2",
     #'   and "value" as columns
 
-    initialize = function(name = NULL, definition = NULL, limits = NULL, breaks = integer_breaks(),
+    initialize = function(name = NULL, definition = NULL, limits = NULL, breaks = NULL,
       show_legend = TRUE, interpolate = NULL, unify_scales = TRUE, alpha = NULL, mapping = ggplot2::aes(outline = NULL, fill=NULL),
       outline = NULL, outline_scale = NULL, size = NULL, blur_edge=NULL, fill_holes = NULL, remove_specks = NULL,
       trim_threads = NULL, dil_ero = NULL, data = NULL) {
@@ -284,12 +280,12 @@ ggbrain_layer_outline <- R6::R6Class(
       # common initialization steps
       super$initialize(
         name, definition, limits, breaks, show_legend, interpolate, unify_scales,
-        alpha, blur_edge, fill_holes, remove_specks, trim_threads, data
+        alpha, blur_edge, fill_holes, remove_specks, trim_threads, data = NULL
       )
 
       # outline-specific initialization
       if (!is.null(outline)) self$outline <- outline # fixed outline
-      self$outline_scale <- outline_scale
+      if (!is.null(outline_scale)) self$outline_scale <- outline_scale
 
       if (!is.null(mapping)) self$mapping <- mapping # aesthetic mapping
       if (!is.null(size)) self$size <- size
@@ -301,6 +297,8 @@ ggbrain_layer_outline <- R6::R6Class(
         message("No outline color or mapping set for geom_outline. Defaulting to cyan outline color.")
         self$outline <- "cyan"
       }
+
+      if (!is.null(data)) self$data <- data
     }
   )
 

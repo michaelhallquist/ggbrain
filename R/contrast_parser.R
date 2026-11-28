@@ -1,3 +1,63 @@
+# Rewrite bare image symbols to <image>.value in a contrast AST without touching
+# string literals, function call heads, or column names that already exist.
+resolve_contrast_symbols <- function(node, img_names, data_cols) {
+  if (is.symbol(node)) {
+    nm <- as.character(node)
+    val_nm <- paste0(nm, ".value")
+    if (nm %in% img_names && val_nm %in% data_cols) {
+      return(as.name(val_nm))
+    }
+    return(node)
+  }
+  if (!is.call(node)) return(node)
+
+  args <- as.list(node)
+  if (length(args) > 1L) {
+    for (i in 2L:length(args)) {
+      if (!identical(args[[i]], quote(expr = ))) {
+        args[[i]] <- resolve_contrast_symbols(args[[i]], img_names, data_cols)
+      }
+    }
+  }
+  as.call(args)
+}
+
+collect_contrast_output_vars <- function(node) {
+  if (is.symbol(node)) return(as.character(node))
+  if (!is.call(node)) return(character(0))
+  if (identical(node[[1L]], as.name(".mask_vec"))) {
+    return(collect_contrast_output_vars(node[[2L]]))
+  }
+  args <- as.list(node)[-1L]
+  unique(unlist(lapply(args, collect_contrast_output_vars), use.names = FALSE))
+}
+
+transform_slice_subset_calls <- function(node, background_values) {
+  if (!is.call(node)) return(node)
+
+  if (identical(node[[1L]], as.name("["))) {
+    if (length(node) != 3L) {
+      stop("Contrast subsetting must use exactly one condition inside brackets.")
+    }
+    lhs <- transform_slice_subset_calls(node[[2L]], background_values)
+    cond_raw <- replace_array_subset_value(node[[3L]], node[[2L]])
+    cond <- transform_slice_subset_calls(cond_raw, background_values)
+    lhs_vars <- collect_contrast_output_vars(lhs)
+    mask_to_zero <- length(lhs_vars) > 0L && all(lhs_vars %in% background_values)
+    return(as.call(list(as.name(".mask_vec"), lhs, cond, mask_to_zero)))
+  }
+
+  args <- as.list(node)
+  if (length(args) > 1L) {
+    for (i in 2L:length(args)) {
+      if (!identical(args[[i]], quote(expr = ))) {
+        args[[i]] <- transform_slice_subset_calls(args[[i]], background_values)
+      }
+    }
+  }
+  as.call(args)
+}
+
 # Build categorical conjunction output using shared first-match precedence.
 build_conjunction <- function(clauses, data) {
   category_labels <- vapply(clauses, `[[`, character(1L), "val")
@@ -131,32 +191,31 @@ contrast_parser <- function(expr, data = NULL, default_val=NA_real_) {
     #c_df <- Reduce(function(x, y) inner_join(x, y, by = c("dim1", "dim2")), c_list)
   }
 
-  # Disambiguate image names from columns/attributes
-  # The user is allowed to omit .value from any image name in a contrast. We add that here.
-  # If, however, the attribute names and image names collide, the contrast is ambiguous.
-  # For example, if we have underlay.atlas as a label column for underlay and atlas as an image, too,
-  # then we would have a contrast underlay[atlas == "hello"] is ambiguous. Is it underlay.atlas or atlas.value?
-  # Here, I add .value to any ambiguous name as a predictable fill-in behavior.
+  if (is.null(parsed_expr) || length(parsed_expr) != 1L) {
+    stop("Could not parse contrast expression: ", expr)
+  }
 
+  # Disambiguate image names from columns/attributes via AST rewriting so string
+  # literals, function names, parentheses, numeric constants, and dotted image names work safely.
   img_names <- attr(data, "image")
   image_values <- paste0(img_names, ".value")
   background_values <- paste0(setdiff(img_names, attr(data, "measured_images")), ".value")
-  attribute_expr <- paste0("^(", paste(img_names, collapse="|"), ").*$")
+  attribute_expr <- paste0("^(", paste(img_names, collapse="|"), ")\\..*$")
   attribute_cols <- grep(attribute_expr, names(data), value=TRUE)
-  # attribute_names <- unique(sapply(strsplit(attribute_cols, ".", fixed=TRUE), "[[", 2))
 
-  expr_vars <- all.vars(as.formula(paste("~", expr)))
-  nodot <- grep("\\w+\\.\\w+", expr_vars, invert = TRUE)
-  # touch up any columns that don't use a <image>.<attribute> with .value
-  if (length(nodot) > 0L) {
-    for (ee in nodot) {
-      # use word boundaries to avoid partial replacement, use negative lookahead/lookbehind to avoid word boundaries defined by .
-      expr <- gsub(paste0("\\b(?<!\\.)", expr_vars[ee], "\\b(?!\\.)"), paste(expr_vars[ee], "value", sep="."), expr, perl = TRUE)
-      expr_vars[ee] <- paste(expr_vars[ee], "value", sep=".")
-    }
-  }
+  resolved_ast <- resolve_contrast_symbols(parsed_expr[[1L]], img_names, names(data))
 
-  # now check that we have everything expected
+  # Detect simple subset of a primary image (<image>[<cond>]) so joined table/label columns carry forward.
+  simple_subset <- is.call(resolved_ast) &&
+    identical(resolved_ast[[1L]], as.name("[")) &&
+    length(resolved_ast) == 3L &&
+    is.symbol(resolved_ast[[2L]]) &&
+    as.character(resolved_ast[[2L]]) %in% image_values
+  simple_source_col <- if (isTRUE(simple_subset)) as.character(resolved_ast[[2L]]) else NULL
+
+  transformed_ast <- transform_slice_subset_calls(resolved_ast, background_values)
+
+  expr_vars <- all.vars(transformed_ast)
   has_var <- expr_vars %in% names(data)
   if (any(!has_var)) {
     bad_cols <- expr_vars[!has_var]
@@ -165,90 +224,10 @@ contrast_parser <- function(expr, data = NULL, default_val=NA_real_) {
     ))
   }
 
-  open_brack <- gregexpr("[", expr, fixed=TRUE)[[1]]
-  close_brack <- gregexpr("]", expr, fixed=TRUE)[[1]]
-  if (open_brack[1] == -1L) open_brack <- numeric(0) # necessary since no match returns -1
-  if (close_brack[1] == -1L) close_brack <- numeric(0)
-
-  if (length(open_brack) > length(close_brack)) {
-    stop("At least one opening bracket does not have a closing bracket")
-  } else if (length(open_brack) < length(close_brack)) {
-    stop("At least one closing bracket does not have an opening bracket")
-  } else {
-    brack_df <- data.frame(open=open_brack, close=close_brack)
-  }
-
-  if (nrow(brack_df) == 0L) {
-    # no usage of brackets -- life is easy
-    nobrack_expr <- expr
-    img_vars <- expr_vars
-    brack_vars <- NULL
-    subset_vars <- NULL
-    simple_subset <- FALSE
-  } else {
-    brack_expr <- apply(brack_df, 1, function(x) {
-      trimws(substr(expr, x["open"]+1, x["close"]-1))
-    })
-
-    # what vars are used in the brackets? need to preserve them in the lookup process
-    brack_vars <- unique(unlist(lapply(brack_expr, function(e) {
-      all.vars(as.formula(paste("~", e)))
-    }), use.names = FALSE))
-
-    # remove bracket expressions so that this can be used later in the requested calculation
-    nobrack_expr <- gsub("\\[[^\\]]+\\]", "", expr, perl=TRUE)
-
-    img_vars <- sapply(seq_len(nrow(brack_df)), function(i) {
-      start_pos <- ifelse(i > 1, brack_df$close[i-1] + 1, 1)
-      #end_pos <- ifelse(i < nrow(brack_df), brack_df$open[i] - 1, nchar(expr))
-      end_pos <- brack_df$open[i]
-      test <- substr(expr, start_pos, end_pos)
-      sub("(\\w+)\\s*\\[$", "\\1", test, perl=TRUE)
-    })
-
-    # retain any characters after the last bracket (e.g., additional image variables)
-    if (nchar(expr) > max(brack_df$close)) {
-      img_vars <- c(img_vars, substr(expr, max(brack_df$close) + 1, nchar(expr)))
-      addl_chars <- TRUE
-    } else {
-      addl_chars <- FALSE
-    }
-
-    # if there is just one image.value variable and one subset, we have a simple subset
-    # and should merge the result back against joined label/table columns
-    simple_subset <- length(img_vars) == 1L && nrow(brack_df) == 1L &&
-      trimws(img_vars) %in% image_values
-
-    # the last element of each split must be the variable that is subset based
-    # on the use of brack_df to find the text preceding each bracket set
-    # thus, use the length of each element of the list to identify variable positions
-    # that need to be subset in calculations
-    ops_split <- strsplit(trimws(img_vars), "\\s*[\\*/\\-\\+]\\s*", perl=TRUE)
-
-    # drop empty splits (empty space or 0 chars around operator) since that will throw off numbering
-    ops_split <- sapply(ops_split, function(vars) vars[vars != ""])
-
-    # use cumulative sum to index subset variables across all
-    subset_vars <- cumsum(sapply(ops_split, length))
-
-    if (isTRUE(addl_chars)) {
-      # if there are chars after the last bracket set, these go into the final element of the ops_split list
-      # but there is, by definition, no subsetting there, so remove that from the subset_vars
-      subset_vars <- subset_vars[-length(subset_vars)]
-    }
-
-    # now, retain just the variables of interest as img_vars (minus the operands)
-    img_vars <- unlist(ops_split)
-  }
-
-  if (!checkmate::test_subset(img_vars, names(data))) {
-    mismatch <- setdiff(img_vars, names(data))
-    stop("The following columns in the contrast expression could not be found in the data: ",
-         paste(mismatch, collapse=", "))
-  }
+  output_vars <- intersect(collect_contrast_output_vars(transformed_ast), names(data))
 
   # start with a copy of relevant variables
-  out_data <- data[, union(img_vars, brack_vars), drop = FALSE]
+  out_data <- data[, expr_vars, drop = FALSE]
 
   rm_na <- function(v) {
     v[is.na(v)] <- 0
@@ -264,22 +243,24 @@ contrast_parser <- function(expr, data = NULL, default_val=NA_real_) {
     out_data[value_cols] <- lapply(out_data[value_cols], rm_na)
   }
 
-  # will skip if no subset
-  for (vi in seq_along(subset_vars)) {
-    # logical test of which elements match -- treat NA predicate results as excluded
-    keep <- with(out_data, eval(parse(text=brack_expr[vi])))
+  n_rows <- nrow(data)
+  mask_vec <- function(val, keep, mask_to_zero) {
+    if (length(val) == 1L) val <- rep_len(val, n_rows)
+    if (length(keep) == 1L && is.logical(keep)) keep <- rep_len(keep, n_rows)
     l_test <- is.na(keep) | !keep
-
-    # mask elements that fail the predicate so they do not pass into the result
-    target_col <- img_vars[subset_vars][vi]
-    out_data[[target_col]][l_test] <- if (target_col %in% background_values) 0 else NA
+    val[l_test] <- if (isTRUE(mask_to_zero)) 0 else NA
+    val
   }
 
-  # now that subsetting is complete, perform the requested arithmetic
-  out_var <- with(out_data, eval(parse(text = nobrack_expr)))
+  eval_env <- list2env(out_data, parent = environment())
+  eval_env$.mask_vec <- mask_vec
+  out_var <- eval(transformed_ast, envir = eval_env)
+  if (length(out_var) == 1L) {
+    out_var <- rep_len(out_var, n_rows)
+  }
 
   if (!is.logical(out_var)) {
-    if (all(img_vars %in% background_values)) {
+    if (all(output_vars %in% background_values)) {
       # For voxelwise image values, treat near-zero values as background/masked
       out_var[!is.na(out_var) & abs(out_var) < 1e-6] <- default_val
     } else {
@@ -292,12 +273,12 @@ contrast_parser <- function(expr, data = NULL, default_val=NA_real_) {
   # return appropriately labeled data.frame that mirrors the $slice_data structure
   checkmate::assert_subset(c("dim1", "dim2"), names(data))
 
-  out_df <- data.frame(data[, c("dim1", "dim2")], value = out_var)
-  if (is.numeric(out_var) && any(!img_vars %in% background_values)) {
+  out_df <- data.frame(data[, c("dim1", "dim2"), drop = FALSE], value = out_var)
+  if (is.numeric(out_var) && any(!output_vars %in% background_values)) {
     attr(out_df, "measured_statistic") <- TRUE
   }
   if (isTRUE(simple_subset)) {
-    attr(out_df, "img_source") <- img_names[match(img_vars, image_values)]
+    attr(out_df, "img_source") <- img_names[match(simple_source_col, image_values)]
   }
 
   return(out_df)
