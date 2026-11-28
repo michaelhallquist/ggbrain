@@ -1,18 +1,14 @@
-# ggbrain 1.0 (7Dec2025)
+# ggbrain 1.0 (28Nov2026)
 
-* Added `read_lut()` and `scale_fill_lut()` to parse FreeSurfer, ITK-SNAP, and FSL/FSLeyes color lookup tables directly into tidy label tables (`value`, `label`, `r`, `g`, `b`, `color`) and build matching discrete `ggplot2` fill/outline scales.
-* Atlas lookup tables supplied to `images(..., labels = ...)` now fully support numeric parcel/ROI columns (e.g., region-level effect sizes, *t*-statistics, or *p*-values) in addition to categorical labels. Unified scale limits, automatic default/bisided scale selection, `alpha_cutoff` opacity mapping, `fill_holes`, `geom_outline()`, and contrast/subset expressions (e.g., `atlas[atlas.p_fdr < 0.05]`) all operate directly on joined numeric columns while preserving `NA`s for unmeasured parcels.
-* `geom_brain()` supports voxelwise opacity using a numeric layer column, aligned image, or named contrast. Set `alpha_cutoff` for transparent thresholding with a shared opacity key across slices. The default fade is quadratic. Set `alpha_power = 1` for a linear fade or choose another positive exponent.
-* Fixed-color outlines of signed maps now trace both positive and negative regions.
-* Corrected orientation labels for reversed voxel axes and preserved gaps between regions when trimming slice margins.
-* Display resampling now uses the voxel spacing of each in-plane axis and preserves generated cluster IDs.
-* Cluster reports handle empty selections and mixed outline settings. Extending a rendered figure refreshes the data returned by slice inspection.
-* `cluster_slices(slice_at = "peak")` selects the strongest absolute statistic in each cluster. `slice_at = "nearest"` selects the cluster voxel closest to its center of mass in millimeters.
-* `annotate_crosshairs(at = "cluster_peaks")` marks the selected cluster peaks on every displayed slice that passes through them.
-* `annotate_coordinates()` can put slice labels in per-panel captions. In-panel text gets edge padding and inward alignment at the default corner.
-* Annotation position `"middle"` uses the midpoint of the slice grid, so overlays with unevenly distributed rows do not shift it.
-* Annotation position `"q1"` now means the 1st percentile. Use `"q1.0"` or `"q100"` for the 100th percentile.
-
+* feature: Added `read_lut()` and `scale_fill_lut()` to parse FreeSurfer, ITK-SNAP, and FSL/FSLeyes color lookup tables directly into tidy label tables (`value`, `label`, `r`, `g`, `b`, `color`) and build matching discrete `ggplot2` fill/outline scales.
+* feature: atlas lookup tables supplied to `images(..., labels = ...)` now fully support numeric parcel/ROI columns (e.g., region-level effect sizes, *t*-statistics, or *p*-values) in addition to categorical labels. Unified scale limits, automatic default/bisided scale selection, `alpha_cutoff` opacity mapping, `fill_holes`, `geom_outline()`, and contrast/subset expressions (e.g., `atlas[atlas.p_fdr < 0.05]`) all operate directly on joined numeric columns while preserving `NA`s for unmeasured parcels.
+* feature: `geom_brain()` supports voxelwise opacity using a numeric layer column, aligned image, or named contrast. Set `alpha_cutoff` for transparent thresholding with a shared opacity key across slices. The default fade is quadratic. Set `alpha_power = 1` for a linear fade or choose another positive exponent.
+* feature: display resampling now uses the voxel spacing of each in-plane axis and preserves generated cluster IDs.
+* feature: cluster reports handle empty selections and mixed outline settings. Extending a rendered figure refreshes the data returned by slice inspection.
+* feature: `cluster_slices(slice_at = "peak")` selects the strongest absolute statistic in each cluster. `slice_at = "nearest"` selects the cluster voxel closest to its center of mass in millimeters.
+* feature: `annotate_crosshairs(at = "cluster_peaks")` marks the selected cluster peaks on every displayed slice that passes through them.
+* feature: `annotate_coordinates()` can put slice labels in per-panel captions. In-panel text gets edge padding and inward alignment at the default corner.
+* feature: annotation position `"q1"` now means the 1st percentile. Use `"q1.0"` or `"q100"` for the 100th percentile.
 * feature: `define()` now supports unquoted definitions such as `define(diff := img1 - img2)`
 * feature: conjunctions can use `case_when(condition ~ "label", ...)` with first-match precedence
 * feature: added `cluster_slices()` function that allows user to choose slices based on connected clusters in a given image
@@ -27,10 +23,20 @@
   and repeated full-volume scans for each cluster while preserving 6-, 18-, and 26-connectivity results.
 * feature: Text colors on plots default to a color that contrasts with the background (allowing dark-on-light or light-on-dark plots)
 * breaking change: legacy semicolon conjunctions now also use first-match precedence; place specific conditions first
+* bugfix: preserve explicit, partial (`NA`), and functional `limits` as well as custom continuous and discrete `breaks` (including `scale_fill_lut(..., breaks = ...)`) across `geom_brain()`, `geom_outline()`, `scale_fill_bisided()`, and transformed or reversed scales under both `unify_scales = TRUE` and `unify_scales = FALSE`, while cloning scales per layer and draw so shared scale objects are never mutated.
+* bugfix: replace regex rewriting in `contrast_parser()` with AST traversal so parenthesized/scaled subsets (e.g., `2 * a[a > 0]`, `(a + 1)[a > 0]`), dotted image names, and string literals (including semicolons and image-name matches) parse accurately; support chained and overridden `define()` contrasts with transitive dependency updates, atomic rollback on errors, preserved categorical subset metadata, and consistent logical-mask handling across `case_when()`, `geom_brain()`, and `geom_outline()`.
+* bugfix: fix `geom_outline()` grouping so coarse mappings (e.g., `aes(outline = network)`) merge adjacent parcels instead of splitting per ROI, `aes(outline = factor(value))` preserves discrete values, missing (`NA`) group values are excluded rather than outlined as a phantom region, `blur_edge` retains fixed `alpha` across repeated renders, and `cluster_slices(outline = TRUE, outline_color = ...)` applies a fixed outline color while preserving boundaries between adjacent signed clusters.
+* bugfix: prevent `cluster_slices()` center-of-mass world-coordinate rounding from exceeding volume bounds, use voxel coordinates along oblique axes, and respect the requested `cluster_info` field order in `geom_brain_clusterized()` legend labels.
+* bugfix: guard `+.ggb` (including `chooseOpsMethod.ggb` on R >= 4.3) so adding `ggplot2` or `patchwork` objects before `render()` raises an informative error instead of silently discarding the `ggbrain` specification, forward arguments in `+ render(...)`, propagate `ggbrain(base_size = ...)` to panels, keep empty outline or fixed-fill panels renderable, and draw to the active device in `plot.ggbrain_plot()`.
+* bugfix: allow reading `trim_threads`, `fill_holes`, and `remove_specks` active bindings (including `trim_threads = 0`), apply `trim_threads` before `remove_specks` in `refine_image()`, fix `ggbrain_label$new()` defaults and British `colour` spelling on region labels, fix out-of-range annotation quantiles in `ggbrain_panel`, fix `winsorize_images()` on `NA`/negative values and `+.ggbrain_images` with empty objects, and handle empty, narrow, and constant ranges in `range_breaks()` and `integer_breaks()`.
+* bugfix: clone input matrices in `fill_from_edge()` and seed flood-filling along entire borders rather than only corners so exterior border indentations are not misclassified as interior holes; use C++11-compatible stack unpacking in `flood_fill()`; fix `integer_mode()` and `nn_impute()` for empty inputs, negative values with `demote_zeros`, and `ignore_zeros = FALSE`; and initialize unpopulated sparse cells to `NA` with index validation in `df2mat()`.
+* bugfix: fixed-color outlines of signed maps now trace both positive and negative regions.
+* bugfix: corrected orientation labels for reversed voxel axes and preserved gaps between regions when trimming slice margins.
+* bugfix: annotation position `"middle"` uses the midpoint of the slice grid, so overlays with unevenly distributed rows do not shift it.
 * bugfix: avoid double calls to `refine_image()` when unifying categorical scales by releveling before data assignment
 * bugfix: ensure `fill_holes` uses mode for categorical/labeled data (even with fixed outlines) and cap imputation radius for small slices
 * bugfix: replace deprecated `aes_string()` with tidy-eval `aes()` mappings for rasters and labels
-* bugfix: replace deprecated `rlang::flatten()` with internal `flatten_list_once()` helper
+* bugfix: replace deprecated `rlang::flatten()` with internal `flatten_list_once()` helper.
 * bugfix: correct row/column swap in the eastward check of count_neighbors.
 * bugfix: switched `flood_fill` to stack-based approach to avoid overflow due to recursion.
 * bugfix: Correct invalid 1-based indexing assumption in `nearest_pts` used for filling holes.

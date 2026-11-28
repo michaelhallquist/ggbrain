@@ -64,6 +64,12 @@ ggbrain_layer_outline <- R6::R6Class(
       # if we have grouping factors, split on these and get outlines for each component
       if (!is.null(group_cols)) {
         stopifnot(all(group_cols %in% names(df)))
+        keep_group <- rep(TRUE, nrow(df))
+        for (gc in group_cols) {
+          keep_group <- keep_group & !is.na(df[[gc]])
+        }
+        df <- df[keep_group, , drop = FALSE]
+        if (nrow(df) == 0L) return(df)
         dfg <- df %>% dplyr::group_by(across(all_of(group_cols)))
         df_split <- dfg %>% dplyr::group_split(.keep = TRUE)
         df_keys <- dfg %>% dplyr::group_keys()

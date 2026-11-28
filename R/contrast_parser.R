@@ -164,8 +164,11 @@ contrast_parser <- function(expr, data = NULL, default_val=NA_real_) {
     return(build_conjunction(c_list, data))
   }
 
-  # check for compound contrast, use recursive evaluation
-  if (grepl(";", expr, fixed=TRUE)) {
+  # check for compound contrast (only when top-level ';' separates clauses, not inside string literals)
+  is_single_non_assign <- !is.null(parsed_expr) &&
+    length(parsed_expr) == 1L &&
+    !(is.call(parsed_expr[[1L]]) && identical(parsed_expr[[1L]][[1L]], as.name("=")))
+  if (grepl(";", expr, fixed = TRUE) && !is_single_non_assign) {
     expr_list <- strsplit(expr, "\\s*;\\s*", perl = TRUE)[[1]]
 
     c_list <- lapply(seq_along(expr_list), function(e) {

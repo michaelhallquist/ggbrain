@@ -6,7 +6,8 @@
 #' @export
 integer_breaks <- function(n = 5, ...) {
   fxn <- function(x) {
-    breaks <- unique(floor(pretty(x, n, ...)))
+    if (is.null(x) || !any(is.finite(x))) return(numeric(0))
+    breaks <- unique(floor(pretty(x[is.finite(x)], n, ...)))
     names(breaks) <- attr(breaks, "labels")
     breaks
   }

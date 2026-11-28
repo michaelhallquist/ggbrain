@@ -384,8 +384,11 @@ ggbrain_plot <- R6::R6Class(
             layer_data <- dplyr::left_join(layer_data, unique(alpha_data), by = c("dim1", "dim2"))
           }
 
-          # For outline layers, ensure cluster ids are treated as categorical
+          # For outline layers, ensure logical masks drop FALSE voxels and cluster ids are categorical
           if (inherits(l_obj, "ggbrain_layer_outline")) {
+            if (is.logical(layer_data$value) && !isTRUE(l_obj$categorical_fill)) {
+              layer_data$value <- ifelse(!is.na(layer_data$value) & layer_data$value, 1, NA_real_)
+            }
             if (!"outline_id" %in% names(layer_data) && "value" %in% names(layer_data)) {
               layer_data$outline_id <- layer_data$value
             }
@@ -409,7 +412,7 @@ ggbrain_plot <- R6::R6Class(
             f_col <- l_obj$fill_column
             is_cat <- isTRUE(l_obj$categorical_fill) ||
               (!is.null(f_col) && f_col %in% names(layer_data) &&
-                inherits(layer_data[[f_col]], c("character", "factor", "ordered")))
+                inherits(layer_data[[f_col]], c("character", "factor", "ordered", "logical")))
 
             if (isTRUE(is_cat) && !is.null(f_col)) {
               declared_levels <- attr(layer_data, "categorical_fill_levels")

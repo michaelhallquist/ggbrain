@@ -406,6 +406,7 @@ ggbrain_layer <- R6::R6Class(
       # "Raster pixels are placed at uneven vertical intervals and will be shifted"
       # This appears to be ignorable, but is concerning and slightly annoying as a warning message
       # Thus, we create parallel data.frames with NAs, rather than a simple filter for pos or neg
+      scale <- clone_fill_scale(private$pvt_fill_scale)
       bisided <- isTRUE(private$pvt_map_fill) && isTRUE(private$pvt_bisided) && !private$pvt_categorical_fill
       if (bisided) {
         df <- NULL
@@ -415,15 +416,26 @@ ggbrain_layer <- R6::R6Class(
         df_pos <- plot_data %>%
           dplyr::mutate(!!vcol := if_else(!!sym(vcol) >= 0, !!sym(vcol), NA_real_))
 
-        private$symmetrize_limits(df_neg[[vcol]], df_pos[[vcol]])
+        if (isTRUE(scale$symmetric)) {
+          private$symmetrize_limits(df_neg[[vcol]], df_pos[[vcol]], scale)
+        } else {
+          neg_lim <- resolved_fill_limits(scale$neg_scale, df_neg[[vcol]])
+          pos_lim <- resolved_fill_limits(scale$pos_scale, df_pos[[vcol]])
+          if (!is.null(neg_lim)) scale$neg_scale$limits <- neg_lim
+          if (!is.null(pos_lim)) scale$pos_scale$limits <- pos_lim
+        }
 
         fill_scale <- NULL
-        fill_scale_neg <- private$pvt_fill_scale$neg_scale
-        fill_scale_pos <- private$pvt_fill_scale$pos_scale
+        fill_scale_neg <- scale$neg_scale
+        fill_scale_pos <- scale$pos_scale
       } else {
         df <- plot_data
         df_pos <- df_neg <- NULL
-        fill_scale <- private$pvt_fill_scale
+        if (isTRUE(private$pvt_map_fill) && !private$pvt_categorical_fill && inherits(scale, "ScaleContinuous")) {
+          lim <- resolved_fill_limits(scale, df[[vcol]])
+          if (!is.null(lim)) scale$limits <- lim
+        }
+        fill_scale <- scale
         fill_scale_pos <- fill_scale_neg <- NULL
       }
 
@@ -504,7 +516,7 @@ ggbrain_layer <- R6::R6Class(
           private$pvt_has_fill <- TRUE # we have a fill geom
           private$pvt_map_fill <- TRUE # map fill color to data
 
-          fcol_cat <- inherits(private$pvt_data[[private$pvt_fill_column]], c("character", "factor", "ordered"))
+          fcol_cat <- inherits(private$pvt_data[[private$pvt_fill_column]], c("character", "factor", "ordered", "logical"))
 
           # if layer does not already believe that fill is categorical column, but the fill column in the data is categorical, set to TRUE
           if (!isTRUE(private$pvt_categorical_fill)) {
@@ -532,15 +544,15 @@ ggbrain_layer <- R6::R6Class(
     },
 
     # helper function to make positive and negative scales symmetric
-    symmetrize_limits = function(negative, positive) {
+    symmetrize_limits = function(negative, positive, scale = private$pvt_fill_scale) {
       # if positive and negative limits are already set, then respect these
       # (most commonly, this is due to unify_scales)
 
       # don't symmetrize if not requested
-      if (!private$pvt_fill_scale$symmetric) return(invisible(NULL))
+      if (is.null(scale) || !scale$symmetric) return(invisible(NULL))
 
-      neg_scale <- private$pvt_fill_scale$neg_scale
-      pos_scale <- private$pvt_fill_scale$pos_scale
+      neg_scale <- scale$neg_scale
+      pos_scale <- scale$pos_scale
       # ggplot stores limits in transformed space. Symmetry is defined in
       # statistic units, even when the two scales use different transforms.
       negative <- neg_scale$trans$inverse(resolved_fill_limits(neg_scale, negative))
@@ -628,6 +640,10 @@ ggbrain_layer <- R6::R6Class(
           checkmate::assert_data_frame(value)
           if (!all(c("dim1", "dim2", "value") %in% names(value))) {
             stop("data must contain dim1, dim2, and value")
+          }
+
+          if (is.logical(value$value) && !isTRUE(private$pvt_categorical_fill)) {
+            value$value <- ifelse(!is.na(value$value) & value$value, 1, NA_real_)
           }
 
           # check whether all data for this layer are NA
@@ -849,15 +865,18 @@ ggbrain_layer <- R6::R6Class(
           if (transformed) {
             pos_scale$limits <- limits
             neg_scale$limits <- limits
-          } else if (all(is.finite(limits)) && limits[1L] < 0 && limits[2L] > 0) {
+          } else if (all(is.na(limits))) {
+            neg_scale$limits <- NULL
+            pos_scale$limits <- NULL
+          } else if ((is.na(limits[1L]) || limits[1L] < 0) && (is.na(limits[2L]) || limits[2L] > 0)) {
             neg_scale$limits <- transform_scale_limits(neg_scale, c(limits[1L], 0))
             pos_scale$limits <- transform_scale_limits(pos_scale, c(0, limits[2L]))
-          } else if (all(limits >= 0, na.rm = TRUE)) {
+          } else if (!is.na(limits[1L]) && limits[1L] >= 0 && (is.na(limits[2L]) || limits[2L] >= 0)) {
             pos_scale$limits <- transform_scale_limits(pos_scale, limits)
             if (isTRUE(private$pvt_fill_scale$symmetric)) {
               neg_scale$limits <- transform_scale_limits(neg_scale, rev(-limits))
             }
-          } else if (all(limits <= 0, na.rm = TRUE)) {
+          } else if (!is.na(limits[2L]) && limits[2L] <= 0 && (is.na(limits[1L]) || limits[1L] <= 0)) {
             neg_scale$limits <- transform_scale_limits(neg_scale, limits)
             if (isTRUE(private$pvt_fill_scale$symmetric)) {
               pos_scale$limits <- transform_scale_limits(pos_scale, rev(-limits))
@@ -942,8 +961,8 @@ ggbrain_layer <- R6::R6Class(
     plot = function() {
       if (self$is_empty()) stop("Cannot generate plot because this layer has no data! Use $data to add.")
 
-      # create empty plot
-      g <- ggplot(data = private$pvt_data, aes(x=dim1, y=dim2, fill=value))
+      # create empty plot (do not map fill = value at plot level or ggnewscale layers will inherit a stale column name)
+      g <- ggplot(data = private$pvt_data[, c("dim1", "dim2"), drop = FALSE], aes(x = dim1, y = dim2))
 
       # add relevant marks to layer
       g <- self$add_to_gg(g)

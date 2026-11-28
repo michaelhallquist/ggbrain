@@ -58,12 +58,20 @@ ggbrain_panel <- R6::R6Class(
       )
     },
     generate_ggplot = function() {
-      blank_gg <- ggplot(mapping = aes(x=dim1, y=dim2))
       empty <- sapply(private$pvt_layer_objs, function(x) x$is_empty())
       to_plot <- private$pvt_layer_objs[!empty]
+      grid_df <- if (length(to_plot) > 0L) {
+        to_plot[[1L]]$get_data()[, c("dim1", "dim2"), drop = FALSE]
+      } else {
+        data.frame(dim1 = numeric(0), dim2 = numeric(0))
+      }
+      blank_gg <- ggplot(data = grid_df, mapping = aes(x = dim1, y = dim2))
 
       # use reduce to add layers from left to right in the list
       gg <- Reduce("+", to_plot, init = blank_gg)
+      if (length(gg$layers) == 0L && nrow(grid_df) > 0L) {
+        gg <- gg + ggplot2::geom_blank()
+      }
 
       # always start with default panel theme
       gg <- gg + private$pvt_default_theme + private$pvt_theme_custom

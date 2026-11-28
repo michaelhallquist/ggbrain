@@ -11,11 +11,19 @@ contrast_updates <- function(cached, requested, image_names) {
   sources <- union(image_names, names(definitions))
   sources <- sources[order(nchar(sources), decreasing = TRUE)]
   dependencies <- lapply(definitions, function(expr) {
+    parsed_raw <- tryCatch(parse(text = expr, keep.source = FALSE), error = function(e) NULL)
+    is_single_non_assign <- !is.null(parsed_raw) &&
+      length(parsed_raw) == 1L &&
+      !(is.call(parsed_raw[[1L]]) && identical(parsed_raw[[1L]][[1L]], as.name("=")))
     # Legacy conjunctions label each clause on the left of an equals sign.
-    if (grepl(";", expr, fixed = TRUE) && !grepl("^\\s*(dplyr::)?case_when\\s*\\(", expr)) {
+    if (grepl(";", expr, fixed = TRUE) && !is_single_non_assign && !grepl("^\\s*(dplyr::)?case_when\\s*\\(", expr)) {
       expr <- sub("^\\s*[\\w.]+\\s*=(?!=)", "", strsplit(expr, ";", fixed = TRUE)[[1L]], perl = TRUE)
+      parsed_raw <- tryCatch(parse(text = expr, keep.source = FALSE), error = function(e) NULL)
     }
-    vars <- all.vars(parse(text = expr, keep.source = FALSE))
+    if (is.null(parsed_raw)) {
+      stop("Could not parse contrast expression: ", paste(expr, collapse = "; "))
+    }
+    vars <- all.vars(parsed_raw)
     unique(unlist(lapply(vars, function(v) {
       head(sources[v == sources | startsWith(v, paste0(sources, "."))], 1L)
     }), use.names = FALSE))

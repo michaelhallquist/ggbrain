@@ -461,7 +461,9 @@ ggb <- R6::R6Class(
         names(contrasts)[!has_names] <- sapply(un, "[[", 1) # use first element (contrast name) as list names
       }
 
-      self$ggb_contrasts <- c(self$ggb_contrasts, contrasts)
+      checkmate::assert_names(names(contrasts), type = "unique")
+      if (is.null(self$ggb_contrasts)) self$ggb_contrasts <- list()
+      self$ggb_contrasts[names(contrasts)] <- contrasts
       return(self)
     },
 
