@@ -125,14 +125,14 @@ may wish to display on the plot. The CSV also contains a columns called
 `network` that refers to the network mapping to the Yeo 2011 7-network
 parcellation.
 
-| roi_num | hemi | x | y | z | network | MNI_Glasser_HCP_v1.0 | Brainnetome_1.0 | CA_ML_18_MNI | schaefer_region | custom_label |
-|---:|:---|---:|---:|---:|:---|:---|:---|:---|:---|:---|
-| 1 | L | -24 | -53 | -9 | Vis | L_VentroMedial_Visual_Area_2 | rLinG_left | Left Lingual Gyrus | 1 | NA |
-| 2 | L | -24 | -76 | -13 | Vis | L_Eighth_Visual_Area | A37mv_left | Left Fusiform Gyrus | 2 | NA |
-| 3 | L | -43 | -70 | -9 | Vis | L_Area_PH | A37lv_left | Left Inferior Occipital Gyrus | 3 | MT/MST |
-| 4 | L | -10 | -66 | -5 | Vis | L_Third_Visual_Area | rLinG_left | Left Lingual Gyrus | 4 | NA |
-| 5 | L | -25 | -94 | -11 | Vis | L_Third_Visual_Area | iOccG_left | Left Inferior Occipital Gyrus | 5 | NA |
-| 6 | L | -14 | -44 | -3 | Vis | L_PreSubiculum | A23v_left | Left Lingual Gyrus | 6 | NA |
+| roi_num | hemi |   x |   y |   z | network | MNI_Glasser_HCP_v1.0         |
+|--------:|:-----|----:|----:|----:|:--------|:-----------------------------|
+|       1 | L    | -24 | -53 |  -9 | Vis     | L_VentroMedial_Visual_Area_2 |
+|       2 | L    | -24 | -76 | -13 | Vis     | L_Eighth_Visual_Area         |
+|       3 | L    | -43 | -70 |  -9 | Vis     | L_Area_PH                    |
+|       4 | L    | -10 | -66 |  -5 | Vis     | L_Third_Visual_Area          |
+|       5 | L    | -25 | -94 | -11 | Vis     | L_Third_Visual_Area          |
+|       6 | L    | -14 | -44 |  -3 | Vis     | L_PreSubiculum               |
 
 The structure of this `data.frame` is relatively flexible. The primary
 requirement is that it contain a column called `value` that maps to the
@@ -597,10 +597,7 @@ data.frame. Let’s use the MNI_Glasser_HCP_v1.0 labels.
 ``` r
 
 ann <- abspe_gg +
-  geom_region_label(image="atlas", label_column="MNI_Glasser_HCP_v1.0", size=3, color="black")
-# 
-#   geom_region_label_repel(image = "dan_clust", label_column = "value", min.segment.length = 0, size=3,
-#                           color="black", force_pull=0, force=1.5, max.overlaps=Inf, box.padding = 0.5, label.padding=0.15, min_px = 20) +
+  geom_region_label(image = "atlas", label_column = "MNI_Glasser_HCP_v1.0", size = 3, color = "black")
 
 plot(ann)
 ```
@@ -615,20 +612,19 @@ looking at relevant literature and comparing it against anatomical
 labels. Although these labels are imperfect, they are more useful for
 visualization than the long labels.
 
-    ## [1] "|MNI_Glasser_HCP_v1.0                 |custom_label |"
-    ## [2] "|:------------------------------------|:------------|"
-    ## [3] "|L_Area_PH                            |MT/MST       |"
-    ## [4] "|L_Medial_Superior_Temporal_Area      |TPJ          |"
-    ## [5] "|L_Area_V3A                           |iLIP         |"
-    ## [6] "|L_Frontal_Eye_Fields                 |lFEF         |"
+| MNI_Glasser_HCP_v1.0            | custom_label |
+|:--------------------------------|:-------------|
+| L_Area_PH                       | MT/MST       |
+| L_Medial_Superior_Temporal_Area | TPJ          |
+| L_Area_V3A                      | iLIP         |
+| L_Frontal_Eye_Fields            | lFEF         |
+| L_Area_2                        | AIPa         |
+| L_Area_2                        | pAIPa        |
 
 ``` r
 
 ann <- abspe_gg +
-  geom_region_label(image="atlas", label_column="custom_label", size=3, color="black")
-# 
-#   geom_region_label_repel(image = "dan_clust", label_column = "value", min.segment.length = 0, size=3,
-#                           color="black", force_pull=0, force=1.5, max.overlaps=Inf, box.padding = 0.5, label.padding=0.15, min_px = 20) +
+  geom_region_label(image = "atlas", label_column = "custom_label", size = 3, color = "black")
 
 plot(ann)
 ```

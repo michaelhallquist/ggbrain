@@ -127,7 +127,7 @@
   objects
 
 - [`plot(`*`<ggbrain_plot>`*`)`](https://michaelhallquist.github.io/ggbrain/reference/plot.ggbrain_plot.md)
-  : S3 method to allow for plot() syntax with ggbrain_panel objects
+  : S3 method to allow for plot() syntax with ggbrain_plot objects
 
 - [`` `+`( ``*`<ggb>`*`)`](https://michaelhallquist.github.io/ggbrain/reference/plus-.ggb.md)
   : addition operator for ggb object to support ggplot-like syntax

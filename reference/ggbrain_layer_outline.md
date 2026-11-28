@@ -1,23 +1,17 @@
 # R6 class for a single layer of a ggbrain panel using outline geom
 
-R6 class for a single layer of a ggbrain panel using outline geom
-
-R6 class for a single layer of a ggbrain panel using outline geom
+Note that this class is exported only for power users and rarely needs
+to be called directly in typical use of the package. Instead, look at
+[`geom_outline()`](https://michaelhallquist.github.io/ggbrain/reference/geom_outline.md).
 
 ## Value
 
 a `ggbrain_layer_outline` R6 class with fields related to a brain visual
 layer (relates to `geom_outline`)
 
-## Details
-
-Note that this class is exported only for power users and rarely needs
-to be called directly in typical use of the package. Instead, look at
-[`geom_outline()`](https://michaelhallquist.github.io/ggbrain/reference/geom_outline.md).
-
 ## Super class
 
-[`ggbrain::ggbrain_layer`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.md)
+[`ggbrain_layer`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.md)
 -\> `ggbrain_layer_outline`
 
 ## Active bindings
@@ -48,26 +42,26 @@ to be called directly in typical use of the package. Instead, look at
 
 ### Public methods
 
-- [`ggbrain_layer_outline$new()`](#method-ggbrain_layer_outline-new)
+- [`ggbrain_layer_outline$new()`](#method-ggbrain_layer_outline-initialize)
 
 - [`ggbrain_layer_outline$clone()`](#method-ggbrain_layer_outline-clone)
 
 Inherited methods
 
-- [`ggbrain::ggbrain_layer$add_to_gg()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-add_to_gg)
-- [`ggbrain::ggbrain_layer$get_data()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-get_data)
-- [`ggbrain::ggbrain_layer$is_empty()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-is_empty)
-- [`ggbrain::ggbrain_layer$plot()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-plot)
-- [`ggbrain::ggbrain_layer$set_breaks()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-set_breaks)
-- [`ggbrain::ggbrain_layer$set_limits()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-set_limits)
-- [`ggbrain::ggbrain_layer$set_neg_breaks()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-set_neg_breaks)
-- [`ggbrain::ggbrain_layer$set_neg_limits()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-set_neg_limits)
-- [`ggbrain::ggbrain_layer$set_pos_breaks()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-set_pos_breaks)
-- [`ggbrain::ggbrain_layer$set_pos_limits()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-set_pos_limits)
+- [`ggbrain_layer$add_to_gg()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-add_to_gg)
+- [`ggbrain_layer$get_data()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-get_data)
+- [`ggbrain_layer$is_empty()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-is_empty)
+- [`ggbrain_layer$plot()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-plot)
+- [`ggbrain_layer$set_breaks()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-set_breaks)
+- [`ggbrain_layer$set_limits()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-set_limits)
+- [`ggbrain_layer$set_neg_breaks()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-set_neg_breaks)
+- [`ggbrain_layer$set_neg_limits()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-set_neg_limits)
+- [`ggbrain_layer$set_pos_breaks()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-set_pos_breaks)
+- [`ggbrain_layer$set_pos_limits()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-set_pos_limits)
 
 ------------------------------------------------------------------------
 
-### Method `new()`
+### `ggbrain_layer_outline$new()`
 
 create a new ggbrain_layer object
 
@@ -77,7 +71,7 @@ create a new ggbrain_layer object
       name = NULL,
       definition = NULL,
       limits = NULL,
-      breaks = integer_breaks(),
+      breaks = NULL,
       show_legend = TRUE,
       interpolate = NULL,
       unify_scales = TRUE,
@@ -199,7 +193,7 @@ note that the ggbrain_layer_outline class maps onto \*\_fill fields
 
 ------------------------------------------------------------------------
 
-### Method `clone()`
+### `ggbrain_layer_outline$clone()`
 
 The objects of this class are cloneable with this method.
 

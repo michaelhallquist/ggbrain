@@ -14,7 +14,7 @@ geom_outline(
   mapping = ggplot2::aes(outline = NULL, fill = NULL),
   size = NULL,
   limits = NULL,
-  breaks = integer_breaks(),
+  breaks = NULL,
   show_legend = TRUE,
   interpolate = FALSE,
   unify_scales = TRUE,

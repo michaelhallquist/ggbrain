@@ -2,8 +2,6 @@
 
 R6 class for adding labels to a ggbrain_panel
 
-R6 class for adding labels to a ggbrain_panel
-
 ## Value
 
 a `ggbrain_label` R6 class containing fields related to ggbrain plot
@@ -42,7 +40,7 @@ labels
 
 ### Public methods
 
-- [`ggbrain_label$new()`](#method-ggbrain_label-new)
+- [`ggbrain_label$new()`](#method-ggbrain_label-initialize)
 
 - [`ggbrain_label$add_to_gg()`](#method-ggbrain_label-add_to_gg)
 
@@ -50,7 +48,7 @@ labels
 
 ------------------------------------------------------------------------
 
-### Method `new()`
+### `ggbrain_label$new()`
 
 create a new ggbrain_label object
 
@@ -98,7 +96,7 @@ create a new ggbrain_label object
 
 ------------------------------------------------------------------------
 
-### Method `add_to_gg()`
+### `ggbrain_label$add_to_gg()`
 
 add this text layer to an existing ggplot object
 
@@ -114,7 +112,7 @@ add this text layer to an existing ggplot object
 
 ------------------------------------------------------------------------
 
-### Method `clone()`
+### `ggbrain_label$clone()`
 
 The objects of this class are cloneable with this method.
 

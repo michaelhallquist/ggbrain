@@ -5,9 +5,9 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="R6 class for a single layer of a ggbrain panel using fill geom — ggbrain_layer_brain"><meta name="description" content="R6 class for a single layer of a ggbrain panel using fill geom
-R6 class for a single layer of a ggbrain panel using fill geom"><meta property="og:description" content="R6 class for a single layer of a ggbrain panel using fill geom
-R6 class for a single layer of a ggbrain panel using fill geom"></head><body>
+</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="R6 class for a single layer of a ggbrain panel using fill geom — ggbrain_layer_brain"><meta name="description" content="Note that this class is exported only for power users and rarely needs to be called directly
+in typical use of the package. Instead, look at geom_brain()."><meta property="og:description" content="Note that this class is exported only for power users and rarely needs to be called directly
+in typical use of the package. Instead, look at geom_brain()."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -48,8 +48,8 @@ R6 class for a single layer of a ggbrain panel using fill geom"></head><body>
     </div>
 
     <div class="ref-description section level2">
-    <p>R6 class for a single layer of a ggbrain panel using fill geom</p>
-<p>R6 class for a single layer of a ggbrain panel using fill geom</p>
+    <p>Note that this class is exported only for power users and rarely needs to be called directly
+in typical use of the package. Instead, look at <code><a href="geom_brain.html">geom_brain()</a></code>.</p>
     </div>
 
 
@@ -58,13 +58,8 @@ R6 class for a single layer of a ggbrain panel using fill geom"></head><body>
     <p>a <code>ggbrain_layer_brain</code> R6 class with fields related to a brain visual layer (relates to <code>geom_brain</code>)</p>
     </div>
     <div class="section level2">
-    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Note that this class is exported only for power users and rarely needs to be called directly
-in typical use of the package. Instead, look at <code><a href="geom_brain.html">geom_brain()</a></code>.</p>
-    </div>
-    <div class="section level2">
     <h2 id="super-class">Super class<a class="anchor" aria-label="anchor" href="#super-class"></a></h2>
-    <p><code><a href="ggbrain_layer.html">ggbrain::ggbrain_layer</a></code> -&gt; <code>ggbrain_layer_brain</code></p>
+    <p><code><a href="ggbrain_layer.html">ggbrain_layer</a></code> -&gt; <code>ggbrain_layer_brain</code></p>
     </div>
     <div class="section level2">
     <h2 id="active-bindings">Active bindings<a class="anchor" aria-label="anchor" href="#active-bindings"></a></h2>
@@ -74,7 +69,7 @@ in typical use of the package. Instead, look at <code><a href="geom_brain.html">
 in the data, consistent with ggplot2 logic.</p></dd>
 
 
-<dt><code>mapping</code></dt>
+    <dt><code>mapping</code></dt>
 <dd><p>the ggplot2 aesthetic mapping between the data columns and the display</p></dd>
 
 
@@ -85,28 +80,27 @@ in the data, consistent with ggplot2 logic.</p></dd>
 
 <div class="section">
 <h3 id="public-methods">Public methods<a class="anchor" aria-label="anchor" href="#public-methods"></a></h3>
-
-<ul><li><p><a href="#method-ggbrain_layer_brain-new"><code>ggbrain_layer_brain$new()</code></a></p></li>
+<p></p><ul><li><p><a href="#method-ggbrain_layer_brain-initialize"><code>ggbrain_layer_brain$new()</code></a></p></li>
 <li><p><a href="#method-ggbrain_layer_brain-add_to_gg"><code>ggbrain_layer_brain$add_to_gg()</code></a></p></li>
 <li><p><a href="#method-ggbrain_layer_brain-clone"><code>ggbrain_layer_brain$clone()</code></a></p></li>
-</ul></div><p><details><summary>Inherited methods</summary><ul><li><span class="pkg-link" data-pkg="ggbrain" data-topic="ggbrain_layer" data-id="get_data"><a href="ggbrain_layer.html#method-get_data"><code>ggbrain::ggbrain_layer$get_data()</code></a></span></li>
-<li><span class="pkg-link" data-pkg="ggbrain" data-topic="ggbrain_layer" data-id="is_empty"><a href="ggbrain_layer.html#method-is_empty"><code>ggbrain::ggbrain_layer$is_empty()</code></a></span></li>
-<li><span class="pkg-link" data-pkg="ggbrain" data-topic="ggbrain_layer" data-id="plot"><a href="ggbrain_layer.html#method-plot"><code>ggbrain::ggbrain_layer$plot()</code></a></span></li>
-<li><span class="pkg-link" data-pkg="ggbrain" data-topic="ggbrain_layer" data-id="set_breaks"><a href="ggbrain_layer.html#method-set_breaks"><code>ggbrain::ggbrain_layer$set_breaks()</code></a></span></li>
-<li><span class="pkg-link" data-pkg="ggbrain" data-topic="ggbrain_layer" data-id="set_limits"><a href="ggbrain_layer.html#method-set_limits"><code>ggbrain::ggbrain_layer$set_limits()</code></a></span></li>
-<li><span class="pkg-link" data-pkg="ggbrain" data-topic="ggbrain_layer" data-id="set_neg_breaks"><a href="ggbrain_layer.html#method-set_neg_breaks"><code>ggbrain::ggbrain_layer$set_neg_breaks()</code></a></span></li>
-<li><span class="pkg-link" data-pkg="ggbrain" data-topic="ggbrain_layer" data-id="set_neg_limits"><a href="ggbrain_layer.html#method-set_neg_limits"><code>ggbrain::ggbrain_layer$set_neg_limits()</code></a></span></li>
-<li><span class="pkg-link" data-pkg="ggbrain" data-topic="ggbrain_layer" data-id="set_pos_breaks"><a href="ggbrain_layer.html#method-set_pos_breaks"><code>ggbrain::ggbrain_layer$set_pos_breaks()</code></a></span></li>
-<li><span class="pkg-link" data-pkg="ggbrain" data-topic="ggbrain_layer" data-id="set_pos_limits"><a href="ggbrain_layer.html#method-set_pos_limits"><code>ggbrain::ggbrain_layer$set_pos_limits()</code></a></span></li>
-</ul></details></p><hr><a id="method-ggbrain_layer_brain-new"></a><div class="section">
-<h3 id="method-new-">Method <code>new()</code><a class="anchor" aria-label="anchor" href="#method-new-"></a></h3>
+</ul></div><p><details><summary>Inherited methods</summary><ul><li><span class="pkg-link" data-pkg="ggbrain" data-topic="ggbrain_layer" data-id="get_data"><a href="ggbrain_layer.html#method-get_data"><code>ggbrain_layer$get_data()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="ggbrain" data-topic="ggbrain_layer" data-id="is_empty"><a href="ggbrain_layer.html#method-is_empty"><code>ggbrain_layer$is_empty()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="ggbrain" data-topic="ggbrain_layer" data-id="plot"><a href="ggbrain_layer.html#method-plot"><code>ggbrain_layer$plot()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="ggbrain" data-topic="ggbrain_layer" data-id="set_breaks"><a href="ggbrain_layer.html#method-set_breaks"><code>ggbrain_layer$set_breaks()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="ggbrain" data-topic="ggbrain_layer" data-id="set_limits"><a href="ggbrain_layer.html#method-set_limits"><code>ggbrain_layer$set_limits()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="ggbrain" data-topic="ggbrain_layer" data-id="set_neg_breaks"><a href="ggbrain_layer.html#method-set_neg_breaks"><code>ggbrain_layer$set_neg_breaks()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="ggbrain" data-topic="ggbrain_layer" data-id="set_neg_limits"><a href="ggbrain_layer.html#method-set_neg_limits"><code>ggbrain_layer$set_neg_limits()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="ggbrain" data-topic="ggbrain_layer" data-id="set_pos_breaks"><a href="ggbrain_layer.html#method-set_pos_breaks"><code>ggbrain_layer$set_pos_breaks()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="ggbrain" data-topic="ggbrain_layer" data-id="set_pos_limits"><a href="ggbrain_layer.html#method-set_pos_limits"><code>ggbrain_layer$set_pos_limits()</code></a></span></li>
+</ul></details></p><hr><a id="method-ggbrain_layer_brain-initialize"></a><div class="section">
+<h3 id="ggbrain-layer-brain-new-"><code>ggbrain_layer_brain$new()</code><a class="anchor" aria-label="anchor" href="#ggbrain-layer-brain-new-"></a></h3>
 <p>create a new ggbrain_layer object</p><div class="section">
 <h4 id="usage">Usage<a class="anchor" aria-label="anchor" href="#usage"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va"><a href="../reference/ggbrain_layer_brain.html">ggbrain_layer_brain</a></span><span class="op">$</span><span class="fu">new</span><span class="op">(</span></span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  definition <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  limits <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  breaks <span class="op">=</span> <span class="fu"><a href="../reference/integer_breaks.html">integer_breaks</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  show_legend <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  interpolate <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  unify_scales <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -122,107 +116,86 @@ in the data, consistent with ggplot2 logic.</p></dd>
 <span>  alpha_cutoff <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  alpha_power <span class="op">=</span> <span class="fl">2</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div>
-
-<div class="section">
+</div><p></p><div class="section">
 <h4 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>name</code></dt>
 <dd><p>the name of this layer, used for referencing in layer and panel modifications</p></dd>
 
-
-<dt><code>definition</code></dt>
+      <dt><code>definition</code></dt>
 <dd><p>an optional character string defining the image or contrast that should be used
 to lookup data from a ggbrain_slices object. This is mostly used internally by the ggbrain + syntax
 to allow layers to be defined without data in advance of the plot.</p></dd>
 
-
-<dt><code>limits</code></dt>
+      <dt><code>limits</code></dt>
 <dd><p>if provided, sets the upper and lower bounds on the scale</p></dd>
 
-
-<dt><code>breaks</code></dt>
+      <dt><code>breaks</code></dt>
 <dd><p>if provided, a function to draw the breaks on the color scale</p></dd>
 
-
-<dt><code>show_legend</code></dt>
+      <dt><code>show_legend</code></dt>
 <dd><p>if TRUE, show the scale on the plot legend</p></dd>
 
-
-<dt><code>interpolate</code></dt>
+      <dt><code>interpolate</code></dt>
 <dd><p>passes to geom_raster and controls whether the fill is interpolated over continuous space</p></dd>
 
-
-<dt><code>unify_scales</code></dt>
+      <dt><code>unify_scales</code></dt>
 <dd><p>if TRUE, when this layer is reused across panels, unify the scales to match</p></dd>
 
-
-<dt><code>alpha</code></dt>
+      <dt><code>alpha</code></dt>
 <dd><p>a number between 0 and 1 that sets the alpha transparency of this layer. Default: 1</p></dd>
 
-
-<dt><code>mapping</code></dt>
+      <dt><code>mapping</code></dt>
 <dd><p>An <code><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">ggplot2::aes()</a></code> mapping for fill and optional voxelwise alpha.
 See <code><a href="geom_brain.html">geom_brain()</a></code> for mapping columns, images and contrasts.</p></dd>
 
-
-<dt><code>fill</code></dt>
+      <dt><code>fill</code></dt>
 <dd><p>A character string indicating the color used to fill all non-NA pixels in this layer. This is used in
 distinction to <code>mapping=aes(fill=&lt;variable&gt;)</code>.</p></dd>
 
-
-<dt><code>fill_scale</code></dt>
+      <dt><code>fill_scale</code></dt>
 <dd><p>a ggplot scale object used for mapping the value column as the fill color for the
 layer.</p></dd>
 
-
-<dt><code>blur_edge</code></dt>
+      <dt><code>blur_edge</code></dt>
 <dd><p>the standard deviation (sigma) of a Gaussian kernel applied to the edge of this layer to
 smooth it. This makes the layer less jagged in appearance and is akin to antialiasing.</p></dd>
 
-
-<dt><code>fill_holes</code></dt>
+      <dt><code>fill_holes</code></dt>
 <dd><p>the size of holes (in pixels) inside clusters to be filled by nearest neighbor imputation prior to display</p></dd>
 
-
-<dt><code>remove_specks</code></dt>
+      <dt><code>remove_specks</code></dt>
 <dd><p>the size of specks (in pixels) to be removed from each slice prior to display</p></dd>
 
-
-<dt><code>trim_threads</code></dt>
+      <dt><code>trim_threads</code></dt>
 <dd><p>the minimum number of neighboring pixels (including diagonals) that must be present to keep a pixel</p></dd>
 
-
-<dt><code>data</code></dt>
+      <dt><code>data</code></dt>
 <dd><p>the data.frame containing image data for this layer. Must contain "dim1", "dim2",
 and "value" as columns</p></dd>
 
-
-<dt><code>alpha_cutoff</code></dt>
+      <dt><code>alpha_cutoff</code></dt>
 <dd><p>Positive statistic magnitude at which opacity reaches 1.</p></dd>
 
-
-<dt><code>alpha_power</code></dt>
+      <dt><code>alpha_power</code></dt>
 <dd><p>Positive, finite exponent for the fade below <code>alpha_cutoff</code>.
 The default is 2 (quadratic). See <code><a href="geom_brain.html">geom_brain()</a></code> for the opacity formula.</p></dd>
 
 
 </dl><p></p></div>
-</div>
-<div class="section">
-<h4 id="details-1">Details<a class="anchor" aria-label="anchor" href="#details-1"></a></h4>
+</div><p></p><div class="section">
+<h4 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h4>
 <p>To set mapping, you must provide a ggplot2 aes() object. A geom_brain() layer requires
 a <code>fill</code> aesthetic mapping, which controls the fill color of regions.</p>
 </div>
 
+</div>
 
-</div><p></p><hr><a id="method-ggbrain_layer_brain-add_to_gg"></a><div class="section">
-<h3 id="method-add-to-gg-">Method <code>add_to_gg()</code><a class="anchor" aria-label="anchor" href="#method-add-to-gg-"></a></h3>
+<p></p><hr><a id="method-ggbrain_layer_brain-add_to_gg"></a><div class="section">
+<h3 id="ggbrain-layer-brain-add-to-gg-"><code>ggbrain_layer_brain$add_to_gg()</code><a class="anchor" aria-label="anchor" href="#ggbrain-layer-brain-add-to-gg-"></a></h3>
 <p>Draw the fill and its layer-specific opacity key.</p><div class="section">
 <h4 id="usage-1">Usage<a class="anchor" aria-label="anchor" href="#usage-1"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ggbrain_layer_brain</span><span class="op">$</span><span class="fu">add_to_gg</span><span class="op">(</span><span class="va">base_gg</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div>
-
-<div class="section">
+</div><p></p><div class="section">
 <h4 id="arguments-1">Arguments<a class="anchor" aria-label="anchor" href="#arguments-1"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>base_gg</code></dt>
 <dd><p>The ggplot to which the layer is added.</p></dd>
@@ -231,14 +204,14 @@ a <code>fill</code> aesthetic mapping, which controls the fill color of regions.
 </dl><p></p></div>
 </div>
 
-</div><p></p><hr><a id="method-ggbrain_layer_brain-clone"></a><div class="section">
-<h3 id="method-clone-">Method <code>clone()</code><a class="anchor" aria-label="anchor" href="#method-clone-"></a></h3>
+</div>
+
+<p></p><hr><a id="method-ggbrain_layer_brain-clone"></a><div class="section">
+<h3 id="ggbrain-layer-brain-clone-"><code>ggbrain_layer_brain$clone()</code><a class="anchor" aria-label="anchor" href="#ggbrain-layer-brain-clone-"></a></h3>
 <p>The objects of this class are cloneable with this method.</p><div class="section">
 <h4 id="usage-2">Usage<a class="anchor" aria-label="anchor" href="#usage-2"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ggbrain_layer_brain</span><span class="op">$</span><span class="fu">clone</span><span class="op">(</span>deep <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div>
-
-<div class="section">
+</div><p></p><div class="section">
 <h4 id="arguments-2">Arguments<a class="anchor" aria-label="anchor" href="#arguments-2"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>deep</code></dt>
 <dd><p>Whether to make a deep clone.</p></dd>
@@ -248,6 +221,7 @@ a <code>fill</code> aesthetic mapping, which controls the fill color of regions.
 </div>
 
 </div>
+
 
     </div>
 

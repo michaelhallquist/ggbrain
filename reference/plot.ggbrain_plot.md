@@ -1,6 +1,6 @@
-# S3 method to allow for plot() syntax with ggbrain_panel objects
+# S3 method to allow for plot() syntax with ggbrain_plot objects
 
-S3 method to allow for plot() syntax with ggbrain_panel objects
+S3 method to allow for plot() syntax with ggbrain_plot objects
 
 ## Usage
 
@@ -17,4 +17,8 @@ plot(x, ...)
 
 - ...:
 
-  additional argument passed to the plot method
+  additional arguments passed to the plot method
+
+## Value
+
+The rendered `ggbrain_patchwork` object, invisibly.

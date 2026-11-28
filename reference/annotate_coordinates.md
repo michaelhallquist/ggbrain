@@ -6,7 +6,12 @@ slice along the slicing axis (e.g., z = 15)
 ## Usage
 
 ``` r
-annotate_coordinates(x = "right", y = "bottom", ..., placement = c("panel", "caption"))
+annotate_coordinates(
+  x = "right",
+  y = "bottom",
+  ...,
+  placement = c("panel", "caption")
+)
 ```
 
 ## Arguments

@@ -1,11 +1,5 @@
 # Generic R6 base class that is used to support + semantics
 
-Generic R6 base class that is used to support + semantics
-
-Generic R6 base class that is used to support + semantics
-
-## Details
-
 this object becomes a simple storage class that contains all relevant
 objects (e.g., ggbrain_images) required to generate a brain plot
 
@@ -58,6 +52,11 @@ objects (e.g., ggbrain_images) required to generate a brain plot
   a list with target resolution settings (voxel_size, interpolation,
   interpolation_value)
 
+- `ggb_render_args`:
+
+  optional list of arguments forwarded to \$render() when using +
+  render(...)
+
 - `action`:
 
   what should this ggb object contribute to another when added with it?
@@ -66,7 +65,7 @@ objects (e.g., ggbrain_images) required to generate a brain plot
 
 ### Public methods
 
-- [`ggb$new()`](#method-ggb-new)
+- [`ggb$new()`](#method-ggb-initialize)
 
 - [`ggb$add_layers()`](#method-ggb-add_layers)
 
@@ -94,7 +93,7 @@ objects (e.g., ggbrain_images) required to generate a brain plot
 
 ------------------------------------------------------------------------
 
-### Method `new()`
+### `ggb$new()`
 
 create a new ggb object. Note that inputs are always cloned to avoid
 unintended modify-in-place behaviors of R6 classes.
@@ -171,7 +170,7 @@ unintended modify-in-place behaviors of R6 classes.
 
 ------------------------------------------------------------------------
 
-### Method `add_layers()`
+### `ggb$add_layers()`
 
 add layers from another ggb object to this one
 
@@ -188,7 +187,7 @@ add layers from another ggb object to this one
 
 ------------------------------------------------------------------------
 
-### Method `add_slices()`
+### `ggb$add_slices()`
 
 add slices to the existing vector of slices
 
@@ -204,7 +203,7 @@ add slices to the existing vector of slices
 
 ------------------------------------------------------------------------
 
-### Method `add_cluster_slices()`
+### `ggb$add_cluster_slices()`
 
 add a cluster_slices_spec for deferred slice computation
 
@@ -220,7 +219,7 @@ add a cluster_slices_spec for deferred slice computation
 
 ------------------------------------------------------------------------
 
-### Method `get_cluster_data()`
+### `ggb$get_cluster_data()`
 
 retrieve cluster data from resolved cluster_slices specifications
 
@@ -247,7 +246,7 @@ used or render() hasn't been called
 
 ------------------------------------------------------------------------
 
-### Method `add_contrasts()`
+### `ggb$add_contrasts()`
 
 add contrast definitions to the plot object
 
@@ -264,7 +263,7 @@ add contrast definitions to the plot object
 
 ------------------------------------------------------------------------
 
-### Method `add_annotations()`
+### `ggb$add_annotations()`
 
 add annotations to panels
 
@@ -285,7 +284,7 @@ add annotations to panels
 
 ------------------------------------------------------------------------
 
-### Method `add_image_labels()`
+### `ggb$add_image_labels()`
 
 add labels to a given image
 
@@ -302,7 +301,7 @@ add labels to a given image
 
 ------------------------------------------------------------------------
 
-### Method `add_region_labels()`
+### `ggb$add_region_labels()`
 
 add a list of ggbrain_label objects to the overall ggb for compiling a
 plot
@@ -321,7 +320,7 @@ plot
 
 ------------------------------------------------------------------------
 
-### Method [`render()`](https://michaelhallquist.github.io/ggbrain/reference/render.md)
+### `ggb$render()`
 
 this method converts the ggb object into a compiled ggplot2 object that
 can then be passed to other functions from cowplot, ggplot2, and
@@ -342,7 +341,7 @@ underlying ggb fields that contain the elemental data.
 
 ------------------------------------------------------------------------
 
-### Method `get_slice_data()`
+### `ggb$get_slice_data()`
 
 get the slice data from the rendered plot for inspection
 
@@ -385,7 +384,7 @@ for that slice.
 
 ------------------------------------------------------------------------
 
-### Method [`plot()`](https://rdrr.io/r/graphics/plot.default.html)
+### `ggb$plot()`
 
 plot this ggb object – just an alias for render
 
@@ -407,7 +406,7 @@ requires that required elements are in place already.
 
 ------------------------------------------------------------------------
 
-### Method `clone()`
+### `ggb$clone()`
 
 The objects of this class are cloneable with this method.
 

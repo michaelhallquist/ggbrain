@@ -1,19 +1,13 @@
 # R6 class for a single panel of a ggbrain image
 
-R6 class for a single panel of a ggbrain image
-
-R6 class for a single panel of a ggbrain image
+Note that this class is exported only for power users and rarely needs
+to be called directly in typical use of the package. Instead, look at
+[`slices()`](https://michaelhallquist.github.io/ggbrain/reference/slices.md).
 
 ## Value
 
 a `ggbrain_panel` R6 class with fields related to a panel on the
 `ggbrain` plot
-
-## Details
-
-Note that this class is exported only for power users and rarely needs
-to be called directly in typical use of the package. Instead, look at
-[`slices()`](https://michaelhallquist.github.io/ggbrain/reference/slices.md).
 
 ## Public fields
 
@@ -25,7 +19,7 @@ to be called directly in typical use of the package. Instead, look at
 
 ### Public methods
 
-- [`ggbrain_panel$new()`](#method-ggbrain_panel-new)
+- [`ggbrain_panel$new()`](#method-ggbrain_panel-initialize)
 
 - [`ggbrain_panel$reset_limits()`](#method-ggbrain_panel-reset_limits)
 
@@ -49,7 +43,7 @@ to be called directly in typical use of the package. Instead, look at
 
 ------------------------------------------------------------------------
 
-### Method `new()`
+### `ggbrain_panel$new()`
 
 create a new ggbrain_panel object
 
@@ -66,7 +60,8 @@ create a new ggbrain_panel object
       ylab = NULL,
       theme_custom = NULL,
       annotations = NULL,
-      region_labels = NULL
+      region_labels = NULL,
+      base_size = NULL
     )
 
 #### Arguments
@@ -122,9 +117,13 @@ create a new ggbrain_panel object
   a list of ggbrain_label objects with data for plotting region labels
   on this panel
 
+- `base_size`:
+
+  base font size used in ggplot theming for this panel. Default: 14.
+
 ------------------------------------------------------------------------
 
-### Method `reset_limits()`
+### `ggbrain_panel$reset_limits()`
 
 Reset the scale limits for the specified layers
 
@@ -140,7 +139,7 @@ Reset the scale limits for the specified layers
 
 ------------------------------------------------------------------------
 
-### Method [`plot()`](https://rdrr.io/r/graphics/plot.default.html)
+### `ggbrain_panel$plot()`
 
 plot the panel
 
@@ -156,7 +155,7 @@ plot the panel
 
 ------------------------------------------------------------------------
 
-### Method `add_to_gg()`
+### `ggbrain_panel$add_to_gg()`
 
 add one or more custom ggplot settings to the panel
 
@@ -181,7 +180,7 @@ element is added sequentially
 
 ------------------------------------------------------------------------
 
-### Method `add_layer()`
+### `ggbrain_panel$add_layer()`
 
 adds a ggplot_layer object to the panel
 
@@ -197,7 +196,7 @@ adds a ggplot_layer object to the panel
 
 ------------------------------------------------------------------------
 
-### Method `remove_layers()`
+### `ggbrain_panel$remove_layers()`
 
 removes one or more layers by name
 
@@ -213,7 +212,7 @@ removes one or more layers by name
 
 ------------------------------------------------------------------------
 
-### Method `get_data()`
+### `ggbrain_panel$get_data()`
 
 returns the data for all layers in the object
 
@@ -223,7 +222,7 @@ returns the data for all layers in the object
 
 ------------------------------------------------------------------------
 
-### Method `get_layer_names()`
+### `ggbrain_panel$get_layer_names()`
 
 returns the names of the layers in this panel, ordered from bottom to
 top
@@ -234,7 +233,7 @@ top
 
 ------------------------------------------------------------------------
 
-### Method `get_layers()`
+### `ggbrain_panel$get_layers()`
 
 returns a list of ggbrain_layer objects that comprise this panel
 
@@ -244,7 +243,7 @@ returns a list of ggbrain_layer objects that comprise this panel
 
 ------------------------------------------------------------------------
 
-### Method `set_layer_order()`
+### `ggbrain_panel$set_layer_order()`
 
 sets the order of layers from bottom to top based on the layer names
 provided
@@ -262,7 +261,7 @@ provided
 
 ------------------------------------------------------------------------
 
-### Method `clone()`
+### `ggbrain_panel$clone()`
 
 The objects of this class are cloneable with this method.
 

@@ -1,19 +1,13 @@
 # An R6 class for constructing a ggbrain plot from a ggbrain_slices object
 
-An R6 class for constructing a ggbrain plot from a ggbrain_slices object
-
-An R6 class for constructing a ggbrain plot from a ggbrain_slices object
+Note that this class is exported only for power users and rarely needs
+to be called directly in typical use of the package. Instead, look at
+[`ggbrain()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain.md).
 
 ## Value
 
 a `ggbrain_plot` R6 class containing fields related to a ggbrain plot
 object
-
-## Details
-
-Note that this class is exported only for power users and rarely needs
-to be called directly in typical use of the package. Instead, look at
-[`ggbrain()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain.md).
 
 ## Active bindings
 
@@ -63,7 +57,7 @@ to be called directly in typical use of the package. Instead, look at
 
 ### Public methods
 
-- [`ggbrain_plot$new()`](#method-ggbrain_plot-new)
+- [`ggbrain_plot$new()`](#method-ggbrain_plot-initialize)
 
 - [`ggbrain_plot$add_layers()`](#method-ggbrain_plot-add_layers)
 
@@ -77,7 +71,7 @@ to be called directly in typical use of the package. Instead, look at
 
 ------------------------------------------------------------------------
 
-### Method `new()`
+### `ggbrain_plot$new()`
 
 instantiate a new instance of a ggbrain_plot object
 
@@ -116,7 +110,7 @@ instantiate a new instance of a ggbrain_plot object
 
 ------------------------------------------------------------------------
 
-### Method `add_layers()`
+### `ggbrain_plot$add_layers()`
 
 adds one or more ggbrain_layer objects to this plot
 
@@ -133,7 +127,7 @@ adds one or more ggbrain_layer objects to this plot
 
 ------------------------------------------------------------------------
 
-### Method `reset_layers()`
+### `ggbrain_plot$reset_layers()`
 
 removes all existing layers from this ggbrain_plot object
 
@@ -143,7 +137,7 @@ removes all existing layers from this ggbrain_plot object
 
 ------------------------------------------------------------------------
 
-### Method `generate_plot()`
+### `ggbrain_plot$generate_plot()`
 
 generate the plot
 
@@ -188,7 +182,7 @@ the legend
 
 ------------------------------------------------------------------------
 
-### Method [`plot()`](https://rdrr.io/r/graphics/plot.default.html)
+### `ggbrain_plot$plot()`
 
 return a plot of all panels as a patchwork object
 
@@ -210,7 +204,7 @@ return a plot of all panels as a patchwork object
 
 ------------------------------------------------------------------------
 
-### Method `clone()`
+### `ggbrain_plot$clone()`
 
 The objects of this class are cloneable with this method.
 

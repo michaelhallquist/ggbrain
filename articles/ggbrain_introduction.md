@@ -208,8 +208,8 @@ slices include:
   Default is NULL (none).
 - `xlab`: The x axis label of the panel
 - `ylab`: The y axis label of the panel
-- `theme_custom`: A ggplot2 `theme()` (or list of theme calls) added to
-  this panel that customizes its appearance.
+- `theme_custom`: A ggplot2 `theme()` added to this panel that
+  customizes its appearance.
 
 ``` r
 
@@ -439,7 +439,7 @@ call. Here are the key arguments:
   [`integer_breaks()`](https://michaelhallquist.github.io/ggbrain/reference/integer_breaks.md),
   which draws a few integer-valued breaks (usually, 5) between the min
   and max of the scale.
-- `unify_scale`: if TRUE (default), the color scale across panels
+- `unify_scales`: if TRUE (default), the color scale across panels
   (slices) will be equated. If FALSE, each panel will apply the color
   scale independently such that the min and max are slice-dependent.
 - `fill_scale`: a `scale_fill_*` object use for mapping the numeric
@@ -809,8 +809,8 @@ as noted above)
 ``` r
 
 gg <- ggbrain() +
-  images(c(underlay = t1, overlay = overlay)) +
-  slices("z=0") +
+  images(c(underlay = underlay_2mm, overlay = pe_overlay_2mm)) +
+  slices("z = 0") +
   geom_brain("underlay") +
   geom_brain_clusterized(
     definition     = "overlay[abs(overlay) > 3]",
@@ -820,7 +820,11 @@ gg <- ggbrain() +
     fill_scale     = scale_fill_manual(values = c("1" = "red", "2" = "blue", "3" = "green")),
     cluster_info   = c("number", "voxels") # legend labels: e.g., "1: 1312 voxels"
   )
+
+plot(gg)
 ```
+
+![](ggbrain_introduction_files/figure-html/unnamed-chunk-29-1.png)
 
 Tips:
 

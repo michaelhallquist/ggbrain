@@ -1,23 +1,17 @@
 # R6 class for a single layer of a ggbrain panel using fill geom
 
-R6 class for a single layer of a ggbrain panel using fill geom
-
-R6 class for a single layer of a ggbrain panel using fill geom
+Note that this class is exported only for power users and rarely needs
+to be called directly in typical use of the package. Instead, look at
+[`geom_brain()`](https://michaelhallquist.github.io/ggbrain/reference/geom_brain.md).
 
 ## Value
 
 a `ggbrain_layer_brain` R6 class with fields related to a brain visual
 layer (relates to `geom_brain`)
 
-## Details
-
-Note that this class is exported only for power users and rarely needs
-to be called directly in typical use of the package. Instead, look at
-[`geom_brain()`](https://michaelhallquist.github.io/ggbrain/reference/geom_brain.md).
-
 ## Super class
 
-[`ggbrain::ggbrain_layer`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.md)
+[`ggbrain_layer`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.md)
 -\> `ggbrain_layer_brain`
 
 ## Active bindings
@@ -37,7 +31,7 @@ to be called directly in typical use of the package. Instead, look at
 
 ### Public methods
 
-- [`ggbrain_layer_brain$new()`](#method-ggbrain_layer_brain-new)
+- [`ggbrain_layer_brain$new()`](#method-ggbrain_layer_brain-initialize)
 
 - [`ggbrain_layer_brain$add_to_gg()`](#method-ggbrain_layer_brain-add_to_gg)
 
@@ -45,19 +39,19 @@ to be called directly in typical use of the package. Instead, look at
 
 Inherited methods
 
-- [`ggbrain::ggbrain_layer$get_data()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-get_data)
-- [`ggbrain::ggbrain_layer$is_empty()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-is_empty)
-- [`ggbrain::ggbrain_layer$plot()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-plot)
-- [`ggbrain::ggbrain_layer$set_breaks()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-set_breaks)
-- [`ggbrain::ggbrain_layer$set_limits()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-set_limits)
-- [`ggbrain::ggbrain_layer$set_neg_breaks()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-set_neg_breaks)
-- [`ggbrain::ggbrain_layer$set_neg_limits()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-set_neg_limits)
-- [`ggbrain::ggbrain_layer$set_pos_breaks()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-set_pos_breaks)
-- [`ggbrain::ggbrain_layer$set_pos_limits()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-set_pos_limits)
+- [`ggbrain_layer$get_data()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-get_data)
+- [`ggbrain_layer$is_empty()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-is_empty)
+- [`ggbrain_layer$plot()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-plot)
+- [`ggbrain_layer$set_breaks()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-set_breaks)
+- [`ggbrain_layer$set_limits()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-set_limits)
+- [`ggbrain_layer$set_neg_breaks()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-set_neg_breaks)
+- [`ggbrain_layer$set_neg_limits()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-set_neg_limits)
+- [`ggbrain_layer$set_pos_breaks()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-set_pos_breaks)
+- [`ggbrain_layer$set_pos_limits()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-set_pos_limits)
 
 ------------------------------------------------------------------------
 
-### Method `new()`
+### `ggbrain_layer_brain$new()`
 
 create a new ggbrain_layer object
 
@@ -67,7 +61,7 @@ create a new ggbrain_layer object
       name = NULL,
       definition = NULL,
       limits = NULL,
-      breaks = integer_breaks(),
+      breaks = NULL,
       show_legend = TRUE,
       interpolate = NULL,
       unify_scales = TRUE,
@@ -189,7 +183,7 @@ of regions.
 
 ------------------------------------------------------------------------
 
-### Method `add_to_gg()`
+### `ggbrain_layer_brain$add_to_gg()`
 
 Draw the fill and its layer-specific opacity key.
 
@@ -205,7 +199,7 @@ Draw the fill and its layer-specific opacity key.
 
 ------------------------------------------------------------------------
 
-### Method `clone()`
+### `ggbrain_layer_brain$clone()`
 
 The objects of this class are cloneable with this method.
 

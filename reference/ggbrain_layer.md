@@ -1,19 +1,13 @@
 # R6 class for a single layer of a ggbrain panel
 
-R6 class for a single layer of a ggbrain panel
-
-R6 class for a single layer of a ggbrain panel
+Note that this class is exported only for power users and rarely needs
+to be called directly in typical use of the package. Instead, look at
+geom_brain() and geom_outline().
 
 ## Value
 
 a `ggbrain_layer` R6 class containing fields related to a visual layer
 on the `ggbrain` plot
-
-## Details
-
-Note that this class is exported only for power users and rarely needs
-to be called directly in typical use of the package. Instead, look at
-geom_brain() and geom_outline().
 
 ## Active bindings
 
@@ -95,7 +89,7 @@ geom_brain() and geom_outline().
 
 ### Public methods
 
-- [`ggbrain_layer$new()`](#method-ggbrain_layer-new)
+- [`ggbrain_layer$new()`](#method-ggbrain_layer-initialize)
 
 - [`ggbrain_layer$set_limits()`](#method-ggbrain_layer-set_limits)
 
@@ -121,7 +115,7 @@ geom_brain() and geom_outline().
 
 ------------------------------------------------------------------------
 
-### Method `new()`
+### `ggbrain_layer$new()`
 
 create a new ggbrain_layer object
 
@@ -131,7 +125,7 @@ create a new ggbrain_layer object
       name = NULL,
       definition = NULL,
       limits = NULL,
-      breaks = integer_breaks(),
+      breaks = NULL,
       show_legend = TRUE,
       interpolate = NULL,
       unify_scales = TRUE,
@@ -211,13 +205,13 @@ create a new ggbrain_layer object
 
 ------------------------------------------------------------------------
 
-### Method `set_limits()`
+### `ggbrain_layer$set_limits()`
 
 set the limits for this layer's scale
 
 #### Usage
 
-    ggbrain_layer$set_limits(limits)
+    ggbrain_layer$set_limits(limits, transformed = FALSE)
 
 #### Arguments
 
@@ -226,9 +220,14 @@ set the limits for this layer's scale
   a 2-element numeric vector setting the lower and upper limits on the
   layer's scale
 
+- `transformed`:
+
+  logical; if TRUE, `limits` are already in transformed scale space.
+  Default: FALSE.
+
 ------------------------------------------------------------------------
 
-### Method `set_pos_limits()`
+### `ggbrain_layer$set_pos_limits()`
 
 set the limits for this layer's positive scale (only relevant to
 bisided)
@@ -246,9 +245,9 @@ bisided)
 
 ------------------------------------------------------------------------
 
-### Method `set_neg_limits()`
+### `ggbrain_layer$set_neg_limits()`
 
-set the limits for this layer's positive scale (only relevant to
+set the limits for this layer's negative scale (only relevant to
 bisided)
 
 #### Usage
@@ -260,11 +259,11 @@ bisided)
 - `limits`:
 
   a 2-element numeric vector setting the lower and upper limits on the
-  layer's positive scale
+  layer's negative scale
 
 ------------------------------------------------------------------------
 
-### Method `set_breaks()`
+### `ggbrain_layer$set_breaks()`
 
 set the breaks element of this layer's scale
 
@@ -276,11 +275,11 @@ set the breaks element of this layer's scale
 
 - `breaks`:
 
-  a function used to label the breaks
+  a function, vector, or waiver used to label the breaks
 
 ------------------------------------------------------------------------
 
-### Method `set_pos_breaks()`
+### `ggbrain_layer$set_pos_breaks()`
 
 set the breaks element of this layer's positive scale (only relevant to
 bisided)
@@ -293,11 +292,11 @@ bisided)
 
 - `breaks`:
 
-  a function used to label the positive breaks
+  a function, vector, or waiver used to label the positive breaks
 
 ------------------------------------------------------------------------
 
-### Method `set_neg_breaks()`
+### `ggbrain_layer$set_neg_breaks()`
 
 set the breaks element of this layer's negative scale (only relevant to
 bisided)
@@ -310,11 +309,11 @@ bisided)
 
 - `breaks`:
 
-  a function used to label the negative breaks
+  a function, vector, or waiver used to label the negative breaks
 
 ------------------------------------------------------------------------
 
-### Method [`plot()`](https://rdrr.io/r/graphics/plot.default.html)
+### `ggbrain_layer$plot()`
 
 plot this layer alone (mostly for debugging)
 
@@ -324,7 +323,7 @@ plot this layer alone (mostly for debugging)
 
 ------------------------------------------------------------------------
 
-### Method `add_to_gg()`
+### `ggbrain_layer$add_to_gg()`
 
 method to add this layer to an existing ggplot object
 
@@ -340,7 +339,7 @@ method to add this layer to an existing ggplot object
 
 ------------------------------------------------------------------------
 
-### Method `get_data()`
+### `ggbrain_layer$get_data()`
 
 return the data.frame associated with this layer
 
@@ -357,7 +356,7 @@ return the data.frame associated with this layer
 
 ------------------------------------------------------------------------
 
-### Method `is_empty()`
+### `ggbrain_layer$is_empty()`
 
 returns TRUE if all values are NA or if the data has 0 rows
 
@@ -367,7 +366,7 @@ returns TRUE if all values are NA or if the data has 0 rows
 
 ------------------------------------------------------------------------
 
-### Method `clone()`
+### `ggbrain_layer$clone()`
 
 The objects of this class are cloneable with this method.
 

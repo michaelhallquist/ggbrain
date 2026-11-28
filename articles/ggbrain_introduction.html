@@ -250,8 +250,8 @@ the panel. Default is NULL (none).</li>
 <li>
 <code>ylab</code>: The y axis label of the panel</li>
 <li>
-<code>theme_custom</code>: A ggplot2 <code>theme()</code> (or list
-of theme calls) added to this panel that customizes its appearance.</li>
+<code>theme_custom</code>: A ggplot2 <code>theme()</code> added to
+this panel that customizes its appearance.</li>
 </ul>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gg_obj</span> <span class="op">&lt;-</span> <span class="va">gg_obj</span> <span class="op">+</span></span>
@@ -462,7 +462,7 @@ default is <code><a href="../reference/integer_breaks.html">integer_breaks()</a>
 integer-valued breaks (usually, 5) between the min and max of the
 scale.</li>
 <li>
-<code>unify_scale</code>: if TRUE (default), the color scale across
+<code>unify_scales</code>: if TRUE (default), the color scale across
 panels (slices) will be equated. If FALSE, each panel will apply the
 color scale independently such that the min and max are
 slice-dependent.</li>
@@ -764,8 +764,8 @@ layer; it does <em>not</em> add slices automatically (that is done with
 <code><a href="../reference/cluster_slices.html">cluster_slices()</a></code>, as noted above)</p>
 <div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gg</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ggbrain.html">ggbrain</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">t1</span>, overlay <span class="op">=</span> <span class="va">overlay</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/slices.html">slices</a></span><span class="op">(</span><span class="st">"z=0"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">underlay_2mm</span>, overlay <span class="op">=</span> <span class="va">pe_overlay_2mm</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/slices.html">slices</a></span><span class="op">(</span><span class="st">"z = 0"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"underlay"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/geom_brain_clusterized.html">geom_brain_clusterized</a></span><span class="op">(</span></span>
 <span>    definition     <span class="op">=</span> <span class="st">"overlay[abs(overlay) &gt; 3]"</span>,</span>
@@ -774,7 +774,10 @@ layer; it does <em>not</em> add slices automatically (that is done with
 <span>    min_clust_size <span class="op">=</span> <span class="fl">40</span>,</span>
 <span>    fill_scale     <span class="op">=</span> <span class="fu">scale_fill_manual</span><span class="op">(</span>values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"1"</span> <span class="op">=</span> <span class="st">"red"</span>, <span class="st">"2"</span> <span class="op">=</span> <span class="st">"blue"</span>, <span class="st">"3"</span> <span class="op">=</span> <span class="st">"green"</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>    cluster_info   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"number"</span>, <span class="st">"voxels"</span><span class="op">)</span> <span class="co"># legend labels: e.g., "1: 1312 voxels"</span></span>
-<span>  <span class="op">)</span></span></code></pre></div>
+<span>  <span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">gg</span><span class="op">)</span></span></code></pre></div>
+<p><img src="ggbrain_introduction_files/figure-html/unnamed-chunk-29-1.png" class="r-plt" alt="" width="576"></p>
 <p>Tips:</p>
 <ul>
 <li>Combine with <code><a href="../reference/slices.html">slices()</a></code> to choose where to view the

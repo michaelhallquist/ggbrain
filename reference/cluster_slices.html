@@ -156,7 +156,7 @@ to connect regardless of sign.</p></dd>
 
 <dt id="arg-slice-at">slice_at<a class="anchor" aria-label="anchor" href="#arg-slice-at"></a></dt>
 <dd><p>Location within each cluster used to select a slice.
-<code>"center_of_mass"</code> (default) uses the cluster's center of mass.
+<code>"center_of_mass"</code> (default) uses the cluster's center of mass. On an oblique axis, the slice is selected in voxel coordinates.
 <code>"peak"</code> uses the voxel with the largest absolute value in the clustering
 image or contrast. <code>"nearest"</code> uses the cluster voxel closest to the
 center of mass by Euclidean distance in world coordinates.</p></dd>

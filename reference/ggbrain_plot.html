@@ -5,9 +5,9 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="An R6 class for constructing a ggbrain plot from a ggbrain_slices object — ggbrain_plot"><meta name="description" content="An R6 class for constructing a ggbrain plot from a ggbrain_slices object
-An R6 class for constructing a ggbrain plot from a ggbrain_slices object"><meta property="og:description" content="An R6 class for constructing a ggbrain plot from a ggbrain_slices object
-An R6 class for constructing a ggbrain plot from a ggbrain_slices object"></head><body>
+</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="An R6 class for constructing a ggbrain plot from a ggbrain_slices object — ggbrain_plot"><meta name="description" content="Note that this class is exported only for power users and rarely needs to be called directly
+in typical use of the package. Instead, look at ggbrain()."><meta property="og:description" content="Note that this class is exported only for power users and rarely needs to be called directly
+in typical use of the package. Instead, look at ggbrain()."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -48,8 +48,8 @@ An R6 class for constructing a ggbrain plot from a ggbrain_slices object"></head
     </div>
 
     <div class="ref-description section level2">
-    <p>An R6 class for constructing a ggbrain plot from a ggbrain_slices object</p>
-<p>An R6 class for constructing a ggbrain plot from a ggbrain_slices object</p>
+    <p>Note that this class is exported only for power users and rarely needs to be called directly
+in typical use of the package. Instead, look at <code><a href="ggbrain.html">ggbrain()</a></code>.</p>
     </div>
 
 
@@ -58,47 +58,42 @@ An R6 class for constructing a ggbrain plot from a ggbrain_slices object"></head
     <p>a <code>ggbrain_plot</code> R6 class containing fields related to a ggbrain plot object</p>
     </div>
     <div class="section level2">
-    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Note that this class is exported only for power users and rarely needs to be called directly
-in typical use of the package. Instead, look at <code><a href="ggbrain.html">ggbrain()</a></code>.</p>
-    </div>
-    <div class="section level2">
     <h2 id="active-bindings">Active bindings<a class="anchor" aria-label="anchor" href="#active-bindings"></a></h2>
     <p></p><div class="r6-active-bindings"><dl><dt><code>slices</code></dt>
 <dd><p>a ggbrain_slices object containing all slice data for this plot</p></dd>
 
 
-<dt><code>layers</code></dt>
+    <dt><code>layers</code></dt>
 <dd><p>a list of ggbrain_layer objects for this plot. Note that in assignment, the
 input can be a list of ggbrain_layer objects, or a list of lists where each inner element
 specifies the settings for that layer. Example: <code>list(list(name='hello', fill_scale=scale_fill_distiller())</code></p></dd>
 
 
-<dt><code>annotations</code></dt>
+    <dt><code>annotations</code></dt>
 <dd><p>a list of annotations to be added to this plot</p></dd>
 
 
-<dt><code>region_labels</code></dt>
+    <dt><code>region_labels</code></dt>
 <dd><p>a list of region_labels to be added to this plot</p></dd>
 
 
-<dt><code>panel_settings</code></dt>
+    <dt><code>panel_settings</code></dt>
 <dd><p>a list of panel settings (aesthetics) to be added to this plot</p></dd>
 
 
-<dt><code>title</code></dt>
+    <dt><code>title</code></dt>
 <dd><p>overall plot title, added to composite plot by <code><a href="https://patchwork.data-imaginist.com/reference/plot_annotation.html" class="external-link">patchwork::plot_annotation()</a></code></p></dd>
 
 
-<dt><code>bg_color</code></dt>
+    <dt><code>bg_color</code></dt>
 <dd><p>background color of plot</p></dd>
 
 
-<dt><code>text_color</code></dt>
+    <dt><code>text_color</code></dt>
 <dd><p>the color of text use across panels (can be overridden by panel settings)</p></dd>
 
 
-<dt><code>base_size</code></dt>
+    <dt><code>base_size</code></dt>
 <dd><p>the base size of text used in ggplot theming</p></dd>
 
 
@@ -109,15 +104,14 @@ specifies the settings for that layer. Example: <code>list(list(name='hello', fi
 
 <div class="section">
 <h3 id="public-methods">Public methods<a class="anchor" aria-label="anchor" href="#public-methods"></a></h3>
-
-<ul><li><p><a href="#method-ggbrain_plot-new"><code>ggbrain_plot$new()</code></a></p></li>
+<p></p><ul><li><p><a href="#method-ggbrain_plot-initialize"><code>ggbrain_plot$new()</code></a></p></li>
 <li><p><a href="#method-ggbrain_plot-add_layers"><code>ggbrain_plot$add_layers()</code></a></p></li>
 <li><p><a href="#method-ggbrain_plot-reset_layers"><code>ggbrain_plot$reset_layers()</code></a></p></li>
 <li><p><a href="#method-ggbrain_plot-generate_plot"><code>ggbrain_plot$generate_plot()</code></a></p></li>
 <li><p><a href="#method-ggbrain_plot-plot"><code>ggbrain_plot$plot()</code></a></p></li>
 <li><p><a href="#method-ggbrain_plot-clone"><code>ggbrain_plot$clone()</code></a></p></li>
-</ul></div><p></p><hr><a id="method-ggbrain_plot-new"></a><div class="section">
-<h3 id="method-new-">Method <code>new()</code><a class="anchor" aria-label="anchor" href="#method-new-"></a></h3>
+</ul></div><p></p><hr><a id="method-ggbrain_plot-initialize"></a><div class="section">
+<h3 id="ggbrain-plot-new-"><code>ggbrain_plot$new()</code><a class="anchor" aria-label="anchor" href="#ggbrain-plot-new-"></a></h3>
 <p>instantiate a new instance of a ggbrain_plot object</p><div class="section">
 <h4 id="usage">Usage<a class="anchor" aria-label="anchor" href="#usage"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va"><a href="../reference/ggbrain_plot.html">ggbrain_plot</a></span><span class="op">$</span><span class="fu">new</span><span class="op">(</span></span>
@@ -127,41 +121,35 @@ specifies the settings for that layer. Example: <code>list(list(name='hello', fi
 <span>  base_size <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  slice_data <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div>
-
-<div class="section">
+</div><p></p><div class="section">
 <h4 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>title</code></dt>
 <dd><p>overall plot title</p></dd>
 
-
-<dt><code>bg_color</code></dt>
+      <dt><code>bg_color</code></dt>
 <dd><p>background color of plot</p></dd>
 
-
-<dt><code>text_color</code></dt>
+      <dt><code>text_color</code></dt>
 <dd><p>text color of plot. If NULL, a contrasting color is chosen from the background.</p></dd>
 
-
-<dt><code>base_size</code></dt>
+      <dt><code>base_size</code></dt>
 <dd><p>base size of text used in ggplot theming</p></dd>
 
-
-<dt><code>slice_data</code></dt>
+      <dt><code>slice_data</code></dt>
 <dd><p>a ggbrain_slices object generated by ggbrain_images$get_slices()</p></dd>
 
 
 </dl><p></p></div>
 </div>
 
-</div><p></p><hr><a id="method-ggbrain_plot-add_layers"></a><div class="section">
-<h3 id="method-add-layers-">Method <code>add_layers()</code><a class="anchor" aria-label="anchor" href="#method-add-layers-"></a></h3>
+</div>
+
+<p></p><hr><a id="method-ggbrain_plot-add_layers"></a><div class="section">
+<h3 id="ggbrain-plot-add-layers-"><code>ggbrain_plot$add_layers()</code><a class="anchor" aria-label="anchor" href="#ggbrain-plot-add-layers-"></a></h3>
 <p>adds one or more ggbrain_layer objects to this plot</p><div class="section">
 <h4 id="usage-1">Usage<a class="anchor" aria-label="anchor" href="#usage-1"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ggbrain_plot</span><span class="op">$</span><span class="fu">add_layers</span><span class="op">(</span>layers <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div>
-
-<div class="section">
+</div><p></p><div class="section">
 <h4 id="arguments-1">Arguments<a class="anchor" aria-label="anchor" href="#arguments-1"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>layers</code></dt>
 <dd><p>a list of ggbrain_layer objects (can also be a list that just specifies names, definitions, etc.)</p></dd>
@@ -170,16 +158,19 @@ specifies the settings for that layer. Example: <code>list(list(name='hello', fi
 </dl><p></p></div>
 </div>
 
-</div><p></p><hr><a id="method-ggbrain_plot-reset_layers"></a><div class="section">
-<h3 id="method-reset-layers-">Method <code>reset_layers()</code><a class="anchor" aria-label="anchor" href="#method-reset-layers-"></a></h3>
+</div>
+
+<p></p><hr><a id="method-ggbrain_plot-reset_layers"></a><div class="section">
+<h3 id="ggbrain-plot-reset-layers-"><code>ggbrain_plot$reset_layers()</code><a class="anchor" aria-label="anchor" href="#ggbrain-plot-reset-layers-"></a></h3>
 <p>removes all existing layers from this ggbrain_plot object</p><div class="section">
 <h4 id="usage-2">Usage<a class="anchor" aria-label="anchor" href="#usage-2"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ggbrain_plot</span><span class="op">$</span><span class="fu">reset_layers</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
+</div>
 
-</div><p></p><hr><a id="method-ggbrain_plot-generate_plot"></a><div class="section">
-<h3 id="method-generate-plot-">Method <code>generate_plot()</code><a class="anchor" aria-label="anchor" href="#method-generate-plot-"></a></h3>
+<p></p><hr><a id="method-ggbrain_plot-generate_plot"></a><div class="section">
+<h3 id="ggbrain-plot-generate-plot-"><code>ggbrain_plot$generate_plot()</code><a class="anchor" aria-label="anchor" href="#ggbrain-plot-generate-plot-"></a></h3>
 <p>generate the plot</p><div class="section">
 <h4 id="usage-3">Usage<a class="anchor" aria-label="anchor" href="#usage-3"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ggbrain_plot</span><span class="op">$</span><span class="fu">generate_plot</span><span class="op">(</span></span>
@@ -187,9 +178,7 @@ specifies the settings for that layer. Example: <code>list(list(name='hello', fi
 <span>  slice_indices <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  peak_voxels <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div>
-
-<div class="section">
+</div><p></p><div class="section">
 <h4 id="arguments-2">Arguments<a class="anchor" aria-label="anchor" href="#arguments-2"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>layers</code></dt>
 <dd><p>a list of layers to be displayed on each panel, the order of which yields the
@@ -199,19 +188,16 @@ the layer <code>name</code>, which is used to lookup data of images or contrasts
 slice_data object. If NULL, all layers in the slices object will be plotted. If only
 a character string is passed, then those layers will be plotted with default scales.</p></dd>
 
-
-<dt><code>slice_indices</code></dt>
+      <dt><code>slice_indices</code></dt>
 <dd><p>An optional subset of slice indices to display from the stored slice data</p></dd>
 
-
-<dt><code>peak_voxels</code></dt>
+      <dt><code>peak_voxels</code></dt>
 <dd><p>Voxel coordinates of selected cluster peaks for crosshair annotations</p></dd>
 
 
 </dl><p></p></div>
-</div>
-<div class="section">
-<h4 id="details-1">Details<a class="anchor" aria-label="anchor" href="#details-1"></a></h4>
+</div><p></p><div class="section">
+<h4 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h4>
 <p>In addition to <code>name</code>, the elements of a layer can include
 <code>fill_scale</code> a ggplot2 scale object for coloring the layer. Should be a scale_fill_* object.
 <code>limits</code> the numeric limits to use for the color scale of this layer
@@ -219,36 +205,34 @@ a character string is passed, then those layers will be plotted with default sca
 <code>show_legend</code> if FALSE, the color scale will not appear in the legend</p>
 </div>
 
+</div>
 
-</div><p></p><hr><a id="method-ggbrain_plot-plot"></a><div class="section">
-<h3 id="method-plot-">Method <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code><a class="anchor" aria-label="anchor" href="#method-plot-"></a></h3>
+<p></p><hr><a id="method-ggbrain_plot-plot"></a><div class="section">
+<h3 id="ggbrain-plot-plot-"><code>ggbrain_plot$plot()</code><a class="anchor" aria-label="anchor" href="#ggbrain-plot-plot-"></a></h3>
 <p>return a plot of all panels as a patchwork object</p><div class="section">
 <h4 id="usage-4">Usage<a class="anchor" aria-label="anchor" href="#usage-4"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ggbrain_plot</span><span class="op">$</span><span class="fu">plot</span><span class="op">(</span>guides <span class="op">=</span> <span class="st">"collect"</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div>
-
-<div class="section">
+</div><p></p><div class="section">
 <h4 id="arguments-3">Arguments<a class="anchor" aria-label="anchor" href="#arguments-3"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>guides</code></dt>
 <dd><p>Passes through to patchwork::plot_layout to control how legends are combined across plots. The default
 is "collect", which collects legends within a given nesting level (removes duplicates).</p></dd>
 
-
-<dt><code>...</code></dt>
+      <dt><code>...</code></dt>
 <dd><p>additional arguments. Not used currently</p></dd>
 
 
 </dl><p></p></div>
 </div>
 
-</div><p></p><hr><a id="method-ggbrain_plot-clone"></a><div class="section">
-<h3 id="method-clone-">Method <code>clone()</code><a class="anchor" aria-label="anchor" href="#method-clone-"></a></h3>
+</div>
+
+<p></p><hr><a id="method-ggbrain_plot-clone"></a><div class="section">
+<h3 id="ggbrain-plot-clone-"><code>ggbrain_plot$clone()</code><a class="anchor" aria-label="anchor" href="#ggbrain-plot-clone-"></a></h3>
 <p>The objects of this class are cloneable with this method.</p><div class="section">
 <h4 id="usage-5">Usage<a class="anchor" aria-label="anchor" href="#usage-5"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ggbrain_plot</span><span class="op">$</span><span class="fu">clone</span><span class="op">(</span>deep <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div>
-
-<div class="section">
+</div><p></p><div class="section">
 <h4 id="arguments-4">Arguments<a class="anchor" aria-label="anchor" href="#arguments-4"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>deep</code></dt>
 <dd><p>Whether to make a deep clone.</p></dd>
@@ -258,6 +242,7 @@ is "collect", which collects legends within a given nesting level (removes dupli
 </div>
 
 </div>
+
 
     </div>
 
