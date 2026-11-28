@@ -15,18 +15,23 @@ continuous_fill_limits <- function(scale, values) {
 
 # Resolve ggplot2's automatic endpoints and limit functions on the selected data.
 resolved_fill_limits <- function(scale, values) {
-  if (is.numeric(scale$limits) && !anyNA(scale$limits)) return(scale$limits)
-  trained_range <- continuous_fill_limits(scale, values)
-  if (is.null(trained_range)) return(NULL)
-  trained <- scale$clone()
-  trained$train(trained_range)
-  trained$get_limits()
+  limits <- scale$limits
+  if (is.numeric(limits) && !anyNA(limits)) return(limits)
+  trained <- continuous_fill_limits(scale, values)
+  if (is.null(trained) || is.null(limits)) return(trained)
+
+  # Lower and upper bounds describe data values even when the transform is decreasing.
+  data_range <- sort(scale$trans$inverse(trained))
+  bounds <- if (is.function(limits)) limits(data_range) else scale$trans$inverse(limits)
+  automatic <- is.na(bounds)
+  bounds[automatic] <- data_range[automatic]
+  transform_scale_limits(scale, bounds)
 }
 
 transform_scale_limits <- function(scale, limits) {
   if (is.null(scale) || is.null(limits)) return(limits)
   tlim <- scale$transform(limits)
-  if (length(tlim) == 2L && all(is.finite(tlim)) && tlim[1L] > tlim[2L]) {
+  if (length(tlim) == 2L && !anyNA(tlim) && tlim[1L] > tlim[2L]) {
     rev(tlim)
   } else {
     tlim

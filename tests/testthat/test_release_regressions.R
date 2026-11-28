@@ -18,6 +18,10 @@ test_that("partial and functional limits are resolved across panels in scale spa
     expect_equal(panel_limits(unified, i), c(0, 41))
   }
   expect_equal(panel_limits(local, 1), c(0, 5))
+  reverse <- render(base + geom_brain("a", fill_scale = ggplot2::scale_fill_gradient(
+    transform = "reverse", limits = c(0, NA)
+  )))
+  for (i in 1:2) expect_equal(panel_limits(reverse, i), c(-40, 0))
   expect_null(scale$limits)
   expect_true(is.function(dynamic$limits))
 
