@@ -18,37 +18,40 @@
 // [[Rcpp::export]]
 
 arma::mat nn_impute(const arma::mat& in_mat, int neighbors = 4, int radius = 8, std::string aggfun = "mean", bool ignore_zeros = true) {
+  if (neighbors < 1) {
+    Rcpp::stop("neighbors must be at least 1");
+  }
+  if (radius < 0) {
+    Rcpp::stop("radius must be non-negative");
+  }
   if (aggfun != "mean" && aggfun != "median" && aggfun != "mode") {
     Rcpp::stop("Unable to interpret aggfun '" + aggfun + "'");
   }
 
   // find NAs to interpolate
   mat out_mat = in_mat;
-  //Rcout << "About to find non finite" << std::endl;
   uvec na_indices = find_nonfinite(in_mat);
-  //Rcout << "About to call ind2sub" << std::endl;
   umat na_mat = ind2sub(size(in_mat), na_indices);
-  
+
   // loop over missing values and replace them with neighbors
-  for (int i = 0; i < na_indices.size(); i++) {
-    //Rcout << "calling nearest_pts for: " << na_mat(0,i) << ", " << na_mat(1,i) << std::endl;
-    arma::vec pts = nearest_pts(na_mat(0,i), na_mat(1,i), in_mat, neighbors, radius, ignore_zeros);
-    
+  for (arma::uword i = 0; i < na_indices.n_elem; i++) {
+    arma::vec pts = nearest_pts(na_mat(0, i), na_mat(1, i), in_mat, neighbors, radius, ignore_zeros);
+
     // If no valid neighbors found, leave as NA (don't try to impute)
     if (pts.n_elem == 0) {
       continue;
     }
-    
+
     if (aggfun == "mean") {
       out_mat(na_indices(i)) = mean(pts);
     } else if (aggfun == "median") {
       out_mat(na_indices(i)) = median(pts);
     } else if (aggfun == "mode") {
-      out_mat(na_indices(i)) = integer_mode(conv_to<ivec>::from(pts)); // force conversion to integers
+      out_mat(na_indices(i)) = integer_mode(conv_to<ivec>::from(arma::round(pts)), ignore_zeros);
     }
   }
-  
-  return(out_mat);
+
+  return out_mat;
 }
 
 

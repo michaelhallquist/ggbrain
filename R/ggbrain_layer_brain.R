@@ -150,7 +150,7 @@ ggbrain_layer_brain <- R6::R6Class(
     #' @param data the data.frame containing image data for this layer. Must contain "dim1", "dim2",
     #'   and "value" as columns
     initialize = function(name = NULL, definition = NULL, 
-      limits = NULL, breaks = integer_breaks(), show_legend = TRUE, interpolate = NULL, unify_scales=TRUE, alpha = NULL,
+      limits = NULL, breaks = NULL, show_legend = TRUE, interpolate = NULL, unify_scales=TRUE, alpha = NULL,
       mapping = ggplot2::aes(fill=value), fill = NULL, fill_scale = NULL, blur_edge = NULL,
       fill_holes = NULL, remove_specks = NULL, trim_threads = NULL, data = NULL,
       alpha_cutoff = NULL, alpha_power = 2) {
@@ -170,7 +170,7 @@ ggbrain_layer_brain <- R6::R6Class(
 
       # fill-specific initialization steps
       if (!is.null(fill)) self$fill <- fill # fixed fill
-      self$fill_scale <- fill_scale
+      if (!is.null(fill_scale)) self$fill_scale <- fill_scale
 
       if (is.null(mapping) && !is.null(alpha_cutoff)) mapping <- ggplot2::aes(fill = value)
       if (!is.null(mapping)) self$mapping <- mapping

@@ -58,12 +58,20 @@ ggbrain_panel <- R6::R6Class(
       )
     },
     generate_ggplot = function() {
-      blank_gg <- ggplot(mapping = aes(x=dim1, y=dim2))
       empty <- sapply(private$pvt_layer_objs, function(x) x$is_empty())
       to_plot <- private$pvt_layer_objs[!empty]
+      grid_df <- if (length(to_plot) > 0L) {
+        to_plot[[1L]]$get_data()[, c("dim1", "dim2"), drop = FALSE]
+      } else {
+        data.frame(dim1 = numeric(0), dim2 = numeric(0))
+      }
+      blank_gg <- ggplot(data = grid_df, mapping = aes(x = dim1, y = dim2))
 
       # use reduce to add layers from left to right in the list
       gg <- Reduce("+", to_plot, init = blank_gg)
+      if (length(gg$layers) == 0L && nrow(grid_df) > 0L) {
+        gg <- gg + ggplot2::geom_blank()
+      }
 
       # always start with default panel theme
       gg <- gg + private$pvt_default_theme + private$pvt_theme_custom
@@ -101,22 +109,21 @@ ggbrain_panel <- R6::R6Class(
       if (is.null(private$pvt_annotations)) return(NULL) # no annotations
 
       # data associated with this panel
-      dat_list <- self$get_data()
-      df <- bind_rows(lapply(dat_list, function(x) x[, c("dim1", "dim2")] )) #just the dimensions are needed for position calculations
+      dat_list <- Filter(function(x) is.data.frame(x) && nrow(x) > 0L, self$get_data())
+      if (length(dat_list) == 0L) return(NULL)
+      df <- bind_rows(lapply(dat_list, function(x) x[, c("dim1", "dim2"), drop = FALSE])) #just the dimensions are needed for position calculations
 
       quant <- function(x, p, na.rm=TRUE) {
         checkmate::assert_numeric(x)
         checkmate::assert_number(p)
         if (p >= 0 && p <= 1) {
           return(quantile(x, p, na.rm=na.rm))
-        } else if (p < 0 & p >= -1) {
-          m <- min(x, na.rm = na.rm)
-          below <- quantile(x, abs(p), na.rm = na.rm)
-          return(m - below) # below minimum
+        } else if (p < 0 && p >= -1) {
+          rng <- range(x, na.rm = na.rm)
+          return(rng[1L] - abs(p) * diff(rng)) # below minimum
         } else if (p > 1 && p <= 2) {
-          m <- max(x, na.rm = na.rm)
-          above <- quantile(x, p - 1, na.rm = na.rm)
-          return(m + above)
+          rng <- range(x, na.rm = na.rm)
+          return(rng[2L] + (p - 1) * diff(rng)) # above maximum
         } else {
           stop("Cannot interpret p")
         }
@@ -292,12 +299,13 @@ ggbrain_panel <- R6::R6Class(
     #' @param xlab The label to place on x axis. Default is NULL.
     #' @param ylab The label to place on y axis. Default is NULL.
     #' @param theme_custom Any custom theme() settings to be added to the plot
+    #' @param base_size base font size used in ggplot theming for this panel. Default: 14.
     #' @param annotations a data.frame containing all annotations to be added to this plot. Each row is cleaned up
     #'   and passed to ggplot2::annotate()
     #' @param region_labels a list of ggbrain_label objects with data for plotting region labels on this panel
     initialize = function(
       layers = NULL, title = NULL, bg_color = NULL, text_color = NULL, border_color = NULL, border_size = NULL,
-      xlab = NULL, ylab = NULL, theme_custom = NULL, annotations = NULL, region_labels = NULL
+      xlab = NULL, ylab = NULL, theme_custom = NULL, annotations = NULL, region_labels = NULL, base_size = NULL
     ) {
       # convert singleton layer object into a list
       if (checkmate::test_class(layers, "ggbrain_layer")) {
@@ -356,6 +364,11 @@ ggbrain_panel <- R6::R6Class(
         private$pvt_theme_custom <- theme_custom
       }
 
+      if (!is.null(base_size)) {
+        checkmate::assert_number(base_size, lower = 0)
+        private$pvt_base_size <- base_size
+      }
+
       if (is.null(private$pvt_text_color)) {
         private$pvt_text_color <- infer_text_color_from_bg(private$pvt_bg_color)
       }
@@ -381,9 +394,11 @@ ggbrain_panel <- R6::R6Class(
 
       if (!is.null(region_labels)) {
         checkmate::assert_list(region_labels)
-        # populate default text color from panel
+        # populate default text color from panel (respecting British 'colour' spelling as well)
         region_labels <- lapply(region_labels, function(x) {
-          if (is.null(x$addl_args$color)) x$addl_args$color <- private$pvt_text_color
+          if (is.null(x$addl_args$color) && is.null(x$addl_args$colour)) {
+            x$addl_args$color <- private$pvt_text_color
+          }
           return(x)
         })
         private$pvt_region_labels <- region_labels

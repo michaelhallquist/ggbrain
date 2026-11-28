@@ -86,13 +86,13 @@ ggbrain_label <- R6::R6Class(
     initialize = function(data = NULL, geom="text", image = NULL, label_column = NULL, min_px = NULL, ...) {
       self$addl_args <- list(...)
       self$data <- data
-      self$min_px <- min_px
+      if (!is.null(min_px)) self$min_px <- min_px
 
       if (!is.null(label_column)) self$label_column <- label_column
       checkmate::assert_string(geom)
       checkmate::assert_subset(geom, c("text", "label", "text_repel", "label_repel"))
       private$pvt_geom <- geom
-      self$image <- image
+      if (!is.null(image)) self$image <- image
     },
 
     #' @description add this text layer to an existing ggplot object

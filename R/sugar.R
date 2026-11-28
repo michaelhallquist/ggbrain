@@ -414,7 +414,7 @@ geom_brain <- function(definition = NULL, name = NULL, fill = NULL, fill_scale =
 #'     geom_outline(definition="overlay[overlay > 2]", outline="cyan")
 #' @export
 geom_outline <- function(definition = NULL, name = NULL, outline = NULL, outline_scale = NULL,
-      mapping = ggplot2::aes(outline = NULL, fill=NULL), size = NULL, limits = NULL, breaks = integer_breaks(),
+      mapping = ggplot2::aes(outline = NULL, fill=NULL), size = NULL, limits = NULL, breaks = NULL,
       show_legend = TRUE, interpolate = FALSE, unify_scales=TRUE, alpha = 1.0,
       blur_edge = NULL, fill_holes = NULL, remove_specks = NULL, trim_threads = NULL, dil_ero = 0L) {
 
@@ -649,12 +649,13 @@ annotate_coordinates <- function(x="right", y="bottom", ..., placement = c("pane
 #' @export
 render <- function(x, ...) {
   if (missing(x)) {
-    ggb$new(action = "render")
+    ret <- ggb$new(action = "render")
+    ret$ggb_render_args <- list(...)
+    ret
   } else {
     if (!inherits(x, "ggb")) stop("Must pass a ggbrain object to render")
     UseMethod("render") # pass to S3
   }
-  
 }
 
 #' little helper function to create named list from objects

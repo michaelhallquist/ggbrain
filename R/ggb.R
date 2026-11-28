@@ -102,19 +102,24 @@ ggb <- R6::R6Class(
                 valid_ids <- intersect(ids, as.character(cluster_result$cluster_data$cluster_index))
                 label_fun <- function(id) {
                   parts <- character(0)
-                  if ("number" %in% lab_fields) parts <- c(parts, id)
-                  if ("voxels" %in% lab_fields) {
-                    vox <- cluster_result$cluster_data$size[cluster_result$cluster_data$cluster_index == as.integer(id)]
-                    parts <- c(parts, paste0(vox, " voxels"))
-                  }
-                  if ("size" %in% lab_fields) {
-                    vox <- cluster_result$cluster_data$size[cluster_result$cluster_data$cluster_index == as.integer(id)]
-                    vol_mm3 <- vox * prod(pixdim)
-                    parts <- c(parts, paste0(round(vol_mm3), " mm^3"))
+                  vox <- cluster_result$cluster_data$size[cluster_result$cluster_data$cluster_index == as.integer(id)]
+                  for (field in lab_fields) {
+                    if (identical(field, "number")) {
+                      parts <- c(parts, id)
+                    } else if (identical(field, "voxels")) {
+                      parts <- c(parts, paste0(vox, " voxels"))
+                    } else if (identical(field, "size")) {
+                      vol_mm3 <- vox * prod(pixdim)
+                      parts <- c(parts, paste0(round(vol_mm3), " mm^3"))
+                    }
                   }
                   if (length(parts) == 0L) return(as.character(id))
                   if (length(parts) == 1L) return(parts)
-                  paste0(parts[1L], ": ", paste(parts[-1L], collapse = ", "))
+                  if (identical(lab_fields[1L], "number")) {
+                    paste0(parts[1L], ": ", paste(parts[-1L], collapse = ", "))
+                  } else {
+                    paste(parts, collapse = ", ")
+                  }
                 }
                 lab_vals <- vapply(valid_ids, label_fun, character(1))
                 render_layers[[cl_idx]]$fill_scale$labels <- lab_vals
@@ -150,9 +155,14 @@ ggb <- R6::R6Class(
           outline_scale_user <- spec$outline_scale
           if (is.null(outline_scale_user)) outline_scale_user <- cluster_result$outline_scale
 
-          use_mapping <- n_outline > 1L || !is.null(outline_scale_user)
+          use_fixed_color <- !is.null(spec$outline_color) && is.null(outline_scale_user)
+          use_mapping <- !use_fixed_color && (n_outline > 1L || !is.null(outline_scale_user))
           outline_levels <- names(outline_palette)
-          outline_map <- if (use_mapping) ggplot2::aes(outline = outline_id, fill = NULL) else ggplot2::aes(outline = NULL, fill = NULL)
+          outline_map <- if (use_mapping) {
+            ggplot2::aes(outline = outline_id)
+          } else {
+            ggplot2::aes(group = outline_id)
+          }
           outline_scale <- NULL
           outline_color <- NULL
 
@@ -163,6 +173,8 @@ ggb <- R6::R6Class(
             }
             outline_scale$drop <- FALSE
             if (is.null(outline_scale$na.translate)) outline_scale$na.translate <- FALSE
+          } else if (use_fixed_color) {
+            outline_color <- spec$outline_color
           } else if (use_mapping) {
             if (is.null(outline_palette) && n_outline > 0L) {
               outline_palette <- grDevices::hcl.colors(n_outline, palette = "Dark 3")
@@ -280,6 +292,9 @@ ggb <- R6::R6Class(
 
     #' @field ggb_target_resolution a list with target resolution settings (voxel_size, interpolation, interpolation_value)
     ggb_target_resolution = NULL,
+
+    #' @field ggb_render_args optional list of arguments forwarded to $render() when using + render(...)
+    ggb_render_args = NULL,
 
     #' @field action what should this ggb object contribute to another when added with it?
     action = NULL,
@@ -446,7 +461,9 @@ ggb <- R6::R6Class(
         names(contrasts)[!has_names] <- sapply(un, "[[", 1) # use first element (contrast name) as list names
       }
 
-      self$ggb_contrasts <- c(self$ggb_contrasts, contrasts)
+      checkmate::assert_names(names(contrasts), type = "unique")
+      if (is.null(self$ggb_contrasts)) self$ggb_contrasts <- list()
+      self$ggb_contrasts[names(contrasts)] <- contrasts
       return(self)
     },
 
@@ -480,7 +497,7 @@ ggb <- R6::R6Class(
         }
 
         if (!rlang::has_name(aa, "geom")) aa$geom <- "text" # default to text geom
-        if (aa$geom %in% c("label", "text")) {
+        if (any(aa$geom %in% c("label", "text"))) {
           # enforce that label and position are present for text/label
           checkmate::assert_subset(c("label", "x", "y"), names(aa))
         }
@@ -717,6 +734,12 @@ plot.ggbrain_patchwork <- function(x, ...) {
 #' @export
 print.ggbrain_patchwork <- plot.ggbrain_patchwork
 
+# Prefer the ggb addition method when a ggplot2 operand also implements +.
+#' @rawNamespace if (getRversion() >= "4.3.0") S3method(chooseOpsMethod,ggb)
+chooseOpsMethod.ggb <- function(x, y, mx, my, cl, reverse) {
+  identical(mx, `+.ggb`)
+}
+
 #' addition operator for ggb object to support ggplot-like syntax
 #' @param o1 the first object inheriting the ggb class
 #' @param o2 the second object inheriting the ggb class
@@ -725,6 +748,14 @@ print.ggbrain_patchwork <- plot.ggbrain_patchwork
 #'   rather than modifying it in place
 #' @export
 `+.ggb` <- function(o1, o2) {
+  if (!inherits(o1, "ggb") || !inherits(o2, "ggb")) {
+    bad_obj <- if (inherits(o1, "ggb")) o2 else o1
+    stop(glue::glue(
+      "Cannot add an object of class '{paste(class(bad_obj), collapse = \"/\")}' to a ggbrain (ggb) object. ",
+      "Call render() first before adding ggplot2 or patchwork elements."
+    ))
+  }
+
   actions <- c()
   if (is.null(o2$action)) {
     # nothing to do
@@ -777,8 +808,9 @@ print.ggbrain_patchwork <- plot.ggbrain_patchwork
     } else if (aa == "set_target_resolution") {
       oc$ggb_target_resolution <- o2$ggb_target_resolution
     } else if (aa == "render") {
-      # transform in to patchwork object
-      oc <- oc$render()
+      # transform in to patchwork object, forwarding any arguments passed to render(...)
+      render_args <- o2$ggb_render_args %||% list()
+      oc <- do.call(oc$render, render_args)
     }
   }
   

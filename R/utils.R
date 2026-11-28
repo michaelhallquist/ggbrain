@@ -1,3 +1,8 @@
+# Internal null-coalescing helper compatible with R < 4.4.0.
+`%||%` <- function(x, y) {
+  if (is.null(x)) y else x
+}
+
 # internal, single-level list flattener to replace rlang::flatten
 # drops NULLs, preserves order, and wraps atomic elements in a list
 flatten_list_once <- function(x) {

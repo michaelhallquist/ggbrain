@@ -293,7 +293,7 @@ gg_labeled <- ggbrain(bg_color = "gray90", text_color = "black") +
   ) +
   geom_region_label_repel(
     image = "dan_atlas", 
-    label_column = "value",
+    label_column = "short_label",
     min.segment.length = 0,
     size = 3,
     color = "black",

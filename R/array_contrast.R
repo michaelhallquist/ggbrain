@@ -5,7 +5,15 @@ replace_array_subset_value <- function(expr, replacement) {
     return(replacement)
   }
   if (!is.call(expr)) return(expr)
-  as.call(lapply(as.list(expr), replace_array_subset_value, replacement = replacement))
+  args <- as.list(expr)
+  if (length(args) > 1L) {
+    for (i in 2L:length(args)) {
+      if (!identical(args[[i]], quote(expr = ))) {
+        args[i] <- list(replace_array_subset_value(args[[i]], replacement))
+      }
+    }
+  }
+  as.call(args)
 }
 
 transform_array_subset_calls <- function(expr) {
@@ -24,7 +32,15 @@ transform_array_subset_calls <- function(expr) {
     )))
   }
 
-  as.call(lapply(as.list(expr), transform_array_subset_calls))
+  args <- as.list(expr)
+  if (length(args) > 1L) {
+    for (i in 2L:length(args)) {
+      if (!identical(args[[i]], quote(expr = ))) {
+        args[i] <- list(transform_array_subset_calls(args[[i]]))
+      }
+    }
+  }
+  as.call(args)
 }
 
 contains_unsupported_cluster_call <- function(expr) {
@@ -39,7 +55,10 @@ contains_unsupported_cluster_call <- function(expr) {
     return(TRUE)
   }
 
-  any(vapply(as.list(expr)[-1L], contains_unsupported_cluster_call, logical(1L)))
+  args <- as.list(expr)[-1L]
+  any(vapply(args, function(arg) {
+    if (identical(arg, quote(expr = ))) FALSE else contains_unsupported_cluster_call(arg)
+  }, logical(1L)))
 }
 
 #' Evaluate an image or numeric/logical contrast over complete 3D volumes

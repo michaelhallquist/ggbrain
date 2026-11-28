@@ -15,21 +15,39 @@
 // [[Rcpp::export]]
 
 LogicalMatrix fill_from_edge(LogicalMatrix im, int nedges=2) {
-  int r = im.nrow();
-  int c = im.ncol();
-  
-  // kick off modification of im inside worker
-  flood_fill(im, 0, 0, r, c); //start in northwest
-  if (nedges > 1) flood_fill(im, r-1, 0, r, c); //then southwest (zero-based indexing)
-  if (nedges > 2) flood_fill(im, r-1, c-1, r, c); //then southeast
-  if (nedges > 3) flood_fill(im, 0, c-1, r, c); //then northeast
-  
-  // not straightforward to negate matrix this way -- could just double for loop, but leaving this to R
-  //https://stackoverflow.com/questions/49026407/how-can-i-do-logical-operations-on-rcppnumericmatrix-using-a-sugar-manner
-  //LogicalMatrix not_im = !im; // make holes TRUE and everything else FALSE
-  
-  return(im);
+  LogicalMatrix out = Rcpp::clone(im);
+  int r = out.nrow();
+  int c = out.ncol();
+  if (r == 0 || c == 0 || nedges <= 0) {
+    return out;
+  }
 
+  // Seed flood fill along entire edges rather than only corners so background
+  // pockets touching a cropped border are not misclassified as interior holes.
+  // Edge 1: top (north)
+  for (int j = 0; j < c; j++) {
+    if (out(0, j) != TRUE) flood_fill(out, 0, j, r, c);
+  }
+  // Edge 2: left (west)
+  if (nedges > 1) {
+    for (int i = 0; i < r; i++) {
+      if (out(i, 0) != TRUE) flood_fill(out, i, 0, r, c);
+    }
+  }
+  // Edge 3: bottom (south)
+  if (nedges > 2) {
+    for (int j = 0; j < c; j++) {
+      if (out(r - 1, j) != TRUE) flood_fill(out, r - 1, j, r, c);
+    }
+  }
+  // Edge 4: right (east)
+  if (nedges > 3) {
+    for (int i = 0; i < r; i++) {
+      if (out(i, c - 1) != TRUE) flood_fill(out, i, c - 1, r, c);
+    }
+  }
+
+  return out;
 }
 
 /*** R

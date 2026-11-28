@@ -13,6 +13,47 @@ continuous_fill_limits <- function(scale, values) {
   if (length(values)) range(values)
 }
 
+# Resolve ggplot2's automatic endpoints and limit functions on the selected data.
+resolved_fill_limits <- function(scale, values) {
+  limits <- scale$limits
+  if (is.numeric(limits) && !anyNA(limits)) return(limits)
+  trained <- continuous_fill_limits(scale, values)
+  if (is.null(trained) || is.null(limits)) return(trained)
+
+  # Lower and upper bounds describe data values even when the transform is decreasing.
+  data_range <- sort(scale$trans$inverse(trained))
+  bounds <- if (is.function(limits)) limits(data_range) else scale$trans$inverse(limits)
+  automatic <- is.na(bounds)
+  bounds[automatic] <- data_range[automatic]
+  transform_scale_limits(scale, bounds)
+}
+
+transform_scale_limits <- function(scale, limits) {
+  if (is.null(scale) || is.null(limits)) return(limits)
+  tlim <- scale$transform(limits)
+  if (length(tlim) == 2L && !anyNA(tlim) && tlim[1L] > tlim[2L]) {
+    rev(tlim)
+  } else {
+    tlim
+  }
+}
+
+clone_fill_scale <- function(scale) {
+  if (is.null(scale)) return(NULL)
+  if (inherits(scale, "ScaleBisided")) {
+    cloned <- scale
+    cloned$pos_scale <- scale$pos_scale$clone()
+    cloned$neg_scale <- scale$neg_scale$clone()
+    return(cloned)
+  }
+  if (inherits(scale, "Scale")) return(scale$clone())
+  scale
+}
+
+is_waiver <- function(x) {
+  inherits(x, "waiver")
+}
+
 default_statistic_scale <- function(values) {
   values <- values[is.finite(values)]
   has_neg <- any(values < 0)
@@ -43,6 +84,11 @@ default_statistic_scale <- function(values) {
 ggbrain_layer <- R6::R6Class(
   classname = "ggbrain_layer",
   private = list(
+    deep_clone = function(name, value) {
+      if (name == "pvt_fill_scale") return(clone_fill_scale(value))
+      if (inherits(value, "R6")) return(value$clone(deep = TRUE))
+      value
+    },
     pvt_name = NULL,
     pvt_definition = NULL,
     pvt_source = NULL, # character string specifying which layer (image/contrast) within ggbrain_slices pertains
@@ -52,6 +98,9 @@ ggbrain_layer <- R6::R6Class(
     pvt_fill_expr = "{new_val}", # expression for aes(fill=) that modifies pvt_fill_column, such as aes(fill=factor(value))
     pvt_fill_column = NULL, # the column within pvt_data containing the values to be mapped to the fill aesthetic in geom_raster
     pvt_fill_scale = NULL, # a ggplot2 scale_fill* object for the layer fill
+    pvt_limits = NULL, # user-supplied data-space limits to apply to fill_scale
+    pvt_breaks = NULL, # user-supplied breaks to apply to fill_scale
+    pvt_breaks_set = FALSE, # whether breaks were explicitly provided by the user
     pvt_fill = NULL, # the fixed color (string) of the color to use on the fill layer -- setting, not mapping
     pvt_has_fill = FALSE, # whether this layer has a fill geom
     pvt_map_fill = TRUE, # whether the fill is mapped to a variable or fixed to a single color
@@ -193,8 +242,7 @@ ggbrain_layer <- R6::R6Class(
 
       # Thread and speck detection operate on occupied pixels.
       if (measured) dmat <- 1L * !is.na(dmat)
-      na_rows <- rep(FALSE, nrow(d))
-      vcols <- setdiff(names(d), c("dim1", "dim2"))
+      vcols <- setdiff(names(d), c("dim1", "dim2", "image"))
 
       # dim1.dim2 string used for matching rows to drop/NA
       dind <- paste(d$dim1, d$dim2, sep = ".")
@@ -209,9 +257,9 @@ ggbrain_layer <- R6::R6Class(
         }
         if (any(threads)) {
           dmat[threads] <- 0 # set threads to 0 in matrix form
-          # convert to single row.col match string
-          to_trim <- apply(which(threads, arr.ind = TRUE), 1, paste, collapse = ".")
-          na_rows <- na_rows | (dind %in% to_trim)
+          idx <- which(threads, arr.ind = TRUE)
+          to_trim <- paste(idx[, 1L], idx[, 2L], sep = ".")
+          d[dind %in% to_trim, vcols] <- NA
         }
       }
 
@@ -233,18 +281,16 @@ ggbrain_layer <- R6::R6Class(
 
         specks <- private$find_specks(to_process, size = private$pvt_remove_specks, by_roi = private$pvt_categorical_fill)
         if (any(specks)) {
-          dmat[specks] <- 0 # probably a waste of CPU time -- dmat isn't used again
-          # convert to single row.col match string
-          to_trim <- apply(which(specks, arr.ind = TRUE), 1, paste, collapse = ".")
-          na_rows <- na_rows | (dind %in% to_trim)
+          dmat[specks] <- 0
+          idx <- which(specks, arr.ind = TRUE)
+          to_trim <- paste(idx[, 1L], idx[, 2L], sep = ".")
+          d[dind %in% to_trim, vcols] <- NA
         }
       }
 
-      # set any trimmed voxels to NA
-      if (any(na_rows)) d[na_rows, vcols] <- NA
-
-      # refresh dataset with refined values
+      # refresh dataset and all_na flag with refined values
       private$pvt_data <- d
+      private$pvt_all_na <- all(is.na(d$value))
     },
 
     # helper function for adding a mapped geom_raster to an existing ggplot
@@ -360,6 +406,7 @@ ggbrain_layer <- R6::R6Class(
       # "Raster pixels are placed at uneven vertical intervals and will be shifted"
       # This appears to be ignorable, but is concerning and slightly annoying as a warning message
       # Thus, we create parallel data.frames with NAs, rather than a simple filter for pos or neg
+      scale <- clone_fill_scale(private$pvt_fill_scale)
       bisided <- isTRUE(private$pvt_map_fill) && isTRUE(private$pvt_bisided) && !private$pvt_categorical_fill
       if (bisided) {
         df <- NULL
@@ -369,15 +416,26 @@ ggbrain_layer <- R6::R6Class(
         df_pos <- plot_data %>%
           dplyr::mutate(!!vcol := if_else(!!sym(vcol) >= 0, !!sym(vcol), NA_real_))
 
-        private$symmetrize_limits(df_neg[[vcol]], df_pos[[vcol]])
+        if (isTRUE(scale$symmetric)) {
+          private$symmetrize_limits(df_neg[[vcol]], df_pos[[vcol]], scale)
+        } else {
+          neg_lim <- resolved_fill_limits(scale$neg_scale, df_neg[[vcol]])
+          pos_lim <- resolved_fill_limits(scale$pos_scale, df_pos[[vcol]])
+          if (!is.null(neg_lim)) scale$neg_scale$limits <- neg_lim
+          if (!is.null(pos_lim)) scale$pos_scale$limits <- pos_lim
+        }
 
         fill_scale <- NULL
-        fill_scale_neg <- private$pvt_fill_scale$neg_scale
-        fill_scale_pos <- private$pvt_fill_scale$pos_scale
+        fill_scale_neg <- scale$neg_scale
+        fill_scale_pos <- scale$pos_scale
       } else {
         df <- plot_data
         df_pos <- df_neg <- NULL
-        fill_scale <- private$pvt_fill_scale
+        if (isTRUE(private$pvt_map_fill) && !private$pvt_categorical_fill && inherits(scale, "ScaleContinuous")) {
+          lim <- resolved_fill_limits(scale, df[[vcol]])
+          if (!is.null(lim)) scale$limits <- lim
+        }
+        fill_scale <- scale
         fill_scale_pos <- fill_scale_neg <- NULL
       }
 
@@ -390,6 +448,7 @@ ggbrain_layer <- R6::R6Class(
         private$pvt_fill_scale <- NULL # reset
       } else if (checkmate::test_class(value, "Scale")) {
         stopifnot(value$aesthetics == "fill")
+        value <- clone_fill_scale(value)
 
         # make sure that NAs are always drawn as transparent
         # if na.value is NA, omit it so that NA is not shown as a factor level
@@ -414,22 +473,31 @@ ggbrain_layer <- R6::R6Class(
           private$pvt_bisided <- FALSE
         }
 
-        # preserve breaks if $set_breaks() is called before $set_scale()
-        if (!is.null(private$pvt_fill_scale) && !checkmate::test_class(private$pvt_fill_scale, "Scale")) {
-          cached_breaks <- private$pvt_fill_scale$breaks
-        } else {
-          cached_breaks <- NULL
-        }
-
         private$pvt_fill_scale <- value
 
-        if (!is.null(cached_breaks)) {
+        # Apply user-supplied limits stored before the scale was attached.
+        if (!is.null(private$pvt_limits)) {
+          self$set_limits(private$pvt_limits)
+        }
+
+        # Apply explicit user-supplied breaks, or default continuous scales with waiver() breaks to integer_breaks().
+        if (isTRUE(private$pvt_breaks_set)) {
           if (isTRUE(private$pvt_bisided)) {
-            self$set_pos_breaks(cached_breaks)
-            self$set_neg_breaks(cached_breaks)
+            self$set_pos_breaks(private$pvt_breaks)
+            self$set_neg_breaks(private$pvt_breaks)
           } else {
-            self$set_breaks(cached_breaks)
+            self$set_breaks(private$pvt_breaks)
           }
+        } else if (isTRUE(private$pvt_bisided)) {
+          if (is_waiver(private$pvt_fill_scale$pos_scale$breaks)) {
+            private$pvt_fill_scale$pos_scale$breaks <- integer_breaks()
+          }
+          if (is_waiver(private$pvt_fill_scale$neg_scale$breaks)) {
+            private$pvt_fill_scale$neg_scale$breaks <- integer_breaks()
+          }
+        } else if (inherits(private$pvt_fill_scale, "ScaleContinuous") &&
+                   is_waiver(private$pvt_fill_scale$breaks)) {
+          private$pvt_fill_scale$breaks <- integer_breaks()
         }
       } else {
         stop("Cannot understand scale input. Should be a scale_fill_* object.")
@@ -448,7 +516,7 @@ ggbrain_layer <- R6::R6Class(
           private$pvt_has_fill <- TRUE # we have a fill geom
           private$pvt_map_fill <- TRUE # map fill color to data
 
-          fcol_cat <- inherits(private$pvt_data[[private$pvt_fill_column]], c("character", "factor", "ordered"))
+          fcol_cat <- inherits(private$pvt_data[[private$pvt_fill_column]], c("character", "factor", "ordered", "logical"))
 
           # if layer does not already believe that fill is categorical column, but the fill column in the data is categorical, set to TRUE
           if (!isTRUE(private$pvt_categorical_fill)) {
@@ -469,26 +537,26 @@ ggbrain_layer <- R6::R6Class(
       }
 
       # ensure that alpha is set to NA if we have an alpha mapping
-      if (!is.null(private$pvt_alpha_column)) {
+      if (!is.null(private$pvt_alpha_column) && !inherits(self, "ggbrain_layer_outline")) {
         private$pvt_alpha <- NULL
       }
 
     },
 
     # helper function to make positive and negative scales symmetric
-    symmetrize_limits = function(negative, positive) {
+    symmetrize_limits = function(negative, positive, scale = private$pvt_fill_scale) {
       # if positive and negative limits are already set, then respect these
       # (most commonly, this is due to unify_scales)
 
       # don't symmetrize if not requested
-      if (!private$pvt_fill_scale$symmetric) return(invisible(NULL))
+      if (is.null(scale) || !scale$symmetric) return(invisible(NULL))
 
-      neg_scale <- private$pvt_fill_scale$neg_scale
-      pos_scale <- private$pvt_fill_scale$pos_scale
+      neg_scale <- scale$neg_scale
+      pos_scale <- scale$pos_scale
       # ggplot stores limits in transformed space. Symmetry is defined in
       # statistic units, even when the two scales use different transforms.
-      if (!is.null(neg_scale$limits)) negative <- neg_scale$trans$inverse(neg_scale$limits)
-      if (!is.null(pos_scale$limits)) positive <- pos_scale$trans$inverse(pos_scale$limits)
+      negative <- neg_scale$trans$inverse(resolved_fill_limits(neg_scale, negative))
+      positive <- pos_scale$trans$inverse(resolved_fill_limits(pos_scale, positive))
       magnitudes <- abs(c(negative, positive))
       magnitudes <- magnitudes[is.finite(magnitudes)]
       if (!length(magnitudes)) return(invisible(NULL))
@@ -574,6 +642,10 @@ ggbrain_layer <- R6::R6Class(
             stop("data must contain dim1, dim2, and value")
           }
 
+          if (is.logical(value$value) && !isTRUE(private$pvt_categorical_fill)) {
+            value$value <- ifelse(!is.na(value$value) & value$value, 1, NA_real_)
+          }
+
           # check whether all data for this layer are NA
           if (all(is.na(value$value))) {
             private$pvt_all_na <- TRUE
@@ -587,12 +659,6 @@ ggbrain_layer <- R6::R6Class(
           private$set_default_scale() # add default scale, if needed, after modifying data
           private$refine_image() # trim threads, remove specks, fill holes
           private$update_voxel_alpha()
-
-          # ensure that numeric breaks are not used with a categorical scale
-          # (note that this doesn't allow custom breaks in categorical layers yet... so, it's a hack)
-          if (isTRUE(private$pvt_categorical_fill)) {
-            private$pvt_fill_scale$breaks <- ggplot2::waiver()
-          }
         }
       }
     },
@@ -667,6 +733,9 @@ ggbrain_layer <- R6::R6Class(
 
      #' @field trim_threads iteratively trim any pixels that have fewer than this number of neighboring pixels
     trim_threads = function(value) {
+      if (missing(value)) {
+        return(private$pvt_trim_threads)
+      }
       # if user passes in TRUE/FALSE, then use default of 3 neighbors
       if (checkmate::test_logical(value)) {
         stopifnot(length(value) == 1L)
@@ -677,7 +746,7 @@ ggbrain_layer <- R6::R6Class(
         }
       } else if (checkmate::test_integerish(value)) {
         value <- as.integer(value)
-        checkmate::assert_integer(value, lower = 1L, upper=8L)
+        checkmate::assert_integer(value, lower = 0L, upper = 8L, len = 1L)
         private$pvt_trim_threads <- value
       } else {
         stop("Cannot interpret trim_threads")
@@ -686,6 +755,9 @@ ggbrain_layer <- R6::R6Class(
 
     #' @field fill_holes controls the size of holes to be filled for display (in pixels)
     fill_holes = function(value) {
+      if (missing(value)) {
+        return(private$pvt_fill_holes)
+      }
       # if user passes in TRUE/FALSE, then use default size of 10 pixels
       if (checkmate::test_logical(value)) {
         stopifnot(length(value) == 1L)
@@ -696,7 +768,7 @@ ggbrain_layer <- R6::R6Class(
         }
       } else if (checkmate::test_integerish(value)) {
         value <- as.integer(value)
-        checkmate::assert_integer(value, lower = 0L)
+        checkmate::assert_integer(value, lower = 0L, len = 1L)
         private$pvt_fill_holes <- value
       } else {
         stop("Cannot interpret fill_holes")
@@ -705,6 +777,9 @@ ggbrain_layer <- R6::R6Class(
 
     #' @field remove_specks controls the size of specks to be removed (in pixels)
     remove_specks = function(value) {
+      if (missing(value)) {
+        return(private$pvt_remove_specks)
+      }
       # if user passes in TRUE/FALSE, then use default size of 10 pixels
       if (checkmate::test_logical(value)) {
         stopifnot(length(value) == 1L)
@@ -715,7 +790,7 @@ ggbrain_layer <- R6::R6Class(
         }
       } else if (checkmate::test_integerish(value)) {
         value <- as.integer(value)
-        checkmate::assert_integer(value, lower = 0L)
+        checkmate::assert_integer(value, lower = 0L, len = 1L)
         private$pvt_remove_specks <- value
       } else {
         stop("Cannot interpret remove_specks")
@@ -743,7 +818,7 @@ ggbrain_layer <- R6::R6Class(
     #' @param trim_threads the minimum number of neighboring pixels (including diagonals) that must be present to keep a pixel
     #' @param data the data.frame containing image data for this layer. Must contain "dim1", "dim2",
     #'   and "value" as columns
-    initialize = function(name = NULL, definition = NULL, limits = NULL, breaks = integer_breaks(),
+    initialize = function(name = NULL, definition = NULL, limits = NULL, breaks = NULL,
       show_legend = TRUE, interpolate = NULL, unify_scales=TRUE, alpha = NULL, blur_edge = NULL,
       fill_holes = NULL, remove_specks = NULL, trim_threads = NULL, data = NULL) {
 
@@ -752,7 +827,7 @@ ggbrain_layer <- R6::R6Class(
         # look at definition and use the name before := as layer name if available. Otherwise, use "layer".
         name <- contrast_split(definition, no_name = "layer")$name
       }
-      checkmate::assert_numeric(limits, len = 2L, null.ok = TRUE)
+      checkmate::assert_numeric(limits, len = 2L, any.missing = TRUE, null.ok = TRUE)
       checkmate::assert_logical(interpolate, len=1L, null.ok = TRUE)
 
       # uses active bindings to validate inputs
@@ -776,9 +851,48 @@ ggbrain_layer <- R6::R6Class(
 
     #' @description set the limits for this layer's scale
     #' @param limits a 2-element numeric vector setting the lower and upper limits on the layer's scale
-    set_limits = function(limits) {
-      checkmate::assert_numeric(limits, len=2L)
-      private$pvt_fill_scale$limits <- limits
+    #' @param transformed logical; if TRUE, \code{limits} are already in transformed scale space. Default: FALSE.
+    set_limits = function(limits, transformed = FALSE) {
+      checkmate::assert_numeric(limits, len = 2L, any.missing = TRUE)
+      checkmate::assert_flag(transformed)
+      if (!transformed) {
+        private$pvt_limits <- limits
+      }
+      if (checkmate::test_class(private$pvt_fill_scale, "Scale")) {
+        if (isTRUE(private$pvt_bisided)) {
+          pos_scale <- private$pvt_fill_scale$pos_scale
+          neg_scale <- private$pvt_fill_scale$neg_scale
+          if (transformed) {
+            pos_scale$limits <- limits
+            neg_scale$limits <- limits
+          } else if (all(is.na(limits))) {
+            neg_scale$limits <- NULL
+            pos_scale$limits <- NULL
+          } else if ((is.na(limits[1L]) || limits[1L] < 0) && (is.na(limits[2L]) || limits[2L] > 0)) {
+            neg_scale$limits <- transform_scale_limits(neg_scale, c(limits[1L], 0))
+            pos_scale$limits <- transform_scale_limits(pos_scale, c(0, limits[2L]))
+          } else if (!is.na(limits[1L]) && limits[1L] >= 0 && (is.na(limits[2L]) || limits[2L] >= 0)) {
+            pos_scale$limits <- transform_scale_limits(pos_scale, limits)
+            if (isTRUE(private$pvt_fill_scale$symmetric)) {
+              neg_scale$limits <- transform_scale_limits(neg_scale, rev(-limits))
+            }
+          } else if (!is.na(limits[2L]) && limits[2L] <= 0 && (is.na(limits[1L]) || limits[1L] <= 0)) {
+            neg_scale$limits <- transform_scale_limits(neg_scale, limits)
+            if (isTRUE(private$pvt_fill_scale$symmetric)) {
+              pos_scale$limits <- transform_scale_limits(pos_scale, rev(-limits))
+            }
+          } else {
+            neg_scale$limits <- transform_scale_limits(neg_scale, limits)
+            pos_scale$limits <- transform_scale_limits(pos_scale, limits)
+          }
+        } else {
+          private$pvt_fill_scale$limits <- if (transformed) {
+            limits
+          } else {
+            transform_scale_limits(private$pvt_fill_scale, limits)
+          }
+        }
+      }
       return(self)
     },
 
@@ -786,47 +900,69 @@ ggbrain_layer <- R6::R6Class(
     #' @param limits a 2-element numeric vector setting the lower and upper limits on the layer's positive scale
     set_pos_limits = function(limits) {
       stopifnot(isTRUE(private$pvt_bisided))
-      checkmate::assert_numeric(limits, len=2L)
+      checkmate::assert_numeric(limits, len = 2L, any.missing = TRUE)
       private$pvt_fill_scale$pos_scale$limits <- limits
       return(self)
     },
 
-    #' @description set the limits for this layer's positive scale (only relevant to bisided)
-    #' @param limits a 2-element numeric vector setting the lower and upper limits on the layer's positive scale
+    #' @description set the limits for this layer's negative scale (only relevant to bisided)
+    #' @param limits a 2-element numeric vector setting the lower and upper limits on the layer's negative scale
     set_neg_limits = function(limits) {
       stopifnot(isTRUE(private$pvt_bisided))
-      checkmate::assert_numeric(limits, len=2L)
+      checkmate::assert_numeric(limits, len = 2L, any.missing = TRUE)
       private$pvt_fill_scale$neg_scale$limits <- limits
       return(self)
     },
 
     #' @description set the breaks element of this layer's scale
-    #' @param breaks a function used to label the breaks
+    #' @param breaks a function, vector, or waiver used to label the breaks
     set_breaks = function(breaks) {
-      checkmate::assert_class(breaks, "function")
-      private$pvt_fill_scale$breaks <- breaks
+      if (!is.null(breaks) && !is.function(breaks) && !is_waiver(breaks) && !is.atomic(breaks)) {
+        stop("breaks must be a function, vector, NULL, or ggplot2::waiver()")
+      }
+      private$pvt_breaks <- breaks
+      private$pvt_breaks_set <- TRUE
+      if (checkmate::test_class(private$pvt_fill_scale, "Scale")) {
+        if (isTRUE(private$pvt_bisided)) {
+          private$pvt_fill_scale$pos_scale$breaks <- breaks
+          private$pvt_fill_scale$neg_scale$breaks <- breaks
+        } else {
+          private$pvt_fill_scale$breaks <- breaks
+        }
+      }
+      return(self)
     },
 
     #' @description set the breaks element of this layer's positive scale (only relevant to bisided)
-    #' @param breaks a function used to label the positive breaks
+    #' @param breaks a function, vector, or waiver used to label the positive breaks
     set_pos_breaks = function(breaks) {
-      checkmate::assert_class(breaks, "function")
-      private$pvt_fill_scale$pos_scale$breaks <- breaks
+      if (!is.null(breaks) && !is.function(breaks) && !is_waiver(breaks) && !is.atomic(breaks)) {
+        stop("breaks must be a function, vector, NULL, or ggplot2::waiver()")
+      }
+      if (isTRUE(private$pvt_bisided)) {
+        private$pvt_fill_scale$pos_scale$breaks <- breaks
+      }
+      return(self)
     },
 
     #' @description set the breaks element of this layer's negative scale (only relevant to bisided)
-    #' @param breaks a function used to label the negative breaks
+    #' @param breaks a function, vector, or waiver used to label the negative breaks
     set_neg_breaks = function(breaks) {
-      checkmate::assert_class(breaks, "function")
-      private$pvt_fill_scale$neg_scale$breaks <- breaks
+      if (!is.null(breaks) && !is.function(breaks) && !is_waiver(breaks) && !is.atomic(breaks)) {
+        stop("breaks must be a function, vector, NULL, or ggplot2::waiver()")
+      }
+      if (isTRUE(private$pvt_bisided)) {
+        private$pvt_fill_scale$neg_scale$breaks <- breaks
+      }
+      return(self)
     },
 
     #' @description plot this layer alone (mostly for debugging)
     plot = function() {
       if (self$is_empty()) stop("Cannot generate plot because this layer has no data! Use $data to add.")
 
-      # create empty plot
-      g <- ggplot(data = private$pvt_data, aes(x=dim1, y=dim2, fill=value))
+      # create empty plot (do not map fill = value at plot level or ggnewscale layers will inherit a stale column name)
+      g <- ggplot(data = private$pvt_data[, c("dim1", "dim2"), drop = FALSE], aes(x = dim1, y = dim2))
 
       # add relevant marks to layer
       g <- self$add_to_gg(g)
@@ -873,7 +1009,7 @@ ggbrain_layer <- R6::R6Class(
       }
 
       raster_args <- list(interpolate = private$pvt_interpolate)
-      if (!is.null(private$pvt_alpha)) raster_args$alpha <- private$pvt_alpha # adding NULL or NA messes up alpha
+      if (!is.null(private$pvt_alpha) && is.null(private$pvt_alpha_column)) raster_args$alpha <- private$pvt_alpha # adding NULL or NA messes up alpha
 
       has_df <- ifelse(nrow(df) > 0L, TRUE, FALSE)
       has_pos_df <- ifelse(!is.null(df_pos) && nrow(df_pos) > 0L, TRUE, FALSE)

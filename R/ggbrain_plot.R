@@ -109,7 +109,7 @@ ggbrain_plot <- R6::R6Class(
         } else if (all(l_li)) {
           # the input is a list of lists
           # use ggbrain_layer constructor to create layers for each element
-          private$pvt_layers <- do.call(ggbrain_layer$new, value)
+          private$pvt_layers <- lapply(value, function(v) do.call(ggbrain_layer$new, v))
         } else {
           stop("Cannot determine how to assign layers based on input.")
         }
@@ -319,7 +319,7 @@ ggbrain_plot <- R6::R6Class(
         ll <- list()
         f_cols <- sapply(layers, "[[", "fill_column")
         f_src <- sapply(layers, "[[", "source")
-        for (pos in which(f_cat)) ll[[f_src[pos]]] <- unname(f_cols[pos])
+        for (pos in which(f_cat)) ll[[f_src[pos]]] <- union(ll[[f_src[pos]]], unname(f_cols[pos]))
       } else {
         ll <- NULL
       }
@@ -347,21 +347,15 @@ ggbrain_plot <- R6::R6Class(
             layer$fill_scale <- default_statistic_scale(values)
           }
         }
-        # ggplot scales are mutable. Each mapping needs its own trained copy,
-        # including when the caller supplies the same scale to two layers.
         scale <- layer$fill_scale
         if (isTRUE(layer$bisided)) {
-          scale$pos_scale <- scale$pos_scale$clone()
-          scale$neg_scale <- scale$neg_scale$clone()
-          layer$fill_scale <- scale
-          pos <- continuous_fill_limits(scale$pos_scale, values[which(values >= 0)])
-          neg <- continuous_fill_limits(scale$neg_scale, values[which(values < 0)])
+          pos <- resolved_fill_limits(scale$pos_scale, values[which(values >= 0)])
+          neg <- resolved_fill_limits(scale$neg_scale, values[which(values < 0)])
           if (!is.null(pos)) layer$set_pos_limits(pos)
           if (!is.null(neg)) layer$set_neg_limits(neg)
         } else {
-          layer$fill_scale <- scale$clone()
-          limits <- continuous_fill_limits(scale, values)
-          if (!is.null(limits)) layer$set_limits(limits)
+          limits <- resolved_fill_limits(scale, values)
+          if (!is.null(limits)) layer$set_limits(limits, transformed = TRUE)
         }
       }
 
@@ -390,8 +384,11 @@ ggbrain_plot <- R6::R6Class(
             layer_data <- dplyr::left_join(layer_data, unique(alpha_data), by = c("dim1", "dim2"))
           }
 
-          # For outline layers, ensure cluster ids are treated as categorical
+          # For outline layers, ensure logical masks drop FALSE voxels and cluster ids are categorical
           if (inherits(l_obj, "ggbrain_layer_outline")) {
+            if (is.logical(layer_data$value) && !isTRUE(l_obj$categorical_fill)) {
+              layer_data$value <- ifelse(!is.na(layer_data$value) & layer_data$value, 1, NA_real_)
+            }
             if (!"outline_id" %in% names(layer_data) && "value" %in% names(layer_data)) {
               layer_data$outline_id <- layer_data$value
             }
@@ -415,7 +412,7 @@ ggbrain_plot <- R6::R6Class(
             f_col <- l_obj$fill_column
             is_cat <- isTRUE(l_obj$categorical_fill) ||
               (!is.null(f_col) && f_col %in% names(layer_data) &&
-                inherits(layer_data[[f_col]], c("character", "factor", "ordered")))
+                inherits(layer_data[[f_col]], c("character", "factor", "ordered", "logical")))
 
             if (isTRUE(is_cat) && !is.null(f_col)) {
               declared_levels <- attr(layer_data, "categorical_fill_levels")
@@ -563,7 +560,8 @@ ggbrain_plot <- R6::R6Class(
           ylab = pan_i$ylab,
           theme_custom = pan_i$theme_custom,
           annotations = if (length(annotations)) annotations else NULL,
-          region_labels = slc_labels
+          region_labels = slc_labels,
+          base_size = pan_i$base_size
         )
       })
 
@@ -594,10 +592,13 @@ ggbrain_plot <- R6::R6Class(
   )
 )
 
-#' S3 method to allow for plot() syntax with ggbrain_panel objects
+#' S3 method to allow for plot() syntax with ggbrain_plot objects
 #' @param x the \code{ggbrain_plot} object to be plotted
-#' @param ... additional argument passed to the plot method
+#' @param ... additional arguments passed to the plot method
+#' @return The rendered \code{ggbrain_patchwork} object, invisibly.
 #' @export
 plot.ggbrain_plot <- function(x, ...) {
-  x$plot()
+  p <- x$plot(...)
+  if (!is.null(p)) plot(p, ...)
+  invisible(p)
 }

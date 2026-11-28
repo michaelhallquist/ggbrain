@@ -2,15 +2,18 @@
 % Please edit documentation in R/ggbrain_plot.R
 \name{plot.ggbrain_plot}
 \alias{plot.ggbrain_plot}
-\title{S3 method to allow for plot() syntax with ggbrain_panel objects}
+\title{S3 method to allow for plot() syntax with ggbrain_plot objects}
 \usage{
 \method{plot}{ggbrain_plot}(x, ...)
 }
 \arguments{
 \item{x}{the \code{ggbrain_plot} object to be plotted}
 
-\item{...}{additional argument passed to the plot method}
+\item{...}{additional arguments passed to the plot method}
+}
+\value{
+The rendered \code{ggbrain_patchwork} object, invisibly.
 }
 \description{
-S3 method to allow for plot() syntax with ggbrain_panel objects
+S3 method to allow for plot() syntax with ggbrain_plot objects
 }
