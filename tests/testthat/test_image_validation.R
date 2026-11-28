@@ -155,3 +155,67 @@ test_that("empty ggbrain_images object can be added without error", {
   })
   expect_equal(length(img1$get_image_names()), 1)
 })
+
+test_that("set_images() mismatch errors do not leak raw stdout", {
+  base_img <- RNifti::asNifti(array(1, c(4, 5, 6)))
+  diff_dim <- RNifti::asNifti(array(1, c(5, 5, 6)))
+  diff_pixdim <- RNifti::asNifti(array(1, c(4, 5, 6)))
+  RNifti::pixdim(diff_pixdim) <- c(2, 2, 2)
+  diff_affine <- RNifti::asNifti(array(1, c(4, 5, 6)))
+  aff <- diag(4)
+  aff[1, 4] <- 10
+  RNifti::sform(diff_affine) <- structure(aff, code = 2L)
+
+  dim_out <- utils::capture.output(
+    expect_error(
+      ggbrain_images$new(list(a = base_img, b = diff_dim)),
+      "Image dimensions do not match one another.*a: 4x5x6; b: 5x5x6"
+    )
+  )
+  expect_length(dim_out, 0L)
+
+  pixdim_out <- utils::capture.output(
+    expect_error(
+      ggbrain_images$new(list(a = base_img, b = diff_pixdim)),
+      "Voxel sizes do not match between images.*a: \\(1, 1, 1\\); b: \\(2, 2, 2\\)"
+    )
+  )
+  expect_length(pixdim_out, 0L)
+
+  affine_out <- utils::capture.output(
+    expect_error(
+      ggbrain_images$new(list(a = base_img, b = diff_affine)),
+      "Affine matrices do not match between images"
+    )
+  )
+  expect_length(affine_out, 0L)
+})
+
+test_that("add_labels() rejects duplicate value keys", {
+  atlas <- RNifti::asNifti(array(c(0L, 1L, 2L, 3L), dim = c(2, 2, 2)))
+  dup_labels <- data.frame(
+    value = c(1L, 1L, 2L),
+    label = c("R1a", "R1b", "R2"),
+    stringsAsFactors = FALSE
+  )
+
+  expect_error(
+    ggbrain_images$new(list(atlas = atlas), labels = list(atlas = dup_labels)),
+    "Duplicate 'value' entries in labels for image 'atlas': 1"
+  )
+
+  img_obj <- ggbrain_images$new(list(atlas = atlas))
+  expect_error(
+    img_obj$add_labels(atlas = dup_labels),
+    "Duplicate 'value' entries in labels for image 'atlas': 1"
+  )
+
+  # Multiple NA rows are dropped prior to duplicate checking and should not error
+  na_labels <- data.frame(
+    value = c(NA_integer_, NA_integer_, 1L, 2L),
+    label = c("missing1", "missing2", "R1", "R2"),
+    stringsAsFactors = FALSE
+  )
+  expect_no_error(img_obj$add_labels(atlas = na_labels))
+  expect_identical(img_obj$get_labels()$atlas$value, c(1L, 2L))
+})

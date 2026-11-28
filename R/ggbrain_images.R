@@ -117,15 +117,21 @@ ggbrain_images <- R6::R6Class(
       })
 
       if (!all(dim_match)) {
-        print(img_dims)
-        stop("Image dimensions do not match one another")
+        dim_details <- paste0(
+          colnames(img_dims), ": ",
+          apply(img_dims, 2, paste, collapse = "x"),
+          collapse = "; "
+        )
+        stop("Image dimensions do not match one another (", dim_details, ")")
       }
 
       # Check voxel sizes match (with tolerance for floating-point comparison)
       # For 3D images, pixdim() returns a 3-element vector; for 4D, 4-element
       # We want all spatial dimensions (excluding the first qfac element from the NIfTI header)
       pixdims <- sapply(img_list, function(x) RNifti::pixdim(x))
-      if (is.vector(pixdims)) pixdims <- matrix(pixdims, ncol = 1) # handle single image case
+      if (is.vector(pixdims)) {
+        pixdims <- matrix(pixdims, ncol = 1, dimnames = list(NULL, names(img_list))) # handle single image case
+      }
       if (!is.null(private$pvt_pixdim)) {
         pixdims <- cbind(pixdims, extant = private$pvt_pixdim)
       }
@@ -138,9 +144,16 @@ ggbrain_images <- R6::R6Class(
         })
 
         if (!all(pixdim_match)) {
-          cat("Voxel sizes (pixdim) for each image:\n")
-          print(pixdims)
-          stop("Voxel sizes do not match between images. Images must have the same resolution.")
+          pixdim_details <- paste0(
+            colnames(pixdims), ": (",
+            apply(round(pixdims, 4), 2, paste, collapse = ", "),
+            ")",
+            collapse = "; "
+          )
+          stop(
+            "Voxel sizes do not match between images. Images must have the same resolution. ",
+            "Voxel sizes (pixdim): ", pixdim_details
+          )
         }
       }
 
@@ -164,12 +177,20 @@ ggbrain_images <- R6::R6Class(
         }
 
         if (affine_mismatch) {
-          cat("Affine matrices differ between images:\n")
-          for (nm in names(affines)) {
-            cat(paste0("\n", nm, ":\n"))
-            print(affines[[nm]])
+          format_affine <- function(mat) {
+            rows <- apply(round(mat, 4), 1, function(r) paste(sprintf("%8.4f", r), collapse = " "))
+            paste0("  ", rows, collapse = "\n")
           }
-          stop("Affine matrices do not match between images. Images must be in the same space/orientation.")
+          affine_details <- paste(
+            vapply(names(affines), function(nm) {
+              paste0(nm, ":\n", format_affine(affines[[nm]]))
+            }, character(1L)),
+            collapse = "\n"
+          )
+          stop(
+            "Affine matrices do not match between images. Images must be in the same space/orientation.\n",
+            affine_details
+          )
         }
       }
 
@@ -334,6 +355,17 @@ ggbrain_images <- R6::R6Class(
         # A row without an atlas ID cannot annotate a parcel. Drop it before any
         # joins (including center-of-mass and fallback label lookups).
         label_args[[x]] <- dplyr::filter(label_args[[x]], !is.na(value))
+
+        # Each atlas code must map to a single row to avoid many-to-many joins in get_slices().
+        dup_vals <- unique(label_args[[x]]$value[duplicated(label_args[[x]]$value)])
+        if (length(dup_vals) > 0L) {
+          shown <- paste(dup_vals[seq_len(min(length(dup_vals), 10L))], collapse = ", ")
+          extra <- if (length(dup_vals) > 10L) sprintf(" (and %d more)", length(dup_vals) - 10L) else ""
+          stop(sprintf(
+            "Duplicate 'value' entries in labels for image '%s': %s%s. Each atlas value must map to a single row.",
+            label_names[x], shown, extra
+          ), call. = FALSE)
+        }
 
         # encode categorical label columns and all joined table columns separately
         cat_cols <- vapply(label_args[[x]], function(v) inherits(v, c("character", "ordered", "factor")), logical(1L))

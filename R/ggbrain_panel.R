@@ -159,8 +159,8 @@ ggbrain_panel <- R6::R6Class(
           } else if (grepl("^q[-\\d\\.]+$", pos, perl=TRUE)) {
             qnum <- as.numeric(sub("^q", "", pos))
             if (is.na(qnum)) stop("Could not parse quantile specification: ", pos)
-            # Bare q1 is the first percentile. The decimal q1.0 is a fraction of 1.
-            if (pos == "q1" || qnum > 1 || qnum < -1) qnum <- qnum / 100
+            # Bare q1 / q-1 are +/- 1%. Decimals q1.0 / q-1.0 are fractions of 1.
+            if (pos %in% c("q1", "q-1") || qnum > 1 || qnum < -1) qnum <- qnum / 100
             if (grepl("^x", aes_name)) {
               pos <- quant(df$dim1, qnum, na.rm = TRUE)
             } else {

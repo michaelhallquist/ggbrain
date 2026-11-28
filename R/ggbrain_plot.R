@@ -65,6 +65,48 @@ ggbrain_plot <- R6::R6Class(
         mutate(slice_index = factor(slice_index, levels=seq_len(private$pvt_nslices))) %>%
         group_by(slice_index, .drop=FALSE) %>%
         group_split(.keep=FALSE)
+    },
+
+    # normalize layer input into a named list of ggbrain_layer objects
+    normalize_layers = function(value, clone_existing = FALSE) {
+      if (inherits(value, "ggbrain_layer")) {
+        value <- list(value) # wrap as single element list
+      }
+
+      checkmate::assert_list(value, min.len = 1L)
+      l_gg <- vapply(value, function(x) inherits(x, "ggbrain_layer"), logical(1L))
+      l_li <- vapply(value, function(x) is.list(x) && !inherits(x, "ggbrain_layer"), logical(1L))
+      if (!all(l_gg | l_li)) {
+        stop("Cannot determine how to assign layers based on input.")
+      }
+
+      layer_objs <- lapply(seq_along(value), function(ii) {
+        el <- value[[ii]]
+        if (l_gg[ii]) {
+          obj <- if (isTRUE(clone_existing)) el$clone(deep = TRUE) else el
+        } else {
+          spec <- el
+          v_source <- spec$source
+          spec$source <- NULL
+          if (is.null(spec$definition) && !is.null(spec$name)) {
+            spec$definition <- spec$name
+          }
+          obj <- do.call(ggbrain_layer_brain$new, spec)
+          if (!is.null(v_source)) obj$source <- v_source
+        }
+        if (is.null(obj$source) && !is.null(obj$definition)) {
+          obj$source <- contrast_split(obj$definition, no_name = obj$definition)$name
+        }
+        obj
+      })
+
+      l_names <- vapply(layer_objs, function(x) x$name, character(1L))
+      if (any(duplicated(l_names))) {
+        l_names <- make.unique(l_names)
+        for (ii in seq_along(layer_objs)) layer_objs[[ii]]$name <- l_names[ii]
+      }
+      names(layer_objs) <- l_names
+      layer_objs
     }
   ),
   active = list(
@@ -89,31 +131,7 @@ ggbrain_plot <- R6::R6Class(
       if (missing(value)) {
         private$pvt_layers
       } else {
-        if (inherits(value, "ggbrain_layer")) {
-          value <- list(value) # wrap as single element list
-        }
-
-        checkmate::assert_list(value)
-        l_gg <- sapply(value, function(x) inherits(x, "ggbrain_layer"))
-        l_li <- sapply(value, function(x) inherits(x, "list"))
-        l_names <- sapply(value, "[[", "name")
-        if (any(dupes <- duplicated(l_names))) {
-          #warning(glue::glue("Layer names cannot be duplicates. We will make the following names unique: {paste(l_names[dupes], collapse=', ')}"))
-          l_names <- make.unique(l_names)
-          for (ii in seq_along(value)) value[[ii]]$name <- l_names[ii] # assign unique names back into layer object
-        }
-
-        if (all(l_gg)) {
-          # the input is a list of ggbrain_layer objects, which can be assigned directly
-          private$pvt_layers <- value
-        } else if (all(l_li)) {
-          # the input is a list of lists
-          # use ggbrain_layer constructor to create layers for each element
-          private$pvt_layers <- lapply(value, function(v) do.call(ggbrain_layer$new, v))
-        } else {
-          stop("Cannot determine how to assign layers based on input.")
-        }
-        names(private$pvt_layers) <- l_names # use $name element to name list of layers
+        private$pvt_layers <- private$normalize_layers(value)
       }
     },
 
@@ -224,9 +242,8 @@ ggbrain_plot <- R6::R6Class(
     #' @param layers a list of ggbrain_layer objects (can also be a list that just specifies names, definitions, etc.)
     add_layers = function(layers = NULL) {
       if (!is.null(layers)) {
-        checkmate::assert_list(layers)
-        stopifnot(all(sapply(layers, function(x) "name" %in% names(x))))
-        private$pvt_layers <- c(private$pvt_layers, layers) # append in order
+        new_layers <- private$normalize_layers(layers)
+        private$pvt_layers <- private$normalize_layers(c(private$pvt_layers, new_layers))
       }
       return(self)
     },
@@ -259,8 +276,18 @@ ggbrain_plot <- R6::R6Class(
           stop("No layers specified and none are available in the $layers field. Cannot continue")
         }
       } else if (is.character(layers)) {
-        checkmate::assert_subset(layers, possible_layer_names)
-        layers <- private$pvt_layers[layers] # get relevant subset
+        if (!is.null(private$pvt_layers)) {
+          checkmate::assert_subset(layers, possible_layer_names)
+          layers <- private$pvt_layers[layers] # get relevant subset
+        } else if (!is.null(private$pvt_slices) && length(private$pvt_slices$slice_data) > 0L) {
+          avail_names <- names(private$pvt_slices$slice_data[[1L]])
+          checkmate::assert_subset(layers, avail_names)
+          layers <- private$normalize_layers(lapply(layers, function(nm) list(name = nm)))
+        } else {
+          stop("No layers or slice data available to resolve character layer names.")
+        }
+      } else if (inherits(layers, "ggbrain_layer") || is.list(layers)) {
+        layers <- private$normalize_layers(layers, clone_existing = TRUE)
       } else {
         stop("Unclear layers input to generate_plot()")
       }
