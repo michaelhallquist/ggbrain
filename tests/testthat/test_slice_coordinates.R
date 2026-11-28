@@ -103,3 +103,24 @@ test_that("q1 means the first percentile and q1.0 means the maximum", {
   expect_equal(labels[[2]]$x, max(raster$x))
   expect_equal(labels[[2]]$y, stats::quantile(raster$y, 0.01, names = FALSE))
 })
+
+test_that("q-1 means -1% below minimum and q-1.0 means -100% below minimum", {
+  path <- tempfile(fileext = ".nii.gz")
+  on.exit(unlink(path), add = TRUE)
+  RNifti::writeNifti(array(1, dim = c(130, 120, 2)), path)
+  obj <- ggbrain() + images(c(underlay = path)) + slices("k=1") +
+    geom_brain("underlay", show_legend = FALSE) +
+    annotate_slice(1, x = "q-1", y = "q-1.0", label = "neg_a") +
+    annotate_slice(1, x = "q-1.0", y = "q-1", label = "neg_b")
+  obj$render()
+
+  built <- ggplot2::ggplot_build(coordinate_test_panels(obj)[[1]]$gg)
+  raster <- built$data[[1]]
+  labels <- Filter(function(d) "label" %in% names(d), built$data)
+  x_rng <- range(raster$x)
+  y_rng <- range(raster$y)
+  expect_equal(labels[[1]]$x, x_rng[1] - 0.01 * diff(x_rng))
+  expect_equal(labels[[1]]$y, y_rng[1] - 1.0 * diff(y_rng))
+  expect_equal(labels[[2]]$x, x_rng[1] - 1.0 * diff(x_rng))
+  expect_equal(labels[[2]]$y, y_rng[1] - 0.01 * diff(y_rng))
+})
