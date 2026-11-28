@@ -347,22 +347,14 @@ ggbrain_plot <- R6::R6Class(
             layer$fill_scale <- default_statistic_scale(values)
           }
         }
-        # ggplot scales are mutable. Each mapping needs its own trained copy,
-        # including when the caller supplies the same scale to two layers.
-        scale <- clone_fill_scale(layer$fill_scale)
-        layer$fill_scale <- scale
         scale <- layer$fill_scale
         if (isTRUE(layer$bisided)) {
-          if (is.null(scale$pos_scale$limits)) {
-            pos <- continuous_fill_limits(scale$pos_scale, values[which(values >= 0)])
-            if (!is.null(pos)) layer$set_pos_limits(pos)
-          }
-          if (is.null(scale$neg_scale$limits)) {
-            neg <- continuous_fill_limits(scale$neg_scale, values[which(values < 0)])
-            if (!is.null(neg)) layer$set_neg_limits(neg)
-          }
-        } else if (is.null(scale$limits)) {
-          limits <- continuous_fill_limits(scale, values)
+          pos <- resolved_fill_limits(scale$pos_scale, values[which(values >= 0)])
+          neg <- resolved_fill_limits(scale$neg_scale, values[which(values < 0)])
+          if (!is.null(pos)) layer$set_pos_limits(pos)
+          if (!is.null(neg)) layer$set_neg_limits(neg)
+        } else {
+          limits <- resolved_fill_limits(scale, values)
           if (!is.null(limits)) layer$set_limits(limits, transformed = TRUE)
         }
       }
@@ -376,9 +368,6 @@ ggbrain_plot <- R6::R6Class(
         # list of layers
         slc_layers <- lapply(seq_along(layers), function(j) {
           l_obj <- layers[[j]]$clone(deep = TRUE)
-          if (!is.null(l_obj$fill_scale)) {
-            l_obj$fill_scale <- clone_fill_scale(l_obj$fill_scale)
-          }
           layer_data <- comb_data[[j]]
 
           # Opacity can use unplotted images and named contrasts on the same display grid.

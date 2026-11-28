@@ -1,3 +1,11 @@
+# World axes whose coordinates depend on a different voxel axis.
+noncardinal_axes <- function(affine) {
+  directions <- affine[1:3, 1:3, drop = FALSE]
+  directions <- sweep(directions, 2L, sqrt(colSums(directions^2)), "/")
+  diag(directions) <- 0
+  rowSums(abs(directions) > 1e-4, na.rm = TRUE) > 0
+}
+
 #' @title R6 class for compiling images to render in ggplot
 #' @details
 #'   Note that this class is exported only for power users and rarely needs to be called directly
@@ -1073,9 +1081,7 @@ ggbrain_images <- R6::R6Class(
       img_dims <- self$dim()
 
       # World-coordinate lookup below assumes each voxel axis follows its matching world axis.
-      directions <- private$pvt_affine[1:3, 1:3, drop = FALSE]
-      directions <- sweep(directions, 2L, sqrt(colSums(directions^2)), "/")
-      if (any(abs(directions[row(directions) != col(directions)]) > 1e-4, na.rm = TRUE)) {
+      if (any(noncardinal_axes(private$pvt_affine))) {
         warning("Image axes are permuted or oblique. For anatomical planes, world-coordinate labels, ",
                 "and crosshairs, reorient the images to a common cardinal grid.")
       }

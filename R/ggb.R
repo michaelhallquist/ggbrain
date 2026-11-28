@@ -158,7 +158,11 @@ ggb <- R6::R6Class(
           use_fixed_color <- !is.null(spec$outline_color) && is.null(outline_scale_user)
           use_mapping <- !use_fixed_color && (n_outline > 1L || !is.null(outline_scale_user))
           outline_levels <- names(outline_palette)
-          outline_map <- if (use_mapping) ggplot2::aes(outline = outline_id, fill = NULL) else ggplot2::aes(outline = NULL, fill = NULL)
+          outline_map <- if (use_mapping) {
+            ggplot2::aes(outline = outline_id)
+          } else {
+            ggplot2::aes(group = outline_id)
+          }
           outline_scale <- NULL
           outline_color <- NULL
 
@@ -727,6 +731,12 @@ plot.ggbrain_patchwork <- function(x, ...) {
 #' @rdname plot.ggbrain_patchwork
 #' @export
 print.ggbrain_patchwork <- plot.ggbrain_patchwork
+
+# Prefer the ggb addition method when a ggplot2 operand also implements +.
+#' @rawNamespace if (getRversion() >= "4.3.0") S3method(chooseOpsMethod,ggb)
+chooseOpsMethod.ggb <- function(x, y, mx, my, cl, reverse) {
+  identical(mx, `+.ggb`)
+}
 
 #' addition operator for ggb object to support ggplot-like syntax
 #' @param o1 the first object inheriting the ggb class

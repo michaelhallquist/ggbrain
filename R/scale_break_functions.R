@@ -27,7 +27,7 @@ range_breaks <- function(n=3, digits=2) {
     } else {
       mn <- min(x, na.rm = TRUE)
       mx <- max(x, na.rm = TRUE)
-      if (isTRUE(all.equal(mn, mx))) {
+      if (mn == mx) {
         breaks <- mn
         names(breaks) <- as.character(round(mn, digits))
       } else {

@@ -72,7 +72,7 @@ clusters positive and negative surviving voxels separately, matching AFNI's
 to connect regardless of sign.}
 
 \item{slice_at}{Location within each cluster used to select a slice.
-\code{"center_of_mass"} (default) uses the cluster's center of mass.
+\code{"center_of_mass"} (default) uses the cluster's center of mass. On an oblique axis, the slice is selected in voxel coordinates.
 \code{"peak"} uses the voxel with the largest absolute value in the clustering
 image or contrast. \code{"nearest"} uses the cluster voxel closest to the
 center of mass by Euclidean distance in world coordinates.}

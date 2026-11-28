@@ -1,3 +1,44 @@
+# Select changed contrasts and their cached dependents, in dependency order.
+contrast_updates <- function(cached, requested, image_names) {
+  changed <- names(requested)[vapply(names(requested), function(nm) {
+    !identical(trimws(requested[[nm]]), trimws(cached[[nm]]))
+  }, logical(1))]
+  if (!length(changed)) return(list())
+  definitions <- as.list(cached)
+  definitions[names(requested)] <- requested
+  # A symbol can name a contrast directly or one of its joined columns. Prefer
+  # the longest matching name so a dotted image name stays intact.
+  sources <- union(image_names, names(definitions))
+  sources <- sources[order(nchar(sources), decreasing = TRUE)]
+  dependencies <- lapply(definitions, function(expr) {
+    # Legacy conjunctions label each clause on the left of an equals sign.
+    if (grepl(";", expr, fixed = TRUE) && !grepl("^\\s*(dplyr::)?case_when\\s*\\(", expr)) {
+      expr <- sub("^\\s*[\\w.]+\\s*=(?!=)", "", strsplit(expr, ";", fixed = TRUE)[[1L]], perl = TRUE)
+    }
+    vars <- all.vars(parse(text = expr, keep.source = FALSE))
+    unique(unlist(lapply(vars, function(v) {
+      head(sources[v == sources | startsWith(v, paste0(sources, "."))], 1L)
+    }), use.names = FALSE))
+  })
+  # Overwriting an image with a transformation of itself reads its existing values.
+  for (nm in names(dependencies)) dependencies[[nm]] <- as.character(setdiff(dependencies[[nm]], nm))
+  repeat {
+    affected <- names(Filter(function(inputs) any(inputs %in% changed), dependencies))
+    expanded <- union(changed, affected)
+    if (length(expanded) == length(changed)) break
+    changed <- expanded
+  }
+
+  ordered <- character()
+  while (length(changed)) {
+    ready <- changed[vapply(dependencies[changed], function(inputs) !any(inputs %in% changed), logical(1))]
+    if (!length(ready)) stop("Circular contrast definitions: ", paste(changed, collapse = ", "))
+    ordered <- c(ordered, ready)
+    changed <- setdiff(changed, ready)
+  }
+  definitions[ordered]
+}
+
 #' R6 class for managing slice data for ggbrain plots
 #' @importFrom dplyr bind_rows full_join group_by across mutate summarize filter reframe
 #' @importFrom tidyr pivot_wider pivot_longer unnest
@@ -218,17 +259,7 @@ ggbrain_slices <- R6::R6Class(
         stop("Cannot use $compute_contrasts() if there are no slice_data in the object")
       }
 
-      # quietly ensure that we are not recomputing the same contrast (without mutating while iterating)
-      keep_con <- rep(TRUE, length(contrast_list))
-      for (cc in seq_along(contrast_list)) {
-        nm_match <- which(names(private$pvt_contrast_definitions) == names(contrast_list)[cc])
-        if (length(nm_match) == 1L && trimws(private$pvt_contrast_definitions[[nm_match]]) == trimws(contrast_list[[cc]])) {
-          # identical contrast with the same name -- no need to do anything further with this one
-          keep_con[cc] <- FALSE
-        }
-      }
-      contrast_list <- contrast_list[keep_con]
-
+      contrast_list <- contrast_updates(private$pvt_contrast_definitions, contrast_list, private$pvt_layer_names)
       if (length(contrast_list) == 0L) return(self) # skip out if no contrasts to compute
 
       # check overlap with non-contrast data
@@ -285,29 +316,31 @@ ggbrain_slices <- R6::R6Class(
 
       # loop over slices in the wide structure, exposing each computed contrast to
       # subsequent contrasts in the same call (supporting chained define() expressions)
+      slice_data <- private$pvt_slice_data
       for (ww in seq_along(wide)) {
         wide_ww <- wide[[ww]]
-        c_data <- vector("list", length(contrast_list))
-        names(c_data) <- names(contrast_list)
 
-        for (cc in seq_along(contrast_list)) {
-          con_name <- names(contrast_list)[cc]
-          df <- contrast_parser(contrast_list[[cc]], data = wide_ww) %>%
+        for (con_name in names(contrast_list)) {
+          df <- contrast_parser(contrast_list[[con_name]], data = wide_ww) %>%
             mutate(image = con_name) # tag contrasts with a label column
 
           # if user passes a simple subset operation, keep all other columns from original image in contrast
           # this helps preserve labels when we use a subsetting operation
           # merge on value as well so that we only add labels for subset values retained in the contrast
           if (!is.null(attr(df, "img_source"))) {
-            src_df <- private$pvt_slice_data[[ww]][[attr(df, "img_source")]] %>% dplyr::select(-image)
+            src_df <- slice_data[[ww]][[attr(df, "img_source")]] %>% dplyr::select(-image)
             df <- df %>%
               dplyr::left_join(src_df, by = c("dim1", "dim2", "value"))
-            attr(df, "label_columns") <- attr(src_df, "label_columns") # copy through label columns for subset contrast
-            attr(df, "table_columns") <- attr(src_df, "table_columns") # copy through numeric/table columns for subset contrast
+            for (attribute in c("label_columns", "table_columns", "categorical_fill_column", "categorical_fill_levels")) {
+              attr(df, attribute) <- attr(src_df, attribute)
+            }
           }
 
-          c_data[[cc]] <- df
-          private$pvt_slice_data[[ww]][[con_name]] <- df
+          # Remove columns that belonged to the old definition before publishing its replacement.
+          previous <- slice_data[[ww]][[con_name]]
+          old_columns <- c(attr(previous, "label_columns"), attr(previous, "table_columns"))
+          if (length(old_columns)) wide_ww[paste(con_name, old_columns, sep = ".")] <- NULL
+          slice_data[[ww]][[con_name]] <- df
 
           # Make the newly computed contrast and any carried-through columns available to downstream contrasts.
           attr_cols <- unique(c("value", attr(df, "label_columns"), attr(df, "table_columns")))
@@ -324,7 +357,8 @@ ggbrain_slices <- R6::R6Class(
         }
       }
 
-      private$pvt_layer_names <- names(private$pvt_slice_data[[1]]) # update object with new names
+      private$pvt_slice_data <- slice_data
+      private$pvt_layer_names <- names(slice_data[[1L]])
       private$pvt_is_contrast[names(contrast_list)] <- TRUE
       private$pvt_contrast_definitions[names(contrast_list)] <- contrast_list # keep track of definitions
       return(self)

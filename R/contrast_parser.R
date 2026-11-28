@@ -15,7 +15,7 @@ resolve_contrast_symbols <- function(node, img_names, data_cols) {
   if (length(args) > 1L) {
     for (i in 2L:length(args)) {
       if (!identical(args[[i]], quote(expr = ))) {
-        args[[i]] <- resolve_contrast_symbols(args[[i]], img_names, data_cols)
+        args[i] <- list(resolve_contrast_symbols(args[[i]], img_names, data_cols))
       }
     }
   }
@@ -51,7 +51,7 @@ transform_slice_subset_calls <- function(node, background_values) {
   if (length(args) > 1L) {
     for (i in 2L:length(args)) {
       if (!identical(args[[i]], quote(expr = ))) {
-        args[[i]] <- transform_slice_subset_calls(args[[i]], background_values)
+        args[i] <- list(transform_slice_subset_calls(args[[i]], background_values))
       }
     }
   }
@@ -230,6 +230,7 @@ contrast_parser <- function(expr, data = NULL, default_val=NA_real_) {
   out_data <- data[, expr_vars, drop = FALSE]
 
   rm_na <- function(v) {
+    if (is.logical(v)) return(v)
     v[is.na(v)] <- 0
     return(v)
   }
@@ -248,7 +249,7 @@ contrast_parser <- function(expr, data = NULL, default_val=NA_real_) {
     if (length(val) == 1L) val <- rep_len(val, n_rows)
     if (length(keep) == 1L && is.logical(keep)) keep <- rep_len(keep, n_rows)
     l_test <- is.na(keep) | !keep
-    val[l_test] <- if (isTRUE(mask_to_zero)) 0 else NA
+    val[l_test] <- if (is.logical(val)) NA else if (mask_to_zero) 0 else NA
     val
   }
 

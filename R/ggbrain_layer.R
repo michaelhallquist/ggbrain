@@ -13,6 +13,16 @@ continuous_fill_limits <- function(scale, values) {
   if (length(values)) range(values)
 }
 
+# Resolve ggplot2's automatic endpoints and limit functions on the selected data.
+resolved_fill_limits <- function(scale, values) {
+  if (is.numeric(scale$limits) && !anyNA(scale$limits)) return(scale$limits)
+  trained_range <- continuous_fill_limits(scale, values)
+  if (is.null(trained_range)) return(NULL)
+  trained <- scale$clone()
+  trained$train(trained_range)
+  trained$get_limits()
+}
+
 transform_scale_limits <- function(scale, limits) {
   if (is.null(scale) || is.null(limits)) return(limits)
   tlim <- scale$transform(limits)
@@ -69,6 +79,11 @@ default_statistic_scale <- function(values) {
 ggbrain_layer <- R6::R6Class(
   classname = "ggbrain_layer",
   private = list(
+    deep_clone = function(name, value) {
+      if (name == "pvt_fill_scale") return(clone_fill_scale(value))
+      if (inherits(value, "R6")) return(value$clone(deep = TRUE))
+      value
+    },
     pvt_name = NULL,
     pvt_definition = NULL,
     pvt_source = NULL, # character string specifying which layer (image/contrast) within ggbrain_slices pertains
@@ -505,7 +520,7 @@ ggbrain_layer <- R6::R6Class(
       }
 
       # ensure that alpha is set to NA if we have an alpha mapping
-      if (!is.null(private$pvt_alpha_column)) {
+      if (!is.null(private$pvt_alpha_column) && !inherits(self, "ggbrain_layer_outline")) {
         private$pvt_alpha <- NULL
       }
 
@@ -523,8 +538,8 @@ ggbrain_layer <- R6::R6Class(
       pos_scale <- private$pvt_fill_scale$pos_scale
       # ggplot stores limits in transformed space. Symmetry is defined in
       # statistic units, even when the two scales use different transforms.
-      if (!is.null(neg_scale$limits)) negative <- neg_scale$trans$inverse(neg_scale$limits)
-      if (!is.null(pos_scale$limits)) positive <- pos_scale$trans$inverse(pos_scale$limits)
+      negative <- neg_scale$trans$inverse(resolved_fill_limits(neg_scale, negative))
+      positive <- pos_scale$trans$inverse(resolved_fill_limits(pos_scale, positive))
       magnitudes <- abs(c(negative, positive))
       magnitudes <- magnitudes[is.finite(magnitudes)]
       if (!length(magnitudes)) return(invisible(NULL))

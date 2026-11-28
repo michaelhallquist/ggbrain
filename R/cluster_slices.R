@@ -43,7 +43,7 @@
 #' @param outline_show_legend Logical. Whether to show a legend for cluster outlines. If
 #'   \code{NULL} (default), a legend is shown when multiple clusters exist.
 #' @param slice_at Location within each cluster used to select a slice.
-#'   \code{"center_of_mass"} (default) uses the cluster's center of mass.
+#'   \code{"center_of_mass"} (default) uses the cluster's center of mass. On an oblique axis, the slice is selected in voxel coordinates.
 #'   \code{"peak"} uses the voxel with the largest absolute value in the clustering
 #'   image or contrast. \code{"nearest"} uses the cluster voxel closest to the
 #'   center of mass by Euclidean distance in world coordinates.
@@ -314,17 +314,21 @@ compute_cluster_slices <- function(images, definition, nclusters, min_clust_size
     top_clusters$slice_value <- as.numeric(contrast_values[indices])
     slice_coords <- sprintf("%s = %d", c("i", "j", "k")[coord_idx], voxels[, coord_idx])
   } else {
-    xform_mat <- RNifti::xform(img_obj$get_images(img_names = reference_image, drop = TRUE))
-    axis_world <- xform_mat[coord_idx, 4L] +
-      (seq_len(img_obj$dim()[coord_idx]) - 1) * xform_mat[coord_idx, coord_idx]
-    axis_min <- min(axis_world)
-    axis_max <- max(axis_world)
-    coord_vals <- round(com_world[, coord_idx], 1)
-    oob <- coord_vals < axis_min | coord_vals > axis_max
-    if (any(oob)) {
-      coord_vals[oob] <- pmin(axis_max, pmax(axis_min, com_world[oob, coord_idx]))
-    }
+    xform_mat <- RNifti::xform(nii_head)
+    extent <- (img_obj$dim()[coord_idx] - 1) * xform_mat[coord_idx, coord_idx]
+    bounds <- sort(xform_mat[coord_idx, 4L] + c(0, extent))
+    world <- com_world[, coord_idx]
+    coord_vals <- round(world, 1)
+    # Keep reporting millimeters on cardinal grids, including centers at a rounded edge.
+    coord_vals <- pmin(bounds[2L], pmax(bounds[1L], coord_vals))
     slice_coords <- sprintf("%s = %s", c("x", "y", "z")[coord_idx], coord_vals)
+
+    # An oblique plane cannot be selected by one world coordinate. Also avoid
+    # clamping an unrounded center outside the affine bounds beyond float32 noise.
+    use_voxel <- noncardinal_axes(xform_mat)[coord_idx] |
+      world < bounds[1L] - 1e-4 | world > bounds[2L] + 1e-4
+    slice_coords[use_voxel] <- sprintf("%s = %d", c("i", "j", "k")[coord_idx],
+                                       round(com_voxels[use_voxel, coord_idx]))
   }
 
   top_clusters$slice_coord <- slice_coords
