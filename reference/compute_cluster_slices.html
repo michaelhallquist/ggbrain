@@ -119,7 +119,9 @@ cluster outline colors. Mutually exclusive with <code>outline_color</code>.</p><
 
 <dt id="arg-outline-show-legend">outline_show_legend<a class="anchor" aria-label="anchor" href="#arg-outline-show-legend"></a></dt>
 <dd><p>Logical. Whether to show a legend for cluster outlines. If
-<code>NULL</code> (default), a legend is shown when multiple clusters exist.</p></dd>
+<code>NULL</code> (default), a legend is shown when multiple clusters are mapped to distinct
+colors (i.e., when <code>outline_color</code> is <code>NULL</code>) or when <code>outline_scale</code>
+is supplied. No legend is shown by default when a fixed <code>outline_color</code> is used.</p></dd>
 
 
 <dt id="arg-sided">sided<a class="anchor" aria-label="anchor" href="#arg-sided"></a></dt>
@@ -132,7 +134,7 @@ cluster outline colors. Mutually exclusive with <code>outline_color</code>.</p><
 
 <dt id="arg-slice-at">slice_at<a class="anchor" aria-label="anchor" href="#arg-slice-at"></a></dt>
 <dd><p>Location within each cluster used to select a slice.
-<code>"center_of_mass"</code> (default) uses the cluster's center of mass.
+<code>"center_of_mass"</code> (default) uses the cluster's center of mass. On an oblique axis, the slice is selected in voxel coordinates.
 <code>"peak"</code> uses the voxel with the largest absolute value in the clustering
 image or contrast. <code>"nearest"</code> uses the cluster voxel closest to the
 center of mass by Euclidean distance in world coordinates.</p></dd>

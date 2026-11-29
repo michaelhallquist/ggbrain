@@ -74,7 +74,10 @@ compute_cluster_slices(
 - outline_show_legend:
 
   Logical. Whether to show a legend for cluster outlines. If `NULL`
-  (default), a legend is shown when multiple clusters exist.
+  (default), a legend is shown when multiple clusters are mapped to
+  distinct colors (i.e., when `outline_color` is `NULL`) or when
+  `outline_scale` is supplied. No legend is shown by default when a
+  fixed `outline_color` is used.
 
 - sided:
 
@@ -89,11 +92,11 @@ compute_cluster_slices(
 - slice_at:
 
   Location within each cluster used to select a slice.
-  `"center_of_mass"` (default) uses the cluster's center of mass.
-  `"peak"` uses the voxel with the largest absolute value in the
-  clustering image or contrast. `"nearest"` uses the cluster voxel
-  closest to the center of mass by Euclidean distance in world
-  coordinates.
+  `"center_of_mass"` (default) uses the cluster's center of mass. On an
+  oblique axis, the slice is selected in voxel coordinates. `"peak"`
+  uses the voxel with the largest absolute value in the clustering image
+  or contrast. `"nearest"` uses the cluster voxel closest to the center
+  of mass by Euclidean distance in world coordinates.
 
 ## Value
 

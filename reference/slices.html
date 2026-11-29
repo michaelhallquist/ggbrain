@@ -60,7 +60,8 @@
 <span>  border_size <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  xlab <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  ylab <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  theme_custom <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  theme_custom <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  clip <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -107,6 +108,12 @@ greater than zero, a border of this size and with color <code>border_color</code
 
 <dt id="arg-theme-custom">theme_custom<a class="anchor" aria-label="anchor" href="#arg-theme-custom"></a></dt>
 <dd><p>Any custom theme() settings to be added to the panels.</p></dd>
+
+
+<dt id="arg-clip">clip<a class="anchor" aria-label="anchor" href="#arg-clip"></a></dt>
+<dd><p>Controls whether panel drawing is clipped to the panel box (<code>"off"</code> or <code>"on"</code>).
+Default is <code>NULL</code>, which uses the panel default (<code>"off"</code>). Set <code>clip = "on"</code> to
+clip annotations strictly to each panel's coordinate box.</p></dd>
 
 </dl></div>
     <div class="section level2">

@@ -144,7 +144,9 @@ cluster outline colors. Mutually exclusive with <code>outline_color</code>.</p><
 
 <dt id="arg-outline-show-legend">outline_show_legend<a class="anchor" aria-label="anchor" href="#arg-outline-show-legend"></a></dt>
 <dd><p>Logical. Whether to show a legend for cluster outlines. If
-<code>NULL</code> (default), a legend is shown when multiple clusters exist.</p></dd>
+<code>NULL</code> (default), a legend is shown when multiple clusters are mapped to distinct
+colors (i.e., when <code>outline_color</code> is <code>NULL</code>) or when <code>outline_scale</code>
+is supplied. No legend is shown by default when a fixed <code>outline_color</code> is used.</p></dd>
 
 
 <dt id="arg-sided">sided<a class="anchor" aria-label="anchor" href="#arg-sided"></a></dt>
@@ -195,9 +197,9 @@ rendering and keeps the same named contrast available to other layers such as
 </ol><p>When <code>outline = TRUE</code>, a thin outline mask is also generated for the selected clusters.
 This outline can be automatically added as a <code><a href="geom_outline.html">geom_outline()</a></code> layer during rendering so
 that clusters are highlighted on each slice. By default, distinct colors are assigned to each
-cluster using a categorical palette, but a single <code>outline_color</code> or a custom vector of
-colors can also be provided. The outline thickness can be controlled via
-<code>outline_size</code>.</p>
+cluster using a categorical palette, but a single fixed <code>outline_color</code> (without a legend)
+or a custom <code>outline_scale</code> (e.g., <code>scale_fill_manual()</code>) can also be provided. The
+outline thickness can be controlled via <code>outline_size</code>.</p>
 <p>The neighborhood connectivity parameter (<code>nn</code>) controls how voxels are considered
 connected:</p><ul><li><p><code>nn=1</code> (6-connectivity): Only voxels sharing a face are connected</p></li>
 <li><p><code>nn=2</code> (18-connectivity): Voxels sharing a face or edge are connected</p></li>

@@ -104,7 +104,10 @@ cluster_slices(
 - outline_show_legend:
 
   Logical. Whether to show a legend for cluster outlines. If `NULL`
-  (default), a legend is shown when multiple clusters exist.
+  (default), a legend is shown when multiple clusters are mapped to
+  distinct colors (i.e., when `outline_color` is `NULL`) or when
+  `outline_scale` is supplied. No legend is shown by default when a
+  fixed `outline_color` is used.
 
 - sided:
 
@@ -169,8 +172,9 @@ selected clusters. This outline can be automatically added as a
 [`geom_outline()`](https://michaelhallquist.github.io/ggbrain/reference/geom_outline.md)
 layer during rendering so that clusters are highlighted on each slice.
 By default, distinct colors are assigned to each cluster using a
-categorical palette, but a single `outline_color` or a custom vector of
-colors can also be provided. The outline thickness can be controlled via
+categorical palette, but a single fixed `outline_color` (without a
+legend) or a custom `outline_scale` (e.g., `scale_fill_manual()`) can
+also be provided. The outline thickness can be controlled via
 `outline_size`.
 
 The neighborhood connectivity parameter (`nn`) controls how voxels are

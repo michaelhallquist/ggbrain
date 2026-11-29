@@ -14,7 +14,8 @@ slices(
   border_size = NULL,
   xlab = NULL,
   ylab = NULL,
-  theme_custom = NULL
+  theme_custom = NULL,
+  clip = NULL
 )
 ```
 
@@ -65,6 +66,13 @@ slices(
 - theme_custom:
 
   Any custom theme() settings to be added to the panels.
+
+- clip:
+
+  Controls whether panel drawing is clipped to the panel box (`"off"` or
+  `"on"`). Default is `NULL`, which uses the panel default (`"off"`).
+  Set `clip = "on"` to clip annotations strictly to each panel's
+  coordinate box.
 
 ## Value
 

@@ -53,7 +53,7 @@
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">annotate_crosshairs</span><span class="op">(</span></span>
 <span>  xyz <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  color <span class="op">=</span> <span class="st">"white"</span>,</span>
+<span>  color <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  linewidth <span class="op">=</span> <span class="fl">0.4</span>,</span>
 <span>  alpha <span class="op">=</span> <span class="fl">0.7</span>,</span>
 <span>  linetype <span class="op">=</span> <span class="st">"dashed"</span>,</span>
@@ -68,12 +68,14 @@
 
 
 <dl><dt id="arg-xyz">xyz<a class="anchor" aria-label="anchor" href="#arg-xyz"></a></dt>
-<dd><p>A numeric matrix or data.frame with columns <code>x</code>, <code>y</code>, and <code>z</code>
-giving world-space coordinates (in mm) at which to draw crosshairs.</p></dd>
+<dd><p>A numeric matrix, data.frame, or named numeric vector with elements <code>x</code>, <code>y</code>,
+and <code>z</code> giving world-space coordinates (in mm) at which to draw crosshairs (e.g.,
+<code>c(x = 0, y = 0, z = 20)</code> or <code>data.frame(x = 0, y = 0, z = NA)</code>).</p></dd>
 
 
 <dt id="arg-color">color<a class="anchor" aria-label="anchor" href="#arg-color"></a></dt>
-<dd><p>Line color for the crosshairs. Default: "white".</p></dd>
+<dd><p>Line color for the crosshairs. If <code>NULL</code> (default), uses the panel's text color
+(which automatically contrasts with the panel background).</p></dd>
 
 
 <dt id="arg-linewidth">linewidth<a class="anchor" aria-label="anchor" href="#arg-linewidth"></a></dt>
@@ -90,7 +92,7 @@ giving world-space coordinates (in mm) at which to draw crosshairs.</p></dd>
 
 <dt id="arg-tol">tol<a class="anchor" aria-label="anchor" href="#arg-tol"></a></dt>
 <dd><p>Tolerance (in mm) for matching a coordinate to a displayed slice along its
-slicing axis when using <code>xyz</code>. Default: 1.</p></dd>
+slicing axis (and as a minimum in-plane edge tolerance) when using <code>xyz</code>. Default: 1.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -111,9 +113,11 @@ slicing axis when using <code>xyz</code>. Default: 1.</p></dd>
     <p>Crosshairs are drawn on slices whose slicing axis (e.g., z for axial) falls within
 <code>tol</code> mm of the requested coordinate. If the coordinate on the slicing axis is <code>NA</code>,
 the crosshair is shown on all slices along that axis where the remaining two axes match.
-For example, <code>x=0, y=0, z=NA</code> will show a crosshair on every axial slice at x/y=0 (within
-the nearest in-plane voxel). Coordinates are provided in world space to match the
-<code><a href="slices.html">slices()</a></code> API.</p>
+For example, <code>c(x = 0, y = 0, z = NA)</code> will show a crosshair on every axial slice where
+x/y = 0 falls within the displayed slice bounds (within half a voxel or <code>tol</code> mm of the
+nearest displayed voxel). In-plane coordinates outside a slice's displayed extent are
+omitted rather than clamped to the slice edge. Coordinates are provided in world space
+to match the <code><a href="slices.html">slices()</a></code> API.</p>
 <p>With <code>at = "cluster_peaks"</code>, each peak is marked on every displayed slice
 that passes through its voxel. The slice match uses the exact voxel index.
 If several peaks lie on a slice, each gets a crosshair. When no peaks are
@@ -128,7 +132,7 @@ selected, this annotation draws nothing.</p>
 <span class="r-in"><span>  <span class="fu"><a href="images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">underlay_2mm</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="slices.html">slices</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"z = 20"</span>, <span class="st">"z = 40"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"underlay"</span><span class="op">)</span> <span class="op">+</span></span></span>
-<span class="r-in"><span>  <span class="fu">annotate_crosshairs</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fl">0</span>, y <span class="op">=</span> <span class="fl">0</span>, z <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span>, linewidth <span class="op">=</span> <span class="fl">0.6</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu">annotate_crosshairs</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fl">0</span>, y <span class="op">=</span> <span class="fl">0</span>, z <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span>, linewidth <span class="op">=</span> <span class="fl">0.6</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

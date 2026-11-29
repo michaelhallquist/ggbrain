@@ -61,7 +61,8 @@ create a new ggbrain_panel object
       theme_custom = NULL,
       annotations = NULL,
       region_labels = NULL,
-      base_size = NULL
+      base_size = NULL,
+      clip = NULL
     )
 
 #### Arguments
@@ -120,6 +121,13 @@ create a new ggbrain_panel object
 - `base_size`:
 
   base font size used in ggplot theming for this panel. Default: 14.
+
+- `clip`:
+
+  Controls whether panel drawing is clipped to the panel box (`"off"` or
+  `"on"`). Default: `"off"`, preventing orientation labels, repelled
+  region labels, and out-of-bounds annotations from being truncated
+  without altering panel aspect ratios.
 
 ------------------------------------------------------------------------
 

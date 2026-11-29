@@ -97,7 +97,8 @@ in typical use of the package. Instead, look at <code><a href="slices.html">slic
 <span>  theme_custom <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  annotations <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  region_labels <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  base_size <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  base_size <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  clip <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h4>
@@ -140,6 +141,11 @@ and passed to ggplot2::annotate()</p></dd>
 
       <dt><code>base_size</code></dt>
 <dd><p>base font size used in ggplot theming for this panel. Default: 14.</p></dd>
+
+      <dt><code>clip</code></dt>
+<dd><p>Controls whether panel drawing is clipped to the panel box (<code>"off"</code> or <code>"on"</code>).
+Default: <code>"off"</code>, preventing orientation labels, repelled region labels, and out-of-bounds
+annotations from being truncated without altering panel aspect ratios.</p></dd>
 
 
 </dl><p></p></div>
