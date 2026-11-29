@@ -19,6 +19,10 @@
 - [`cluster_slices()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_slices.md)
   : Select slices through clusters in a 3D brain image
 
+- [`cluster_table()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_table.md)
+  : Extract a publication-ready table of 3D clusters and peaks from a
+  ggbrain object
+
 - [`count_neighbors`](https://michaelhallquist.github.io/ggbrain/reference/count_neighbors.md)
   : This function counts the number of neighboring/touching pixels in a
   2D binary image
@@ -37,6 +41,9 @@
 - [`flood_fill`](https://michaelhallquist.github.io/ggbrain/reference/flood_fill.md)
   : This function flood fills a binary image with TRUE for any value of
   FALSE
+
+- [`format_cluster_table()`](https://michaelhallquist.github.io/ggbrain/reference/format_cluster_table.md)
+  : Format a cluster table for publication
 
 - [`geom_brain()`](https://michaelhallquist.github.io/ggbrain/reference/geom_brain.md)
   : Adds a raster layer to the ggbrain plot, displaying pixels from the
@@ -150,6 +157,9 @@
 
 - [`render(`*`<ggb>`*`)`](https://michaelhallquist.github.io/ggbrain/reference/render.ggb.md)
   : S3 method to allow for render(x) syntax with ggbrain (ggb) objects
+
+- [`save_cluster_table()`](https://michaelhallquist.github.io/ggbrain/reference/save_cluster_table.md)
+  : Save a publication cluster table to Word (.docx), HTML, or CSV
 
 - [`scale_fill_bisided()`](https://michaelhallquist.github.io/ggbrain/reference/scale_fill_bisided.md)
   : scale for plotting separate color gradients for positive and

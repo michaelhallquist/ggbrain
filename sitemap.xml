@@ -14,6 +14,7 @@
 <url><loc>https://michaelhallquist.github.io/ggbrain/reference/annotate_slice.html</loc></url>
 <url><loc>https://michaelhallquist.github.io/ggbrain/reference/center_matrix.html</loc></url>
 <url><loc>https://michaelhallquist.github.io/ggbrain/reference/cluster_slices.html</loc></url>
+<url><loc>https://michaelhallquist.github.io/ggbrain/reference/cluster_table.html</loc></url>
 <url><loc>https://michaelhallquist.github.io/ggbrain/reference/compute_cluster_slices.html</loc></url>
 <url><loc>https://michaelhallquist.github.io/ggbrain/reference/contrast_parser.html</loc></url>
 <url><loc>https://michaelhallquist.github.io/ggbrain/reference/count_neighbors.html</loc></url>
@@ -25,6 +26,7 @@
 <url><loc>https://michaelhallquist.github.io/ggbrain/reference/find_bisided_3d_clusters.html</loc></url>
 <url><loc>https://michaelhallquist.github.io/ggbrain/reference/find_threads.html</loc></url>
 <url><loc>https://michaelhallquist.github.io/ggbrain/reference/flood_fill.html</loc></url>
+<url><loc>https://michaelhallquist.github.io/ggbrain/reference/format_cluster_table.html</loc></url>
 <url><loc>https://michaelhallquist.github.io/ggbrain/reference/geom_brain.html</loc></url>
 <url><loc>https://michaelhallquist.github.io/ggbrain/reference/geom_brain_clusterized.html</loc></url>
 <url><loc>https://michaelhallquist.github.io/ggbrain/reference/geom_outline.html</loc></url>
@@ -70,6 +72,7 @@
 <url><loc>https://michaelhallquist.github.io/ggbrain/reference/render.ggb.html</loc></url>
 <url><loc>https://michaelhallquist.github.io/ggbrain/reference/render.html</loc></url>
 <url><loc>https://michaelhallquist.github.io/ggbrain/reference/resolve_cluster_slices.html</loc></url>
+<url><loc>https://michaelhallquist.github.io/ggbrain/reference/save_cluster_table.html</loc></url>
 <url><loc>https://michaelhallquist.github.io/ggbrain/reference/scale_fill_bisided.html</loc></url>
 <url><loc>https://michaelhallquist.github.io/ggbrain/reference/scale_fill_lut.html</loc></url>
 <url><loc>https://michaelhallquist.github.io/ggbrain/reference/slices.html</loc></url>

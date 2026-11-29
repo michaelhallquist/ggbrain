@@ -1001,6 +1001,101 @@ isn’t really so. I have seen this in recent version of Apple Preview
 precisely how your PDFs look coming out of `ggbrain`, I would suggest
 opening them in Adobe Acrobat Viewer.
 
+## Publication cluster tables and Word export
+
+Cognitive neuroscience manuscripts routinely pair slice figures with a
+summary table of cluster extents, peak coordinates, local sub-peaks, and
+anatomical labels. Because
+[`cluster_table()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_table.md)
+uses the exact same `+` grammar (and `cluster_table(brain)`
+function-call syntax) as
+[`render()`](https://michaelhallquist.github.io/ggbrain/reference/render.md),
+Table 1 is guaranteed to reflect the same thresholded contrast,
+connectivity (`nn`), and sidedness (`bisided` vs. `two_sided`) as Figure
+1.
+
+You can call
+[`cluster_table()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_table.md)
+directly on a plot object—inheriting its
+[`cluster_slices()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_slices.md)
+or
+[`geom_brain_clusterized()`](https://michaelhallquist.github.io/ggbrain/reference/geom_brain_clusterized.md)
+settings—or run a no-plot pipeline without
+[`slices()`](https://michaelhallquist.github.io/ggbrain/reference/slices.md)
+or
+[`geom_brain()`](https://michaelhallquist.github.io/ggbrain/reference/geom_brain.md):
+
+``` r
+
+atlas_file <- system.file("extdata", "Schaefer_200_7networks_2009c_2mm.nii.gz", package = "ggbrain")
+atlas_labs <- read.csv(system.file("extdata", "Schaefer_200_7networks_labels.csv", package = "ggbrain"))
+atlas_labs$value <- atlas_labs$roi_num
+
+pe_clusters <- ggbrain() +
+  images(
+    c(underlay = underlay_2mm, pe = pe_overlay_2mm, atlas = atlas_file),
+    labels = list(atlas = atlas_labs)
+  ) +
+  define(active := pe[abs(pe) > 3]) +
+  cluster_table(
+    definition = "active",
+    min_clust_size = 40,
+    atlas = "atlas",
+    label_column = "schaefer_region",
+    subpeaks = TRUE,
+    min_peak_dist = 16,
+    max_subpeaks = 2
+  )
+
+knitr::kable(format_cluster_table(pe_clusters, stat_name = "z", coord_digits = 0))
+```
+
+| Cluster | Region | Hemi | Side | k | Volume (mm^3) | x | y | z | Atlas Overlap |
+|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|
+| 1 | 9 | Bilateral | positive | 41494 | 331952 | -34 | -94 | 12.99 |  |
+|  | 3 | L |  |  |  | -42 | -70 | 12.64 |  |
+|  | Post1 | R |  |  |  | 42 | -60 | 12.32 |  |
+| 2 | PFCl4 | R | positive | 779 | 6232 | 44 | 34 | 7.06 | PFCl4 (45.8%), PFCl3 (37.7%), PFCl5 (10.7%) |
+|  | PFCl3 | R |  |  |  | 40 | 46 | 6.39 |  |
+|  | PFCl5 | R |  |  |  | 38 | 42 | 5.67 |  |
+| 3 | PrCv1 | R | positive | 667 | 5336 | 46 | 8 | 9.54 | PrCv1 (74.2%), PFCl7 (10.2%), PFCl4 (6.7%) |
+| 4 | 9 | L | negative | 44 | 352 | -14 | -102 | -6.20 | 14 (38.6%), 9 (36.4%), 13 (22.7%) |
+
+Notice that
+[`cluster_table()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_table.md)
+also attaches a concise methods footnote in
+`attr(pe_clusters, "table_note")` summarizing the connectivity,
+sidedness, extent threshold, coordinate space, sub-peak separation, and
+atlas.
+
+To format the table in APA / booktabs style with coordinate spanner
+headers (`Peak (mm)`) and export directly to Microsoft Word (`.docx`),
+HTML (`.html`), or CSV (`.csv`), use
+`format_cluster_table(..., output = "flextable")` and
+[`save_cluster_table()`](https://michaelhallquist.github.io/ggbrain/reference/save_cluster_table.md)
+(which use the optional `flextable` and `officer` packages):
+
+``` r
+
+# APA / booktabs flextable with Peak (mm) spanner header and Note. footer
+ft <- format_cluster_table(
+  pe_clusters,
+  stat_name = "z",
+  coord_digits = 0,
+  output = "flextable"
+)
+
+# Export directly to a Word document, HTML file, or CSV
+save_cluster_table(
+  pe_clusters,
+  path = "Table1_PE_clusters.docx",
+  title = "Table 1. Reward Prediction Error Activation Clusters",
+  stat_name = "z",
+  coord_digits = 0
+)
+save_cluster_table(pe_clusters, path = "Table1_PE_clusters.csv", stat_name = "z")
+```
+
 ## Next steps
 
 Now that you understand the basics of `ggbrain` plots, I encourage you

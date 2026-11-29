@@ -916,6 +916,197 @@ precisely how your PDFs look coming out of <code>ggbrain</code>, I would
 suggest opening them in Adobe Acrobat Viewer.</p>
 </div>
 <div class="section level2">
+<h2 id="publication-cluster-tables-and-word-export">Publication cluster tables and Word export<a class="anchor" aria-label="anchor" href="#publication-cluster-tables-and-word-export"></a>
+</h2>
+<p>Cognitive neuroscience manuscripts routinely pair slice figures with
+a summary table of cluster extents, peak coordinates, local sub-peaks,
+and anatomical labels. Because <code><a href="../reference/cluster_table.html">cluster_table()</a></code> uses the
+exact same <code>+</code> grammar (and <code>cluster_table(brain)</code>
+function-call syntax) as <code><a href="../reference/render.html">render()</a></code>, Table 1 is guaranteed to
+reflect the same thresholded contrast, connectivity (<code>nn</code>),
+and sidedness (<code>bisided</code> vs. <code>two_sided</code>) as
+Figure 1.</p>
+<p>You can call <code><a href="../reference/cluster_table.html">cluster_table()</a></code> directly on a plot
+object—inheriting its <code><a href="../reference/cluster_slices.html">cluster_slices()</a></code> or
+<code><a href="../reference/geom_brain_clusterized.html">geom_brain_clusterized()</a></code> settings—or run a no-plot pipeline
+without <code><a href="../reference/slices.html">slices()</a></code> or <code><a href="../reference/geom_brain.html">geom_brain()</a></code>:</p>
+<div class="sourceCode" id="cb46"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">atlas_file</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"Schaefer_200_7networks_2009c_2mm.nii.gz"</span>, package <span class="op">=</span> <span class="st">"ggbrain"</span><span class="op">)</span></span>
+<span><span class="va">atlas_labs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"Schaefer_200_7networks_labels.csv"</span>, package <span class="op">=</span> <span class="st">"ggbrain"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">atlas_labs</span><span class="op">$</span><span class="va">value</span> <span class="op">&lt;-</span> <span class="va">atlas_labs</span><span class="op">$</span><span class="va">roi_num</span></span>
+<span></span>
+<span><span class="va">pe_clusters</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ggbrain.html">ggbrain</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/images.html">images</a></span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">underlay_2mm</span>, pe <span class="op">=</span> <span class="va">pe_overlay_2mm</span>, atlas <span class="op">=</span> <span class="va">atlas_file</span><span class="op">)</span>,</span>
+<span>    labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>atlas <span class="op">=</span> <span class="va">atlas_labs</span><span class="op">)</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/define.html">define</a></span><span class="op">(</span><span class="va">active</span> <span class="op">:=</span> <span class="va">pe</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">pe</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">3</span><span class="op">]</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/cluster_table.html">cluster_table</a></span><span class="op">(</span></span>
+<span>    definition <span class="op">=</span> <span class="st">"active"</span>,</span>
+<span>    min_clust_size <span class="op">=</span> <span class="fl">40</span>,</span>
+<span>    atlas <span class="op">=</span> <span class="st">"atlas"</span>,</span>
+<span>    label_column <span class="op">=</span> <span class="st">"schaefer_region"</span>,</span>
+<span>    subpeaks <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>    min_peak_dist <span class="op">=</span> <span class="fl">16</span>,</span>
+<span>    max_subpeaks <span class="op">=</span> <span class="fl">2</span></span>
+<span>  <span class="op">)</span></span>
+<span></span>
+<span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="fu"><a href="../reference/format_cluster_table.html">format_cluster_table</a></span><span class="op">(</span><span class="va">pe_clusters</span>, stat_name <span class="op">=</span> <span class="st">"z"</span>, coord_digits <span class="op">=</span> <span class="fl">0</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<table style="width:100%;" class="table">
+<colgroup>
+<col width="7%">
+<col width="6%">
+<col width="8%">
+<col width="7%">
+<col width="5%">
+<col width="12%">
+<col width="3%">
+<col width="4%">
+<col width="5%">
+<col width="38%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Cluster</th>
+<th align="left">Region</th>
+<th align="left">Hemi</th>
+<th align="left">Side</th>
+<th align="left">k</th>
+<th align="left">Volume (mm^3)</th>
+<th align="left">x</th>
+<th align="left">y</th>
+<th align="left">z</th>
+<th align="left">Atlas Overlap</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">1</td>
+<td align="left">9</td>
+<td align="left">Bilateral</td>
+<td align="left">positive</td>
+<td align="left">41494</td>
+<td align="left">331952</td>
+<td align="left">-34</td>
+<td align="left">-94</td>
+<td align="left">12.99</td>
+<td align="left"></td>
+</tr>
+<tr class="even">
+<td align="left"></td>
+<td align="left">3</td>
+<td align="left">L</td>
+<td align="left"></td>
+<td align="left"></td>
+<td align="left"></td>
+<td align="left">-42</td>
+<td align="left">-70</td>
+<td align="left">12.64</td>
+<td align="left"></td>
+</tr>
+<tr class="odd">
+<td align="left"></td>
+<td align="left">Post1</td>
+<td align="left">R</td>
+<td align="left"></td>
+<td align="left"></td>
+<td align="left"></td>
+<td align="left">42</td>
+<td align="left">-60</td>
+<td align="left">12.32</td>
+<td align="left"></td>
+</tr>
+<tr class="even">
+<td align="left">2</td>
+<td align="left">PFCl4</td>
+<td align="left">R</td>
+<td align="left">positive</td>
+<td align="left">779</td>
+<td align="left">6232</td>
+<td align="left">44</td>
+<td align="left">34</td>
+<td align="left">7.06</td>
+<td align="left">PFCl4 (45.8%), PFCl3 (37.7%), PFCl5 (10.7%)</td>
+</tr>
+<tr class="odd">
+<td align="left"></td>
+<td align="left">PFCl3</td>
+<td align="left">R</td>
+<td align="left"></td>
+<td align="left"></td>
+<td align="left"></td>
+<td align="left">40</td>
+<td align="left">46</td>
+<td align="left">6.39</td>
+<td align="left"></td>
+</tr>
+<tr class="even">
+<td align="left"></td>
+<td align="left">PFCl5</td>
+<td align="left">R</td>
+<td align="left"></td>
+<td align="left"></td>
+<td align="left"></td>
+<td align="left">38</td>
+<td align="left">42</td>
+<td align="left">5.67</td>
+<td align="left"></td>
+</tr>
+<tr class="odd">
+<td align="left">3</td>
+<td align="left">PrCv1</td>
+<td align="left">R</td>
+<td align="left">positive</td>
+<td align="left">667</td>
+<td align="left">5336</td>
+<td align="left">46</td>
+<td align="left">8</td>
+<td align="left">9.54</td>
+<td align="left">PrCv1 (74.2%), PFCl7 (10.2%), PFCl4 (6.7%)</td>
+</tr>
+<tr class="even">
+<td align="left">4</td>
+<td align="left">9</td>
+<td align="left">L</td>
+<td align="left">negative</td>
+<td align="left">44</td>
+<td align="left">352</td>
+<td align="left">-14</td>
+<td align="left">-102</td>
+<td align="left">-6.20</td>
+<td align="left">14 (38.6%), 9 (36.4%), 13 (22.7%)</td>
+</tr>
+</tbody>
+</table>
+<p>Notice that <code><a href="../reference/cluster_table.html">cluster_table()</a></code> also attaches a concise
+methods footnote in <code>attr(pe_clusters, "table_note")</code>
+summarizing the connectivity, sidedness, extent threshold, coordinate
+space, sub-peak separation, and atlas.</p>
+<p>To format the table in APA / booktabs style with coordinate spanner
+headers (<code>Peak (mm)</code>) and export directly to Microsoft Word
+(<code>.docx</code>), HTML (<code>.html</code>), or CSV
+(<code>.csv</code>), use
+<code>format_cluster_table(..., output = "flextable")</code> and
+<code><a href="../reference/save_cluster_table.html">save_cluster_table()</a></code> (which use the optional
+<code>flextable</code> and <code>officer</code> packages):</p>
+<div class="sourceCode" id="cb47"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># APA / booktabs flextable with Peak (mm) spanner header and Note. footer</span></span>
+<span><span class="va">ft</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/format_cluster_table.html">format_cluster_table</a></span><span class="op">(</span></span>
+<span>  <span class="va">pe_clusters</span>,</span>
+<span>  stat_name <span class="op">=</span> <span class="st">"z"</span>,</span>
+<span>  coord_digits <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  output <span class="op">=</span> <span class="st">"flextable"</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Export directly to a Word document, HTML file, or CSV</span></span>
+<span><span class="fu"><a href="../reference/save_cluster_table.html">save_cluster_table</a></span><span class="op">(</span></span>
+<span>  <span class="va">pe_clusters</span>,</span>
+<span>  path <span class="op">=</span> <span class="st">"Table1_PE_clusters.docx"</span>,</span>
+<span>  title <span class="op">=</span> <span class="st">"Table 1. Reward Prediction Error Activation Clusters"</span>,</span>
+<span>  stat_name <span class="op">=</span> <span class="st">"z"</span>,</span>
+<span>  coord_digits <span class="op">=</span> <span class="fl">0</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/save_cluster_table.html">save_cluster_table</a></span><span class="op">(</span><span class="va">pe_clusters</span>, path <span class="op">=</span> <span class="st">"Table1_PE_clusters.csv"</span>, stat_name <span class="op">=</span> <span class="st">"z"</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level2">
 <h2 id="next-steps">Next steps<a class="anchor" aria-label="anchor" href="#next-steps"></a>
 </h2>
 <p>Now that you understand the basics of <code>ggbrain</code> plots, I
