@@ -41,7 +41,9 @@
 #' @param outline_scale A ggplot2 scale object (e.g., \code{scale_fill_manual}) to use for
 #'   cluster outline colors. Mutually exclusive with \code{outline_color}.
 #' @param outline_show_legend Logical. Whether to show a legend for cluster outlines. If
-#'   \code{NULL} (default), a legend is shown when multiple clusters exist.
+#'   \code{NULL} (default), a legend is shown when multiple clusters are mapped to distinct
+#'   colors (i.e., when \code{outline_color} is \code{NULL}) or when \code{outline_scale}
+#'   is supplied. No legend is shown by default when a fixed \code{outline_color} is used.
 #' @param slice_at Location within each cluster used to select a slice.
 #'   \code{"center_of_mass"} (default) uses the cluster's center of mass. On an oblique axis, the slice is selected in voxel coordinates.
 #'   \code{"peak"} uses the voxel with the largest absolute value in the clustering
@@ -83,9 +85,9 @@
 #'   When \code{outline = TRUE}, a thin outline mask is also generated for the selected clusters.
 #'   This outline can be automatically added as a \code{geom_outline()} layer during rendering so
 #'   that clusters are highlighted on each slice. By default, distinct colors are assigned to each
-#'   cluster using a categorical palette, but a single \code{outline_color} or a custom vector of
-#'   colors can also be provided. The outline thickness can be controlled via
-#'   \code{outline_size}.
+#'   cluster using a categorical palette, but a single fixed \code{outline_color} (without a legend)
+#'   or a custom \code{outline_scale} (e.g., \code{scale_fill_manual()}) can also be provided. The
+#'   outline thickness can be controlled via \code{outline_size}.
 #'
 #'   The neighborhood connectivity parameter (\code{nn}) controls how voxels are considered
 #'   connected:

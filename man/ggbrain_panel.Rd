@@ -52,7 +52,8 @@ in typical use of the package. Instead, look at \code{slices()}.
   theme_custom = NULL,
   annotations = NULL,
   region_labels = NULL,
-  base_size = NULL
+  base_size = NULL,
+  clip = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -75,6 +76,9 @@ greater than zero, a border of this size and with color \code{border_color} will
 and passed to ggplot2::annotate()}
       \item{\code{region_labels}}{a list of ggbrain_label objects with data for plotting region labels on this panel}
       \item{\code{base_size}}{base font size used in ggplot theming for this panel. Default: 14.}
+      \item{\code{clip}}{Controls whether panel drawing is clipped to the panel box (\code{"off"} or \code{"on"}).
+Default: \code{"off"}, preventing orientation labels, repelled region labels, and out-of-bounds
+annotations from being truncated without altering panel aspect ratios.}
     }
     \if{html}{\out{</div>}}
   }

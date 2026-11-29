@@ -27,6 +27,7 @@ ggbrain_panel <- R6::R6Class(
     pvt_ylab = NULL,
     pvt_theme_custom = NULL,
     pvt_default_theme = NULL,
+    pvt_clip = "off", # panel clipping mode for coord_fixed()
     pvt_annotations = NULL, # a data.frame of annotations to add to this panel
     pvt_region_labels = NULL,
 
@@ -39,7 +40,7 @@ ggbrain_panel <- R6::R6Class(
       half_line <- private$pvt_base_size / 2
       private$pvt_default_theme <- list(
         theme_void(base_size = private$pvt_base_size),
-        coord_fixed(),
+        coord_fixed(clip = private$pvt_clip),
         theme(
           strip.background = element_blank(),
           strip.text.x = element_blank(),
@@ -303,9 +304,13 @@ ggbrain_panel <- R6::R6Class(
     #' @param annotations a data.frame containing all annotations to be added to this plot. Each row is cleaned up
     #'   and passed to ggplot2::annotate()
     #' @param region_labels a list of ggbrain_label objects with data for plotting region labels on this panel
+    #' @param clip Controls whether panel drawing is clipped to the panel box (\code{"off"} or \code{"on"}).
+    #'   Default: \code{"off"}, preventing orientation labels, repelled region labels, and out-of-bounds
+    #'   annotations from being truncated without altering panel aspect ratios.
     initialize = function(
       layers = NULL, title = NULL, bg_color = NULL, text_color = NULL, border_color = NULL, border_size = NULL,
-      xlab = NULL, ylab = NULL, theme_custom = NULL, annotations = NULL, region_labels = NULL, base_size = NULL
+      xlab = NULL, ylab = NULL, theme_custom = NULL, annotations = NULL, region_labels = NULL, base_size = NULL,
+      clip = NULL
     ) {
       # convert singleton layer object into a list
       if (checkmate::test_class(layers, "ggbrain_layer")) {
@@ -367,6 +372,11 @@ ggbrain_panel <- R6::R6Class(
       if (!is.null(base_size)) {
         checkmate::assert_number(base_size, lower = 0)
         private$pvt_base_size <- base_size
+      }
+
+      if (!is.null(clip)) {
+        checkmate::assert_choice(clip, c("off", "on"))
+        private$pvt_clip <- clip
       }
 
       if (is.null(private$pvt_text_color)) {

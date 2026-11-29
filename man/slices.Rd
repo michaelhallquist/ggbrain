@@ -13,7 +13,8 @@ slices(
   border_size = NULL,
   xlab = NULL,
   ylab = NULL,
-  theme_custom = NULL
+  theme_custom = NULL,
+  clip = NULL
 )
 }
 \arguments{
@@ -39,6 +40,10 @@ greater than zero, a border of this size and with color \code{border_color} will
 \item{ylab}{The label to place on y axis. Default is NULL.}
 
 \item{theme_custom}{Any custom theme() settings to be added to the panels.}
+
+\item{clip}{Controls whether panel drawing is clipped to the panel box (\code{"off"} or \code{"on"}).
+Default is \code{NULL}, which uses the panel default (\code{"off"}). Set \code{clip = "on"} to
+clip annotations strictly to each panel's coordinate box.}
 }
 \value{
 a \code{ggb} object with the relevant slices and an action of 'add_slices'

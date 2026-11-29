@@ -446,3 +446,35 @@ test_that("fixed-color signed outlines trace both tails of the same mask", {
   values <- merge(pixels, source, by.x = c("x", "y"), by.y = c("dim1", "dim2"))$value
   expect_setequal(values, c(-4, 4))
 })
+
+test_that("scalar outline_color with multiple clusters draws fixed outlines without a legend", {
+  arr <- array(0, dim = c(9, 9, 3))
+  arr[2:3, 2:3, 2] <- 4
+  arr[6:8, 6:8, 2] <- 5
+  arr[2:3, 6:8, 2] <- 6
+  underlay <- RNifti::asNifti(arr * 0 + 1)
+  stat <- RNifti::asNifti(arr)
+
+  g <- ggbrain() +
+    images(list(underlay = underlay, stat = stat)) +
+    slices(cluster_slices(definition = "stat", nclusters = 3, outline = TRUE, outline_color = "yellow")) +
+    geom_brain("underlay", show_legend = FALSE) +
+    geom_brain("stat", show_legend = FALSE)
+
+  pw <- render(g)
+  ol <- Filter(function(l) inherits(l, "ggbrain_layer_outline"), g$ggb_plot$layers)[[1L]]
+  expect_identical(ol$outline, "yellow")
+  expect_false(ol$show_legend)
+  expect_null(ol$fill_scale)
+
+  # Rendered panel must have yellow outline pixels and no discrete outline fill scale / legend
+  built <- ggplot2::ggplot_build(pw[[1L]])
+  outline_data <- built$data[[length(built$data)]]
+  expect_true(nrow(outline_data) > 0L)
+  expect_true(all(outline_data$fill == "yellow"))
+  discrete_fill_scales <- Filter(
+    function(sc) any(grepl("^fill", sc$aesthetics)) && sc$is_discrete(),
+    built$plot$scales$scales
+  )
+  expect_length(discrete_fill_scales, 0L)
+})

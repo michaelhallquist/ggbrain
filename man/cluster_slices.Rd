@@ -64,7 +64,9 @@ exclusive with \code{outline_scale}.}
 cluster outline colors. Mutually exclusive with \code{outline_color}.}
 
 \item{outline_show_legend}{Logical. Whether to show a legend for cluster outlines. If
-\code{NULL} (default), a legend is shown when multiple clusters exist.}
+\code{NULL} (default), a legend is shown when multiple clusters are mapped to distinct
+colors (i.e., when \code{outline_color} is \code{NULL}) or when \code{outline_scale}
+is supplied. No legend is shown by default when a fixed \code{outline_color} is used.}
 
 \item{sided}{Sidedness for clustering thresholded images. \code{"bisided"} (default)
 clusters positive and negative surviving voxels separately, matching AFNI's
@@ -119,9 +121,9 @@ rendering and keeps the same named contrast available to other layers such as
 When \code{outline = TRUE}, a thin outline mask is also generated for the selected clusters.
 This outline can be automatically added as a \code{geom_outline()} layer during rendering so
 that clusters are highlighted on each slice. By default, distinct colors are assigned to each
-cluster using a categorical palette, but a single \code{outline_color} or a custom vector of
-colors can also be provided. The outline thickness can be controlled via
-\code{outline_size}.
+cluster using a categorical palette, but a single fixed \code{outline_color} (without a legend)
+or a custom \code{outline_scale} (e.g., \code{scale_fill_manual()}) can also be provided. The
+outline thickness can be controlled via \code{outline_size}.
 
 The neighborhood connectivity parameter (\code{nn}) controls how voxels are considered
 connected:

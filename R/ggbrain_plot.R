@@ -524,7 +524,7 @@ ggbrain_plot <- R6::R6Class(
                   slices_obj = private$pvt_slices,
                   slice_index = slice_index,
                   xyz = params$xyz,
-                  color = params$color,
+                  color = params$color %||% pan_i$text_color,
                   linewidth = params$linewidth,
                   alpha = params$alpha,
                   linetype = params$linetype,
@@ -588,7 +588,8 @@ ggbrain_plot <- R6::R6Class(
           theme_custom = pan_i$theme_custom,
           annotations = if (length(annotations)) annotations else NULL,
           region_labels = slc_labels,
-          base_size = pan_i$base_size
+          base_size = pan_i$base_size,
+          clip = pan_i$clip
         )
       })
 

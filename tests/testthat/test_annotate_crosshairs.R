@@ -1,0 +1,148 @@
+crosshair_segment_data <- function(panel_gg) {
+  built <- ggplot2::ggplot_build(panel_gg)
+  segs <- Filter(function(df) all(c("x", "xend", "y", "yend") %in% names(df)), built$data)
+  if (!length(segs)) return(data.frame())
+  dplyr::bind_rows(segs)
+}
+
+test_that("annotate_crosshairs() defaults to contrasting panel text color", {
+  arr <- array(1, dim = c(5, 5, 5))
+  img <- ggbrain_images$new(list(underlay = RNifti::asNifti(arr)))
+
+  # White background -> dark contrasting crosshairs
+  p_light <- ggbrain(images = img, bg_color = "white") +
+    slices("k = 3") +
+    geom_brain("underlay", show_legend = FALSE) +
+    annotate_crosshairs(c(x = 2, y = 2, z = 2))
+  seg_light <- crosshair_segment_data(render(p_light)[[1L]])
+  expect_equal(nrow(seg_light), 2L)
+  expect_true(all(seg_light$colour == ggbrain:::infer_text_color_from_bg("white")))
+
+  # Dark background -> light contrasting crosshairs
+  p_dark <- ggbrain(images = img, bg_color = "gray10") +
+    slices("k = 3") +
+    geom_brain("underlay", show_legend = FALSE) +
+    annotate_crosshairs(c(x = 2, y = 2, z = 2))
+  seg_dark <- crosshair_segment_data(render(p_dark)[[1L]])
+  expect_equal(nrow(seg_dark), 2L)
+  expect_true(all(seg_dark$colour == ggbrain:::infer_text_color_from_bg("gray10")))
+
+  # Explicit text_color on plot is inherited when color = NULL
+  p_custom_text <- ggbrain(images = img, bg_color = "white", text_color = "navy") +
+    slices("k = 3") +
+    geom_brain("underlay", show_legend = FALSE) +
+    annotate_crosshairs(c(x = 2, y = 2, z = 2))
+  seg_custom <- crosshair_segment_data(render(p_custom_text)[[1L]])
+  expect_true(all(seg_custom$colour == "navy"))
+
+  # Per-slice bg_color overrides are reflected automatically
+  p_mixed <- ggbrain(images = img, bg_color = "gray10") +
+    slices("k = 2", bg_color = "white") +
+    slices("k = 3", bg_color = "black") +
+    geom_brain("underlay", show_legend = FALSE) +
+    annotate_crosshairs(c(x = 2, y = 2, z = NA))
+  pw_mixed <- render(p_mixed)
+  expect_true(all(crosshair_segment_data(pw_mixed[[1L]])$colour == ggbrain:::infer_text_color_from_bg("white")))
+  expect_true(all(crosshair_segment_data(pw_mixed[[2L]])$colour == ggbrain:::infer_text_color_from_bg("black")))
+})
+
+test_that("annotate_crosshairs() accepts named numeric vectors and validates bad inputs", {
+  arr <- array(1, dim = c(5, 5, 5))
+  img <- ggbrain_images$new(list(underlay = RNifti::asNifti(arr)))
+
+  p_vec <- ggbrain(images = img) +
+    slices("k = 3") +
+    geom_brain("underlay", show_legend = FALSE) +
+    annotate_crosshairs(c(z = 2, y = 1, x = 3))
+  seg_vec <- crosshair_segment_data(render(p_vec)[[1L]])
+  expect_equal(nrow(seg_vec), 2L)
+  expect_equal(seg_vec$x[seg_vec$x == seg_vec$xend], 4) # world x = 3 -> voxel 4 (0-based sform)
+  expect_equal(seg_vec$y[seg_vec$y == seg_vec$yend], 2) # world y = 1 -> voxel 2
+
+  p_na <- ggbrain(images = img) +
+    slices(c("k = 2", "k = 4")) +
+    geom_brain("underlay", show_legend = FALSE) +
+    annotate_crosshairs(c(x = 2, y = 2, z = NA))
+  pw_na <- render(p_na)
+  expect_equal(nrow(crosshair_segment_data(pw_na[[1L]])), 2L)
+  expect_equal(nrow(crosshair_segment_data(pw_na[[2L]])), 2L)
+
+  expect_error(annotate_crosshairs(c(0, 0, 20)), "must be named")
+  expect_error(annotate_crosshairs(c(x = 0, y = 0)), "must be named")
+  expect_error(annotate_crosshairs(c(x = "a", y = "b", z = "c")), "numeric coordinates")
+})
+
+test_that("annotate_crosshairs() omits out-of-bounds in-plane coordinates rather than clamping", {
+  # 4mm isotropic voxels covering world coordinates 0, 4, 8, 12, 16 on each axis
+  arr <- array(1, dim = c(5, 5, 5))
+  vol <- RNifti::asNifti(arr)
+  aff <- diag(c(4, 4, 4, 1))
+  RNifti::sform(vol) <- structure(aff, code = 2L)
+  img <- ggbrain_images$new(list(underlay = vol))
+
+  # Far out-of-bounds in x should draw nothing (not clamp onto x = 16)
+  p_oob <- ggbrain(images = img) +
+    slices("z = 8") +
+    geom_brain("underlay", show_legend = FALSE) +
+    annotate_crosshairs(c(x = 100, y = 8, z = 8))
+  expect_equal(nrow(crosshair_segment_data(render(p_oob)[[1L]])), 0L)
+
+  # Just past half a voxel + tol outside the edge (16 + 2 + 1 = 19, test at 25) should draw nothing
+  p_oob_near <- ggbrain(images = img) +
+    slices("z = 8") +
+    geom_brain("underlay", show_legend = FALSE) +
+    annotate_crosshairs(c(x = 25, y = 8, z = 8), tol = 1)
+  expect_equal(nrow(crosshair_segment_data(render(p_oob_near)[[1L]])), 0L)
+
+  # Interior point halfway between voxels (x = 6 between 4 and 8, dist = 2 = step/2 > tol = 1)
+  # must still match and not be falsely rejected!
+  p_mid <- ggbrain(images = img) +
+    slices("z = 8") +
+    geom_brain("underlay", show_legend = FALSE) +
+    annotate_crosshairs(c(x = 6, y = 8, z = 8), tol = 1)
+  seg_mid <- crosshair_segment_data(render(p_mid)[[1L]])
+  expect_equal(nrow(seg_mid), 2L)
+
+  # Cropped-out ijk voxel coordinate should also return NULL instead of clamping
+  slc <- img$get_slices("k = 3")
+  expect_null(
+    ggbrain:::crosshair_annotations_for_slice(
+      slices_obj = slc,
+      slice_index = 1L,
+      xyz = NULL,
+      ijk = data.frame(slice_i = 99L, slice_j = 3L, slice_k = 3L)
+    )
+  )
+})
+
+test_that("annotate_crosshairs() merges extra args cleanly without bind_cols errors", {
+  arr <- array(1, dim = c(5, 5, 5))
+  img <- ggbrain_images$new(list(underlay = RNifti::asNifti(arr)))
+
+  # British spelling 'colour' and overriding allow_oob in ...
+  p_colour <- ggbrain(images = img, bg_color = "white") +
+    slices("k = 3") +
+    geom_brain("underlay", show_legend = FALSE) +
+    annotate_crosshairs(c(x = 2, y = 2, z = 2), colour = "firebrick", allow_oob = FALSE)
+  expect_silent(pw_colour <- render(p_colour))
+  seg <- crosshair_segment_data(pw_colour[[1L]])
+  expect_equal(nrow(seg), 2L)
+  expect_true(all(seg$colour == "firebrick"))
+
+  # Direct helper call where extra overrides defaults and tries to pass reserved segment coords
+  slc <- img$get_slices("k = 3")
+  ann <- ggbrain:::crosshair_annotations_for_slice(
+    slices_obj = slc,
+    slice_index = 1L,
+    xyz = data.frame(x = 2, y = 2, z = 2),
+    color = "white",
+    linetype = "dashed",
+    extra = list(colour = "steelblue", linetype = "solid", allow_oob = FALSE, x = 999)
+  )
+  expect_equal(nrow(ann), 2L)
+  expect_false("colour" %in% names(ann))
+  expect_true(all(ann$color == "steelblue"))
+  expect_true(all(ann$linetype == "solid"))
+  expect_true(all(ann$allow_oob == FALSE))
+  expect_equal(ann$x[ann$x == ann$xend], 3) # reserved 'x' was not overwritten
+})

@@ -105,6 +105,9 @@ images <- function(images = NULL, volumes = NULL, labels = NULL, filter = NULL) 
 #' @param xlab The label to place on x axis. Default is NULL.
 #' @param ylab The label to place on y axis. Default is NULL.
 #' @param theme_custom Any custom theme() settings to be added to the panels.
+#' @param clip Controls whether panel drawing is clipped to the panel box (\code{"off"} or \code{"on"}).
+#'   Default is \code{NULL}, which uses the panel default (\code{"off"}). Set \code{clip = "on"} to
+#'   clip annotations strictly to each panel's coordinate box.
 #' @details note that if you pass in multiple coordinates (as a vector), the \code{title}, \code{bg_color}, and other attributes
 #'   will be reused for all slices added by this operation. Thus, if you want to customize specific slices or groups of slices, use
 #'   multiple addition operations, as in `slices(c('x=10', 'y=15'), bg_color='white') + slices(c('x=18', 'y=22'), bg_color='black')`.
@@ -119,13 +122,15 @@ images <- function(images = NULL, volumes = NULL, labels = NULL, filter = NULL) 
 #'     slices(c("x = 25%", "x = 75%"), border_color = "blue")
 #' @export
 slices <- function(coordinates = NULL, title = NULL, bg_color = NULL, text_color = NULL, border_color = NULL,
-                   border_size = NULL, xlab = NULL, ylab = NULL, theme_custom = NULL) {
+                   border_size = NULL, xlab = NULL, ylab = NULL, theme_custom = NULL, clip = NULL) {
+
+  if (!is.null(clip)) checkmate::assert_choice(clip, c("off", "on"))
 
   # Handle cluster_slices_spec objects (deferred or resolved)
   if (is_cluster_slices_spec(coordinates)) {
     # Create a ggb object and manually add the cluster_slices_spec
     ret <- ggb$new(action = "add_cluster_slices")
-    coordinates$panel_settings <- named_list(title, bg_color, text_color, border_color, border_size, xlab, ylab, theme_custom)
+    coordinates$panel_settings <- named_list(title, bg_color, text_color, border_color, border_size, xlab, ylab, theme_custom, clip)
     ret$ggb_cluster_slices <- list(coordinates)
     return(ret)
   }
@@ -134,7 +139,7 @@ slices <- function(coordinates = NULL, title = NULL, bg_color = NULL, text_color
 
   # store as single-element list with named list inside -- title, bg_color, etc. are shared by each slice added
   slices <- lapply(coordinates, function(coordinate) {
-    named_list(coordinate, title, bg_color, text_color, border_color, border_size, xlab, ylab, theme_custom)
+    named_list(coordinate, title, bg_color, text_color, border_color, border_size, xlab, ylab, theme_custom, clip)
   })
 
   ret <- ggb$new(slices = slices, action = "add_slices")
