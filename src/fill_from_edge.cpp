@@ -7,13 +7,12 @@
 //' @param nedges An integer specifying how many starting points along the edge to use for
 //'   filling TRUE. The starts are northwest (1), southwest (2), southeast (3), and northeast (4).
 //'   The compute time increases with the number of starts.
-//' @return A matrix of the same size as \code{im} containing the number of neighboring pixels
+//' @return A logical matrix of the same size as \code{im} with exterior \code{FALSE} pixels flood-filled to \code{TRUE}
 //'
 //' @details This is an internal function used by geom_outline to clean up outlines
 //' @author Michael Hallquist
-
+//' @keywords internal
 // [[Rcpp::export]]
-
 LogicalMatrix fill_from_edge(LogicalMatrix im, int nedges=2) {
   LogicalMatrix out = Rcpp::clone(im);
   int r = out.nrow();

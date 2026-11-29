@@ -3,6 +3,9 @@
 \name{ggb}
 \alias{ggb}
 \title{Generic R6 base class that is used to support + semantics}
+\value{
+A \code{ggb} R6 class object storing plot specifications for \code{ggbrain()}.
+}
 \description{
 this object becomes a simple storage class that contains all relevant objects
 (e.g., ggbrain_images) required to generate a brain plot

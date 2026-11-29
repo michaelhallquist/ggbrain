@@ -13,7 +13,6 @@
 //' Note that \code{col} should be a zero-based index of \code{x} (i.e., first column is 0).
 //' @return The matrix sorted by values in the specified column.
 //' @keywords internal
-
 // [[Rcpp::export]]
 arma::mat sort_mat(arma::mat x, unsigned int col) {
 

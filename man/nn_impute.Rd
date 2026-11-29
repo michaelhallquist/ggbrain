@@ -3,6 +3,15 @@
 \name{nn_impute}
 \alias{nn_impute}
 \title{Imputes missing values in a 2D matrix based on the nearest non-missing neighbors in a given radius}
+\usage{
+nn_impute(
+  in_mat,
+  neighbors = 4L,
+  radius = 8L,
+  aggfun = "mean",
+  ignore_zeros = TRUE
+)
+}
 \arguments{
 \item{in_mat}{a 2D matrix to fill using nearest neighbors}
 

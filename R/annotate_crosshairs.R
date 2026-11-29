@@ -30,14 +30,14 @@
 #' selected, this annotation draws nothing.
 #'
 #' @examples
-#' \dontrun{
+#' t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
+#'
 #' # Show crosshairs on any axial slice at x/y = 0
-#' ggbrain() +
-#'   images(c(underlay = underlay_2mm)) +
+#' gg_obj <- ggbrain() +
+#'   images(c(underlay = t1)) +
 #'   slices(c("z = 20", "z = 40")) +
 #'   geom_brain("underlay") +
 #'   annotate_crosshairs(c(x = 0, y = 0, z = NA), linewidth = 0.6)
-#' }
 #'
 #' @return A `ggb` object with action "add_annotations"
 #' @export

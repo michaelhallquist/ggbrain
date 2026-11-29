@@ -5,8 +5,7 @@
 #' @importFrom checkmate assert_class
 #' @importFrom dplyr bind_rows
 #' @importFrom rlang has_name
-#' @importFrom ggplot2 coord_fixed theme theme_void element_blank element_rect element_text margin rel
-#'   xlab ylab annotate
+#' @importFrom ggplot2 coord_fixed theme theme_void element_blank element_rect element_text margin rel xlab ylab annotate
 #' @importFrom grid unit
 #' @return a `ggbrain_panel` R6 class with fields related to a panel on the `ggbrain` plot
 #' @export
@@ -507,11 +506,12 @@ ggbrain_panel <- R6::R6Class(
   )
 )
 
-#' S3 method to support adding ggbrain_layer objects to an existing ggplot object
-#' @param object the ggbrain_layer object to be added to an existing ggplot
+#' S3 method to support adding ggbrain_panel objects to an existing ggplot object
+#' @param object the \code{ggbrain_panel} object to be added to an existing ggplot
 #' @param plot the ggplot object
 #' @param object_name not used, but required by ggplot_add
 #' @param ... additional arguments, not currently used
+#' @return A modified \code{ggplot} object with the panel added.
 #' @importFrom ggplot2 ggplot_add
 #' @export
 ggplot_add.ggbrain_panel <- function(object, plot, object_name, ...) {
@@ -521,6 +521,7 @@ ggplot_add.ggbrain_panel <- function(object, plot, object_name, ...) {
 #' S3 method to allow for plot() syntax with ggbrain_panel objects
 #' @param x the \code{ggbrain_panel} object to be plotted
 #' @param ... additional argument passed to the plot method
+#' @return Invisibly returns the plotted \code{ggplot} object.
 #' @export
 plot.ggbrain_panel <- function(x, ...) {
   x$plot()

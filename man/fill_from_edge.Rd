@@ -3,6 +3,9 @@
 \name{fill_from_edge}
 \alias{fill_from_edge}
 \title{This function finds holes by flood filling TRUE into a 2D binary image, starting from the edge}
+\usage{
+fill_from_edge(im, nedges = 2L)
+}
 \arguments{
 \item{im}{A boolean matrix representing a binary image}
 
@@ -11,7 +14,7 @@ filling TRUE. The starts are northwest (1), southwest (2), southeast (3), and no
 The compute time increases with the number of starts.}
 }
 \value{
-A matrix of the same size as \code{im} containing the number of neighboring pixels
+A logical matrix of the same size as \code{im} with exterior \code{FALSE} pixels flood-filled to \code{TRUE}
 }
 \description{
 This function finds holes by flood filling TRUE into a 2D binary image, starting from the edge
@@ -22,3 +25,4 @@ This is an internal function used by geom_outline to clean up outlines
 \author{
 Michael Hallquist
 }
+\keyword{internal}

@@ -17,6 +17,10 @@ to perform contrast calculations}
 does not pass through the arithmetic, either because of logical subsetting or because it
 is exactly zero. In general, leave this as \code{NA_real_} unless you know what you're doing.}
 }
+\value{
+A \code{data.frame} with columns \code{dim1}, \code{dim2}, and evaluated \code{value}
+(plus a factor \code{label} column for categorical conjunctions).
+}
 \description{
 helper function to calculate contrasts of one or more images using a combination of
 image arithmetic and logical subsetting

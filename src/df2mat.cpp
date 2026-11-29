@@ -13,7 +13,6 @@
 //' This is a much faster version of the acast function from \code{reshape2} that works only on 2-D matrix conversions.
 //' @return The matrix form of the keyed data.frame object
 //' @keywords internal
-
 // [[Rcpp::export]]
 NumericMatrix df2mat(const DataFrame& df, Nullable<NumericVector> replace_na = R_NilValue) {
   if (df.nrow() == 0) {

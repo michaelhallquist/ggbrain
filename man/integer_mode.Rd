@@ -3,6 +3,9 @@
 \name{integer_mode}
 \alias{integer_mode}
 \title{Finds the mode of an integer vector}
+\usage{
+integer_mode(v, demote_zeros)
+}
 \arguments{
 \item{v}{a vector of integers}
 
