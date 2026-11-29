@@ -98,7 +98,6 @@
 #'   }
 #'
 #' @examples
-#' \dontrun{
 #'   # Pathway 1: put the complete expression directly in cluster_slices()
 #'   t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
 #'   overlay <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
@@ -124,7 +123,6 @@
 #'     )) +
 #'     geom_brain("underlay") +
 #'     geom_brain("active")
-#' }
 #'
 #' @importFrom checkmate assert_count assert_choice assert_string assert_class
 #' @export

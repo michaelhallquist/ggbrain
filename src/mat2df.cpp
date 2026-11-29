@@ -1,4 +1,6 @@
 #include "ggbrain.h"
+// [[Rcpp::depends(RcppArmadillo)]]
+
 //' Fast conversion of 2D mat to 3-column data.frame with dim1, dim2, value
 //'
 //' @name mat2df
@@ -9,8 +11,6 @@
 //' @return A 3-column data.frame with dim1, dim2, and value
 //' @keywords internal
 //' @author Michael Hallquist
-
-// [[Rcpp::depends(RcppArmadillo)]]
 // [[Rcpp::export]]
 DataFrame mat2df(NumericMatrix mat, bool na_zeros = false) {
   int nrow = mat.nrow();

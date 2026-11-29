@@ -1,4 +1,5 @@
 #include "ggbrain.h"
+// [[Rcpp::depends(RcppArmadillo)]]
 
 //' This function counts the number of neighboring/touching pixels in a 2D binary image
 //'
@@ -9,10 +10,8 @@
 //'
 //' @details This is an internal function used by geom_outline to clean up outlines
 //' @author Michael Hallquist
-
-// [[Rcpp::depends(RcppArmadillo)]]
+//' @keywords internal
 // [[Rcpp::export]]
-
 arma::imat count_neighbors(const arma::umat& im, bool diagonal = true) {
   int r = im.n_rows;
   int c = im.n_cols;

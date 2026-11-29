@@ -3,21 +3,24 @@
 \name{nearest_pts}
 \alias{nearest_pts}
 \title{Finds the nearest non-missing neighbors of a target point in a 2D matrix}
+\usage{
+nearest_pts(x, y, in_mat, neighbors = 4L, radius = 8L, ignore_zeros = TRUE)
+}
 \arguments{
 \item{x}{0-based row index of the point whose neighbors should be found within \code{in_mat}}
 
 \item{y}{0-based column index of the point whose neighbors should be found within \code{in_mat}}
 
-\item{in_mat}{a 2D matrix to search for neighbors of \code{pt}}
+\item{in_mat}{a 2D matrix to search for neighbors of (\code{x}, \code{y})}
 
 \item{neighbors}{the number of closest non-NA neighboring values to return within \code{in_mat}}
 
-\item{radius}{the radius around \code{pt} to search. Default: 8.}
+\item{radius}{the radius around (\code{x}, \code{y}) to search. Default: 8.}
 
 \item{ignore_zeros}{if TRUE, then zero is not a valid imputation value (since these are not data in NIfTIs)}
 }
 \value{
-A vector of \code{neighbors} closest neighboring values around \code{pt}
+A vector of \code{neighbors} closest neighboring values around (\code{x}, \code{y})
 }
 \description{
 Finds the nearest non-missing neighbors of a target point in a 2D matrix

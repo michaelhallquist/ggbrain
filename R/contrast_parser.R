@@ -106,6 +106,8 @@ build_conjunction <- function(clauses, data) {
 #' @importFrom tidyselect everything
 #' @importFrom stats as.formula
 #' @importFrom utils capture.output
+#' @return A \code{data.frame} with columns \code{dim1}, \code{dim2}, and evaluated \code{value}
+#'   (plus a factor \code{label} column for categorical conjunctions).
 #' @keywords internal
 contrast_parser <- function(expr, data = NULL, default_val=NA_real_) {
   if (is.expression(expr)) { # expand expression as character vector
