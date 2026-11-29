@@ -105,20 +105,49 @@ least 25\% of voxels in each hemisphere outside \code{midline_tol}) are inferred
 \code{x} coordinates whenever the image has a valid spatial transform (\code{sform} or \code{qform} code > 0);
 otherwise \code{hemisphere} is \code{NA}.
 
-Pipe the result into \code{\link[=format_cluster_table]{format_cluster_table()}} to produce publication-formatted columns ready for
-\code{knitr::kable()}, \code{gt::gt()}, or \code{flextable::flextable()}.
+Pipe the result into \code{\link[=format_cluster_table]{format_cluster_table()}} to produce a publication-formatted \code{tibble} or
+APA-style \code{flextable} (via \code{output = "flextable"}), or export directly to \code{.docx}, \code{.html},
+or \code{.csv} with \code{\link[=save_cluster_table]{save_cluster_table()}}. An automatically generated footnote describing the
+clustering parameters is stored in \code{attr(tbl, "table_note")}.
 }
 \examples{
 t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
 pe <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+atlas_file <- system.file("extdata", "Schaefer_200_7networks_2009c_2mm.nii.gz", package = "ggbrain")
+atlas_csv <- system.file("extdata", "Schaefer_200_7networks_labels.csv", package = "ggbrain")
+atlas_labs <- read.csv(atlas_csv)
+atlas_labs$value <- atlas_labs$roi_num
 
-# No-plot workflow using the same ggbrain + grammar
+# 1. No-plot workflow using the same ggbrain + grammar (with atlas overlap and sub-peaks)
 tbl <- ggbrain() +
-  images(c(underlay = t1, pe = pe)) +
+  images(c(underlay = t1, pe = pe, atlas = atlas_file), labels = list(atlas = atlas_labs)) +
   define(active := pe[abs(pe) > 3]) +
-  cluster_table(definition = "active", min_clust_size = 40)
+  cluster_table(
+    definition = "active",
+    min_clust_size = 40,
+    atlas = "atlas",
+    label_column = "schaefer_region",
+    subpeaks = TRUE,
+    min_peak_dist = 16
+  )
 
-# Format for publication (ready for knitr::kable, gt, or flextable)
-format_cluster_table(tbl, stat_name = "z")
+# 2. Format cleanly for publication (tibble ready for knitr::kable, gt, or flextable)
+format_cluster_table(tbl, stat_name = "z", coord_digits = 0)
+
+# 3. Build an APA-style booktabs flextable and export to Word (.docx)
+if (requireNamespace("flextable", quietly = TRUE)) {
+  ft <- format_cluster_table(tbl, stat_name = "z", coord_digits = 0, output = "flextable")
+  if (requireNamespace("officer", quietly = TRUE)) {
+    out_docx <- tempfile(fileext = ".docx")
+    save_cluster_table(
+      tbl,
+      path = out_docx,
+      title = "Table 1. Reward Prediction Error Activation Clusters",
+      stat_name = "z",
+      coord_digits = 0
+    )
+    unlink(out_docx)
+  }
+}
 
 }

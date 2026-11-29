@@ -409,7 +409,63 @@ compute_cluster_table_for_spec <- function(
     empty_overlap_table(include_source = include_source)
   }
 
-  list(clusters = clusters_tbl, overlap = overlap_tbl)
+  list(clusters = clusters_tbl, overlap = overlap_tbl, xform_code = xform_code)
+}
+
+# Internal helper: build a concise APA-style footnote summarizing clustering rules
+build_cluster_table_note <- function(specs, xform_codes, atlas = NULL, subpeaks = FALSE, min_peak_dist = 12) {
+  nn_vals <- unique(vapply(specs, function(s) as.integer(s$nn), integer(1L)))
+  sided_vals <- unique(vapply(specs, function(s) as.character(s$sided), character(1L)))
+  min_k_vals <- unique(vapply(specs, function(s) as.integer(s$min_clust_size), integer(1L)))
+
+  nn_desc <- function(n) {
+    switch(as.character(n),
+      "1" = "6-connected (faces)",
+      "2" = "18-connected (faces and edges)",
+      "3" = "26-connected (faces, edges, and corners)",
+      paste0("nn = ", n)
+    )
+  }
+  sided_desc <- function(s) {
+    if (identical(s, "bisided")) "bisided (positive and negative voxels clustered separately)" else "two-sided"
+  }
+
+  parts <- character(0)
+  if (length(nn_vals) == 1L && length(sided_vals) == 1L && length(min_k_vals) == 1L) {
+    parts <- c(parts, sprintf(
+      "Clusters were defined with %s connectivity, %s clustering, and minimum extent k >= %d voxels.",
+      nn_desc(nn_vals), sided_desc(sided_vals), min_k_vals
+    ))
+  } else {
+    parts <- c(parts, "Clusters were defined via 3D connected-component labeling.")
+  }
+
+  valid_codes <- unique(xform_codes[!is.na(xform_codes) & xform_codes > 0L])
+  coord_label <- if (length(valid_codes) == 1L && valid_codes == 4L) {
+    "MNI152 world space (mm; RAS+)"
+  } else if (length(valid_codes) == 1L && valid_codes == 3L) {
+    "Talairach world space (mm; RAS+)"
+  } else if (length(valid_codes) > 0L) {
+    "NIfTI world space (mm; RAS+)"
+  } else {
+    "voxel-aligned world space (mm)"
+  }
+  parts <- c(parts, sprintf("Coordinates are reported in %s.", coord_label))
+
+  if (isTRUE(subpeaks)) {
+    parts <- c(parts, sprintf(
+      "Indented rows show local 26-neighborhood sub-peaks separated by at least %g mm.",
+      min_peak_dist
+    ))
+  }
+  if (!is.null(atlas)) {
+    parts <- c(parts, sprintf(
+      "Anatomical labels and percent cluster overlap are derived from the '%s' atlas.",
+      atlas
+    ))
+  }
+
+  paste(parts, collapse = " ")
 }
 
 #' Extract a publication-ready table of 3D clusters and peaks from a ggbrain object
@@ -475,8 +531,10 @@ compute_cluster_table_for_spec <- function(
 #' `x` coordinates whenever the image has a valid spatial transform (`sform` or `qform` code > 0);
 #' otherwise `hemisphere` is `NA`.
 #'
-#' Pipe the result into [format_cluster_table()] to produce publication-formatted columns ready for
-#' `knitr::kable()`, `gt::gt()`, or `flextable::flextable()`.
+#' Pipe the result into [format_cluster_table()] to produce a publication-formatted `tibble` or
+#' APA-style `flextable` (via `output = "flextable"`), or export directly to `.docx`, `.html`,
+#' or `.csv` with [save_cluster_table()]. An automatically generated footnote describing the
+#' clustering parameters is stored in `attr(tbl, "table_note")`.
 #'
 #' @return A `tibble` of class `ggbrain_cluster_table` (or, when `return_overlap = TRUE`, a named
 #'   list with `clusters` and `overlap` tibbles).
@@ -484,15 +542,42 @@ compute_cluster_table_for_spec <- function(
 #' @examples
 #' t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
 #' pe <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+#' atlas_file <- system.file("extdata", "Schaefer_200_7networks_2009c_2mm.nii.gz", package = "ggbrain")
+#' atlas_csv <- system.file("extdata", "Schaefer_200_7networks_labels.csv", package = "ggbrain")
+#' atlas_labs <- read.csv(atlas_csv)
+#' atlas_labs$value <- atlas_labs$roi_num
 #'
-#' # No-plot workflow using the same ggbrain + grammar
+#' # 1. No-plot workflow using the same ggbrain + grammar (with atlas overlap and sub-peaks)
 #' tbl <- ggbrain() +
-#'   images(c(underlay = t1, pe = pe)) +
+#'   images(c(underlay = t1, pe = pe, atlas = atlas_file), labels = list(atlas = atlas_labs)) +
 #'   define(active := pe[abs(pe) > 3]) +
-#'   cluster_table(definition = "active", min_clust_size = 40)
+#'   cluster_table(
+#'     definition = "active",
+#'     min_clust_size = 40,
+#'     atlas = "atlas",
+#'     label_column = "schaefer_region",
+#'     subpeaks = TRUE,
+#'     min_peak_dist = 16
+#'   )
 #'
-#' # Format for publication (ready for knitr::kable, gt, or flextable)
-#' format_cluster_table(tbl, stat_name = "z")
+#' # 2. Format cleanly for publication (tibble ready for knitr::kable, gt, or flextable)
+#' format_cluster_table(tbl, stat_name = "z", coord_digits = 0)
+#'
+#' # 3. Build an APA-style booktabs flextable and export to Word (.docx)
+#' if (requireNamespace("flextable", quietly = TRUE)) {
+#'   ft <- format_cluster_table(tbl, stat_name = "z", coord_digits = 0, output = "flextable")
+#'   if (requireNamespace("officer", quietly = TRUE)) {
+#'     out_docx <- tempfile(fileext = ".docx")
+#'     save_cluster_table(
+#'       tbl,
+#'       path = out_docx,
+#'       title = "Table 1. Reward Prediction Error Activation Clusters",
+#'       stat_name = "z",
+#'       coord_digits = 0
+#'     )
+#'     unlink(out_docx)
+#'   }
+#' }
 #'
 #' @export
 cluster_table <- function(
@@ -651,6 +736,14 @@ cluster_table <- function(
 
   clusters_tbl <- dplyr::bind_rows(lapply(results, `[[`, "clusters"))
   class(clusters_tbl) <- c("ggbrain_cluster_table", setdiff(class(clusters_tbl), "ggbrain_cluster_table"))
+  xform_codes <- vapply(results, function(r) as.integer(r$xform_code %||% 0L), integer(1L))
+  attr(clusters_tbl, "table_note") <- build_cluster_table_note(
+    specs = specs_to_run,
+    xform_codes = xform_codes,
+    atlas = atlas,
+    subpeaks = subpeaks,
+    min_peak_dist = min_peak_dist
+  )
   overlap_tbl <- dplyr::bind_rows(lapply(results, `[[`, "overlap"))
 
   if (isTRUE(return_overlap)) {
@@ -660,15 +753,116 @@ cluster_table <- function(
   }
 }
 
+# Internal helper: construct an APA/booktabs flextable from a formatted cluster table
+build_cluster_flextable <- function(out, coords = "peak", stat_name = "Peak",
+                                    note = NULL, font_size = 9, footer_size = 8) {
+  if (!requireNamespace("flextable", quietly = TRUE)) {
+    stop("Install 'flextable', or use output = 'tibble' for a plain tibble.", call. = FALSE)
+  }
+
+  col_names <- names(out)
+  ft <- flextable::flextable(out)
+
+  header_labels <- list()
+  if ("Volume (mm^3)" %in% col_names) {
+    header_labels[["Volume (mm^3)"]] <- "Volume (mm\u00b3)"
+  }
+
+  # Add coordinate spanner header row (Peak (mm) / CoM (mm)) when coordinate triples exist
+  has_spanner <- FALSE
+  if (coords == "both" &&
+      all(c("Peak x", "Peak y", "Peak z", "CoM x", "CoM y", "CoM z") %in% col_names)) {
+    header_labels[["Peak x"]] <- "x"
+    header_labels[["Peak y"]] <- "y"
+    header_labels[["Peak z"]] <- "z"
+    header_labels[["CoM x"]] <- "x"
+    header_labels[["CoM y"]] <- "y"
+    header_labels[["CoM z"]] <- "z"
+    span_vals <- character(0)
+    span_widths <- integer(0)
+    ii <- 1L
+    while (ii <= length(col_names)) {
+      if (ii + 2L <= length(col_names) && identical(col_names[ii:(ii + 2L)], c("Peak x", "Peak y", "Peak z"))) {
+        span_vals <- c(span_vals, "Peak (mm)")
+        span_widths <- c(span_widths, 3L)
+        ii <- ii + 3L
+      } else if (ii + 2L <= length(col_names) && identical(col_names[ii:(ii + 2L)], c("CoM x", "CoM y", "CoM z"))) {
+        span_vals <- c(span_vals, "CoM (mm)")
+        span_widths <- c(span_widths, 3L)
+        ii <- ii + 3L
+      } else {
+        span_vals <- c(span_vals, "")
+        span_widths <- c(span_widths, 1L)
+        ii <- ii + 1L
+      }
+    }
+    has_spanner <- TRUE
+  } else if (coords %in% c("peak", "com") && all(c("x", "y", "z") %in% col_names)) {
+    span_label <- if (coords == "peak") "Peak (mm)" else "CoM (mm)"
+    span_vals <- character(0)
+    span_widths <- integer(0)
+    ii <- 1L
+    while (ii <= length(col_names)) {
+      if (ii + 2L <= length(col_names) && identical(col_names[ii:(ii + 2L)], c("x", "y", "z"))) {
+        span_vals <- c(span_vals, span_label)
+        span_widths <- c(span_widths, 3L)
+        ii <- ii + 3L
+      } else {
+        span_vals <- c(span_vals, "")
+        span_widths <- c(span_widths, 1L)
+        ii <- ii + 1L
+      }
+    }
+    has_spanner <- TRUE
+  }
+
+  if (length(header_labels) > 0L) {
+    ft <- do.call(flextable::set_header_labels, c(list(x = ft), header_labels))
+  }
+  if (isTRUE(has_spanner)) {
+    ft <- flextable::add_header_row(ft, values = span_vals, colwidths = span_widths, top = TRUE)
+  }
+
+  ft <- flextable::theme_booktabs(ft)
+  ft <- flextable::bold(ft, part = "header")
+
+  numeric_cols <- intersect(
+    c("k", "Volume (mm^3)", "x", "y", "z", "Peak x", "Peak y", "Peak z", "CoM x", "CoM y", "CoM z", stat_name, "Mean"),
+    col_names
+  )
+  if (length(numeric_cols) > 0L) {
+    ft <- flextable::align(ft, j = numeric_cols, align = "right", part = "all")
+  }
+  center_cols <- intersect(c("Cluster", "Hemi"), col_names)
+  if (length(center_cols) > 0L) {
+    ft <- flextable::align(ft, j = center_cols, align = "center", part = "all")
+  }
+  if (isTRUE(has_spanner)) {
+    ft <- flextable::align(ft, i = 1L, align = "center", part = "header")
+  }
+
+  ft <- flextable::fontsize(ft, size = font_size, part = "all")
+  ft <- flextable::autofit(ft)
+
+  if (!is.null(note) && nzchar(note)) {
+    ft <- flextable::add_footer_lines(ft, values = paste0("Note. ", note))
+    ft <- flextable::fontsize(ft, size = footer_size, part = "footer")
+  }
+
+  ft
+}
+
 #' Format a cluster table for publication
 #'
-#' @description Converts the tidy output of [cluster_table()] into a clean, publication-ready
-#'   `tibble` with rounded statistics, formatted coordinates, indented sub-peak rows, and
-#'   journal-style column names ready to pipe into `knitr::kable()`, `gt::gt()`, or
-#'   `flextable::flextable()`.
+#' @description Converts the tidy output of [cluster_table()] into either a clean,
+#'   publication-ready `tibble` (default, ready to pipe into `knitr::kable()` or `gt::gt()`) or an
+#'   APA/booktabs `flextable` (`output = "flextable"`, with coordinate spanner headers,
+#'   right-aligned numeric columns, and a `Note.` footer) suitable for Word `.docx` or HTML export
+#'   via [save_cluster_table()].
 #'
-#' @param x A `ggbrain_cluster_table` returned by [cluster_table()], or the list returned by
-#'   `cluster_table(..., return_overlap = TRUE)`.
+#' @param x A `ggbrain_cluster_table` returned by [cluster_table()], the list returned by
+#'   `cluster_table(..., return_overlap = TRUE)`, or an already-formatted
+#'   `ggbrain_formatted_cluster_table` tibble.
 #' @param coords Which coordinates to include: `"peak"` (default), `"com"` (center of mass), or
 #'   `"both"`.
 #' @param digits Number of decimal places for statistic columns (`peak_value`, `mean_value`).
@@ -683,8 +877,18 @@ cluster_table <- function(
 #'   positive and negative clusters are present.
 #' @param subpeak_indent Character string prepended to `Region` labels on sub-peak rows.
 #'   Default: `"  "`.
+#' @param output Output object format: `"tibble"` (default) or `"flextable"` (requires the
+#'   optional `flextable` package).
+#' @param note Optional footnote text stored in `attr(out, "table_note")` (for `"tibble"`) and
+#'   rendered as a `"Note. ..."` footer line (for `"flextable"`). If `NULL` (default), inherits
+#'   the auto-generated `table_note` attribute from [cluster_table()]. Pass `""` to omit the note.
+#' @param font_size Font size (in points) for table header and body when `output = "flextable"`.
+#'   Default: `9`.
+#' @param footer_size Font size (in points) for the footer note when `output = "flextable"`.
+#'   Default: `8`.
 #'
-#' @return A `tibble` with formatted character columns suitable for table rendering packages.
+#' @return A `tibble` (class `ggbrain_formatted_cluster_table`) when `output = "tibble"`, or a
+#'   `flextable` object when `output = "flextable"`.
 #'
 #' @examples
 #' t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
@@ -692,9 +896,15 @@ cluster_table <- function(
 #'
 #' tbl <- ggbrain() +
 #'   images(c(underlay = t1, pe = pe)) +
-#'   cluster_table(definition = "pe[abs(pe) > 3]", min_clust_size = 40)
+#'   cluster_table(definition = "pe[abs(pe) > 3]", min_clust_size = 40, subpeaks = TRUE)
 #'
-#' format_cluster_table(tbl, stat_name = "z")
+#' # Plain formatted tibble (e.g., for knitr::kable or gt)
+#' format_cluster_table(tbl, stat_name = "z", coord_digits = 0)
+#'
+#' # APA-style booktabs flextable (optional flextable package)
+#' if (requireNamespace("flextable", quietly = TRUE)) {
+#'   ft <- format_cluster_table(tbl, stat_name = "z", coord_digits = 0, output = "flextable")
+#' }
 #'
 #' @export
 format_cluster_table <- function(
@@ -706,8 +916,34 @@ format_cluster_table <- function(
   include_volume = TRUE,
   include_mean = FALSE,
   include_side = NULL,
-  subpeak_indent = "  "
+  subpeak_indent = "  ",
+  output = c("tibble", "flextable"),
+  note = NULL,
+  font_size = 9,
+  footer_size = 8
 ) {
+  output <- match.arg(output)
+  checkmate::assert_string(note, null.ok = TRUE)
+  checkmate::assert_number(font_size, lower = 1, finite = TRUE)
+  checkmate::assert_number(footer_size, lower = 1, finite = TRUE)
+
+  # Allow converting an already-formatted cluster table directly into a flextable
+  if (inherits(x, "ggbrain_formatted_cluster_table")) {
+    final_note <- if (!is.null(note)) note else attr(x, "table_note")
+    if (identical(output, "tibble")) {
+      attr(x, "table_note") <- final_note
+      return(x)
+    }
+    return(build_cluster_flextable(
+      out = x,
+      coords = attr(x, "coord_mode") %||% "peak",
+      stat_name = attr(x, "stat_name") %||% stat_name,
+      note = final_note,
+      font_size = font_size,
+      footer_size = footer_size
+    ))
+  }
+
   if (is.list(x) && !is.data.frame(x) && "clusters" %in% names(x)) {
     x <- x$clusters
   }
@@ -722,6 +958,8 @@ format_cluster_table <- function(
   checkmate::assert_flag(include_mean)
   checkmate::assert_flag(include_side, null.ok = TRUE)
   checkmate::assert_string(subpeak_indent)
+
+  final_note <- if (!is.null(note)) note else attr(x, "table_note")
 
   fmt_num <- function(v, d) {
     res <- rep("", length(v))
@@ -797,5 +1035,123 @@ format_cluster_table <- function(
     out[["Atlas Overlap"]] <- blank_if(x$atlas_overlap, is_sub)
   }
 
-  tibble::as_tibble(out)
+  res <- tibble::as_tibble(out)
+  class(res) <- c("ggbrain_formatted_cluster_table", class(res))
+  attr(res, "table_note") <- final_note
+  attr(res, "coord_mode") <- coords
+  attr(res, "stat_name") <- stat_name
+
+  if (identical(output, "flextable")) {
+    return(build_cluster_flextable(
+      out = res,
+      coords = coords,
+      stat_name = stat_name,
+      note = final_note,
+      font_size = font_size,
+      footer_size = footer_size
+    ))
+  }
+
+  res
+}
+
+#' Save a publication cluster table to Word (.docx), HTML, or CSV
+#'
+#' @description Exports a cluster table (from [cluster_table()] or [format_cluster_table()]) to
+#'   a `.docx` Word document (using `officer` and `flextable`), `.html` file (using `flextable`),
+#'   or `.csv` spreadsheet.
+#'
+#' @param x A `ggbrain_cluster_table` (from [cluster_table()]), a `list(clusters = ..., overlap = ...)`
+#'   (from `cluster_table(..., return_overlap = TRUE)`), a formatted `data.frame`/`tibble` (from
+#'   [format_cluster_table()]), or a `flextable` object.
+#' @param path Output file path with extension `.docx`, `.html`/`.htm`, or `.csv`. Parent
+#'   directories are created automatically if needed.
+#' @param title Optional heading added above the table in Word (`.docx`) files.
+#' @param ... Additional formatting arguments passed to [format_cluster_table()] (e.g.,
+#'   `stat_name = "z"`, `digits = 2`, `coord_digits = 0`, `coords = "peak"`, `note = "..."`).
+#'   Ignored when `x` is already a `flextable`.
+#'
+#' @details
+#' Word (`.docx`) export requires the optional `officer` and `flextable` packages; HTML export
+#' requires `flextable`; CSV export uses base R `utils::write.csv()` with no additional packages.
+#'
+#' @return Invisibly returns the normalized path to the written file.
+#'
+#' @examples
+#' t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
+#' pe <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+#'
+#' tbl <- ggbrain() +
+#'   images(c(underlay = t1, pe = pe)) +
+#'   cluster_table(definition = "pe[abs(pe) > 3]", min_clust_size = 40)
+#'
+#' # Always available: CSV export
+#' out_csv <- tempfile(fileext = ".csv")
+#' save_cluster_table(tbl, out_csv, stat_name = "z", coord_digits = 0)
+#' unlink(out_csv)
+#'
+#' # Word DOCX export (requires optional officer and flextable packages)
+#' if (requireNamespace("flextable", quietly = TRUE) &&
+#'     requireNamespace("officer", quietly = TRUE)) {
+#'   out_docx <- tempfile(fileext = ".docx")
+#'   save_cluster_table(
+#'     tbl,
+#'     path = out_docx,
+#'     title = "Table 1. Significant Activation Clusters",
+#'     stat_name = "z",
+#'     coord_digits = 0
+#'   )
+#'   unlink(out_docx)
+#' }
+#'
+#' @export
+save_cluster_table <- function(x, path, title = NULL, ...) {
+  checkmate::assert_string(path, min.chars = 1L)
+  checkmate::assert_string(title, null.ok = TRUE)
+
+  bn <- basename(path)
+  extension <- if (grepl("\\.", bn)) tolower(sub("^.*\\.", "", bn)) else ""
+  if (!extension %in% c("csv", "docx", "html", "htm")) {
+    stop("Table extension must be csv, docx, or html.", call. = FALSE)
+  }
+
+  dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+
+  if (extension == "csv") {
+    if (inherits(x, "flextable")) {
+      stop("Pass a cluster_table() or format_cluster_table() data.frame for CSV export.", call. = FALSE)
+    }
+    data <- if (inherits(x, "ggbrain_formatted_cluster_table")) {
+      x
+    } else if (inherits(x, "ggbrain_cluster_table") ||
+               (is.list(x) && !is.data.frame(x) && "clusters" %in% names(x))) {
+      format_cluster_table(x, ..., output = "tibble")
+    } else {
+      checkmate::assert_data_frame(x)
+      x
+    }
+    utils::write.csv(data, path, row.names = FALSE, na = "")
+  } else if (extension == "docx") {
+    if (!requireNamespace("officer", quietly = TRUE)) {
+      stop("The 'officer' package is required for DOCX output.", call. = FALSE)
+    }
+    if (!requireNamespace("flextable", quietly = TRUE)) {
+      stop("The 'flextable' package is required for DOCX output.", call. = FALSE)
+    }
+    ft <- if (inherits(x, "flextable")) x else format_cluster_table(x, ..., output = "flextable")
+    doc <- officer::read_docx()
+    if (!is.null(title)) {
+      doc <- officer::body_add_par(doc, title, style = "heading 1")
+    }
+    doc <- flextable::body_add_flextable(doc, value = ft)
+    print(doc, target = path)
+  } else if (extension %in% c("html", "htm")) {
+    if (!requireNamespace("flextable", quietly = TRUE)) {
+      stop("The 'flextable' package is required for HTML output.", call. = FALSE)
+    }
+    ft <- if (inherits(x, "flextable")) x else format_cluster_table(x, ..., output = "flextable")
+    flextable::save_as_html(ft, path = path)
+  }
+
+  invisible(normalizePath(path, mustWork = TRUE))
 }

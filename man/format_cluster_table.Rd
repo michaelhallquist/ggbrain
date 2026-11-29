@@ -13,12 +13,17 @@ format_cluster_table(
   include_volume = TRUE,
   include_mean = FALSE,
   include_side = NULL,
-  subpeak_indent = "  "
+  subpeak_indent = "  ",
+  output = c("tibble", "flextable"),
+  note = NULL,
+  font_size = 9,
+  footer_size = 8
 )
 }
 \arguments{
-\item{x}{A \code{ggbrain_cluster_table} returned by \code{\link[=cluster_table]{cluster_table()}}, or the list returned by
-\code{cluster_table(..., return_overlap = TRUE)}.}
+\item{x}{A \code{ggbrain_cluster_table} returned by \code{\link[=cluster_table]{cluster_table()}}, the list returned by
+\code{cluster_table(..., return_overlap = TRUE)}, or an already-formatted
+\code{ggbrain_formatted_cluster_table} tibble.}
 
 \item{coords}{Which coordinates to include: \code{"peak"} (default), \code{"com"} (center of mass), or
 \code{"both"}.}
@@ -41,15 +46,30 @@ positive and negative clusters are present.}
 
 \item{subpeak_indent}{Character string prepended to \code{Region} labels on sub-peak rows.
 Default: \code{"  "}.}
+
+\item{output}{Output object format: \code{"tibble"} (default) or \code{"flextable"} (requires the
+optional \code{flextable} package).}
+
+\item{note}{Optional footnote text stored in \code{attr(out, "table_note")} (for \code{"tibble"}) and
+rendered as a \code{"Note. ..."} footer line (for \code{"flextable"}). If \code{NULL} (default), inherits
+the auto-generated \code{table_note} attribute from \code{\link[=cluster_table]{cluster_table()}}. Pass \code{""} to omit the note.}
+
+\item{font_size}{Font size (in points) for table header and body when \code{output = "flextable"}.
+Default: \code{9}.}
+
+\item{footer_size}{Font size (in points) for the footer note when \code{output = "flextable"}.
+Default: \code{8}.}
 }
 \value{
-A \code{tibble} with formatted character columns suitable for table rendering packages.
+A \code{tibble} (class \code{ggbrain_formatted_cluster_table}) when \code{output = "tibble"}, or a
+\code{flextable} object when \code{output = "flextable"}.
 }
 \description{
-Converts the tidy output of \code{\link[=cluster_table]{cluster_table()}} into a clean, publication-ready
-\code{tibble} with rounded statistics, formatted coordinates, indented sub-peak rows, and
-journal-style column names ready to pipe into \code{knitr::kable()}, \code{gt::gt()}, or
-\code{flextable::flextable()}.
+Converts the tidy output of \code{\link[=cluster_table]{cluster_table()}} into either a clean,
+publication-ready \code{tibble} (default, ready to pipe into \code{knitr::kable()} or \code{gt::gt()}) or an
+APA/booktabs \code{flextable} (\code{output = "flextable"}, with coordinate spanner headers,
+right-aligned numeric columns, and a \code{Note.} footer) suitable for Word \code{.docx} or HTML export
+via \code{\link[=save_cluster_table]{save_cluster_table()}}.
 }
 \examples{
 t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
@@ -57,8 +77,14 @@ pe <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain
 
 tbl <- ggbrain() +
   images(c(underlay = t1, pe = pe)) +
-  cluster_table(definition = "pe[abs(pe) > 3]", min_clust_size = 40)
+  cluster_table(definition = "pe[abs(pe) > 3]", min_clust_size = 40, subpeaks = TRUE)
 
-format_cluster_table(tbl, stat_name = "z")
+# Plain formatted tibble (e.g., for knitr::kable or gt)
+format_cluster_table(tbl, stat_name = "z", coord_digits = 0)
+
+# APA-style booktabs flextable (optional flextable package)
+if (requireNamespace("flextable", quietly = TRUE)) {
+  ft <- format_cluster_table(tbl, stat_name = "z", coord_digits = 0, output = "flextable")
+}
 
 }

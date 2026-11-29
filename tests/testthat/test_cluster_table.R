@@ -305,3 +305,116 @@ test_that("cluster_table() validates arguments clearly", {
   expect_error(cluster_table(g, definition = "stat", nclusters = 0), "positive integer or Inf")
   expect_error(cluster_table(ggbrain(), definition = "stat"), "No images found")
 })
+
+test_that("cluster_table() generates table_note and format_cluster_table(output = 'flextable') builds APA tables", {
+  skip_if_not_installed("flextable")
+
+  arr <- array(0, dim = c(21, 9, 5))
+  arr[2:18, 3:5, 2:3] <- 2.5
+  arr[3, 4, 2] <- 6.25
+  arr[16, 4, 2] <- 4.80
+  atlas <- array(0L, dim = c(21, 9, 5))
+  atlas[2:9, 3:5, 2:3] <- 1L
+  atlas[10:18, 3:5, 2:3] <- 2L
+  labs <- data.frame(value = 1:2, label = c("Left_PFC", "Right_PFC"), stringsAsFactors = FALSE)
+
+  stat_nii <- make_mni_synthetic_nifti(arr, pixdim = c(2, 2, 2), origin = c(-20, -10, -4))
+  atlas_nii <- make_mni_synthetic_nifti(atlas, pixdim = c(2, 2, 2), origin = c(-20, -10, -4))
+
+  tbl <- ggbrain() +
+    images(list(stat = stat_nii, atlas = atlas_nii), labels = list(atlas = labs)) +
+    cluster_table(
+      definition = "stat",
+      min_clust_size = 5,
+      nn = 1,
+      atlas = "atlas",
+      subpeaks = TRUE,
+      min_peak_dist = 12
+    )
+
+  note <- attr(tbl, "table_note")
+  expect_true(is.character(note) && nzchar(note))
+  expect_match(note, "6-connected")
+  expect_match(note, "MNI152")
+  expect_match(note, "12 mm")
+  expect_match(note, "atlas")
+
+  # Default peak coordinates flextable has Peak (mm) spanner and Note. footer
+  ft_peak <- format_cluster_table(tbl, stat_name = "z", coord_digits = 0, output = "flextable")
+  expect_s3_class(ft_peak, "flextable")
+  expect_equal(flextable::nrow_part(ft_peak, "header"), 2L)
+  expect_equal(flextable::nrow_part(ft_peak, "footer"), 1L)
+  expect_true("Peak (mm)" %in% unlist(ft_peak$header$dataset[1L, ]))
+  expect_true(grepl("^Note\\. ", ft_peak$footer$dataset[1L, 1L]))
+
+  # coords = "both" has both Peak (mm) and CoM (mm) spanners
+  ft_both <- format_cluster_table(tbl, coords = "both", stat_name = "z", output = "flextable")
+  expect_s3_class(ft_both, "flextable")
+  expect_true(all(c("Peak (mm)", "CoM (mm)") %in% unlist(ft_both$header$dataset[1L, ])))
+
+  # Passing an already-formatted tibble into format_cluster_table(output = "flextable") works
+  fmt_tbl <- format_cluster_table(tbl, stat_name = "z", note = "Custom note.")
+  expect_s3_class(fmt_tbl, "ggbrain_formatted_cluster_table")
+  expect_identical(attr(fmt_tbl, "table_note"), "Custom note.")
+  ft_from_fmt <- format_cluster_table(fmt_tbl, output = "flextable")
+  expect_s3_class(ft_from_fmt, "flextable")
+  expect_true(grepl("Custom note\\.", ft_from_fmt$footer$dataset[1L, 1L]))
+
+  # note = "" suppresses footer line
+  ft_nonote <- format_cluster_table(tbl, output = "flextable", note = "")
+  expect_equal(flextable::nrow_part(ft_nonote, "footer"), 0L)
+})
+
+test_that("save_cluster_table() exports to CSV, DOCX, and HTML cleanly", {
+  arr <- array(0, dim = c(10, 6, 4))
+  arr[2:5, 2:3, 2] <- 4.2
+  arr[3, 2, 2] <- 6.1
+  stat_nii <- make_mni_synthetic_nifti(arr, pixdim = c(2, 2, 2), origin = c(-10, -6, -4))
+
+  tbl <- ggbrain() +
+    images(list(stat = stat_nii)) +
+    cluster_table(definition = "stat", nn = 1)
+
+  # CSV export works without optional dependencies
+  csv_path <- tempfile(fileext = ".csv")
+  on.exit(unlink(csv_path), add = TRUE)
+  res_csv <- save_cluster_table(tbl, csv_path, stat_name = "z", coord_digits = 0)
+  expect_true(file.exists(res_csv))
+  csv_back <- utils::read.csv(res_csv, check.names = FALSE, stringsAsFactors = FALSE)
+  expect_equal(nrow(csv_back), 1L)
+  expect_equal(csv_back$z, 6.1)
+
+  expect_error(save_cluster_table(tbl, tempfile(fileext = ".xlsx")), "csv, docx, or html")
+
+  skip_if_not_installed("flextable")
+  html_path <- tempfile(fileext = ".html")
+  on.exit(unlink(html_path), add = TRUE)
+  res_html <- save_cluster_table(tbl, html_path, stat_name = "z")
+  expect_true(file.exists(res_html))
+  expect_gt(file.info(res_html)$size, 0)
+
+  ft <- format_cluster_table(tbl, stat_name = "z", output = "flextable")
+  expect_error(save_cluster_table(ft, tempfile(fileext = ".csv")), "data.frame for CSV")
+
+  skip_if_not_installed("officer")
+  docx_path <- tempfile(fileext = ".docx")
+  on.exit(unlink(docx_path), add = TRUE)
+  res_docx <- save_cluster_table(
+    tbl,
+    docx_path,
+    title = "Table 1. Synthetic Clusters",
+    stat_name = "z",
+    coord_digits = 0
+  )
+  expect_true(file.exists(res_docx))
+  expect_gt(file.info(res_docx)$size, 0)
+
+  doc_summary <- officer::docx_summary(officer::read_docx(res_docx))
+  expect_true(any(grepl("Table 1\\. Synthetic Clusters", doc_summary$text)))
+  expect_true(any(doc_summary$content_type == "table cell" & doc_summary$text == "6.10"))
+
+  # Also accepts a pre-built flextable directly
+  docx_ft <- tempfile(fileext = ".docx")
+  on.exit(unlink(docx_ft), add = TRUE)
+  expect_true(file.exists(save_cluster_table(ft, docx_ft)))
+})
