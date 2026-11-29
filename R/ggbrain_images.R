@@ -716,7 +716,7 @@ ggbrain_images <- R6::R6Class(
       checkmate::assert_character(contrasts, names="unique", null.ok = TRUE)
       checkmate::assert_logical(make_square, len=1L)
       checkmate::assert_logical(remove_null_space, len = 1L)
-      checkmate::assert_number(target_resolution, lower = 0.1, upper = 10, null.ok = TRUE)
+      checkmate::assert_number(target_resolution, lower = 1e-4, finite = TRUE, null.ok = TRUE)
       checkmate::assert_integerish(resample_interpolation, lower = 1L, upper = 6L, len = 1L)
 
       checkmate::assert_subset(categorical_images, all_img_names)

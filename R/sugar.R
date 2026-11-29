@@ -453,6 +453,8 @@ geom_outline <- function(definition = NULL, name = NULL, outline = NULL, outline
 #'   to connect regardless of sign.
 #' @param fill_scale a ggplot2 discrete scale_fill_* object to use for mapping cluster ids. If NULL, an automatic palette is used.
 #' @param show_legend logical; whether to show the cluster legend. Default: TRUE
+#' @param alpha a number between 0 and 1 that sets the alpha transparency of this layer. Default: NULL (fully opaque)
+#' @param interpolate logical; passed to \code{ggplot2::geom_raster()} to control whether the fill is interpolated over continuous space. Default: FALSE
 #' @param blur_edge,fill_holes,remove_specks,trim_threads optional image refinements passed to `geom_brain()`
 #' @param cluster_info character vector indicating which fields to include in cluster labels for the legend.
 #'   Supported values: "number" (cluster index), "voxels" (voxel count), "size" (mm^3 volume). Order is respected.
@@ -468,6 +470,8 @@ geom_brain_clusterized <- function(definition,
   fill_scale = NULL,
   show_legend = TRUE,
   cluster_info = c("number", "voxels"),
+  alpha = NULL,
+  interpolate = FALSE,
   blur_edge = NULL,
   fill_holes = NULL,
   remove_specks = NULL,
@@ -482,6 +486,8 @@ geom_brain_clusterized <- function(definition,
   checkmate::assert_class(fill_scale, "Scale", null.ok = TRUE)
   checkmate::assert_logical(show_legend, len = 1L)
   checkmate::assert_subset(cluster_info, c("number", "voxels", "size"))
+  checkmate::assert_number(alpha, lower = 0, upper = 1, null.ok = TRUE)
+  checkmate::assert_logical(interpolate, len = 1L, any.missing = FALSE, null.ok = TRUE)
 
   # Build a deferred cluster_slices_spec; we'll reuse compute_cluster_slices at render time
   placeholder_def <- if (is.null(name)) "clusterized" else name
@@ -507,6 +513,8 @@ geom_brain_clusterized <- function(definition,
     name = placeholder_def,
     definition = placeholder_def, # will be updated after adding cluster image
     show_legend = show_legend,
+    alpha = alpha,
+    interpolate = interpolate,
     blur_edge = blur_edge,
     fill_holes = fill_holes,
     remove_specks = remove_specks,
@@ -781,7 +789,7 @@ contrast_split <- function(x, no_name="") {
 #' @importFrom checkmate assert_number assert_choice
 #' @export
 target_resolution <- function(voxel_size, interpolation = "cubic") {
-  checkmate::assert_number(voxel_size, lower = 0.1, upper = 10)
+  checkmate::assert_number(voxel_size, lower = 1e-4, finite = TRUE)
   checkmate::assert_choice(interpolation, c("nearest", "linear", "cubic", "lanczos"))
 
   # Map human-friendly names to imager::imresize interpolation values

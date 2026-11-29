@@ -93,3 +93,31 @@ test_that("clusterized layers with the same default name keep their own masks", 
   expect_equal(!is.na(positive), values[, , 2] > 0)
   expect_equal(!is.na(negative), values[, , 2] < 0)
 })
+
+test_that("geom_brain_clusterized supports alpha and interpolate arguments", {
+  values <- array(0, c(6, 6, 3))
+  values[2:3, 2:3, 2] <- 4
+  values[4:5, 4:5, 2] <- 5
+  img <- ggbrain_images$new(list(
+    underlay = RNifti::asNifti(array(10, c(6, 6, 3))),
+    stat = RNifti::asNifti(values)
+  ))
+
+  p <- ggbrain(images = img) +
+    slices("k = 2") +
+    geom_brain("underlay", show_legend = FALSE) +
+    geom_brain_clusterized("stat", nclusters = 2, nn = 1, alpha = 0.6, interpolate = TRUE, show_legend = FALSE)
+
+  pw <- render(p)
+  panel_gg <- pw[[1L]]
+  cluster_gg_layer <- panel_gg$layers[[2L]]
+  expect_equal(cluster_gg_layer$aes_params$alpha, 0.6)
+  expect_true(isTRUE(cluster_gg_layer$geom_params$interpolate))
+
+  built <- ggplot2::ggplot_build(panel_gg)
+  expect_true(all(built$data[[2L]]$alpha == 0.6))
+
+  expect_error(geom_brain_clusterized("stat", alpha = -0.1), ">= 0")
+  expect_error(geom_brain_clusterized("stat", alpha = 1.5), "<= 1")
+  expect_error(geom_brain_clusterized("stat", interpolate = NA), "missing")
+})

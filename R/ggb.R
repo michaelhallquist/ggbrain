@@ -562,6 +562,7 @@ ggb <- R6::R6Class(
       }
 
       img <- self$ggb_images$clone(deep = TRUE)
+      if (!is.null(self$ggb_image_labels)) do.call(img$add_labels, self$ggb_image_labels)
 
       res <- private$resolve_cluster_specs(img)
       img <- res$img
@@ -573,8 +574,6 @@ ggb <- R6::R6Class(
       if (!is.null(render_slices)) {
         img$add_slices(vapply(render_slices, `[[`, character(1L), "coordinate"))
       }
-
-      if (!is.null(self$ggb_image_labels))  do.call(img$add_labels, self$ggb_image_labels)
 
       if (length(self$ggb_cluster_slices) && !length(img$slices) && !length(render_slices)) {
         stop("No slices to render. Add slices() with explicit coordinates or adjust the cluster selection.")

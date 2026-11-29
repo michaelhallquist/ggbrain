@@ -87,12 +87,30 @@ evaluate_definition_3d <- function(img_obj, definition, contrasts = NULL) {
   }
 
   image_names <- img_obj$get_image_names()
+  img_labels <- img_obj$get_labels()
   expected_dims <- img_obj$dim()
   zero_tol <- img_obj$zero_tol
   image_cache <- new.env(parent = emptyenv())
   contrast_cache <- new.env(parent = emptyenv())
   resolving <- character(0)
   reference_images <- character(0)
+
+  # Map <image>.value and any joined atlas/ROI lookup table columns (<image>.<col>)
+  column_map <- list()
+  for (nm in image_names) {
+    column_map[[paste0(nm, ".value")]] <- list(image = nm, column = "value")
+    lb <- img_labels[[nm]]
+    if (!is.null(lb)) {
+      table_cols <- attr(lb, "table_columns")
+      if (is.null(table_cols)) {
+        table_cols <- setdiff(names(lb), c("value", "dim1", "dim2", "image"))
+      }
+      table_cols <- intersect(table_cols, names(lb))
+      for (col in table_cols) {
+        column_map[[paste0(nm, ".", col)]] <- list(image = nm, column = col)
+      }
+    }
+  }
 
   get_image <- function(name) {
     if (!exists(name, envir = image_cache, inherits = FALSE)) {
@@ -102,6 +120,29 @@ evaluate_definition_3d <- function(img_obj, definition, contrasts = NULL) {
     }
     if (!name %in% reference_images) reference_images <<- c(reference_images, name)
     get(name, envir = image_cache, inherits = FALSE)
+  }
+
+  get_image_column <- function(img_name, col_name) {
+    key <- paste0(img_name, ".", col_name)
+    if (!exists(key, envir = image_cache, inherits = FALSE)) {
+      base_arr <- get_image(img_name)
+      if (identical(col_name, "value")) {
+        assign(key, base_arr, envir = image_cache)
+      } else {
+        lb <- img_labels[[img_name]]
+        col_vals <- lb[[col_name]]
+        if (is.factor(col_vals)) col_vals <- as.character(col_vals)
+        base_vec <- as.vector(base_arr)
+        idx <- match(base_vec, lb$value)
+        # Background (0) never joins a lookup row, matching 2D slice_data behavior
+        idx[abs(base_vec) < zero_tol] <- NA_integer_
+        mapped <- col_vals[idx]
+        dim(mapped) <- expected_dims
+        assign(key, mapped, envir = image_cache)
+      }
+    }
+    if (!img_name %in% reference_images) reference_images <<- c(reference_images, img_name)
+    get(key, envir = image_cache, inherits = FALSE)
   }
 
   mask_array <- function(value, keep) {
@@ -138,10 +179,10 @@ evaluate_definition_3d <- function(img_obj, definition, contrasts = NULL) {
 
     transformed <- transform_array_subset_calls(expr)
     variables <- all.vars(transformed)
-    unknown <- setdiff(variables, c(image_names, names(contrasts)))
+    unknown <- setdiff(variables, c(image_names, names(contrasts), names(column_map)))
     if (length(unknown) > 0L) {
       stop(glue::glue(
-        "Cluster contrast '{label}' contains image or contrast name(s) not found: ",
+        "Cluster contrast '{label}' contains image, atlas column, or contrast name(s) not found: ",
         "{paste(unknown, collapse = ', ')}. Available images: {paste(image_names, collapse = ', ')}",
         if (length(contrasts) > 0L) ". Available contrasts: {paste(names(contrasts), collapse = ', ')}" else ""
       ))
@@ -149,6 +190,11 @@ evaluate_definition_3d <- function(img_obj, definition, contrasts = NULL) {
 
     eval_env <- new.env(parent = baseenv())
     eval_env$.mask_array <- mask_array
+    eval_env$`%in%` <- function(x, table) {
+      res <- match(x, table, nomatch = 0L) > 0L
+      if (!is.null(dim(x))) dim(res) <- dim(x)
+      res
+    }
     for (variable in variables) {
       is_self_image <- variable %in% image_names &&
         length(resolving) > 0L &&
@@ -157,6 +203,9 @@ evaluate_definition_3d <- function(img_obj, definition, contrasts = NULL) {
         eval_env[[variable]] <- resolve_contrast(variable)
       } else if (variable %in% image_names) {
         eval_env[[variable]] <- get_image(variable)
+      } else if (variable %in% names(column_map)) {
+        col_spec <- column_map[[variable]]
+        eval_env[[variable]] <- get_image_column(col_spec$image, col_spec$column)
       } else {
         stop(glue::glue("Unable to resolve cluster contrast variable '{variable}'."))
       }
@@ -209,6 +258,12 @@ evaluate_definition_3d <- function(img_obj, definition, contrasts = NULL) {
     values <- resolve_contrast(expression)
   } else if (expression %in% image_names) {
     values <- get_image(expression)
+  } else if (expression %in% names(column_map)) {
+    col_spec <- column_map[[expression]]
+    values <- get_image_column(col_spec$image, col_spec$column)
+    if (!is.numeric(values) && !is.logical(values)) {
+      stop("Cluster definitions must evaluate to numeric or logical volumes; categorical contrasts are not supported.")
+    }
   } else {
     values <- evaluate_expression(expression, definition)
   }
