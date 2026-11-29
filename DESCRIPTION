@@ -33,7 +33,9 @@ Imports:
     Rcpp,
     RNifti
 Suggests:
+    flextable,
     knitr,
+    officer,
     rmarkdown,
     testthat (>= 3.0.0)
 License: GPL (>= 3)
