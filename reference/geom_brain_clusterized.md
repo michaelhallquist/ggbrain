@@ -14,6 +14,8 @@ geom_brain_clusterized(
   fill_scale = NULL,
   show_legend = TRUE,
   cluster_info = c("number", "voxels"),
+  alpha = NULL,
+  interpolate = FALSE,
   blur_edge = NULL,
   fill_holes = NULL,
   remove_specks = NULL,
@@ -61,6 +63,18 @@ geom_brain_clusterized(
   character vector indicating which fields to include in cluster labels
   for the legend. Supported values: "number" (cluster index), "voxels"
   (voxel count), "size" (mm^3 volume). Order is respected.
+
+- alpha:
+
+  a number between 0 and 1 that sets the alpha transparency of this
+  layer. Default: NULL (fully opaque)
+
+- interpolate:
+
+  logical; passed to
+  [`ggplot2::geom_raster()`](https://ggplot2.tidyverse.org/reference/geom_tile.html)
+  to control whether the fill is interpolated over continuous space.
+  Default: FALSE
 
 - blur_edge, fill_holes, remove_specks, trim_threads:
 

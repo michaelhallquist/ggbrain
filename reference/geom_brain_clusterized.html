@@ -60,6 +60,8 @@
 <span>  fill_scale <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  show_legend <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  cluster_info <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"number"</span>, <span class="st">"voxels"</span><span class="op">)</span>,</span>
+<span>  alpha <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  interpolate <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  blur_edge <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  fill_holes <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  remove_specks <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -103,6 +105,14 @@
 <dt id="arg-cluster-info">cluster_info<a class="anchor" aria-label="anchor" href="#arg-cluster-info"></a></dt>
 <dd><p>character vector indicating which fields to include in cluster labels for the legend.
 Supported values: "number" (cluster index), "voxels" (voxel count), "size" (mm^3 volume). Order is respected.</p></dd>
+
+
+<dt id="arg-alpha">alpha<a class="anchor" aria-label="anchor" href="#arg-alpha"></a></dt>
+<dd><p>a number between 0 and 1 that sets the alpha transparency of this layer. Default: NULL (fully opaque)</p></dd>
+
+
+<dt id="arg-interpolate">interpolate<a class="anchor" aria-label="anchor" href="#arg-interpolate"></a></dt>
+<dd><p>logical; passed to <code><a href="https://ggplot2.tidyverse.org/reference/geom_tile.html" class="external-link">ggplot2::geom_raster()</a></code> to control whether the fill is interpolated over continuous space. Default: FALSE</p></dd>
 
 
 <dt id="arg-blur-edge-fill-holes-remove-specks-trim-threads">blur_edge, fill_holes, remove_specks, trim_threads<a class="anchor" aria-label="anchor" href="#arg-blur-edge-fill-holes-remove-specks-trim-threads"></a></dt>
