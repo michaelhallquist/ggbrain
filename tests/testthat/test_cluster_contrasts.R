@@ -313,3 +313,88 @@ test_that("immediate cluster_slices accepts inline contrasts", {
   expect_identical(result$cluster_data$side, "positive")
   expect_identical(result$cluster_data$size, 2L)
 })
+
+test_that("3D cluster contrasts support joined numeric and categorical atlas columns", {
+  dims <- c(8, 8, 4)
+  underlay <- array(50, dim = dims)
+  atlas <- array(0, dim = dims)
+  # Parcel 1: 2x2x1 on slice 1 (negative beta, significant)
+  atlas[2:3, 2:3, 1] <- 1L
+  # Parcel 2: 2x2x1 on slice 1 (negative beta, non-significant)
+  atlas[6:7, 2:3, 1] <- 2L
+  # Parcel 3: 2x2x1 on slice 2 (positive beta, significant; touches parcel 4 in x)
+  atlas[2:3, 2:3, 2] <- 3L
+  # Parcel 4: 2x2x1 on slice 2 (negative beta, significant; adjacent to parcel 3!)
+  atlas[4:5, 2:3, 2] <- 4L
+  # Parcel 5: 2x2x1 on slice 3 (zero beta, non-significant)
+  atlas[2:3, 2:3, 3] <- 5L
+  # Parcel 6: 2x2x1 on slice 4 (missing from lookup table -> NA)
+  atlas[2:3, 2:3, 4] <- 6L
+
+  roi_stats <- data.frame(
+    value = c(1L, 2L, 3L, 4L, 5L),
+    network = factor(c("Default", "Salience", "Default", "Control", "Control")),
+    beta = c(-3.0, -1.0, 2.5, -4.0, 0.0),
+    p_fdr = c(0.005, 0.25, 0.02, 0.001, 0.80),
+    stringsAsFactors = FALSE
+  )
+
+  img_obj <- ggbrain_images$new(
+    images = list(underlay = RNifti::asNifti(underlay), atlas = RNifti::asNifti(atlas)),
+    labels = list(atlas = roi_stats)
+  )
+
+  # 1. Bracket filtering by joined numeric column (excludes NA parcel 6 and p_fdr >= 0.05)
+  res_sig <- evaluate_definition_3d(img_obj, "atlas[atlas.p_fdr < 0.05]")
+  expect_identical(res_sig$reference_image, "atlas")
+  expect_equal(sort(unique(res_sig$values[res_sig$mask])), c(1, 3, 4))
+  expect_false(any(res_sig$mask[atlas == 6L]))
+  expect_false(any(res_sig$mask[atlas == 0L]))
+
+  # 2. Direct numeric atlas column as clustering target (bisided separates adjacent +2.5 and -4.0)
+  res_beta <- cluster_slices(
+    images = img_obj,
+    definition = "atlas.beta[atlas.p_fdr < 0.05]",
+    nclusters = 3,
+    min_clust_size = 1,
+    plane = "axial",
+    nn = 1,
+    sided = "bisided",
+    slice_at = "peak"
+  )
+  expect_equal(nrow(res_beta$cluster_data), 3L)
+  expect_setequal(res_beta$cluster_data$slice_value, c(-4.0, -3.0, 2.5))
+  expect_equal(sum(res_beta$cluster_data$side == "positive"), 1L)
+  expect_equal(sum(res_beta$cluster_data$side == "negative"), 2L)
+
+  # 3. Bare numeric column works directly and excludes beta == 0 and NA parcels
+  res_raw_beta <- evaluate_definition_3d(img_obj, "atlas.beta")
+  expect_setequal(unique(res_raw_beta$values[res_raw_beta$mask]), c(-4.0, -3.0, -1.0, 2.5))
+
+  # 4. Categorical factor/character columns work in == and %in% bracket filters
+  res_eq <- evaluate_definition_3d(img_obj, "atlas[atlas.network == 'Default']")
+  expect_equal(sort(unique(res_eq$values[res_eq$mask])), c(1, 3))
+
+  res_in <- evaluate_definition_3d(img_obj, "atlas[atlas.network %in% c('Default', 'Salience')]")
+  expect_equal(sort(unique(res_in$values[res_in$mask])), c(1, 2, 3))
+
+  # 5. value alias inside brackets works with atlas.beta
+  res_val <- evaluate_definition_3d(img_obj, "atlas.beta[abs(value) >= 3]")
+  expect_setequal(unique(res_val$values[res_val$mask]), c(-4.0, -3.0))
+
+  # 6. End-to-end deferred cluster_slices() + define() + geom_brain_clusterized() + add_image_labels()
+  g <- ggbrain() +
+    images(list(underlay = RNifti::asNifti(underlay), atlas = RNifti::asNifti(atlas))) +
+    define(sig_beta := atlas.beta[atlas.p_fdr < 0.05]) +
+    slices(cluster_slices(definition = "sig_beta", nclusters = 3, plane = "axial", nn = 1)) +
+    geom_brain("underlay", show_legend = FALSE) +
+    geom_brain_clusterized("atlas[atlas.p_fdr < 0.05]", nclusters = 1, nn = 1, alpha = 0.7)
+  g$add_image_labels(atlas = roi_stats)
+  expect_no_error(pw <- render(g))
+  expect_s3_class(pw, "ggbrain_patchwork")
+  expect_equal(nrow(g$get_cluster_data()[g$get_cluster_data()$type == "slicing", ]), 3L)
+
+  # 7. Bare categorical column and unknown column raise clear errors
+  expect_error(evaluate_definition_3d(img_obj, "atlas.network"), "categorical contrasts are not supported")
+  expect_error(evaluate_definition_3d(img_obj, "atlas.nonexistent"), "not found")
+})

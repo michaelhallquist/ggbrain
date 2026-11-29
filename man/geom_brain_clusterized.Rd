@@ -13,6 +13,8 @@ geom_brain_clusterized(
   fill_scale = NULL,
   show_legend = TRUE,
   cluster_info = c("number", "voxels"),
+  alpha = NULL,
+  interpolate = FALSE,
   blur_edge = NULL,
   fill_holes = NULL,
   remove_specks = NULL,
@@ -37,6 +39,10 @@ geom_brain_clusterized(
 
 \item{cluster_info}{character vector indicating which fields to include in cluster labels for the legend.
 Supported values: "number" (cluster index), "voxels" (voxel count), "size" (mm^3 volume). Order is respected.}
+
+\item{alpha}{a number between 0 and 1 that sets the alpha transparency of this layer. Default: NULL (fully opaque)}
+
+\item{interpolate}{logical; passed to \code{ggplot2::geom_raster()} to control whether the fill is interpolated over continuous space. Default: FALSE}
 
 \item{blur_edge, fill_holes, remove_specks, trim_threads}{optional image refinements passed to \code{geom_brain()}}
 

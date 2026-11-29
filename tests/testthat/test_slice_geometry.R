@@ -62,3 +62,35 @@ test_that("permuted axes are identified before reporting anatomical coordinates"
   expect_warning(sl <- image$get_slices("i=2"), "permuted or oblique")
   expect_identical(sl$slice_number, 2)
 })
+
+test_that("target_resolution supports preclinical sub-0.1mm and coarse >10mm voxel sizes", {
+  # Preclinical / rodent resolution: 0.1 mm isotropic upsampled to 0.05 mm (2x)
+  rodent <- RNifti::asNifti(array(seq_len(64), c(4, 4, 4)))
+  RNifti::pixdim(rodent) <- c(0.1, 0.1, 0.1)
+  rodent_img <- ggbrain_images$new(list(map = rodent))
+
+  sl_rodent <- rodent_img$get_slices("k = 2", make_square = FALSE, target_resolution = 0.05)
+  expect_identical(dim(sl_rodent$slice_matrix[[1L]]$map), c(8L, 8L))
+
+  p_rodent <- ggbrain(images = rodent_img, slices = "k = 2") +
+    target_resolution(0.05, interpolation = "nearest") +
+    geom_brain("map", show_legend = FALSE)
+  expect_no_error(render(p_rodent))
+  expect_identical(dim(p_rodent$get_slice_data("map", as_matrix = TRUE)[[1L]]), c(8L, 8L))
+
+  # Coarse > 10 mm grid: 4 mm isotropic downsampled to 16 mm
+  coarse <- RNifti::asNifti(array(seq_len(128), c(8, 8, 2)))
+  RNifti::pixdim(coarse) <- c(4, 4, 4)
+  coarse_img <- ggbrain_images$new(list(map = coarse))
+  p_coarse <- ggbrain(images = coarse_img, slices = "k = 1") +
+    target_resolution(16, interpolation = "linear") +
+    geom_brain("map", show_legend = FALSE)
+  expect_no_error(render(p_coarse))
+  expect_identical(dim(p_coarse$get_slice_data("map", as_matrix = TRUE)[[1L]]), c(2L, 2L))
+
+  # Non-positive, non-finite, or missing voxel sizes are rejected
+  expect_error(target_resolution(0), "not >= 0.0001")
+  expect_error(target_resolution(-0.5), "not >= 0.0001")
+  expect_error(target_resolution(Inf), "finite")
+  expect_error(target_resolution(NA_real_), "May not be NA")
+})
