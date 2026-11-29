@@ -6,7 +6,7 @@
 \usage{
 annotate_crosshairs(
   xyz = NULL,
-  color = "white",
+  color = NULL,
   linewidth = 0.4,
   alpha = 0.7,
   linetype = "dashed",
@@ -16,10 +16,12 @@ annotate_crosshairs(
 )
 }
 \arguments{
-\item{xyz}{A numeric matrix or data.frame with columns \code{x}, \code{y}, and \code{z}
-giving world-space coordinates (in mm) at which to draw crosshairs.}
+\item{xyz}{A numeric matrix, data.frame, or named numeric vector with elements \code{x}, \code{y},
+and \code{z} giving world-space coordinates (in mm) at which to draw crosshairs (e.g.,
+\code{c(x = 0, y = 0, z = 20)} or \code{data.frame(x = 0, y = 0, z = NA)}).}
 
-\item{color}{Line color for the crosshairs. Default: "white".}
+\item{color}{Line color for the crosshairs. If \code{NULL} (default), uses the panel's text color
+(which automatically contrasts with the panel background).}
 
 \item{linewidth}{Line width passed to \code{ggplot2::annotate}. Default: 0.4.}
 
@@ -28,7 +30,7 @@ giving world-space coordinates (in mm) at which to draw crosshairs.}
 \item{linetype}{Line type (e.g., "dashed"). Default: "dashed".}
 
 \item{tol}{Tolerance (in mm) for matching a coordinate to a displayed slice along its
-slicing axis when using \code{xyz}. Default: 1.}
+slicing axis (and as a minimum in-plane edge tolerance) when using \code{xyz}. Default: 1.}
 
 \item{...}{Additional arguments passed to \code{ggplot2::annotate} for the crosshair segments.}
 
@@ -45,9 +47,11 @@ Annotate crosshairs at world coordinates or cluster peaks
 Crosshairs are drawn on slices whose slicing axis (e.g., z for axial) falls within
 \code{tol} mm of the requested coordinate. If the coordinate on the slicing axis is \code{NA},
 the crosshair is shown on all slices along that axis where the remaining two axes match.
-For example, \verb{x=0, y=0, z=NA} will show a crosshair on every axial slice at x/y=0 (within
-the nearest in-plane voxel). Coordinates are provided in world space to match the
-\code{slices()} API.
+For example, \code{c(x = 0, y = 0, z = NA)} will show a crosshair on every axial slice where
+x/y = 0 falls within the displayed slice bounds (within half a voxel or \code{tol} mm of the
+nearest displayed voxel). In-plane coordinates outside a slice's displayed extent are
+omitted rather than clamped to the slice edge. Coordinates are provided in world space
+to match the \code{slices()} API.
 
 With \code{at = "cluster_peaks"}, each peak is marked on every displayed slice
 that passes through its voxel. The slice match uses the exact voxel index.
@@ -61,7 +65,7 @@ ggbrain() +
   images(c(underlay = underlay_2mm)) +
   slices(c("z = 20", "z = 40")) +
   geom_brain("underlay") +
-  annotate_crosshairs(data.frame(x = 0, y = 0, z = NA), linewidth = 0.6)
+  annotate_crosshairs(c(x = 0, y = 0, z = NA), linewidth = 0.6)
 }
 
 }

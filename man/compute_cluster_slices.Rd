@@ -47,14 +47,16 @@ exclusive with \code{outline_scale}.}
 cluster outline colors. Mutually exclusive with \code{outline_color}.}
 
 \item{outline_show_legend}{Logical. Whether to show a legend for cluster outlines. If
-\code{NULL} (default), a legend is shown when multiple clusters exist.}
+\code{NULL} (default), a legend is shown when multiple clusters are mapped to distinct
+colors (i.e., when \code{outline_color} is \code{NULL}) or when \code{outline_scale}
+is supplied. No legend is shown by default when a fixed \code{outline_color} is used.}
 
 \item{sided}{Sidedness for clustering thresholded images. See \code{cluster_slices()}.}
 
 \item{contrasts}{Optional named character strings containing numeric/logical contrast expressions.}
 
 \item{slice_at}{Location within each cluster used to select a slice.
-\code{"center_of_mass"} (default) uses the cluster's center of mass.
+\code{"center_of_mass"} (default) uses the cluster's center of mass. On an oblique axis, the slice is selected in voxel coordinates.
 \code{"peak"} uses the voxel with the largest absolute value in the clustering
 image or contrast. \code{"nearest"} uses the cluster voxel closest to the
 center of mass by Euclidean distance in world coordinates.}

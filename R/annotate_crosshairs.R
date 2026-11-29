@@ -1,13 +1,15 @@
 #' Annotate crosshairs at world coordinates or cluster peaks
 #'
-#' @param xyz A numeric matrix or data.frame with columns \code{x}, \code{y}, and \code{z}
-#'   giving world-space coordinates (in mm) at which to draw crosshairs.
-#' @param color Line color for the crosshairs. Default: "white".
+#' @param xyz A numeric matrix, data.frame, or named numeric vector with elements \code{x}, \code{y},
+#'   and \code{z} giving world-space coordinates (in mm) at which to draw crosshairs (e.g.,
+#'   \code{c(x = 0, y = 0, z = 20)} or \code{data.frame(x = 0, y = 0, z = NA)}).
+#' @param color Line color for the crosshairs. If \code{NULL} (default), uses the panel's text color
+#'   (which automatically contrasts with the panel background).
 #' @param linewidth Line width passed to `ggplot2::annotate`. Default: 0.4.
 #' @param alpha Line alpha. Default: 0.7.
 #' @param linetype Line type (e.g., "dashed"). Default: "dashed".
 #' @param tol Tolerance (in mm) for matching a coordinate to a displayed slice along its
-#'   slicing axis when using `xyz`. Default: 1.
+#'   slicing axis (and as a minimum in-plane edge tolerance) when using `xyz`. Default: 1.
 #' @param ... Additional arguments passed to `ggplot2::annotate` for the crosshair segments.
 #' @param at Set to `"cluster_peaks"` to mark peaks from
 #'   `slices(cluster_slices(..., slice_at = "peak"))`. Supply either `xyz` or `at`.
@@ -16,9 +18,11 @@
 #' Crosshairs are drawn on slices whose slicing axis (e.g., z for axial) falls within
 #' `tol` mm of the requested coordinate. If the coordinate on the slicing axis is `NA`,
 #' the crosshair is shown on all slices along that axis where the remaining two axes match.
-#' For example, `x=0, y=0, z=NA` will show a crosshair on every axial slice at x/y=0 (within
-#' the nearest in-plane voxel). Coordinates are provided in world space to match the
-#' `slices()` API.
+#' For example, `c(x = 0, y = 0, z = NA)` will show a crosshair on every axial slice where
+#' x/y = 0 falls within the displayed slice bounds (within half a voxel or `tol` mm of the
+#' nearest displayed voxel). In-plane coordinates outside a slice's displayed extent are
+#' omitted rather than clamped to the slice edge. Coordinates are provided in world space
+#' to match the `slices()` API.
 #'
 #' With `at = "cluster_peaks"`, each peak is marked on every displayed slice
 #' that passes through its voxel. The slice match uses the exact voxel index.
@@ -32,24 +36,43 @@
 #'   images(c(underlay = underlay_2mm)) +
 #'   slices(c("z = 20", "z = 40")) +
 #'   geom_brain("underlay") +
-#'   annotate_crosshairs(data.frame(x = 0, y = 0, z = NA), linewidth = 0.6)
+#'   annotate_crosshairs(c(x = 0, y = 0, z = NA), linewidth = 0.6)
 #' }
 #'
 #' @return A `ggb` object with action "add_annotations"
 #' @export
-annotate_crosshairs <- function(xyz = NULL, color = "white", linewidth = 0.4, alpha = 0.7,
+annotate_crosshairs <- function(xyz = NULL, color = NULL, linewidth = 0.4, alpha = 0.7,
                                 linetype = "dashed", tol = 1, ..., at = NULL) {
   checkmate::assert_choice(at, "cluster_peaks", null.ok = TRUE)
+  checkmate::assert_number(tol, lower = 0, finite = TRUE)
   if (!is.null(at) && !is.null(xyz)) {
     stop("Arguments 'xyz' and 'at' are mutually exclusive.")
   }
   if (is.null(xyz) && is.null(at)) return(ggb$new())
 
+  extra <- list(...)
+  if ("colour" %in% names(extra)) {
+    color <- extra$colour
+    extra$colour <- NULL
+  }
+  checkmate::assert_string(color, null.ok = TRUE)
+
   if (!is.null(xyz)) {
-    if (is.matrix(xyz)) xyz <- as.data.frame(xyz)
+    if (is.matrix(xyz)) {
+      xyz <- as.data.frame(xyz)
+    } else if (is.atomic(xyz) && !is.array(xyz)) {
+      if (!is.numeric(xyz) && !all(is.na(xyz))) {
+        stop("Vector 'xyz' must contain numeric coordinates (with optional NAs).")
+      }
+      if (is.null(names(xyz)) || !all(c("x", "y", "z") %in% names(xyz))) {
+        stop("Vector 'xyz' must be named with elements 'x', 'y', and 'z' (e.g., c(x = 0, y = 0, z = 20)).")
+      }
+      checkmate::assert_names(names(xyz), type = "unique")
+      xyz <- as.data.frame(as.list(xyz[c("x", "y", "z")]), stringsAsFactors = FALSE)
+    }
     checkmate::assert_data_frame(xyz)
     checkmate::assert_subset(c("x", "y", "z"), names(xyz))
-    xyz <- xyz[, c("x", "y", "z")]
+    xyz <- xyz[, c("x", "y", "z"), drop = FALSE]
     xyz[] <- lapply(xyz, as.numeric)
   }
 
@@ -61,15 +84,15 @@ annotate_crosshairs <- function(xyz = NULL, color = "white", linewidth = 0.4, al
     alpha = alpha,
     linetype = linetype,
     tol = tol,
-    extra = list(...)
+    extra = extra
   )
 
   ggb$new(annotations = list(list(crosshair_params = params)), action = "add_annotations")
 }
 
 # Internal helper: build crosshair annotations for a given slice
-crosshair_annotations_for_slice <- function(slices_obj, slice_index, xyz, color, linewidth, alpha,
-                                            linetype, tol = 1, extra = NULL, ijk = NULL) {
+crosshair_annotations_for_slice <- function(slices_obj, slice_index, xyz, color = NULL, linewidth = 0.4, alpha = 0.7,
+                                            linetype = "dashed", tol = 1, extra = NULL, ijk = NULL) {
   grid <- slices_obj$slice_grid[[slice_index]]
   positions <- ijk %||% xyz
   if (is.null(grid) || NROW(positions) == 0L) return(NULL)
@@ -83,24 +106,70 @@ crosshair_annotations_for_slice <- function(slices_obj, slice_index, xyz, color,
     stop("Unknown plane: ", grid$plane)
   )
   axis_vals <- positions[[axes[1L]]]
+  in_plane_tol <- function(vec, tol_val) {
+    vals <- vec[!is.na(vec)]
+    if (length(vals) >= 2L) {
+      diffs <- sort(abs(diff(vals)))
+      step <- diffs[(length(diffs) + 1L) %/% 2L]
+      max(step / 2, tol_val) + 1e-4
+    } else {
+      tol_val + 1e-4
+    }
+  }
+
   if (is.null(ijk)) {
     axis_match <- is.na(axis_vals) | abs(axis_vals - grid$slice_coord_world) <= tol
     dim1 <- grid$dim1_world
     dim2 <- grid$dim2_world
+    dim1_tol <- in_plane_tol(dim1, tol)
+    dim2_tol <- in_plane_tol(dim2, tol)
   } else {
     axis_match <- axis_vals == grid$slice_number
     dim1 <- grid$dim1_vox
     dim2 <- grid$dim2_vox
+    dim1_tol <- 1e-6
+    dim2_tol <- 1e-6
   }
   keep <- which(axis_match)
   if (!length(keep)) return(NULL)
 
-  nearest_index <- function(vec, target) {
+  nearest_index <- function(vec, target, max_dist = NULL) {
     valid <- which(!is.na(vec))
     if (!length(valid)) return(NA_real_)
     vals <- vec[valid]
-    valid[which.min(abs(vals - target))]
+    dists <- abs(vals - target)
+    best <- which.min(dists)
+    if (!is.null(max_dist) && dists[best] > max_dist) return(NA_real_)
+    valid[best]
   }
+
+  base_args <- list(
+    color = color,
+    linewidth = linewidth,
+    alpha = alpha,
+    linetype = linetype,
+    allow_oob = TRUE
+  )
+  extra_args <- extra %||% list()
+  if (length(extra_args) > 0L) {
+    if ("colour" %in% names(extra_args)) {
+      base_args$color <- extra_args$colour
+      extra_args$colour <- NULL
+    }
+    if ("color" %in% names(extra_args)) {
+      base_args$color <- extra_args$color
+      extra_args$color <- NULL
+    }
+    reserved <- c("geom", "x", "xend", "y", "yend")
+    extra_args[intersect(names(extra_args), reserved)] <- NULL
+    overlap <- intersect(names(extra_args), names(base_args))
+    if (length(overlap) > 0L) base_args[overlap] <- NULL
+    seg_args <- c(base_args, extra_args)
+  } else {
+    seg_args <- base_args
+  }
+  seg_args <- seg_args[!vapply(seg_args, is.null, logical(1L))]
+  seg_tbl <- tibble::as_tibble(seg_args)
 
   ann_list <- lapply(keep, function(idx) {
     dim1_target <- positions[[axes[2L]]][idx]
@@ -108,14 +177,9 @@ crosshair_annotations_for_slice <- function(slices_obj, slice_index, xyz, color,
 
     if (is.na(dim1_target) || is.na(dim2_target)) return(NULL) # need both in-plane coords
 
-    x_idx <- nearest_index(dim1, dim1_target)
-    y_idx <- nearest_index(dim2, dim2_target)
+    x_idx <- nearest_index(dim1, dim1_target, max_dist = dim1_tol)
+    y_idx <- nearest_index(dim2, dim2_target, max_dist = dim2_tol)
     if (is.na(x_idx) || is.na(y_idx)) return(NULL)
-
-    seg_args <- c(
-      list(color = color, linewidth = linewidth, alpha = alpha, linetype = linetype, allow_oob = TRUE),
-      extra
-    )
 
     vert <- tibble::tibble(
       geom = "segment",
@@ -132,8 +196,10 @@ crosshair_annotations_for_slice <- function(slices_obj, slice_index, xyz, color,
       yend = y_idx
     )
 
-    vert <- dplyr::bind_cols(vert, seg_args)
-    horiz <- dplyr::bind_cols(horiz, seg_args)
+    if (ncol(seg_tbl) > 0L) {
+      vert <- dplyr::bind_cols(vert, seg_tbl)
+      horiz <- dplyr::bind_cols(horiz, seg_tbl)
+    }
     dplyr::bind_rows(vert, horiz)
   })
 
