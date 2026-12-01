@@ -473,11 +473,11 @@ build_cluster_table_note <- function(specs, xform_codes, atlas = NULL, subpeaks 
 #' @description Computes a tidy table of 3D connected clusters—including voxel counts, physical
 #'   volumes (\code{mm^3}), peak and mean statistics, peak and center-of-mass world coordinates,
 #'   hemisphere labels, optional distance-separated local sub-peaks, and optional anatomical atlas
-#'   labeling/overlap—using the same `+` grammar as [ggbrain()] and [render()].
+#'   labeling/overlap—from a `ggb` object built with [ggbrain()].
 #'
-#' @param x Optional. A `ggb` object (created with [ggbrain()]). If omitted, `cluster_table()` can
-#'   be added at the end of a `ggbrain()` `+` pipeline (just like [render()]), including a no-plot
-#'   pipeline that omits `slices()` and `geom_brain()`.
+#' @param x A `ggb` object created with [ggbrain()] (e.g., `ggbrain() + images(...) + ...`).
+#'   `cluster_table()` does not modify `x`, so plot specifications remain directly plottable with
+#'   `plot(x)` or [render()].
 #' @param definition Optional character string giving an image or contrast definition to cluster
 #'   (e.g., `"stat[abs(stat) > 3]"` or a name created with [define()]). Mutually exclusive with
 #'   `layer`. If both `definition` and `layer` are `NULL`, `cluster_table()` inherits any cluster
@@ -517,13 +517,15 @@ build_cluster_table_note <- function(specs, xform_codes, atlas = NULL, subpeaks 
 #'   tibble including `pct_cluster` and `pct_parcel`). Default: `FALSE`.
 #'
 #' @details
-#' `cluster_table()` supports the same two calling styles as [render()]:
+#' `cluster_table()` is a pure extractor on a `ggb` object, so the `+` grammar always preserves
+#' a `ggbrain` specification as a plottable object rather than morphing it into a data frame:
 #' \enumerate{
-#'   \item **In a `+` chain** (plot or no-plot): omit `x` and append `+ cluster_table(...)` to a
-#'     [ggbrain()] specification. Because no `slices()` or `geom_brain()` layers are required,
-#'     you can compute tables directly from `ggbrain() + images(...) + define(...) + cluster_table(...)`.
-#'   \item **On an existing `ggb` object**: pass `brain` as `cluster_table(brain, ...)` to extract a
-#'     table guaranteed to match the clustering parameters of a rendered figure.
+#'   \item **From a plot specification**: pass an existing `brain` object as `cluster_table(brain)`
+#'     to extract a table inheriting any [cluster_slices()] or [geom_brain_clusterized()] settings,
+#'     guaranteed to match the rendered figure while keeping `brain` plottable via `plot(brain)`
+#'     or [render()].
+#'   \item **No-plot specification**: build a lightweight `spec <- ggbrain() + images(...) + define(...)`
+#'     object (omitting `slices()` and `geom_brain()`) and pass it to `cluster_table(spec, definition = ...)`.
 #' }
 #'
 #' Hemisphere labels (`"L"`, `"R"`, `"Midline"`, and `"Bilateral"` for primary clusters with at
@@ -547,18 +549,20 @@ build_cluster_table_note <- function(specs, xform_codes, atlas = NULL, subpeaks 
 #' atlas_labs <- read.csv(atlas_csv)
 #' atlas_labs$value <- atlas_labs$roi_num
 #'
-#' # 1. No-plot workflow using the same ggbrain + grammar (with atlas overlap and sub-peaks)
-#' tbl <- ggbrain() +
+#' # 1. Build a ggbrain specification (no slices/layers required) and extract clusters
+#' spec <- ggbrain() +
 #'   images(c(underlay = t1, pe = pe, atlas = atlas_file), labels = list(atlas = atlas_labs)) +
-#'   define(active := pe[abs(pe) > 3]) +
-#'   cluster_table(
-#'     definition = "active",
-#'     min_clust_size = 40,
-#'     atlas = "atlas",
-#'     label_column = "schaefer_region",
-#'     subpeaks = TRUE,
-#'     min_peak_dist = 16
-#'   )
+#'   define(active := pe[abs(pe) > 3])
+#'
+#' tbl <- cluster_table(
+#'   spec,
+#'   definition = "active",
+#'   min_clust_size = 40,
+#'   atlas = "atlas",
+#'   label_column = "schaefer_region",
+#'   subpeaks = TRUE,
+#'   min_peak_dist = 16
+#' )
 #'
 #' # 2. Format cleanly for publication (tibble ready for knitr::kable, gt, or flextable)
 #' format_cluster_table(tbl, stat_name = "z", coord_digits = 0)
@@ -598,30 +602,11 @@ cluster_table <- function(
   min_overlap_pct = 5,
   return_overlap = FALSE
 ) {
-  if (missing(x)) {
-    ret <- ggb$new(action = "cluster_table")
-    ret$ggb_cluster_table_args <- list(
-      definition = definition,
-      layer = layer,
-      nclusters = nclusters,
-      min_clust_size = min_clust_size,
-      nn = nn,
-      sided = sided,
-      atlas = atlas,
-      label_column = label_column,
-      subpeaks = subpeaks,
-      min_peak_dist = min_peak_dist,
-      max_subpeaks = max_subpeaks,
-      midline_tol = midline_tol,
-      overlap_top_n = overlap_top_n,
-      min_overlap_pct = min_overlap_pct,
-      return_overlap = return_overlap
+  if (missing(x) || !inherits(x, "ggb")) {
+    stop(
+      "x must be a ggbrain ('ggb') object. Build one with ggbrain() + images(...) and pass it to cluster_table(x, ...).",
+      call. = FALSE
     )
-    return(ret)
-  }
-
-  if (!inherits(x, "ggb")) {
-    stop("x must be a ggbrain ('ggb') object. Build one with ggbrain() + images(...) + cluster_table(...).")
   }
 
   if (!is.null(layer) && !is.null(definition)) {
@@ -894,9 +879,8 @@ build_cluster_flextable <- function(out, coords = "peak", stat_name = "Peak",
 #' t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
 #' pe <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
 #'
-#' tbl <- ggbrain() +
-#'   images(c(underlay = t1, pe = pe)) +
-#'   cluster_table(definition = "pe[abs(pe) > 3]", min_clust_size = 40, subpeaks = TRUE)
+#' spec <- ggbrain() + images(c(underlay = t1, pe = pe))
+#' tbl <- cluster_table(spec, definition = "pe[abs(pe) > 3]", min_clust_size = 40, subpeaks = TRUE)
 #'
 #' # Plain formatted tibble (e.g., for knitr::kable or gt)
 #' format_cluster_table(tbl, stat_name = "z", coord_digits = 0)
@@ -1081,9 +1065,8 @@ format_cluster_table <- function(
 #' t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
 #' pe <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
 #'
-#' tbl <- ggbrain() +
-#'   images(c(underlay = t1, pe = pe)) +
-#'   cluster_table(definition = "pe[abs(pe) > 3]", min_clust_size = 40)
+#' spec <- ggbrain() + images(c(underlay = t1, pe = pe))
+#' tbl <- cluster_table(spec, definition = "pe[abs(pe) > 3]", min_clust_size = 40)
 #'
 #' # Always available: CSV export
 #' out_csv <- tempfile(fileext = ".csv")

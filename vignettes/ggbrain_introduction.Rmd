@@ -608,30 +608,32 @@ One small note: some PDF viewers will automatically interpolate the 'raster' par
 
 # Publication cluster tables and Word export
 
-Cognitive neuroscience manuscripts routinely pair slice figures with a summary table of cluster extents, peak coordinates, local sub-peaks, and anatomical labels. Because `cluster_table()` uses the exact same `+` grammar (and `cluster_table(brain)` function-call syntax) as `render()`, Table 1 is guaranteed to reflect the same thresholded contrast, connectivity (`nn`), and sidedness (`bisided` vs. `two_sided`) as Figure 1.
+Cognitive neuroscience manuscripts routinely pair slice figures with a summary table of cluster extents, peak coordinates, local sub-peaks, and anatomical labels. `cluster_table()` is a pure extractor on a `ggbrain` object—so passing `brain` to `cluster_table(brain)` extracts Table 1 using the exact same thresholded contrast, connectivity (`nn`), and sidedness (`bisided` vs. `two_sided`) as Figure 1 while leaving `brain` intact and plottable via `plot(brain)` or `render(brain)`.
 
-You can call `cluster_table()` directly on a plot object—inheriting its `cluster_slices()` or `geom_brain_clusterized()` settings—or run a no-plot pipeline without `slices()` or `geom_brain()`:
+You can call `cluster_table(brain)` on an existing plot specification (inheriting its `cluster_slices()` or `geom_brain_clusterized()` settings), or build a lightweight no-plot specification with the same `+` grammar (omitting `slices()` and `geom_brain()`):
 
 ```{r}
 atlas_file <- system.file("extdata", "Schaefer_200_7networks_2009c_2mm.nii.gz", package = "ggbrain")
 atlas_labs <- read.csv(system.file("extdata", "Schaefer_200_7networks_labels.csv", package = "ggbrain"))
 atlas_labs$value <- atlas_labs$roi_num
 
-pe_clusters <- ggbrain() +
+pe_spec <- ggbrain() +
   images(
     c(underlay = underlay_2mm, pe = pe_overlay_2mm, atlas = atlas_file),
     labels = list(atlas = atlas_labs)
   ) +
-  define(active := pe[abs(pe) > 3]) +
-  cluster_table(
-    definition = "active",
-    min_clust_size = 40,
-    atlas = "atlas",
-    label_column = "schaefer_region",
-    subpeaks = TRUE,
-    min_peak_dist = 16,
-    max_subpeaks = 2
-  )
+  define(active := pe[abs(pe) > 3])
+
+pe_clusters <- cluster_table(
+  pe_spec,
+  definition = "active",
+  min_clust_size = 40,
+  atlas = "atlas",
+  label_column = "schaefer_region",
+  subpeaks = TRUE,
+  min_peak_dist = 16,
+  max_subpeaks = 2
+)
 
 knitr::kable(format_cluster_table(pe_clusters, stat_name = "z", coord_digits = 0))
 ```

@@ -24,9 +24,9 @@ cluster_table(
 )
 }
 \arguments{
-\item{x}{Optional. A \code{ggb} object (created with \code{\link[=ggbrain]{ggbrain()}}). If omitted, \code{cluster_table()} can
-be added at the end of a \code{ggbrain()} \code{+} pipeline (just like \code{\link[=render]{render()}}), including a no-plot
-pipeline that omits \code{slices()} and \code{geom_brain()}.}
+\item{x}{A \code{ggb} object created with \code{\link[=ggbrain]{ggbrain()}} (e.g., \code{ggbrain() + images(...) + ...}).
+\code{cluster_table()} does not modify \code{x}, so plot specifications remain directly plottable with
+\code{plot(x)} or \code{\link[=render]{render()}}.}
 
 \item{definition}{Optional character string giving an image or contrast definition to cluster
 (e.g., \code{"stat[abs(stat) > 3]"} or a name created with \code{\link[=define]{define()}}). Mutually exclusive with
@@ -88,16 +88,18 @@ list with \code{clusters} and \code{overlap} tibbles).
 Computes a tidy table of 3D connected clusters—including voxel counts, physical
 volumes (\code{mm^3}), peak and mean statistics, peak and center-of-mass world coordinates,
 hemisphere labels, optional distance-separated local sub-peaks, and optional anatomical atlas
-labeling/overlap—using the same \code{+} grammar as \code{\link[=ggbrain]{ggbrain()}} and \code{\link[=render]{render()}}.
+labeling/overlap—from a \code{ggb} object built with \code{\link[=ggbrain]{ggbrain()}}.
 }
 \details{
-\code{cluster_table()} supports the same two calling styles as \code{\link[=render]{render()}}:
+\code{cluster_table()} is a pure extractor on a \code{ggb} object, so the \code{+} grammar always preserves
+a \code{ggbrain} specification as a plottable object rather than morphing it into a data frame:
 \enumerate{
-\item \strong{In a \code{+} chain} (plot or no-plot): omit \code{x} and append \code{+ cluster_table(...)} to a
-\code{\link[=ggbrain]{ggbrain()}} specification. Because no \code{slices()} or \code{geom_brain()} layers are required,
-you can compute tables directly from \code{ggbrain() + images(...) + define(...) + cluster_table(...)}.
-\item \strong{On an existing \code{ggb} object}: pass \code{brain} as \code{cluster_table(brain, ...)} to extract a
-table guaranteed to match the clustering parameters of a rendered figure.
+\item \strong{From a plot specification}: pass an existing \code{brain} object as \code{cluster_table(brain)}
+to extract a table inheriting any \code{\link[=cluster_slices]{cluster_slices()}} or \code{\link[=geom_brain_clusterized]{geom_brain_clusterized()}} settings,
+guaranteed to match the rendered figure while keeping \code{brain} plottable via \code{plot(brain)}
+or \code{\link[=render]{render()}}.
+\item \strong{No-plot specification}: build a lightweight \code{spec <- ggbrain() + images(...) + define(...)}
+object (omitting \code{slices()} and \code{geom_brain()}) and pass it to \code{cluster_table(spec, definition = ...)}.
 }
 
 Hemisphere labels (\code{"L"}, \code{"R"}, \code{"Midline"}, and \code{"Bilateral"} for primary clusters with at
@@ -118,18 +120,20 @@ atlas_csv <- system.file("extdata", "Schaefer_200_7networks_labels.csv", package
 atlas_labs <- read.csv(atlas_csv)
 atlas_labs$value <- atlas_labs$roi_num
 
-# 1. No-plot workflow using the same ggbrain + grammar (with atlas overlap and sub-peaks)
-tbl <- ggbrain() +
+# 1. Build a ggbrain specification (no slices/layers required) and extract clusters
+spec <- ggbrain() +
   images(c(underlay = t1, pe = pe, atlas = atlas_file), labels = list(atlas = atlas_labs)) +
-  define(active := pe[abs(pe) > 3]) +
-  cluster_table(
-    definition = "active",
-    min_clust_size = 40,
-    atlas = "atlas",
-    label_column = "schaefer_region",
-    subpeaks = TRUE,
-    min_peak_dist = 16
-  )
+  define(active := pe[abs(pe) > 3])
+
+tbl <- cluster_table(
+  spec,
+  definition = "active",
+  min_clust_size = 40,
+  atlas = "atlas",
+  label_column = "schaefer_region",
+  subpeaks = TRUE,
+  min_peak_dist = 16
+)
 
 # 2. Format cleanly for publication (tibble ready for knitr::kable, gt, or flextable)
 format_cluster_table(tbl, stat_name = "z", coord_digits = 0)
