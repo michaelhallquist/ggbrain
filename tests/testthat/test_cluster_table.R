@@ -7,7 +7,7 @@ make_mni_synthetic_nifti <- function(arr, pixdim = c(2, 2, 2), origin = c(-20, -
   vol
 }
 
-test_that("cluster_table() works identically via + grammar (no-plot) and function call", {
+test_that("cluster_table() extracts clusters cleanly from a no-plot ggb specification", {
   arr <- array(0, dim = c(21, 15, 7))
   # Positive cluster in right hemisphere (x > 0): voxels i=15:18 (x = 8..14), j=7:9, k=3:4
   arr[15:18, 7:9, 3:4] <- 3.5
@@ -18,35 +18,33 @@ test_that("cluster_table() works identically via + grammar (no-plot) and functio
 
   stat <- make_mni_synthetic_nifti(arr, pixdim = c(2, 2, 2), origin = c(-20, -20, -10))
 
-  # No-plot + grammar workflow
-  tbl_plus <- ggbrain() +
-    images(list(stat = stat)) +
-    define(active := stat[abs(stat) > 2.5]) +
-    cluster_table(definition = "active", min_clust_size = 5, nn = 1)
-
-  # Function-call workflow on same ggb object
+  # No-plot ggb specification using the same + grammar
   spec <- ggbrain() +
     images(list(stat = stat)) +
     define(active := stat[abs(stat) > 2.5])
-  tbl_fn <- cluster_table(spec, definition = "active", min_clust_size = 5, nn = 1)
 
-  expect_s3_class(tbl_plus, "ggbrain_cluster_table")
-  expect_s3_class(tbl_plus, "tbl_df")
-  expect_identical(tbl_plus, tbl_fn)
-  expect_equal(nrow(tbl_plus), 2L)
+  tbl <- cluster_table(spec, definition = "active", min_clust_size = 5, nn = 1)
+  tbl_pipe <- (ggbrain() + images(list(stat = stat)) + define(active := stat[abs(stat) > 2.5])) |>
+    cluster_table(definition = "active", min_clust_size = 5, nn = 1)
+
+  expect_s3_class(tbl, "ggbrain_cluster_table")
+  expect_s3_class(tbl, "tbl_df")
+  expect_identical(tbl, tbl_pipe)
+  expect_true(inherits(spec, "ggb"))
+  expect_equal(nrow(tbl), 2L)
 
   # Cluster 1 is larger (4*3*2 = 24 voxels) -> positive, right hemisphere
-  expect_identical(tbl_plus$voxels, c(24L, 18L))
-  expect_equal(tbl_plus$volume_mm3, c(24 * 8, 18 * 8))
-  expect_identical(tbl_plus$side, c("positive", "negative"))
-  expect_identical(tbl_plus$hemisphere, c("R", "L"))
-  expect_equal(tbl_plus$peak_value, c(5.2, -6.1))
-  expect_equal(tbl_plus$peak_i, c(16L, 4L))
-  expect_equal(tbl_plus$peak_j, c(8L, 8L))
-  expect_equal(tbl_plus$peak_k, c(3L, 4L))
-  expect_equal(tbl_plus$peak_x, c(-20 + 15 * 2, -20 + 3 * 2))
-  expect_equal(tbl_plus$mean_value[1L], (23 * 3.5 + 5.2) / 24)
-  expect_equal(tbl_plus$mean_value[2L], (17 * -3.0 + -6.1) / 18)
+  expect_identical(tbl$voxels, c(24L, 18L))
+  expect_equal(tbl$volume_mm3, c(24 * 8, 18 * 8))
+  expect_identical(tbl$side, c("positive", "negative"))
+  expect_identical(tbl$hemisphere, c("R", "L"))
+  expect_equal(tbl$peak_value, c(5.2, -6.1))
+  expect_equal(tbl$peak_i, c(16L, 4L))
+  expect_equal(tbl$peak_j, c(8L, 8L))
+  expect_equal(tbl$peak_k, c(3L, 4L))
+  expect_equal(tbl$peak_x, c(-20 + 15 * 2, -20 + 3 * 2))
+  expect_equal(tbl$mean_value[1L], (23 * 3.5 + 5.2) / 24)
+  expect_equal(tbl$mean_value[2L], (17 * -3.0 + -6.1) / 18)
 })
 
 test_that("cluster_table() inherits cluster_slices() / geom_brain_clusterized() and matches figure data", {
@@ -65,12 +63,14 @@ test_that("cluster_table() inherits cluster_slices() / geom_brain_clusterized() 
     geom_brain("underlay", show_legend = FALSE) +
     geom_brain("pe[abs(pe) > 3]", name = "PE")
 
-  render(brain)
-  fig_clusters <- brain$get_cluster_data()
   tbl_inherited <- cluster_table(brain)
-  tbl_plus <- brain + cluster_table()
 
-  expect_identical(tbl_inherited, tbl_plus)
+  # cluster_table() is a pure extractor: brain remains an intact, renderable ggb object
+  expect_true(inherits(brain, "ggb"))
+  rendered <- render(brain)
+  expect_s3_class(rendered, "ggbrain_patchwork")
+  fig_clusters <- brain$get_cluster_data()
+
   expect_equal(nrow(tbl_inherited), nrow(fig_clusters))
   expect_identical(tbl_inherited$voxels, as.integer(fig_clusters$size))
   expect_identical(tbl_inherited$side, fig_clusters$side)
@@ -112,9 +112,8 @@ test_that("cluster_table(subpeaks = TRUE) detects distance-separated local maxim
 
   stat <- make_mni_synthetic_nifti(arr, pixdim = c(2, 2, 2), origin = c(-20, -10, -6))
 
-  tbl <- ggbrain() +
-    images(list(stat = stat)) +
-    cluster_table(definition = "stat", subpeaks = TRUE, min_peak_dist = 12, max_subpeaks = 3, nn = 1)
+  spec <- ggbrain() + images(list(stat = stat))
+  tbl <- cluster_table(spec, definition = "stat", subpeaks = TRUE, min_peak_dist = 12, max_subpeaks = 3, nn = 1)
 
   expect_true("is_subpeak" %in% names(tbl))
 
@@ -136,18 +135,15 @@ test_that("cluster_table(subpeaks = TRUE) detects distance-separated local maxim
   expect_equal(neg_rows$peak_i, c(3L, 13L))
 
   # Respect max_subpeaks cap
-  tbl_cap <- ggbrain() +
-    images(list(stat = stat)) +
-    cluster_table(definition = "stat", subpeaks = TRUE, min_peak_dist = 12, max_subpeaks = 1, nn = 1)
+  tbl_cap <- cluster_table(spec, definition = "stat", subpeaks = TRUE, min_peak_dist = 12, max_subpeaks = 1, nn = 1)
   expect_equal(sum(tbl_cap$cluster_index == 1L), 2L)
 
   # Flat/binary clusters should not emit spurious plateau sub-peaks
   flat_arr <- array(0, dim = c(21, 5, 5))
   flat_arr[2:18, 2:4, 2:4] <- 1.0
   flat_nii <- make_mni_synthetic_nifti(flat_arr, pixdim = c(2, 2, 2), origin = c(-20, -4, -4))
-  tbl_flat <- ggbrain() +
-    images(list(mask = flat_nii)) +
-    cluster_table(definition = "mask", subpeaks = TRUE, min_peak_dist = 8)
+  flat_spec <- ggbrain() + images(list(mask = flat_nii))
+  tbl_flat <- cluster_table(flat_spec, definition = "mask", subpeaks = TRUE, min_peak_dist = 8)
   expect_equal(nrow(tbl_flat), 1L)
   expect_false(tbl_flat$is_subpeak)
 })
@@ -160,9 +156,8 @@ test_that("hemisphere inference handles LAS orientation and uncalibrated images 
   arr[11, 2:3, 2:3] <- 3.0     # x = 0 -> Midline
 
   las_vol <- make_mni_synthetic_nifti(arr, pixdim = c(2, 2, 2), origin = c(20, -4, -4), las = TRUE, code = 4L)
-  tbl_las <- ggbrain() +
-    images(list(stat = las_vol)) +
-    cluster_table(definition = "stat", nn = 1)
+  las_spec <- ggbrain() + images(list(stat = las_vol))
+  tbl_las <- cluster_table(las_spec, definition = "stat", nn = 1)
   expect_setequal(tbl_las$hemisphere, c("R", "L", "Midline"))
   expect_identical(tbl_las$hemisphere[tbl_las$peak_value == 5.0], "R")
   expect_identical(tbl_las$hemisphere[tbl_las$peak_value == 4.0], "L")
@@ -170,9 +165,8 @@ test_that("hemisphere inference handles LAS orientation and uncalibrated images 
 
   # Uncalibrated synthetic image (xform code = 0) returns NA hemisphere
   raw_vol <- RNifti::asNifti(arr)
-  tbl_raw <- ggbrain() +
-    images(list(stat = raw_vol)) +
-    cluster_table(definition = "stat", nn = 1)
+  raw_spec <- ggbrain() + images(list(stat = raw_vol))
+  tbl_raw <- cluster_table(raw_spec, definition = "stat", nn = 1)
   expect_true(all(is.na(tbl_raw$hemisphere)))
 })
 
@@ -199,14 +193,15 @@ test_that("cluster_table() annotates peak labels and atlas overlap percentages",
   stat_nii <- make_mni_synthetic_nifti(arr, pixdim = c(2, 2, 2), origin = c(-10, -6, -4))
   atlas_nii <- make_mni_synthetic_nifti(atlas, pixdim = c(2, 2, 2), origin = c(-10, -6, -4))
 
-  res <- ggbrain() +
-    images(list(stat = stat_nii, atlas = atlas_nii), labels = list(atlas = labs)) +
-    cluster_table(
-      definition = "stat",
-      atlas = "atlas",
-      label_column = "region",
-      return_overlap = TRUE
-    )
+  spec_labeled <- ggbrain() +
+    images(list(stat = stat_nii, atlas = atlas_nii), labels = list(atlas = labs))
+  res <- cluster_table(
+    spec_labeled,
+    definition = "stat",
+    atlas = "atlas",
+    label_column = "region",
+    return_overlap = TRUE
+  )
 
   expect_named(res, c("clusters", "overlap"))
   expect_identical(res$clusters$peak_label, "Insula")
@@ -219,22 +214,17 @@ test_that("cluster_table() annotates peak labels and atlas overlap percentages",
   expect_equal(res$overlap$pct_parcel, c(100 * 6 / 9, 100))
 
   # Grouping by coarser label_column (network) sums parcel voxels cleanly
-  tbl_net <- ggbrain() +
-    images(list(stat = stat_nii, atlas = atlas_nii), labels = list(atlas = labs)) +
-    cluster_table(definition = "stat", atlas = "atlas", label_column = "network")
+  tbl_net <- cluster_table(spec_labeled, definition = "stat", atlas = "atlas", label_column = "network")
   expect_identical(tbl_net$peak_label, "Salience")
   expect_identical(tbl_net$atlas_overlap, "Salience (90.0%)")
 
   # Auto-detected label_column picks first categorical column when label_column = NULL
-  tbl_auto <- ggbrain() +
-    images(list(stat = stat_nii, atlas = atlas_nii), labels = list(atlas = labs)) +
-    cluster_table(definition = "stat", atlas = "atlas")
+  tbl_auto <- cluster_table(spec_labeled, definition = "stat", atlas = "atlas")
   expect_identical(tbl_auto$peak_label, "Insula")
 
   # Works with unlabeled integer atlas (falls back to integer ID strings)
-  tbl_unlab <- ggbrain() +
-    images(list(stat = stat_nii, atlas = atlas_nii)) +
-    cluster_table(definition = "stat", atlas = "atlas")
+  spec_unlab <- ggbrain() + images(list(stat = stat_nii, atlas = atlas_nii))
+  tbl_unlab <- cluster_table(spec_unlab, definition = "stat", atlas = "atlas")
   expect_identical(tbl_unlab$peak_label, "1")
   expect_identical(tbl_unlab$atlas_overlap, "1 (60.0%), 2 (30.0%)")
 })
@@ -256,16 +246,17 @@ test_that("format_cluster_table() produces clean journal-ready output including 
   stat_nii <- make_mni_synthetic_nifti(arr, pixdim = c(2, 2, 2), origin = c(-20, -10, -4))
   atlas_nii <- make_mni_synthetic_nifti(atlas, pixdim = c(2, 2, 2), origin = c(-20, -10, -4))
 
-  res <- ggbrain() +
-    images(list(stat = stat_nii, atlas = atlas_nii), labels = list(atlas = labs)) +
-    cluster_table(
-      definition = "stat",
-      atlas = "atlas",
-      subpeaks = TRUE,
-      min_peak_dist = 12,
-      nn = 1,
-      return_overlap = TRUE
-    )
+  spec <- ggbrain() +
+    images(list(stat = stat_nii, atlas = atlas_nii), labels = list(atlas = labs))
+  res <- cluster_table(
+    spec,
+    definition = "stat",
+    atlas = "atlas",
+    subpeaks = TRUE,
+    min_peak_dist = 12,
+    nn = 1,
+    return_overlap = TRUE
+  )
 
   fmt <- format_cluster_table(res, stat_name = "t", digits = 2L, coord_digits = 0L, include_mean = TRUE)
   expect_s3_class(fmt, "tbl_df")
@@ -283,9 +274,7 @@ test_that("format_cluster_table() produces clean journal-ready output including 
   expect_identical(fmt_both[["CoM x"]][2L], "")
 
   # Empty cluster table (no surviving voxels) returns 0-row table and formats cleanly
-  tbl_empty <- ggbrain() +
-    images(list(stat = stat_nii)) +
-    cluster_table(definition = "stat[abs(stat) > 100]")
+  tbl_empty <- cluster_table(spec, definition = "stat[abs(stat) > 100]")
   expect_s3_class(tbl_empty, "ggbrain_cluster_table")
   expect_equal(nrow(tbl_empty), 0L)
   fmt_empty <- format_cluster_table(tbl_empty)
@@ -297,6 +286,7 @@ test_that("cluster_table() validates arguments clearly", {
   vol <- RNifti::asNifti(array(1, c(4, 4, 4)))
   g <- ggbrain() + images(list(stat = vol))
 
+  expect_error(cluster_table(), "must be a ggbrain")
   expect_error(cluster_table("not_a_ggb"), "must be a ggbrain")
   expect_error(cluster_table(g), "No cluster specification found")
   expect_error(cluster_table(g, definition = "stat", layer = "L"), "not both")
@@ -321,16 +311,17 @@ test_that("cluster_table() generates table_note and format_cluster_table(output 
   stat_nii <- make_mni_synthetic_nifti(arr, pixdim = c(2, 2, 2), origin = c(-20, -10, -4))
   atlas_nii <- make_mni_synthetic_nifti(atlas, pixdim = c(2, 2, 2), origin = c(-20, -10, -4))
 
-  tbl <- ggbrain() +
-    images(list(stat = stat_nii, atlas = atlas_nii), labels = list(atlas = labs)) +
-    cluster_table(
-      definition = "stat",
-      min_clust_size = 5,
-      nn = 1,
-      atlas = "atlas",
-      subpeaks = TRUE,
-      min_peak_dist = 12
-    )
+  spec <- ggbrain() +
+    images(list(stat = stat_nii, atlas = atlas_nii), labels = list(atlas = labs))
+  tbl <- cluster_table(
+    spec,
+    definition = "stat",
+    min_clust_size = 5,
+    nn = 1,
+    atlas = "atlas",
+    subpeaks = TRUE,
+    min_peak_dist = 12
+  )
 
   note <- attr(tbl, "table_note")
   expect_true(is.character(note) && nzchar(note))
@@ -371,9 +362,8 @@ test_that("save_cluster_table() exports to CSV, DOCX, and HTML cleanly", {
   arr[3, 2, 2] <- 6.1
   stat_nii <- make_mni_synthetic_nifti(arr, pixdim = c(2, 2, 2), origin = c(-10, -6, -4))
 
-  tbl <- ggbrain() +
-    images(list(stat = stat_nii)) +
-    cluster_table(definition = "stat", nn = 1)
+  spec <- ggbrain() + images(list(stat = stat_nii))
+  tbl <- cluster_table(spec, definition = "stat", nn = 1)
 
   # CSV export works without optional dependencies
   csv_path <- tempfile(fileext = ".csv")

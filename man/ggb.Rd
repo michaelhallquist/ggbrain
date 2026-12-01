@@ -35,8 +35,6 @@ this object becomes a simple storage class that contains all relevant objects
 
     \item{\code{ggb_render_args}}{optional list of arguments forwarded to $render() when using + render(...)}
 
-    \item{\code{ggb_cluster_table_args}}{optional list of arguments forwarded to cluster_table() when using + cluster_table(...)}
-
     \item{\code{action}}{what should this ggb object contribute to another when added with it?}
   }
   \if{html}{\out{</div>}}

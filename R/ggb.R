@@ -296,9 +296,6 @@ ggb <- R6::R6Class(
     #' @field ggb_render_args optional list of arguments forwarded to $render() when using + render(...)
     ggb_render_args = NULL,
 
-    #' @field ggb_cluster_table_args optional list of arguments forwarded to cluster_table() when using + cluster_table(...)
-    ggb_cluster_table_args = NULL,
-
     #' @field action what should this ggb object contribute to another when added with it?
     action = NULL,
 
@@ -813,10 +810,6 @@ chooseOpsMethod.ggb <- function(x, y, mx, my, cl, reverse) {
       # transform in to patchwork object, forwarding any arguments passed to render(...)
       render_args <- o2$ggb_render_args %||% list()
       oc <- do.call(oc$render, render_args)
-    } else if (aa == "cluster_table") {
-      # compute a publication-ready cluster table, forwarding arguments passed to cluster_table(...)
-      ct_args <- o2$ggb_cluster_table_args %||% list()
-      oc <- do.call(cluster_table, c(list(x = oc), ct_args))
     }
   }
   
