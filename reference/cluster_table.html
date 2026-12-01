@@ -8,10 +8,10 @@
 </script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Extract a publication-ready table of 3D clusters and peaks from a ggbrain object — cluster_table"><meta name="description" content="Computes a tidy table of 3D connected clusters—including voxel counts, physical
 volumes (mm^3), peak and mean statistics, peak and center-of-mass world coordinates,
 hemisphere labels, optional distance-separated local sub-peaks, and optional anatomical atlas
-labeling/overlap—using the same + grammar as ggbrain() and render()."><meta property="og:description" content="Computes a tidy table of 3D connected clusters—including voxel counts, physical
+labeling/overlap—from a ggb object built with ggbrain()."><meta property="og:description" content="Computes a tidy table of 3D connected clusters—including voxel counts, physical
 volumes (mm^3), peak and mean statistics, peak and center-of-mass world coordinates,
 hemisphere labels, optional distance-separated local sub-peaks, and optional anatomical atlas
-labeling/overlap—using the same + grammar as ggbrain() and render()."></head><body>
+labeling/overlap—from a ggb object built with ggbrain()."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -55,7 +55,7 @@ labeling/overlap—using the same + grammar as ggbrain() and render()."></head><
     <p>Computes a tidy table of 3D connected clusters—including voxel counts, physical
 volumes (<code>mm^3</code>), peak and mean statistics, peak and center-of-mass world coordinates,
 hemisphere labels, optional distance-separated local sub-peaks, and optional anatomical atlas
-labeling/overlap—using the same <code>+</code> grammar as <code><a href="ggbrain.html">ggbrain()</a></code> and <code><a href="render.html">render()</a></code>.</p>
+labeling/overlap—from a <code>ggb</code> object built with <code><a href="ggbrain.html">ggbrain()</a></code>.</p>
     </div>
 
     <div class="section level2">
@@ -85,9 +85,9 @@ labeling/overlap—using the same <code>+</code> grammar as <code><a href="ggbra
 
 
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
-<dd><p>Optional. A <code>ggb</code> object (created with <code><a href="ggbrain.html">ggbrain()</a></code>). If omitted, <code>cluster_table()</code> can
-be added at the end of a <code><a href="ggbrain.html">ggbrain()</a></code> <code>+</code> pipeline (just like <code><a href="render.html">render()</a></code>), including a no-plot
-pipeline that omits <code><a href="slices.html">slices()</a></code> and <code><a href="geom_brain.html">geom_brain()</a></code>.</p></dd>
+<dd><p>A <code>ggb</code> object created with <code><a href="ggbrain.html">ggbrain()</a></code> (e.g., <code>ggbrain() + images(...) + ...</code>).
+<code>cluster_table()</code> does not modify <code>x</code>, so plot specifications remain directly plottable with
+<code>plot(x)</code> or <code><a href="render.html">render()</a></code>.</p></dd>
 
 
 <dt id="arg-definition">definition<a class="anchor" aria-label="anchor" href="#arg-definition"></a></dt>
@@ -179,11 +179,13 @@ list with <code>clusters</code> and <code>overlap</code> tibbles).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p><code>cluster_table()</code> supports the same two calling styles as <code><a href="render.html">render()</a></code>:</p><ol><li><p><strong>In a <code>+</code> chain</strong> (plot or no-plot): omit <code>x</code> and append <code>+ cluster_table(...)</code> to a
-<code><a href="ggbrain.html">ggbrain()</a></code> specification. Because no <code><a href="slices.html">slices()</a></code> or <code><a href="geom_brain.html">geom_brain()</a></code> layers are required,
-you can compute tables directly from <code>ggbrain() + images(...) + define(...) + cluster_table(...)</code>.</p></li>
-<li><p><strong>On an existing <code>ggb</code> object</strong>: pass <code>brain</code> as <code>cluster_table(brain, ...)</code> to extract a
-table guaranteed to match the clustering parameters of a rendered figure.</p></li>
+    <p><code>cluster_table()</code> is a pure extractor on a <code>ggb</code> object, so the <code>+</code> grammar always preserves
+a <code>ggbrain</code> specification as a plottable object rather than morphing it into a data frame:</p><ol><li><p><strong>From a plot specification</strong>: pass an existing <code>brain</code> object as <code>cluster_table(brain)</code>
+to extract a table inheriting any <code><a href="cluster_slices.html">cluster_slices()</a></code> or <code><a href="geom_brain_clusterized.html">geom_brain_clusterized()</a></code> settings,
+guaranteed to match the rendered figure while keeping <code>brain</code> plottable via <code>plot(brain)</code>
+or <code><a href="render.html">render()</a></code>.</p></li>
+<li><p><strong>No-plot specification</strong>: build a lightweight <code>spec &lt;- ggbrain() + images(...) + define(...)</code>
+object (omitting <code><a href="slices.html">slices()</a></code> and <code><a href="geom_brain.html">geom_brain()</a></code>) and pass it to <code>cluster_table(spec, definition = ...)</code>.</p></li>
 </ol><p>Hemisphere labels (<code>"L"</code>, <code>"R"</code>, <code>"Midline"</code>, and <code>"Bilateral"</code> for primary clusters with at
 least 25% of voxels in each hemisphere outside <code>midline_tol</code>) are inferred from NIfTI RAS+ world
 <code>x</code> coordinates whenever the image has a valid spatial transform (<code>sform</code> or <code>qform</code> code &gt; 0);
@@ -203,18 +205,20 @@ clustering parameters is stored in <code>attr(tbl, "table_note")</code>.</p>
 <span class="r-in"><span><span class="va">atlas_labs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span><span class="va">atlas_csv</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">atlas_labs</span><span class="op">$</span><span class="va">value</span> <span class="op">&lt;-</span> <span class="va">atlas_labs</span><span class="op">$</span><span class="va">roi_num</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># 1. No-plot workflow using the same ggbrain + grammar (with atlas overlap and sub-peaks)</span></span></span>
-<span class="r-in"><span><span class="va">tbl</span> <span class="op">&lt;-</span> <span class="fu"><a href="ggbrain.html">ggbrain</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span></span>
+<span class="r-in"><span><span class="co"># 1. Build a ggbrain specification (no slices/layers required) and extract clusters</span></span></span>
+<span class="r-in"><span><span class="va">spec</span> <span class="op">&lt;-</span> <span class="fu"><a href="ggbrain.html">ggbrain</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">t1</span>, pe <span class="op">=</span> <span class="va">pe</span>, atlas <span class="op">=</span> <span class="va">atlas_file</span><span class="op">)</span>, labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>atlas <span class="op">=</span> <span class="va">atlas_labs</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="define.html">define</a></span><span class="op">(</span><span class="va">active</span> <span class="op">:=</span> <span class="va">pe</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">pe</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">3</span><span class="op">]</span><span class="op">)</span> <span class="op">+</span></span></span>
-<span class="r-in"><span>  <span class="fu">cluster_table</span><span class="op">(</span></span></span>
-<span class="r-in"><span>    definition <span class="op">=</span> <span class="st">"active"</span>,</span></span>
-<span class="r-in"><span>    min_clust_size <span class="op">=</span> <span class="fl">40</span>,</span></span>
-<span class="r-in"><span>    atlas <span class="op">=</span> <span class="st">"atlas"</span>,</span></span>
-<span class="r-in"><span>    label_column <span class="op">=</span> <span class="st">"schaefer_region"</span>,</span></span>
-<span class="r-in"><span>    subpeaks <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
-<span class="r-in"><span>    min_peak_dist <span class="op">=</span> <span class="fl">16</span></span></span>
-<span class="r-in"><span>  <span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="define.html">define</a></span><span class="op">(</span><span class="va">active</span> <span class="op">:=</span> <span class="va">pe</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">pe</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">3</span><span class="op">]</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="va">tbl</span> <span class="op">&lt;-</span> <span class="fu">cluster_table</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">spec</span>,</span></span>
+<span class="r-in"><span>  definition <span class="op">=</span> <span class="st">"active"</span>,</span></span>
+<span class="r-in"><span>  min_clust_size <span class="op">=</span> <span class="fl">40</span>,</span></span>
+<span class="r-in"><span>  atlas <span class="op">=</span> <span class="st">"atlas"</span>,</span></span>
+<span class="r-in"><span>  label_column <span class="op">=</span> <span class="st">"schaefer_region"</span>,</span></span>
+<span class="r-in"><span>  subpeaks <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
+<span class="r-in"><span>  min_peak_dist <span class="op">=</span> <span class="fl">16</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># 2. Format cleanly for publication (tibble ready for knitr::kable, gt, or flextable)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="format_cluster_table.html">format_cluster_table</a></span><span class="op">(</span><span class="va">tbl</span>, stat_name <span class="op">=</span> <span class="st">"z"</span>, coord_digits <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span></span>

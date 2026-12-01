@@ -1005,25 +1005,24 @@ opening them in Adobe Acrobat Viewer.
 
 Cognitive neuroscience manuscripts routinely pair slice figures with a
 summary table of cluster extents, peak coordinates, local sub-peaks, and
-anatomical labels. Because
+anatomical labels.
 [`cluster_table()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_table.md)
-uses the exact same `+` grammar (and `cluster_table(brain)`
-function-call syntax) as
-[`render()`](https://michaelhallquist.github.io/ggbrain/reference/render.md),
-Table 1 is guaranteed to reflect the same thresholded contrast,
-connectivity (`nn`), and sidedness (`bisided` vs. `two_sided`) as Figure
-1.
+is a pure extractor on a `ggbrain` object—so passing `brain` to
+`cluster_table(brain)` extracts Table 1 using the exact same thresholded
+contrast, connectivity (`nn`), and sidedness (`bisided` vs. `two_sided`)
+as Figure 1 while leaving `brain` intact and plottable via `plot(brain)`
+or `render(brain)`.
 
-You can call
-[`cluster_table()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_table.md)
-directly on a plot object—inheriting its
+You can call `cluster_table(brain)` on an existing plot specification
+(inheriting its
 [`cluster_slices()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_slices.md)
 or
 [`geom_brain_clusterized()`](https://michaelhallquist.github.io/ggbrain/reference/geom_brain_clusterized.md)
-settings—or run a no-plot pipeline without
+settings), or build a lightweight no-plot specification with the same
+`+` grammar (omitting
 [`slices()`](https://michaelhallquist.github.io/ggbrain/reference/slices.md)
-or
-[`geom_brain()`](https://michaelhallquist.github.io/ggbrain/reference/geom_brain.md):
+and
+[`geom_brain()`](https://michaelhallquist.github.io/ggbrain/reference/geom_brain.md)):
 
 ``` r
 
@@ -1031,21 +1030,23 @@ atlas_file <- system.file("extdata", "Schaefer_200_7networks_2009c_2mm.nii.gz", 
 atlas_labs <- read.csv(system.file("extdata", "Schaefer_200_7networks_labels.csv", package = "ggbrain"))
 atlas_labs$value <- atlas_labs$roi_num
 
-pe_clusters <- ggbrain() +
+pe_spec <- ggbrain() +
   images(
     c(underlay = underlay_2mm, pe = pe_overlay_2mm, atlas = atlas_file),
     labels = list(atlas = atlas_labs)
   ) +
-  define(active := pe[abs(pe) > 3]) +
-  cluster_table(
-    definition = "active",
-    min_clust_size = 40,
-    atlas = "atlas",
-    label_column = "schaefer_region",
-    subpeaks = TRUE,
-    min_peak_dist = 16,
-    max_subpeaks = 2
-  )
+  define(active := pe[abs(pe) > 3])
+
+pe_clusters <- cluster_table(
+  pe_spec,
+  definition = "active",
+  min_clust_size = 40,
+  atlas = "atlas",
+  label_column = "schaefer_region",
+  subpeaks = TRUE,
+  min_peak_dist = 16,
+  max_subpeaks = 2
+)
 
 knitr::kable(format_cluster_table(pe_clusters, stat_name = "z", coord_digits = 0))
 ```

@@ -920,36 +920,40 @@ suggest opening them in Adobe Acrobat Viewer.</p>
 </h2>
 <p>Cognitive neuroscience manuscripts routinely pair slice figures with
 a summary table of cluster extents, peak coordinates, local sub-peaks,
-and anatomical labels. Because <code><a href="../reference/cluster_table.html">cluster_table()</a></code> uses the
-exact same <code>+</code> grammar (and <code>cluster_table(brain)</code>
-function-call syntax) as <code><a href="../reference/render.html">render()</a></code>, Table 1 is guaranteed to
-reflect the same thresholded contrast, connectivity (<code>nn</code>),
-and sidedness (<code>bisided</code> vs. <code>two_sided</code>) as
-Figure 1.</p>
-<p>You can call <code><a href="../reference/cluster_table.html">cluster_table()</a></code> directly on a plot
-object—inheriting its <code><a href="../reference/cluster_slices.html">cluster_slices()</a></code> or
-<code><a href="../reference/geom_brain_clusterized.html">geom_brain_clusterized()</a></code> settings—or run a no-plot pipeline
-without <code><a href="../reference/slices.html">slices()</a></code> or <code><a href="../reference/geom_brain.html">geom_brain()</a></code>:</p>
+and anatomical labels. <code><a href="../reference/cluster_table.html">cluster_table()</a></code> is a pure extractor
+on a <code>ggbrain</code> object—so passing <code>brain</code> to
+<code>cluster_table(brain)</code> extracts Table 1 using the exact same
+thresholded contrast, connectivity (<code>nn</code>), and sidedness
+(<code>bisided</code> vs. <code>two_sided</code>) as Figure 1 while
+leaving <code>brain</code> intact and plottable via
+<code>plot(brain)</code> or <code>render(brain)</code>.</p>
+<p>You can call <code>cluster_table(brain)</code> on an existing plot
+specification (inheriting its <code><a href="../reference/cluster_slices.html">cluster_slices()</a></code> or
+<code><a href="../reference/geom_brain_clusterized.html">geom_brain_clusterized()</a></code> settings), or build a lightweight
+no-plot specification with the same <code>+</code> grammar (omitting
+<code><a href="../reference/slices.html">slices()</a></code> and <code><a href="../reference/geom_brain.html">geom_brain()</a></code>):</p>
 <div class="sourceCode" id="cb46"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">atlas_file</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"Schaefer_200_7networks_2009c_2mm.nii.gz"</span>, package <span class="op">=</span> <span class="st">"ggbrain"</span><span class="op">)</span></span>
 <span><span class="va">atlas_labs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"Schaefer_200_7networks_labels.csv"</span>, package <span class="op">=</span> <span class="st">"ggbrain"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">atlas_labs</span><span class="op">$</span><span class="va">value</span> <span class="op">&lt;-</span> <span class="va">atlas_labs</span><span class="op">$</span><span class="va">roi_num</span></span>
 <span></span>
-<span><span class="va">pe_clusters</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ggbrain.html">ggbrain</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span><span class="va">pe_spec</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ggbrain.html">ggbrain</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/images.html">images</a></span><span class="op">(</span></span>
 <span>    <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">underlay_2mm</span>, pe <span class="op">=</span> <span class="va">pe_overlay_2mm</span>, atlas <span class="op">=</span> <span class="va">atlas_file</span><span class="op">)</span>,</span>
 <span>    labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>atlas <span class="op">=</span> <span class="va">atlas_labs</span><span class="op">)</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/define.html">define</a></span><span class="op">(</span><span class="va">active</span> <span class="op">:=</span> <span class="va">pe</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">pe</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">3</span><span class="op">]</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/cluster_table.html">cluster_table</a></span><span class="op">(</span></span>
-<span>    definition <span class="op">=</span> <span class="st">"active"</span>,</span>
-<span>    min_clust_size <span class="op">=</span> <span class="fl">40</span>,</span>
-<span>    atlas <span class="op">=</span> <span class="st">"atlas"</span>,</span>
-<span>    label_column <span class="op">=</span> <span class="st">"schaefer_region"</span>,</span>
-<span>    subpeaks <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>    min_peak_dist <span class="op">=</span> <span class="fl">16</span>,</span>
-<span>    max_subpeaks <span class="op">=</span> <span class="fl">2</span></span>
-<span>  <span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/define.html">define</a></span><span class="op">(</span><span class="va">active</span> <span class="op">:=</span> <span class="va">pe</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">pe</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">3</span><span class="op">]</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">pe_clusters</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/cluster_table.html">cluster_table</a></span><span class="op">(</span></span>
+<span>  <span class="va">pe_spec</span>,</span>
+<span>  definition <span class="op">=</span> <span class="st">"active"</span>,</span>
+<span>  min_clust_size <span class="op">=</span> <span class="fl">40</span>,</span>
+<span>  atlas <span class="op">=</span> <span class="st">"atlas"</span>,</span>
+<span>  label_column <span class="op">=</span> <span class="st">"schaefer_region"</span>,</span>
+<span>  subpeaks <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  min_peak_dist <span class="op">=</span> <span class="fl">16</span>,</span>
+<span>  max_subpeaks <span class="op">=</span> <span class="fl">2</span></span>
+<span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="fu"><a href="../reference/format_cluster_table.html">format_cluster_table</a></span><span class="op">(</span><span class="va">pe_clusters</span>, stat_name <span class="op">=</span> <span class="st">"z"</span>, coord_digits <span class="op">=</span> <span class="fl">0</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <table style="width:100%;" class="table">

@@ -114,9 +114,8 @@ A `tibble` (class `ggbrain_formatted_cluster_table`) when
 t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
 pe <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
 
-tbl <- ggbrain() +
-  images(c(underlay = t1, pe = pe)) +
-  cluster_table(definition = "pe[abs(pe) > 3]", min_clust_size = 40, subpeaks = TRUE)
+spec <- ggbrain() + images(c(underlay = t1, pe = pe))
+tbl <- cluster_table(spec, definition = "pe[abs(pe) > 3]", min_clust_size = 40, subpeaks = TRUE)
 
 # Plain formatted tibble (e.g., for knitr::kable or gt)
 format_cluster_table(tbl, stat_name = "z", coord_digits = 0)

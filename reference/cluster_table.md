@@ -4,10 +4,8 @@ Computes a tidy table of 3D connected clusters—including voxel counts,
 physical volumes (`mm^3`), peak and mean statistics, peak and
 center-of-mass world coordinates, hemisphere labels, optional
 distance-separated local sub-peaks, and optional anatomical atlas
-labeling/overlap—using the same `+` grammar as
-[`ggbrain()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain.md)
-and
-[`render()`](https://michaelhallquist.github.io/ggbrain/reference/render.md).
+labeling/overlap—from a `ggb` object built with
+[`ggbrain()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain.md).
 
 ## Usage
 
@@ -36,16 +34,12 @@ cluster_table(
 
 - x:
 
-  Optional. A `ggb` object (created with
-  [`ggbrain()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain.md)).
-  If omitted, `cluster_table()` can be added at the end of a
+  A `ggb` object created with
   [`ggbrain()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain.md)
-  `+` pipeline (just like
-  [`render()`](https://michaelhallquist.github.io/ggbrain/reference/render.md)),
-  including a no-plot pipeline that omits
-  [`slices()`](https://michaelhallquist.github.io/ggbrain/reference/slices.md)
-  and
-  [`geom_brain()`](https://michaelhallquist.github.io/ggbrain/reference/geom_brain.md).
+  (e.g., `ggbrain() + images(...) + ...`). `cluster_table()` does not
+  modify `x`, so plot specifications remain directly plottable with
+  `plot(x)` or
+  [`render()`](https://michaelhallquist.github.io/ggbrain/reference/render.md).
 
 - definition:
 
@@ -148,22 +142,25 @@ tibbles).
 
 ## Details
 
-`cluster_table()` supports the same two calling styles as
-[`render()`](https://michaelhallquist.github.io/ggbrain/reference/render.md):
+`cluster_table()` is a pure extractor on a `ggb` object, so the `+`
+grammar always preserves a `ggbrain` specification as a plottable object
+rather than morphing it into a data frame:
 
-1.  **In a `+` chain** (plot or no-plot): omit `x` and append
-    `+ cluster_table(...)` to a
-    [`ggbrain()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain.md)
-    specification. Because no
-    [`slices()`](https://michaelhallquist.github.io/ggbrain/reference/slices.md)
+1.  **From a plot specification**: pass an existing `brain` object as
+    `cluster_table(brain)` to extract a table inheriting any
+    [`cluster_slices()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_slices.md)
     or
-    [`geom_brain()`](https://michaelhallquist.github.io/ggbrain/reference/geom_brain.md)
-    layers are required, you can compute tables directly from
-    `ggbrain() + images(...) + define(...) + cluster_table(...)`.
+    [`geom_brain_clusterized()`](https://michaelhallquist.github.io/ggbrain/reference/geom_brain_clusterized.md)
+    settings, guaranteed to match the rendered figure while keeping
+    `brain` plottable via `plot(brain)` or
+    [`render()`](https://michaelhallquist.github.io/ggbrain/reference/render.md).
 
-2.  **On an existing `ggb` object**: pass `brain` as
-    `cluster_table(brain, ...)` to extract a table guaranteed to match
-    the clustering parameters of a rendered figure.
+2.  **No-plot specification**: build a lightweight
+    `spec <- ggbrain() + images(...) + define(...)` object (omitting
+    [`slices()`](https://michaelhallquist.github.io/ggbrain/reference/slices.md)
+    and
+    [`geom_brain()`](https://michaelhallquist.github.io/ggbrain/reference/geom_brain.md))
+    and pass it to `cluster_table(spec, definition = ...)`.
 
 Hemisphere labels (`"L"`, `"R"`, `"Midline"`, and `"Bilateral"` for
 primary clusters with at least 25% of voxels in each hemisphere outside
@@ -190,18 +187,20 @@ atlas_csv <- system.file("extdata", "Schaefer_200_7networks_labels.csv", package
 atlas_labs <- read.csv(atlas_csv)
 atlas_labs$value <- atlas_labs$roi_num
 
-# 1. No-plot workflow using the same ggbrain + grammar (with atlas overlap and sub-peaks)
-tbl <- ggbrain() +
+# 1. Build a ggbrain specification (no slices/layers required) and extract clusters
+spec <- ggbrain() +
   images(c(underlay = t1, pe = pe, atlas = atlas_file), labels = list(atlas = atlas_labs)) +
-  define(active := pe[abs(pe) > 3]) +
-  cluster_table(
-    definition = "active",
-    min_clust_size = 40,
-    atlas = "atlas",
-    label_column = "schaefer_region",
-    subpeaks = TRUE,
-    min_peak_dist = 16
-  )
+  define(active := pe[abs(pe) > 3])
+
+tbl <- cluster_table(
+  spec,
+  definition = "active",
+  min_clust_size = 40,
+  atlas = "atlas",
+  label_column = "schaefer_region",
+  subpeaks = TRUE,
+  min_peak_dist = 16
+)
 
 # 2. Format cleanly for publication (tibble ready for knitr::kable, gt, or flextable)
 format_cluster_table(tbl, stat_name = "z", coord_digits = 0)

@@ -57,11 +57,6 @@ objects (e.g., ggbrain_images) required to generate a brain plot
   optional list of arguments forwarded to \$render() when using +
   render(...)
 
-- `ggb_cluster_table_args`:
-
-  optional list of arguments forwarded to cluster_table() when using +
-  cluster_table(...)
-
 - `action`:
 
   what should this ggb object contribute to another when added with it?
