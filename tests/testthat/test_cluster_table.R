@@ -445,3 +445,19 @@ test_that("cluster measurements use millimetres for all NIfTI spatial units", {
     expect_equal(other, mm, tolerance = 1e-6)
   }
 })
+
+test_that("translated affines classify both midline boundaries consistently", {
+  a <- array(0, c(60, 3, 3))
+  a[c(48, 49, 53, 54), 2, 2] <- c(-8, 5, -6, 7)
+  measure <- function(unit, scale) {
+    v <- make_mni_synthetic_nifti(a, pixdim = rep(2 * scale, 3),
+                                  origin = c(-100, 0, 0) * scale)
+    RNifti::pixunits(v) <- unit
+    tab <- cluster_table(ggbrain() + images(list(a = v)), definition = "a")
+    tab$hemisphere[order(tab$peak_i)]
+  }
+  for (unit in c("mm", "m", "um")) {
+    scale <- switch(unit, mm = 1, m = .001, um = 1000)
+    expect_identical(measure(unit, scale), c("L", "Midline", "Midline", "R"))
+  }
+})

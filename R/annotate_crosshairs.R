@@ -107,7 +107,7 @@ crosshair_annotations_for_slice <- function(slices_obj, slice_index, xyz, color 
   )
   axis_vals <- positions[[axes[1L]]]
   in_plane_tol <- function(vec, tol_val) {
-    vals <- vec[!is.na(vec)]
+    vals <- unique(vec[!is.na(vec)])
     if (length(vals) >= 2L) {
       diffs <- sort(abs(diff(vals)))
       step <- diffs[(length(diffs) + 1L) %/% 2L]
@@ -146,7 +146,10 @@ crosshair_annotations_for_slice <- function(slices_obj, slice_index, xyz, color 
     dists <- abs(vals - target)
     best <- which.min(dists)
     if (!is.null(max_dist) && dists[best] > max_dist) return(NA_real_)
-    valid[best]
+    # With nearest-neighbour upsampling a voxel can occupy several pixels.
+    # Place the crosshair inside the middle of that voxel's displayed block.
+    block <- valid[vals == vals[best]]
+    block[(length(block) + 1L) %/% 2L]
   }
 
   base_args <- list(

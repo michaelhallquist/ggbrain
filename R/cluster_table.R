@@ -1,6 +1,6 @@
 # NIfTI-1 stores affine coefficients in single precision. Allow one float32
 # epsilon at the threshold when comparing physical distances in millimetres.
-distance_roundoff_mm <- function(distance) max(1, distance) * 2^-23
+distance_roundoff_mm <- function(magnitude) pmax(1, magnitude) * 2^-23
 
 # Internal helper: find primary peak and optional distance-separated local sub-peaks within a cluster
 find_cluster_peaks <- function(vox_idx, dims, values, affine_mm, subpeaks = FALSE,
@@ -78,25 +78,23 @@ find_cluster_peaks <- function(vox_idx, dims, values, affine_mm, subpeaks = FALS
   )
 }
 
-# Internal helper: infer hemisphere from NIfTI RAS+ world x coordinates
-infer_hemisphere <- function(peak_x, cluster_x = NULL, xform_code = 0L,
-                             midline_tol = 4, is_subpeak = FALSE) {
-  if (is.null(xform_code) || length(xform_code) == 0L || is.na(xform_code) || xform_code == 0L) {
-    return(NA_character_)
+# Infer hemisphere from RAS+ x coordinates. Each stored affine coefficient
+# can contribute float32 roundoff, even when translation cancels most of x.
+cluster_hemispheres <- function(ijk, affine_mm, peak_rows, midline_tol) {
+  code <- attr(affine_mm, "code") %||% 0L
+  if (is.na(code) || code == 0L) {
+    return(rep(NA_character_, length(peak_rows)))
   }
-  midline_tol <- midline_tol + distance_roundoff_mm(midline_tol)
-  if (!isTRUE(is_subpeak) && !is.null(cluster_x) && length(cluster_x) > 0L) {
-    frac_l <- mean(cluster_x < -midline_tol)
-    frac_r <- mean(cluster_x > midline_tol)
-    if (frac_l >= 0.25 && frac_r >= 0.25) return("Bilateral")
-  }
-  if (abs(peak_x) <= midline_tol) {
-    "Midline"
-  } else if (peak_x < -midline_tol) {
-    "L"
-  } else {
-    "R"
-  }
+  positions <- cbind(ijk - 1L, 1)
+  x <- drop(positions %*% affine_mm[1L, ])
+  magnitude <- drop(positions %*% abs(affine_mm[1L, ]))
+  limit <- midline_tol + distance_roundoff_mm(pmax(midline_tol, magnitude))
+  left <- x < -limit
+  right <- x > limit
+
+  hemisphere <- ifelse(left[peak_rows], "L", ifelse(right[peak_rows], "R", "Midline"))
+  if (mean(left) >= 0.25 && mean(right) >= 0.25) hemisphere[1L] <- "Bilateral"
+  hemisphere
 }
 
 # Internal helper: prepare atlas array, code->label lookup, and total voxels per label
@@ -278,12 +276,7 @@ compute_cluster_table_for_spec <- function(
   cluster_info$cluster_index <- seq_len(nrow(cluster_info))
 
   nii_head <- img_obj$get_headers(img_names = reference_image, drop = TRUE)
-  xform_mat <- RNifti::xform(nii_head)
-  xform_code <- attr(xform_mat, "code") %||% 0L
-  # A missing spatial unit retains the customary millimetre interpretation.
-  mm_per_unit <- switch(RNifti::pixunits(nii_head)[1L], m = 1000, um = 0.001, 1)
-  affine_mm <- xform_mat
-  affine_mm[1:3, ] <- affine_mm[1:3, ] * mm_per_unit
+  affine_mm <- nifti_affine_mm(nii_head)
   voxel_vol_mm3 <- abs(det(affine_mm[1:3, 1:3, drop = FALSE]))
 
   com_voxels <- as.matrix(cluster_info[, c("com_i", "com_j", "com_k"), drop = FALSE])
@@ -316,22 +309,9 @@ compute_cluster_table_for_spec <- function(
       max_subpeaks = max_subpeaks
     )
 
-    cl_ijk <- arrayInd(vox_idx, vol_dims)
-    cl_xyz <- RNifti::voxelToWorld(cl_ijk, affine_mm)
-    if (is.null(dim(cl_xyz))) {
-      cl_xyz <- matrix(cl_xyz, ncol = 3L, byrow = TRUE)
-    }
-    cl_x <- as.numeric(cl_xyz[, 1L])
-
-    hemis <- vapply(seq_len(nrow(peaks_df)), function(r) {
-      infer_hemisphere(
-        peak_x = peaks_df$peak_x[r],
-        cluster_x = if (isTRUE(peaks_df$is_subpeak[r])) NULL else cl_x,
-        xform_code = xform_code,
-        midline_tol = midline_tol,
-        is_subpeak = peaks_df$is_subpeak[r]
-      )
-    }, character(1L))
+    hemis <- cluster_hemispheres(
+      arrayInd(vox_idx, vol_dims), affine_mm, match(peaks_df$vox_idx, vox_idx), midline_tol
+    )
 
     n_rows <- nrow(peaks_df)
     is_main <- !peaks_df$is_subpeak
@@ -419,7 +399,7 @@ compute_cluster_table_for_spec <- function(
     empty_overlap_table(include_source = include_source)
   }
 
-  list(clusters = clusters_tbl, overlap = overlap_tbl, xform_code = xform_code)
+  list(clusters = clusters_tbl, overlap = overlap_tbl, xform_code = attr(affine_mm, "code"))
 }
 
 # Internal helper: build a concise APA-style footnote summarizing clustering rules
