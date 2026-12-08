@@ -98,7 +98,8 @@ in typical use of the package. Instead, look at <code><a href="slices.html">slic
 <span>  annotations <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  region_labels <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  base_size <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  clip <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  clip <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  pixel_aspect <span class="op">=</span> <span class="fl">1</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h4>
@@ -146,6 +147,9 @@ and passed to ggplot2::annotate()</p></dd>
 <dd><p>Controls whether panel drawing is clipped to the panel box (<code>"off"</code> or <code>"on"</code>).
 Default: <code>"off"</code>, preventing orientation labels, repelled region labels, and out-of-bounds
 annotations from being truncated without altering panel aspect ratios.</p></dd>
+
+      <dt><code>pixel_aspect</code></dt>
+<dd><p>Physical height of a display pixel divided by its width.</p></dd>
 
 
 </dl><p></p></div>

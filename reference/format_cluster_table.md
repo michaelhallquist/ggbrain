@@ -56,7 +56,9 @@ format_cluster_table(
 - stat_name:
 
   Display label for the peak statistic column (e.g., `"t"`, `"z"`, or
-  `"Peak"`). Default: `"Peak"`.
+  `"Peak"`). Default: `"Peak"`. Coordinate columns carry a Peak or CoM
+  prefix when the label is x, y, or z. Other labels that match an
+  included column receive a ` (statistic)` suffix.
 
 - include_volume:
 
@@ -119,19 +121,19 @@ tbl <- cluster_table(spec, definition = "pe[abs(pe) > 3]", min_clust_size = 40, 
 
 # Plain formatted tibble (e.g., for knitr::kable or gt)
 format_cluster_table(tbl, stat_name = "z", coord_digits = 0)
-#> # A tibble: 10 × 8
-#>    Cluster Hemi      Side       k       `Volume (mm^3)` x     y     z    
-#>    <chr>   <chr>     <chr>      <chr>   <chr>           <chr> <chr> <chr>
-#>  1 "1"     Bilateral "positive" "41494" "331952"        -34   -94   12.99
-#>  2 ""      L         ""         ""      ""              -42   -82   12.75
-#>  3 ""      L         ""         ""      ""              -42   -70   12.64
-#>  4 ""      R         ""         ""      ""              42    -60   12.32
-#>  5 "2"     R         "positive" "779"   "6232"          44    34    7.06 
-#>  6 ""      R         ""         ""      ""              40    46    6.39 
-#>  7 ""      R         ""         ""      ""              34    40    6.22 
-#>  8 ""      R         ""         ""      ""              36    42    5.41 
-#>  9 "3"     R         "positive" "667"   "5336"          46    8     9.54 
-#> 10 "4"     L         "negative" "44"    "352"           -14   -102  -6.20
+#> # A tibble: 10 × 9
+#>    Cluster Hemi     Side  k     `Volume (mm^3)` `Peak x` `Peak y` `Peak z` z    
+#>    <chr>   <chr>    <chr> <chr> <chr>           <chr>    <chr>    <chr>    <chr>
+#>  1 "1"     Bilater… "pos… "414… "331952"        -34      -94      -6       12.99
+#>  2 ""      L        ""    ""    ""              -42      -82      -4       12.75
+#>  3 ""      L        ""    ""    ""              -42      -70      -14      12.64
+#>  4 ""      R        ""    ""    ""              42       -60      -12      12.32
+#>  5 "2"     R        "pos… "779" "6232"          44       34       20       7.06 
+#>  6 ""      R        ""    ""    ""              40       46       6        6.39 
+#>  7 ""      R        ""    ""    ""              34       40       24       6.22 
+#>  8 ""      R        ""    ""    ""              36       42       38       5.41 
+#>  9 "3"     R        "pos… "667" "5336"          46       8        26       9.54 
+#> 10 "4"     L        "neg… "44"  "352"           -14      -102     16       -6.20
 
 # APA-style booktabs flextable (optional flextable package)
 if (requireNamespace("flextable", quietly = TRUE)) {

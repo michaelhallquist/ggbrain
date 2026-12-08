@@ -1051,16 +1051,16 @@ pe_clusters <- cluster_table(
 knitr::kable(format_cluster_table(pe_clusters, stat_name = "z", coord_digits = 0))
 ```
 
-| Cluster | Region | Hemi | Side | k | Volume (mm^3) | x | y | z | Atlas Overlap |
-|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|
-| 1 | 9 | Bilateral | positive | 41494 | 331952 | -34 | -94 | 12.99 |  |
-|  | 3 | L |  |  |  | -42 | -70 | 12.64 |  |
-|  | Post1 | R |  |  |  | 42 | -60 | 12.32 |  |
-| 2 | PFCl4 | R | positive | 779 | 6232 | 44 | 34 | 7.06 | PFCl4 (45.8%), PFCl3 (37.7%), PFCl5 (10.7%) |
-|  | PFCl3 | R |  |  |  | 40 | 46 | 6.39 |  |
-|  | PFCl5 | R |  |  |  | 38 | 42 | 5.67 |  |
-| 3 | PrCv1 | R | positive | 667 | 5336 | 46 | 8 | 9.54 | PrCv1 (74.2%), PFCl7 (10.2%), PFCl4 (6.7%) |
-| 4 | 9 | L | negative | 44 | 352 | -14 | -102 | -6.20 | 14 (38.6%), 9 (36.4%), 13 (22.7%) |
+| Cluster | Region | Hemi | Side | k | Volume (mm^3) | Peak x | Peak y | Peak z | z | Atlas Overlap |
+|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|
+| 1 | 9 | Bilateral | positive | 41494 | 331952 | -34 | -94 | -6 | 12.99 |  |
+|  | 3 | L |  |  |  | -42 | -70 | -14 | 12.64 |  |
+|  | Post1 | R |  |  |  | 42 | -60 | -12 | 12.32 |  |
+| 2 | PFCl4 | R | positive | 779 | 6232 | 44 | 34 | 20 | 7.06 | PFCl4 (45.8%), PFCl3 (37.7%), PFCl5 (10.7%) |
+|  | PFCl3 | R |  |  |  | 40 | 46 | 6 | 6.39 |  |
+|  | PFCl5 | R |  |  |  | 38 | 42 | 34 | 5.67 |  |
+| 3 | PrCv1 | R | positive | 667 | 5336 | 46 | 8 | 26 | 9.54 | PrCv1 (74.2%), PFCl7 (10.2%), PFCl4 (6.7%) |
+| 4 | 9 | L | negative | 44 | 352 | -14 | -102 | 16 | -6.20 | 14 (38.6%), 9 (36.4%), 13 (22.7%) |
 
 Notice that
 [`cluster_table()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_table.md)

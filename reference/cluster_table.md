@@ -204,19 +204,19 @@ tbl <- cluster_table(
 
 # 2. Format cleanly for publication (tibble ready for knitr::kable, gt, or flextable)
 format_cluster_table(tbl, stat_name = "z", coord_digits = 0)
-#> # A tibble: 9 × 10
-#>   Cluster Region    Hemi      Side       k     `Volume (mm^3)` x     y     z    
-#>   <chr>   <chr>     <chr>     <chr>      <chr> <chr>           <chr> <chr> <chr>
-#> 1 "1"     "9"       Bilateral "positive" "414… "331952"        -34   -94   12.99
-#> 2 ""      "  3"     L         ""         ""    ""              -42   -70   12.64
-#> 3 ""      "  Post1" R         ""         ""    ""              42    -60   12.32
-#> 4 ""      "  Post7" R         ""         ""    ""              34    -60   12.13
-#> 5 "2"     "PFCl4"   R         "positive" "779" "6232"          44    34    7.06 
-#> 6 ""      "  PFCl3" R         ""         ""    ""              40    46    6.39 
-#> 7 ""      "  PFCl5" R         ""         ""    ""              38    42    5.67 
-#> 8 "3"     "PrCv1"   R         "positive" "667" "5336"          46    8     9.54 
-#> 9 "4"     "9"       L         "negative" "44"  "352"           -14   -102  -6.20
-#> # ℹ 1 more variable: `Atlas Overlap` <chr>
+#> # A tibble: 9 × 11
+#>   Cluster Region    Hemi  Side  k     `Volume (mm^3)` `Peak x` `Peak y` `Peak z`
+#>   <chr>   <chr>     <chr> <chr> <chr> <chr>           <chr>    <chr>    <chr>   
+#> 1 "1"     "9"       Bila… "pos… "414… "331952"        -34      -94      -6      
+#> 2 ""      "  3"     L     ""    ""    ""              -42      -70      -14     
+#> 3 ""      "  Post1" R     ""    ""    ""              42       -60      -12     
+#> 4 ""      "  Post7" R     ""    ""    ""              34       -60      50      
+#> 5 "2"     "PFCl4"   R     "pos… "779" "6232"          44       34       20      
+#> 6 ""      "  PFCl3" R     ""    ""    ""              40       46       6       
+#> 7 ""      "  PFCl5" R     ""    ""    ""              38       42       34      
+#> 8 "3"     "PrCv1"   R     "pos… "667" "5336"          46       8        26      
+#> 9 "4"     "9"       L     "neg… "44"  "352"           -14      -102     16      
+#> # ℹ 2 more variables: z <chr>, `Atlas Overlap` <chr>
 
 # 3. Build an APA-style booktabs flextable and export to Word (.docx)
 if (requireNamespace("flextable", quietly = TRUE)) {

@@ -62,7 +62,8 @@ create a new ggbrain_panel object
       annotations = NULL,
       region_labels = NULL,
       base_size = NULL,
-      clip = NULL
+      clip = NULL,
+      pixel_aspect = 1
     )
 
 #### Arguments
@@ -128,6 +129,10 @@ create a new ggbrain_panel object
   `"on"`). Default: `"off"`, preventing orientation labels, repelled
   region labels, and out-of-bounds annotations from being truncated
   without altering panel aspect ratios.
+
+- `pixel_aspect`:
+
+  Physical height of a display pixel divided by its width.
 
 ------------------------------------------------------------------------
 
