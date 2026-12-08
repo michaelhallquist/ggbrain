@@ -146,3 +146,22 @@ test_that("annotate_crosshairs() merges extra args cleanly without bind_cols err
   expect_true(all(ann$allow_oob == FALSE))
   expect_equal(ann$x[ann$x == ann$xend], 3) # reserved 'x' was not overwritten
 })
+
+test_that("cluster peak crosshairs follow the displayed voxel grid after resizing", {
+  a <- array(0, c(5, 5, 3))
+  a[3, 3, 2] <- 7.25
+  spec <- ggbrain() + images(list(underlay = RNifti::asNifti(array(1, dim(a))),
+                                  a = RNifti::asNifti(a))) +
+    slices(cluster_slices(definition = "a", nclusters = 1, slice_at = "peak", plane = "axial")) +
+    slices("k=1") + geom_brain("underlay") + annotate_crosshairs(at = "cluster_peaks")
+  for (resolution in c(.5, 2, 10)) {
+    resized <- spec + target_resolution(resolution)
+    p <- render(resized)
+    slice_numbers <- resized$ggb_plot$slices$slice_number
+    seg <- crosshair_segment_data(p[[match(2L, slice_numbers)]])
+    expect_equal(nrow(seg), 2L)
+    n <- max(1, round(5 / resolution))
+    expect_true(all(abs(c(seg$x[1], seg$y[2]) - (n + 1) / 2) <= .5))
+    expect_equal(nrow(crosshair_segment_data(p[[match(1L, slice_numbers)]])), 0L)
+  }
+})

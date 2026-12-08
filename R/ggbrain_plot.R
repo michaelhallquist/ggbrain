@@ -589,7 +589,8 @@ ggbrain_plot <- R6::R6Class(
           annotations = if (length(annotations)) annotations else NULL,
           region_labels = slc_labels,
           base_size = pan_i$base_size,
-          clip = pan_i$clip
+          clip = pan_i$clip,
+          pixel_aspect = private$pvt_slices$slice_grid[[slice_index]]$pixel_aspect %||% 1
         )
       })
 

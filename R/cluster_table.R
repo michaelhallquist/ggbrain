@@ -1,8 +1,8 @@
 # Internal helper: find primary peak and optional distance-separated local sub-peaks within a cluster
-find_cluster_peaks <- function(vox_idx, dims, values, header, subpeaks = FALSE,
+find_cluster_peaks <- function(vox_idx, dims, values, affine_mm, subpeaks = FALSE,
                                min_peak_dist = 12, max_subpeaks = 3L) {
   ijk <- arrayInd(vox_idx, dims)
-  xyz <- RNifti::voxelToWorld(ijk, header)
+  xyz <- RNifti::voxelToWorld(ijk, affine_mm)
   if (is.null(dim(xyz))) {
     xyz <- matrix(xyz, ncol = 3L, byrow = TRUE)
   }
@@ -274,10 +274,14 @@ compute_cluster_table_for_spec <- function(
   nii_head <- img_obj$get_headers(img_names = reference_image, drop = TRUE)
   xform_mat <- RNifti::xform(nii_head)
   xform_code <- attr(xform_mat, "code") %||% 0L
-  voxel_vol_mm3 <- abs(det(xform_mat[1:3, 1:3, drop = FALSE]))
+  # A missing spatial unit retains the customary millimetre interpretation.
+  mm_per_unit <- switch(RNifti::pixunits(nii_head)[1L], m = 1000, um = 0.001, 1)
+  affine_mm <- xform_mat
+  affine_mm[1:3, ] <- affine_mm[1:3, ] * mm_per_unit
+  voxel_vol_mm3 <- abs(det(affine_mm[1:3, 1:3, drop = FALSE]))
 
   com_voxels <- as.matrix(cluster_info[, c("com_i", "com_j", "com_k"), drop = FALSE])
-  com_world <- RNifti::voxelToWorld(com_voxels, nii_head)
+  com_world <- RNifti::voxelToWorld(com_voxels, affine_mm)
   if (is.null(dim(com_world))) {
     com_world <- matrix(com_world, ncol = 3L, byrow = TRUE)
   }
@@ -300,14 +304,14 @@ compute_cluster_table_for_spec <- function(
       vox_idx = vox_idx,
       dims = vol_dims,
       values = contrast_values,
-      header = nii_head,
+      affine_mm = affine_mm,
       subpeaks = subpeaks,
       min_peak_dist = min_peak_dist,
       max_subpeaks = max_subpeaks
     )
 
     cl_ijk <- arrayInd(vox_idx, vol_dims)
-    cl_xyz <- RNifti::voxelToWorld(cl_ijk, nii_head)
+    cl_xyz <- RNifti::voxelToWorld(cl_ijk, affine_mm)
     if (is.null(dim(cl_xyz))) {
       cl_xyz <- matrix(cl_xyz, ncol = 3L, byrow = TRUE)
     }
@@ -754,58 +758,27 @@ build_cluster_flextable <- function(out, coords = "peak", stat_name = "Peak",
   }
 
   # Add coordinate spanner header row (Peak (mm) / CoM (mm)) when coordinate triples exist
-  has_spanner <- FALSE
-  if (coords == "both" &&
-      all(c("Peak x", "Peak y", "Peak z", "CoM x", "CoM y", "CoM z") %in% col_names)) {
-    header_labels[["Peak x"]] <- "x"
-    header_labels[["Peak y"]] <- "y"
-    header_labels[["Peak z"]] <- "z"
-    header_labels[["CoM x"]] <- "x"
-    header_labels[["CoM y"]] <- "y"
-    header_labels[["CoM z"]] <- "z"
-    span_vals <- character(0)
-    span_widths <- integer(0)
-    ii <- 1L
-    while (ii <= length(col_names)) {
-      if (ii + 2L <= length(col_names) && identical(col_names[ii:(ii + 2L)], c("Peak x", "Peak y", "Peak z"))) {
-        span_vals <- c(span_vals, "Peak (mm)")
-        span_widths <- c(span_widths, 3L)
-        ii <- ii + 3L
-      } else if (ii + 2L <= length(col_names) && identical(col_names[ii:(ii + 2L)], c("CoM x", "CoM y", "CoM z"))) {
-        span_vals <- c(span_vals, "CoM (mm)")
-        span_widths <- c(span_widths, 3L)
-        ii <- ii + 3L
-      } else {
-        span_vals <- c(span_vals, "")
-        span_widths <- c(span_widths, 1L)
-        ii <- ii + 1L
-      }
-    }
-    has_spanner <- TRUE
-  } else if (coords %in% c("peak", "com") && all(c("x", "y", "z") %in% col_names)) {
-    span_label <- if (coords == "peak") "Peak (mm)" else "CoM (mm)"
-    span_vals <- character(0)
-    span_widths <- integer(0)
-    ii <- 1L
-    while (ii <= length(col_names)) {
-      if (ii + 2L <= length(col_names) && identical(col_names[ii:(ii + 2L)], c("x", "y", "z"))) {
-        span_vals <- c(span_vals, span_label)
-        span_widths <- c(span_widths, 3L)
-        ii <- ii + 3L
-      } else {
-        span_vals <- c(span_vals, "")
-        span_widths <- c(span_widths, 1L)
-        ii <- ii + 1L
-      }
-    }
-    has_spanner <- TRUE
+  axes <- c("x", "y", "z")
+  span_vals <- rep("", length(col_names))
+  span_widths <- rep(1L, length(col_names))
+  groups <- switch(coords, peak = "Peak", com = "CoM", both = c("Peak", "CoM"))
+  for (group in groups) {
+    keys <- paste(group, axes)
+    if (coords != "both" && !all(keys %in% col_names)) keys <- axes
+    indices <- match(keys, col_names)
+    if (anyNA(indices) || any(diff(indices) != 1L)) next
+    header_labels[keys] <- as.list(axes)
+    span_vals[indices[1L]] <- paste(group, "(mm)")
+    span_widths[indices] <- c(3L, 0L, 0L)
   }
+  has_spanner <- any(span_widths == 3L)
+  keep <- span_widths > 0L
 
   if (length(header_labels) > 0L) {
-    ft <- do.call(flextable::set_header_labels, c(list(x = ft), header_labels))
+    ft <- flextable::set_header_labels(ft, values = header_labels)
   }
   if (isTRUE(has_spanner)) {
-    ft <- flextable::add_header_row(ft, values = span_vals, colwidths = span_widths, top = TRUE)
+    ft <- flextable::add_header_row(ft, values = span_vals[keep], colwidths = span_widths[keep], top = TRUE)
   }
 
   ft <- flextable::theme_booktabs(ft)
@@ -855,7 +828,8 @@ build_cluster_flextable <- function(out, coords = "peak", stat_name = "Peak",
 #' @param coord_digits Number of decimal places for world coordinate columns (`x`, `y`, `z`).
 #'   Default: `1L`.
 #' @param stat_name Display label for the peak statistic column (e.g., `"t"`, `"z"`, or `"Peak"`).
-#'   Default: `"Peak"`.
+#'   Default: `"Peak"`. Coordinate columns carry a Peak or CoM prefix when the label is x, y, or z.
+#'   Other labels that match an included column receive a ` (statistic)` suffix.
 #' @param include_volume Logical; whether to include physical volume (`Volume (mm^3)`). Default: `TRUE`.
 #' @param include_mean Logical; whether to include cluster mean statistic (`Mean`). Default: `FALSE`.
 #' @param include_side Logical or `NULL`. If `NULL` (default), includes a `Side` column when both
@@ -997,19 +971,23 @@ format_cluster_table <- function(
     out[["Volume (mm^3)"]] <- blank_if(fmt_num(x$volume_mm3, 0L), is_sub)
   }
 
+  qualify_coords <- coords == "both" || stat_name %in% c("x", "y", "z")
   if (coords %in% c("peak", "both")) {
-    prefix <- if (coords == "both") "Peak " else ""
+    prefix <- if (qualify_coords) "Peak " else ""
     out[[paste0(prefix, "x")]] <- fmt_num(x$peak_x, coord_digits)
     out[[paste0(prefix, "y")]] <- fmt_num(x$peak_y, coord_digits)
     out[[paste0(prefix, "z")]] <- fmt_num(x$peak_z, coord_digits)
   }
   if (coords %in% c("com", "both") && all(c("com_x", "com_y", "com_z") %in% names(x))) {
-    prefix <- if (coords == "both") "CoM " else ""
+    prefix <- if (qualify_coords) "CoM " else ""
     out[[paste0(prefix, "x")]] <- blank_if(fmt_num(x$com_x, coord_digits), is_sub)
     out[[paste0(prefix, "y")]] <- blank_if(fmt_num(x$com_y, coord_digits), is_sub)
     out[[paste0(prefix, "z")]] <- blank_if(fmt_num(x$com_z, coord_digits), is_sub)
   }
 
+  reserved <- c(names(out), if (include_mean && "mean_value" %in% names(x)) "Mean",
+                if ("atlas_overlap" %in% names(x)) "Atlas Overlap")
+  if (stat_name %in% reserved) stat_name <- paste(stat_name, "(statistic)")
   out[[stat_name]] <- fmt_num(x$peak_value, digits)
   if (isTRUE(include_mean) && "mean_value" %in% names(x)) {
     out[["Mean"]] <- blank_if(fmt_num(x$mean_value, digits), is_sub)

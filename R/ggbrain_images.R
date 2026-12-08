@@ -768,15 +768,24 @@ ggbrain_images <- R6::R6Class(
       # Opacity images use the same display grid and retain valid zero values.
       opacity_slices <- lapply(slc, `[`, intersect(opacity_images, img_names))
 
+      # Save the cropped voxel extent before resizing and padding the display grid.
+      for (si in seq_along(slice_maps)) {
+        axes <- switch(slice_df$plane[si], sagittal = 2:3, coronal = c(1L, 3L), axial = 1:2)
+        smap <- slice_maps[[si]]
+        slice_maps[[si]]$voxel_bounds <- list(range(smap$row_idx), range(smap$col_idx))
+        slice_maps[[si]]$pixel_spacing <- private$pvt_pixdim[axes]
+      }
+
       # Resample slices to target resolution if requested (both upsampling and downsampling supported)
       if (!is.null(target_resolution)) {
         discrete_images <- union(label_imgs, categorical_images)
         for (si in seq_along(slc)) {
-          axes <- switch(slice_df$plane[si], sagittal = 2:3, coronal = c(1L, 3L), axial = 1:2)
           source_dims <- dim(slc[[si]][[1L]])
-          target_dims <- pmax(1L, round(source_dims * private$pvt_pixdim[axes] / target_resolution))
+          spacing <- slice_maps[[si]]$pixel_spacing
+          target_dims <- pmax(1L, round(source_dims * spacing / target_resolution))
           if (all(source_dims == target_dims)) next
 
+          slice_maps[[si]]$pixel_spacing <- spacing * source_dims / target_dims
           target_x <- target_dims[1L]
           target_y <- target_dims[2L]
           smap <- slice_maps[[si]]
@@ -1018,6 +1027,8 @@ ggbrain_images <- R6::R6Class(
           plane = plane,
           slice_number = slice_df$slice_number[idx],
           slice_coord_world = slice_coord,
+          pixel_aspect = unname(smap$pixel_spacing[2L] / smap$pixel_spacing[1L]),
+          voxel_bounds = smap$voxel_bounds,
           dim1_vox = smap$row_idx,
           dim2_vox = smap$col_idx,
           dim1_world = dim1_world,

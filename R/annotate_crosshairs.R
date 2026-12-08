@@ -127,8 +127,14 @@ crosshair_annotations_for_slice <- function(slices_obj, slice_index, xyz, color 
     axis_match <- axis_vals == grid$slice_number
     dim1 <- grid$dim1_vox
     dim2 <- grid$dim2_vox
-    dim1_tol <- 1e-6
-    dim2_tol <- 1e-6
+    # A peak may lie between resampled centres or in a single-pixel slice.
+    # Check against the source crop, then find the nearest displayed pixel.
+    bounds <- grid$voxel_bounds %||% list(range(dim1, na.rm = TRUE), range(dim2, na.rm = TRUE))
+    axis_match <- axis_match &
+      positions[[axes[2L]]] >= bounds[[1L]][1L] & positions[[axes[2L]]] <= bounds[[1L]][2L] &
+      positions[[axes[3L]]] >= bounds[[2L]][1L] & positions[[axes[3L]]] <= bounds[[2L]][2L]
+    dim1_tol <- NULL
+    dim2_tol <- NULL
   }
   keep <- which(axis_match)
   if (!length(keep)) return(NULL)

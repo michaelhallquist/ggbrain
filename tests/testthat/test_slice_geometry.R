@@ -94,3 +94,16 @@ test_that("target_resolution supports preclinical sub-0.1mm and coarse >10mm vox
   expect_error(target_resolution(Inf), "finite")
   expect_error(target_resolution(NA_real_), "May not be NA")
 })
+
+test_that("native and resampled panels preserve physical in-plane proportions", {
+  v <- RNifti::asNifti(array(1, c(5, 5, 5)))
+  RNifti::pixdim(v) <- c(1, 3, 2)
+  for (slice in c("i=3", "j=3", "k=3")) {
+    spec <- ggbrain() + images(list(a = v)) + slices(slice) + geom_brain("a")
+    expected <- switch(slice, "i=3" = 2/3, "j=3" = 2, "k=3" = 3)
+    for (p in list(spec, spec + target_resolution(1), spec + target_resolution(2))) {
+      b <- ggplot2::ggplot_build(render(p)[[1]])
+      expect_equal(b$layout$coord$aspect(b$layout$panel_params[[1]]), expected)
+    }
+  }
+})

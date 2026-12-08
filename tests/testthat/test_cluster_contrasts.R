@@ -398,3 +398,26 @@ test_that("3D cluster contrasts support joined numeric and categorical atlas col
   expect_error(evaluate_definition_3d(img_obj, "atlas.network"), "categorical contrasts are not supported")
   expect_error(evaluate_definition_3d(img_obj, "atlas.nonexistent"), "not found")
 })
+
+test_that("atlas masks retain missing measurements through cluster arithmetic", {
+  atlas <- RNifti::asNifti(array(rep(1:2, each = 2), c(4, 2, 2)))
+  parcels <- data.frame(value = 1:2, beta = c(5, 9), p = c(.01, .99))
+  spec <- ggbrain() + images(list(atlas = atlas), labels = parcels) +
+    define(direct := atlas.beta[atlas.p < .05] + 1) +
+    define(beta := atlas.beta) + define(chained := beta[atlas.p < .05] + 1) +
+    slices(c("k=1", "k=2")) + geom_brain("direct") + geom_brain("chained")
+
+  for (name in c("direct", "chained")) {
+    plotted <- unlist(lapply(spec$get_slice_data(name), "[[", "value"))
+    expect_equal(sum(is.na(plotted)), 8L)
+    expect_equal(unname(plotted[!is.na(plotted)]), rep(6, 8))
+    tbl <- cluster_table(spec, definition = name)
+    expect_equal(tbl$voxels, sum(!is.na(plotted)))
+    expect_equal(tbl$mean_value, mean(plotted, na.rm = TRUE))
+  }
+
+  # For raw images the masked background is zero, so adding one includes it.
+  raw <- cluster_table(spec, definition = "atlas[atlas.p < .05] + 1")
+  expect_equal(raw$voxels, 16)
+  expect_equal(raw$mean_value, 1.5)
+})
