@@ -298,10 +298,20 @@ plot(gg_outlined)
 
 ### Using geom_region_label_repel
 
-The
+Both
 [`geom_region_label_repel()`](https://michaelhallquist.github.io/ggbrain/reference/geom_region_label_repel.md)
-function adds text labels to regions, using `ggrepel` to prevent
-overlapping. This is extremely useful for labeling multiple regions:
+and
+[`geom_region_text_repel()`](https://michaelhallquist.github.io/ggbrain/reference/geom_region_text_repel.md)
+look for nearby space clear of the named regions on each slice. They
+reserve space for neighboring labels and let `ggrepel` adjust the final
+layout. A leader line points back into each ROI. In a crowded panel,
+increase `min_px` to label fewer regions or reduce `size` to fit more
+labels. Set `seed` for a repeatable layout at a given figure size.
+
+If a straight leader passes behind another label, try
+`avoid_leader_lines = TRUE`. Compare the two layouts at your intended
+export size, since moving a label can lengthen its leader or crowd a
+smaller panel.
 
 ``` r
 
@@ -337,9 +347,7 @@ gg_labeled <- ggbrain(bg_color = "gray90", text_color = "black") +
     min.segment.length = 0,
     size = 3,
     color = "black",
-    force_pull = 0,
-    force = 1.5,
-    max.overlaps = Inf,
+    seed = 42,
     box.padding = 0.5,
     label.padding = 0.15,
     min_px = 10  # Only label regions with at least 10 pixels on the slice

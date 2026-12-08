@@ -60,15 +60,13 @@
   : Variant of geom_label used for plotting region labels on slices
 
 - [`geom_region_label_repel()`](https://michaelhallquist.github.io/ggbrain/reference/geom_region_label_repel.md)
-  : Variant of geom_label_repel used for plotting region labels on
-  slices with separation from other labels
+  : Place repelled boxed labels beside labeled regions on a slice
 
 - [`geom_region_text()`](https://michaelhallquist.github.io/ggbrain/reference/geom_region_text.md)
   : Variant of geom_text used for plotting region labels on slices
 
 - [`geom_region_text_repel()`](https://michaelhallquist.github.io/ggbrain/reference/geom_region_text_repel.md)
-  : Variant of geom_text_repel used for plotting region labels on slices
-  with separation from other labels
+  : Place repelled text beside labeled regions on a slice
 
 - [`ggbrain()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain.md)
   : create ggb container object for a given plot

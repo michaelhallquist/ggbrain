@@ -2,6 +2,13 @@
 
 ## ggbrain 1.0 (28Nov2026)
 
+- [`geom_region_text_repel()`](https://michaelhallquist.github.io/ggbrain/reference/geom_region_text_repel.md)
+  and
+  [`geom_region_label_repel()`](https://michaelhallquist.github.io/ggbrain/reference/geom_region_label_repel.md)
+  now look for open space near each ROI and reserve space for
+  neighboring labels on the slice. Set `avoid_leader_lines = TRUE` to
+  also check whether another label obscures a straight leader line.
+  Explicit nudges still control the starting positions.
 - feature: Added
   [`read_lut()`](https://michaelhallquist.github.io/ggbrain/reference/read_lut.md)
   and

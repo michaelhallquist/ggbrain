@@ -630,3 +630,48 @@ plot(ann)
 ```
 
 ![](ggbrain_labels_files/figure-html/unnamed-chunk-19-1.png)
+
+### When a label hides another region’s leader line
+
+On this sagittal slice, follow the line from **Area IntraParietal 1** to
+its purple parcel. With the default placement, part of the line
+disappears behind the **Area Lateral IntraParietal ventral** label.
+Setting `avoid_leader_lines = TRUE` lets ggbrain try nearby positions
+for labels that obscure a straight leader. The same option works with
+[`geom_region_text_repel()`](https://michaelhallquist.github.io/ggbrain/reference/geom_region_text_repel.md).
+
+``` r
+
+parcel_labels <- dan_labels %>%
+  mutate(label = gsub("_", " ", sub("^(L|R)_", "", MNI_Glasser_HCP_v1.0)))
+
+dan_slice <- ggbrain(bg_color = "white", text_color = "black") +
+  images(c(underlay = underlay_file)) +
+  images(c(atlas = schaefer200_atlas_file), labels = parcel_labels) +
+  slices("x = -30") +
+  geom_brain("underlay", fill_scale = scale_fill_gradient(low = "grey25", high = "grey90"),
+             show_legend = FALSE) +
+  geom_brain("atlas", mapping = aes(fill = label), show_legend = FALSE)
+
+labeled_slice <- function(avoid_leader_lines) {
+  figure <- dan_slice +
+    geom_region_label_repel("atlas", size = 3, min_px = 10, seed = 42,
+                            min.segment.length = 0, avoid_leader_lines = avoid_leader_lines)
+  render(figure)[[1]]
+}
+
+before <- labeled_slice(FALSE) + ggtitle("Default placement")
+after <- labeled_slice(TRUE) + ggtitle("Avoid leader lines")
+wrap_plots(before, after, nrow = 1)
+```
+
+![Two views of the same sagittal slice. On the left the ventral label
+covers part of the line to Area IntraParietal 1. On the right the
+ventral label has moved and the whole line is
+visible.](ggbrain_labels_files/figure-html/leader-line-comparison-1.png)
+
+In the right panel, the line to Area IntraParietal 1 is visible from
+label to parcel. The dorsal and ventral labels now sit farther from
+their parcels. The option is off by default. Compare the layouts at your
+intended export size, since a narrower panel can bring labels back into
+contact.

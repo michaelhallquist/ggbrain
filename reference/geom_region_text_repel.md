@@ -1,12 +1,17 @@
-# Variant of geom_text_repel used for plotting region labels on slices with separation from other labels
+# Place repelled text beside labeled regions on a slice
 
-Variant of geom_text_repel used for plotting region labels on slices
-with separation from other labels
+Place repelled text beside labeled regions on a slice
 
 ## Usage
 
 ``` r
-geom_region_text_repel(image, label_column = "label", min_px = 1L, ...)
+geom_region_text_repel(
+  image,
+  label_column = "label",
+  min_px = 1L,
+  ...,
+  avoid_leader_lines = FALSE
+)
 ```
 
 ## Arguments
@@ -29,7 +34,23 @@ geom_region_text_repel(image, label_column = "label", min_px = 1L, ...)
 
   All other parameters passed through to geom_text_repel
 
+- avoid_leader_lines:
+
+  Set to `TRUE` to try nearby positions when another label in the layer
+  covers a straight leader line. This may lengthen leaders. Check the
+  result at the intended export size. Defaults to `FALSE`.
+
 ## Value
 
 a `ggb` object with the relevant ggbrain_label field and an action of
 "add_region_labels"
+
+## Details
+
+The starting position favors nearby space clear of named ROIs in `image`
+and labels in this layer. Leader lines point to the ROI center, or the
+nearest ROI pixel when the center falls outside the region. ggrepel
+adjusts the final boxes on the graphics device, so crowded panels can
+still have overlaps. Supply `nudge_x`, `nudge_y`, or `position` to
+choose the starting positions yourself. Use `nudge_x = 0` for the
+original center-based placement.

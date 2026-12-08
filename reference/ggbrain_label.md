@@ -9,6 +9,11 @@ labels
 
 ## Public fields
 
+- `region_map`:
+
+  Optional matrix of ROI values on the panel's display grid, used for
+  repel placement.
+
 - `addl_args`:
 
   a named list of additional argument to be passed to
@@ -60,7 +65,8 @@ create a new ggbrain_label object
       image = NULL,
       label_column = NULL,
       min_px = NULL,
-      ...
+      ...,
+      avoid_leader_lines = FALSE
     )
 
 #### Arguments
@@ -93,6 +99,11 @@ create a new ggbrain_label object
 
   All other arguments that will be passed directly to geom_text or
   geom_label such as hjust, size, and color
+
+- `avoid_leader_lines`:
+
+  Whether to check straight leader lines for obstruction when placing
+  repelled labels.
 
 ------------------------------------------------------------------------
 

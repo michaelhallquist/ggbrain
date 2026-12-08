@@ -676,6 +676,45 @@ visualization than the long labels.</p>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">ann</span><span class="op">)</span></span></code></pre></div>
 <p><img src="ggbrain_labels_files/figure-html/unnamed-chunk-19-1.png" class="r-plt" alt="" width="672"></p>
+<div class="section level3">
+<h3 id="when-a-label-hides-another-regions-leader-line">When a label hides another region’s leader line<a class="anchor" aria-label="anchor" href="#when-a-label-hides-another-regions-leader-line"></a>
+</h3>
+<p>On this sagittal slice, follow the line from <strong>Area
+IntraParietal 1</strong> to its purple parcel. With the default
+placement, part of the line disappears behind the <strong>Area Lateral
+IntraParietal ventral</strong> label. Setting
+<code>avoid_leader_lines = TRUE</code> lets ggbrain try nearby positions
+for labels that obscure a straight leader. The same option works with
+<code><a href="../reference/geom_region_text_repel.html">geom_region_text_repel()</a></code>.</p>
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">parcel_labels</span> <span class="op">&lt;-</span> <span class="va">dan_labels</span> <span class="op">%&gt;%</span></span>
+<span>  <span class="fu">mutate</span><span class="op">(</span>label <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">gsub</a></span><span class="op">(</span><span class="st">"_"</span>, <span class="st">" "</span>, <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">sub</a></span><span class="op">(</span><span class="st">"^(L|R)_"</span>, <span class="st">""</span>, <span class="va">MNI_Glasser_HCP_v1.0</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">dan_slice</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ggbrain.html">ggbrain</a></span><span class="op">(</span>bg_color <span class="op">=</span> <span class="st">"white"</span>, text_color <span class="op">=</span> <span class="st">"black"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">underlay_file</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>atlas <span class="op">=</span> <span class="va">schaefer200_atlas_file</span><span class="op">)</span>, labels <span class="op">=</span> <span class="va">parcel_labels</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/slices.html">slices</a></span><span class="op">(</span><span class="st">"x = -30"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"underlay"</span>, fill_scale <span class="op">=</span> <span class="fu">scale_fill_gradient</span><span class="op">(</span>low <span class="op">=</span> <span class="st">"grey25"</span>, high <span class="op">=</span> <span class="st">"grey90"</span><span class="op">)</span>,</span>
+<span>             show_legend <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"atlas"</span>, mapping <span class="op">=</span> <span class="fu">aes</span><span class="op">(</span>fill <span class="op">=</span> <span class="va">label</span><span class="op">)</span>, show_legend <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">labeled_slice</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">avoid_leader_lines</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">figure</span> <span class="op">&lt;-</span> <span class="va">dan_slice</span> <span class="op">+</span></span>
+<span>    <span class="fu"><a href="../reference/geom_region_label_repel.html">geom_region_label_repel</a></span><span class="op">(</span><span class="st">"atlas"</span>, size <span class="op">=</span> <span class="fl">3</span>, min_px <span class="op">=</span> <span class="fl">10</span>, seed <span class="op">=</span> <span class="fl">42</span>,</span>
+<span>                            min.segment.length <span class="op">=</span> <span class="fl">0</span>, avoid_leader_lines <span class="op">=</span> <span class="va">avoid_leader_lines</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/render.html">render</a></span><span class="op">(</span><span class="va">figure</span><span class="op">)</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="va">before</span> <span class="op">&lt;-</span> <span class="fu">labeled_slice</span><span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">+</span> <span class="fu">ggtitle</span><span class="op">(</span><span class="st">"Default placement"</span><span class="op">)</span></span>
+<span><span class="va">after</span> <span class="op">&lt;-</span> <span class="fu">labeled_slice</span><span class="op">(</span><span class="cn">TRUE</span><span class="op">)</span> <span class="op">+</span> <span class="fu">ggtitle</span><span class="op">(</span><span class="st">"Avoid leader lines"</span><span class="op">)</span></span>
+<span><span class="fu">wrap_plots</span><span class="op">(</span><span class="va">before</span>, <span class="va">after</span>, nrow <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
+<p><img src="ggbrain_labels_files/figure-html/leader-line-comparison-1.png" class="r-plt" alt="Two views of the same sagittal slice. On the left the ventral label covers part of the line to Area IntraParietal 1. On the right the ventral label has moved and the whole line is visible." width="100%"></p>
+<p>In the right panel, the line to Area IntraParietal 1 is visible from
+label to parcel. The dorsal and ventral labels now sit farther from
+their parcels. The option is off by default. Compare the layouts at your
+intended export size, since a narrower panel can bring labels back into
+contact.</p>
+</div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>
