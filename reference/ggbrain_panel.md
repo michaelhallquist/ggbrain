@@ -63,7 +63,8 @@ create a new ggbrain_panel object
       region_labels = NULL,
       base_size = NULL,
       clip = NULL,
-      pixel_aspect = 1
+      pixel_aspect = 1,
+      base_theme = NULL
     )
 
 #### Arguments
@@ -133,6 +134,11 @@ create a new ggbrain_panel object
 - `pixel_aspect`:
 
   Physical height of a display pixel divided by its width.
+
+- `base_theme`:
+
+  Optional base theme shared by panels with the same font size. Defaults
+  to `theme_void(base_size = base_size)`.
 
 ------------------------------------------------------------------------
 

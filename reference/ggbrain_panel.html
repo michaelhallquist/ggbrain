@@ -99,7 +99,8 @@ in typical use of the package. Instead, look at <code><a href="slices.html">slic
 <span>  region_labels <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  base_size <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  clip <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  pixel_aspect <span class="op">=</span> <span class="fl">1</span></span>
+<span>  pixel_aspect <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>  base_theme <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h4>
@@ -150,6 +151,10 @@ annotations from being truncated without altering panel aspect ratios.</p></dd>
 
       <dt><code>pixel_aspect</code></dt>
 <dd><p>Physical height of a display pixel divided by its width.</p></dd>
+
+      <dt><code>base_theme</code></dt>
+<dd><p>Optional base theme shared by panels with the same font size.
+Defaults to <code>theme_void(base_size = base_size)</code>.</p></dd>
 
 
 </dl><p></p></div>
