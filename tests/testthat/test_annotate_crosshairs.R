@@ -146,3 +146,42 @@ test_that("annotate_crosshairs() merges extra args cleanly without bind_cols err
   expect_true(all(ann$allow_oob == FALSE))
   expect_equal(ann$x[ann$x == ann$xend], 3) # reserved 'x' was not overwritten
 })
+
+test_that("cluster peak crosshairs follow the displayed voxel grid after resizing", {
+  a <- array(0, c(5, 5, 3))
+  a[3, 3, 2] <- 7.25
+  spec <- ggbrain() + images(list(underlay = RNifti::asNifti(array(1, dim(a))),
+                                  a = RNifti::asNifti(a))) +
+    slices(cluster_slices(definition = "a", nclusters = 1, slice_at = "peak", plane = "axial")) +
+    slices("k=1") + geom_brain("underlay") + annotate_crosshairs(at = "cluster_peaks")
+  for (resolution in c(.5, 2, 10)) {
+    resized <- spec + target_resolution(resolution)
+    p <- render(resized)
+    slice_numbers <- resized$ggb_plot$slices$slice_number
+    seg <- crosshair_segment_data(p[[match(2L, slice_numbers)]])
+    expect_equal(nrow(seg), 2L)
+    n <- max(1, round(5 / resolution))
+    expect_true(all(abs(c(seg$x[1], seg$y[2]) - (n + 1) / 2) <= .5))
+    expect_equal(nrow(crosshair_segment_data(p[[match(1L, slice_numbers)]])), 0L)
+  }
+})
+
+test_that("nearest-neighbour crosshairs intersect the displayed cluster peak", {
+  a <- array(0, c(5, 5, 3))
+  a[3, 3, 2] <- 7.25
+  spec <- ggbrain() + images(list(underlay = RNifti::asNifti(array(1, dim(a))),
+                                  a = RNifti::asNifti(a))) +
+    slices(cluster_slices(definition = "a", nclusters = 1, slice_at = "peak", plane = "axial")) +
+    geom_brain("underlay") + geom_brain("a") + annotate_crosshairs(at = "cluster_peaks")
+  for (resolution in c(2, .25)) {
+    resized <- spec + target_resolution(resolution, interpolation = "nearest")
+    seg <- crosshair_segment_data(render(resized)[[1L]])
+    displayed <- resized$get_slice_data("a", as_matrix = TRUE)[[1L]]
+    expect_equal(nrow(seg), 2L)
+    x <- seg$x[seg$x == seg$xend]
+    y <- seg$y[seg$y == seg$yend]
+    expect_equal(displayed[x, y], 7.25)
+    peak_pixels <- which(displayed == 7.25, arr.ind = TRUE)
+    expect_true(all(abs(c(x, y) - colMeans(peak_pixels)) <= .5))
+  }
+})

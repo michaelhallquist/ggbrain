@@ -33,14 +33,14 @@ ggbrain_panel <- R6::R6Class(
 
     # helper function to initialize default theme. needs to be executed after
     # private list is initialized to avoid failed cross-referencing
-    set_default_theme = function() {
+    set_default_theme = function(pixel_aspect) {
       has_border <- ifelse(checkmate::test_number(private$pvt_border_size, lower = 0.001), TRUE, FALSE)
       border_color <- if (has_border) private$pvt_border_color else NA
       border_size <- if (has_border) private$pvt_border_size else NULL
       half_line <- private$pvt_base_size / 2
       private$pvt_default_theme <- list(
         theme_void(base_size = private$pvt_base_size),
-        coord_fixed(clip = private$pvt_clip),
+        coord_fixed(ratio = pixel_aspect, clip = private$pvt_clip),
         theme(
           strip.background = element_blank(),
           strip.text.x = element_blank(),
@@ -307,10 +307,11 @@ ggbrain_panel <- R6::R6Class(
     #' @param clip Controls whether panel drawing is clipped to the panel box (\code{"off"} or \code{"on"}).
     #'   Default: \code{"off"}, preventing orientation labels, repelled region labels, and out-of-bounds
     #'   annotations from being truncated without altering panel aspect ratios.
+    #' @param pixel_aspect Physical height of a display pixel divided by its width.
     initialize = function(
       layers = NULL, title = NULL, bg_color = NULL, text_color = NULL, border_color = NULL, border_size = NULL,
       xlab = NULL, ylab = NULL, theme_custom = NULL, annotations = NULL, region_labels = NULL, base_size = NULL,
-      clip = NULL
+      clip = NULL, pixel_aspect = 1
     ) {
       # convert singleton layer object into a list
       if (checkmate::test_class(layers, "ggbrain_layer")) {
@@ -415,7 +416,8 @@ ggbrain_panel <- R6::R6Class(
       }
 
       # populate default theme object (propagates background and text color)
-      private$set_default_theme()
+      checkmate::assert_number(pixel_aspect, lower = .Machine$double.xmin, finite = TRUE)
+      private$set_default_theme(pixel_aspect)
 
       private$generate_ggplot()
     },

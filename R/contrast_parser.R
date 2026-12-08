@@ -32,30 +32,37 @@ collect_contrast_output_vars <- function(node) {
   unique(unlist(lapply(args, collect_contrast_output_vars), use.names = FALSE))
 }
 
-transform_slice_subset_calls <- function(node, background_values) {
+transform_contrast_subset_calls <- function(node) {
   if (!is.call(node)) return(node)
 
   if (identical(node[[1L]], as.name("["))) {
     if (length(node) != 3L) {
       stop("Contrast subsetting must use exactly one condition inside brackets.")
     }
-    lhs <- transform_slice_subset_calls(node[[2L]], background_values)
+    lhs <- transform_contrast_subset_calls(node[[2L]])
     cond_raw <- replace_array_subset_value(node[[3L]], node[[2L]])
-    cond <- transform_slice_subset_calls(cond_raw, background_values)
+    cond <- transform_contrast_subset_calls(cond_raw)
     lhs_vars <- collect_contrast_output_vars(lhs)
-    mask_to_zero <- length(lhs_vars) > 0L && all(lhs_vars %in% background_values)
-    return(as.call(list(as.name(".mask_vec"), lhs, cond, mask_to_zero)))
+    return(as.call(list(as.name(".mask_vec"), lhs, cond, as.character(lhs_vars))))
   }
 
   args <- as.list(node)
   if (length(args) > 1L) {
     for (i in 2L:length(args)) {
       if (!identical(args[[i]], quote(expr = ))) {
-        args[i] <- list(transform_slice_subset_calls(args[[i]], background_values))
+        args[i] <- list(transform_contrast_subset_calls(args[[i]]))
       }
     }
   }
   as.call(args)
+}
+
+# Only raw image intensities use zero as the masked background. A joined
+# measurement can legitimately equal zero and needs NA for excluded voxels.
+mask_contrast_values <- function(value, keep, output_vars, background_values) {
+  raw_image <- length(output_vars) > 0L && all(output_vars %in% background_values)
+  value[is.na(keep) | !keep] <- if (raw_image && !is.logical(value)) 0 else NA
+  value
 }
 
 # Build categorical conjunction output using shared first-match precedence.
@@ -216,7 +223,7 @@ contrast_parser <- function(expr, data = NULL, default_val=NA_real_) {
     as.character(resolved_ast[[2L]]) %in% image_values
   simple_source_col <- if (isTRUE(simple_subset)) as.character(resolved_ast[[2L]]) else NULL
 
-  transformed_ast <- transform_slice_subset_calls(resolved_ast, background_values)
+  transformed_ast <- transform_contrast_subset_calls(resolved_ast)
 
   expr_vars <- all.vars(transformed_ast)
   has_var <- expr_vars %in% names(data)
@@ -248,12 +255,10 @@ contrast_parser <- function(expr, data = NULL, default_val=NA_real_) {
   }
 
   n_rows <- nrow(data)
-  mask_vec <- function(val, keep, mask_to_zero) {
+  mask_vec <- function(val, keep, output_vars) {
     if (length(val) == 1L) val <- rep_len(val, n_rows)
     if (length(keep) == 1L && is.logical(keep)) keep <- rep_len(keep, n_rows)
-    l_test <- is.na(keep) | !keep
-    val[l_test] <- if (is.logical(val)) NA else if (mask_to_zero) 0 else NA
-    val
+    mask_contrast_values(val, keep, output_vars, background_values)
   }
 
   eval_env <- list2env(out_data, parent = environment())

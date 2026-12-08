@@ -53,7 +53,8 @@ in typical use of the package. Instead, look at \code{slices()}.
   annotations = NULL,
   region_labels = NULL,
   base_size = NULL,
-  clip = NULL
+  clip = NULL,
+  pixel_aspect = 1
 )}
     \if{html}{\out{</div>}}
   }
@@ -79,6 +80,7 @@ and passed to ggplot2::annotate()}
       \item{\code{clip}}{Controls whether panel drawing is clipped to the panel box (\code{"off"} or \code{"on"}).
 Default: \code{"off"}, preventing orientation labels, repelled region labels, and out-of-bounds
 annotations from being truncated without altering panel aspect ratios.}
+      \item{\code{pixel_aspect}}{Physical height of a display pixel divided by its width.}
     }
     \if{html}{\out{</div>}}
   }

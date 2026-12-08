@@ -1,3 +1,42 @@
+# NIfTI spatial units may be unspecified. Treat these as millimetres, as for
+# existing images without a unit code. Leave any non-spatial dimensions alone.
+nifti_mm_per_unit <- function(image) {
+  switch(RNifti::pixunits(image)[1L], m = 1000, um = 0.001, 1)
+}
+
+nifti_pixdim_mm <- function(image) {
+  spacing <- RNifti::pixdim(image)
+  axes <- seq_len(min(3L, length(spacing)))
+  spacing[axes] <- spacing[axes] * nifti_mm_per_unit(image)
+  spacing
+}
+
+nifti_affine_mm <- function(image) {
+  affine <- RNifti::xform(image)
+  affine[1:3, ] <- affine[1:3, ] * nifti_mm_per_unit(image)
+  affine
+}
+
+# A float32 spacing can land just above or below a half-pixel after conversion
+# to mm. Resolve such ties consistently with round() on the millimetre grid.
+resampled_dimensions <- function(extent, resolution) {
+  pixels <- extent / resolution
+  half <- floor(pixels) + 0.5
+  at_half <- abs(pixels - half) <= pixels * 2^-23
+  pixels[at_half] <- half[at_half]
+  pmax(1L, round(pixels))
+}
+
+# Nearest-neighbour resizing uses the source index at the start of each output
+# bin (the CImg convention). Continuous interpolation aligns the end centres.
+resample_axis <- function(n, size, method) {
+  if (method == 1L) {
+    1L + floor((seq_len(size) - 1) * n / size)
+  } else {
+    seq(1, n, length.out = size)
+  }
+}
+
 # World axes whose coordinates depend on a different voxel axis.
 noncardinal_axes <- function(affine) {
   directions <- affine[1:3, 1:3, drop = FALSE]
@@ -57,8 +96,8 @@ ggbrain_images <- R6::R6Class(
 
       reference <- private$pvt_imgs[[1L]]
       private$pvt_dims <- dim(reference)
-      private$pvt_pixdim <- RNifti::pixdim(reference)
-      private$pvt_affine <- RNifti::xform(reference)
+      private$pvt_pixdim <- nifti_pixdim_mm(reference)
+      private$pvt_affine <- nifti_affine_mm(reference)
 
       if (isTRUE(recompute_nz)) {
         private$pvt_nz_range <- NULL
@@ -128,7 +167,7 @@ ggbrain_images <- R6::R6Class(
       # Check voxel sizes match (with tolerance for floating-point comparison)
       # For 3D images, pixdim() returns a 3-element vector; for 4D, 4-element
       # We want all spatial dimensions (excluding the first qfac element from the NIfTI header)
-      pixdims <- sapply(img_list, function(x) RNifti::pixdim(x))
+      pixdims <- sapply(img_list, nifti_pixdim_mm)
       if (is.vector(pixdims)) {
         pixdims <- matrix(pixdims, ncol = 1, dimnames = list(NULL, names(img_list))) # handle single image case
       }
@@ -159,7 +198,7 @@ ggbrain_images <- R6::R6Class(
 
       # Check affine matrices match (with tolerance)
       # The affine (sform/xform) defines how voxel coordinates map to world coordinates
-      affines <- lapply(img_list, RNifti::xform)
+      affines <- lapply(img_list, nifti_affine_mm)
       if (!is.null(private$pvt_affine)) {
         affines <- c(affines, list(extant = private$pvt_affine))
       }
@@ -283,7 +322,7 @@ ggbrain_images <- R6::R6Class(
 
       # Check voxel sizes match when combining objects
       if (!is.null(self$get_image_names()) && !is.null(private$pvt_pixdim)) {
-        obj_pixdim <- RNifti::pixdim(obj$get_images(drop = FALSE)[[1]])
+        obj_pixdim <- nifti_pixdim_mm(obj$get_images(drop = FALSE)[[1]])
         pixdim_tol <- 1e-4
         # Ensure same length before comparison (handles 3D vs 4D edge cases)
         min_len <- min(length(obj_pixdim), length(private$pvt_pixdim))
@@ -295,7 +334,7 @@ ggbrain_images <- R6::R6Class(
 
       # Check affine matrices match when combining objects
       if (!is.null(self$get_image_names()) && !is.null(private$pvt_affine)) {
-        obj_affine <- RNifti::xform(obj$get_images(drop = FALSE)[[1]])
+        obj_affine <- nifti_affine_mm(obj$get_images(drop = FALSE)[[1]])
         affine_tol <- 1e-4
         if (max(abs(obj_affine - private$pvt_affine)) > affine_tol) {
           stop("Affine matrices do not match between existing object and object to add. ",
@@ -768,20 +807,33 @@ ggbrain_images <- R6::R6Class(
       # Opacity images use the same display grid and retain valid zero values.
       opacity_slices <- lapply(slc, `[`, intersect(opacity_images, img_names))
 
+      # Save the cropped voxel extent before resizing and padding the display grid.
+      for (si in seq_along(slice_maps)) {
+        axes <- switch(slice_df$plane[si], sagittal = 2:3, coronal = c(1L, 3L), axial = 1:2)
+        smap <- slice_maps[[si]]
+        slice_maps[[si]]$voxel_bounds <- list(range(smap$row_idx), range(smap$col_idx))
+        slice_maps[[si]]$pixel_spacing <- private$pvt_pixdim[axes]
+      }
+
       # Resample slices to target resolution if requested (both upsampling and downsampling supported)
       if (!is.null(target_resolution)) {
         discrete_images <- union(label_imgs, categorical_images)
         for (si in seq_along(slc)) {
-          axes <- switch(slice_df$plane[si], sagittal = 2:3, coronal = c(1L, 3L), axial = 1:2)
           source_dims <- dim(slc[[si]][[1L]])
-          target_dims <- pmax(1L, round(source_dims * private$pvt_pixdim[axes] / target_resolution))
+          spacing <- slice_maps[[si]]$pixel_spacing
+          target_dims <- resampled_dimensions(source_dims * spacing, target_resolution)
           if (all(source_dims == target_dims)) next
 
+          slice_maps[[si]]$pixel_spacing <- spacing * source_dims / target_dims
           target_x <- target_dims[1L]
           target_y <- target_dims[2L]
           smap <- slice_maps[[si]]
-          slice_maps[[si]]$row_idx <- seq(smap$row_idx[1L], smap$row_idx[source_dims[1L]], length.out = target_x)
-          slice_maps[[si]]$col_idx <- seq(smap$col_idx[1L], smap$col_idx[source_dims[2L]], length.out = target_y)
+          x_grid <- resample_axis(source_dims[1L], target_x, resample_interpolation)
+          y_grid <- resample_axis(source_dims[2L], target_y, resample_interpolation)
+          slice_maps[[si]]$row_idx <- smap$row_idx[1L] + (x_grid - 1)
+          slice_maps[[si]]$col_idx <- smap$col_idx[1L] + (y_grid - 1)
+          nearest_x <- floor(x_grid + 0.5)
+          nearest_y <- floor(y_grid + 0.5)
 
           resize_matrix <- function(mat, method) {
             # Explicit dimensions ensure imager uses the requested interpolation method.
@@ -791,7 +843,7 @@ ggbrain_images <- R6::R6Class(
           }
 
           resize_slice <- function(mat, method, preserve_zeros = FALSE) {
-            if (method == 1L) return(resize_matrix(mat, method))
+            if (method == 1L) return(mat[nearest_x, nearest_y, drop = FALSE])
 
             finite <- is.finite(mat)
             valid <- finite & (preserve_zeros | abs(mat) > private$pvt_zero_tol)
@@ -1018,6 +1070,8 @@ ggbrain_images <- R6::R6Class(
           plane = plane,
           slice_number = slice_df$slice_number[idx],
           slice_coord_world = slice_coord,
+          pixel_aspect = unname(smap$pixel_spacing[2L] / smap$pixel_spacing[1L]),
+          voxel_bounds = smap$voxel_bounds,
           dim1_vox = smap$row_idx,
           dim2_vox = smap$col_idx,
           dim1_world = dim1_world,

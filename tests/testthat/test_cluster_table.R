@@ -336,6 +336,8 @@ test_that("cluster_table() generates table_note and format_cluster_table(output 
   expect_equal(flextable::nrow_part(ft_peak, "header"), 2L)
   expect_equal(flextable::nrow_part(ft_peak, "footer"), 1L)
   expect_true("Peak (mm)" %in% unlist(ft_peak$header$dataset[1L, ]))
+  expect_equal(as.numeric(ft_peak$body$dataset[["Peak z"]]), round(tbl$peak_z))
+  expect_equal(as.numeric(ft_peak$body$dataset[["z"]]), round(tbl$peak_value, 2))
   expect_true(grepl("^Note\\. ", ft_peak$footer$dataset[1L, 1L]))
 
   # coords = "both" has both Peak (mm) and CoM (mm) spanners
@@ -407,4 +409,55 @@ test_that("save_cluster_table() exports to CSV, DOCX, and HTML cleanly", {
   docx_ft <- tempfile(fileext = ".docx")
   on.exit(unlink(docx_ft), add = TRUE)
   expect_true(file.exists(save_cluster_table(ft, docx_ft)))
+})
+
+test_that("peak statistics and anatomical coordinates survive CSV export", {
+  a <- array(0, c(5, 5, 3))
+  a[3, 3, 2] <- 7.25
+  spec <- ggbrain() + images(list(a = RNifti::asNifti(a)))
+  tbl <- cluster_table(spec, definition = "a")
+  path <- tempfile(fileext = ".csv")
+  on.exit(unlink(path))
+  for (coords in c("peak", "com", "both")) {
+    save_cluster_table(tbl, path, coords = coords, stat_name = "z")
+    csv <- utils::read.csv(path, check.names = FALSE)
+    expect_equal(csv$z, 7.25)
+    if (coords != "com") expect_equal(csv[["Peak z"]], 1)
+    if (coords != "peak") expect_equal(csv[["CoM z"]], 1)
+  }
+})
+
+test_that("cluster measurements use millimetres for all NIfTI spatial units", {
+  a <- array(0, c(7, 3, 3))
+  a[2:6, 2, 2] <- c(8, 1, 1, 1, 6)
+  measure <- function(unit, scale) {
+    v <- make_mni_synthetic_nifti(a, pixdim = c(2, 3, 4) * scale,
+                                  origin = c(2, -5, 2) * scale)
+    RNifti::pixunits(v) <- unit
+    spec <- ggbrain() + images(list(a = v))
+    cluster_table(spec, definition = "a", subpeaks = TRUE, min_peak_dist = 8)
+  }
+  mm <- measure("mm", 1)
+  expect_equal(mm$peak_x, c(4, 12))
+  expect_equal(mm$volume_mm3[1], 120)
+  expect_equal(mm$hemisphere, c("Midline", "R"))
+  for (other in list(measure("m", .001), measure("um", 1000))) {
+    expect_equal(other, mm, tolerance = 1e-6)
+  }
+})
+
+test_that("translated affines classify both midline boundaries consistently", {
+  a <- array(0, c(60, 3, 3))
+  a[c(48, 49, 53, 54), 2, 2] <- c(-8, 5, -6, 7)
+  measure <- function(unit, scale) {
+    v <- make_mni_synthetic_nifti(a, pixdim = rep(2 * scale, 3),
+                                  origin = c(-100, 0, 0) * scale)
+    RNifti::pixunits(v) <- unit
+    tab <- cluster_table(ggbrain() + images(list(a = v)), definition = "a")
+    tab$hemisphere[order(tab$peak_i)]
+  }
+  for (unit in c("mm", "m", "um")) {
+    scale <- switch(unit, mm = 1, m = .001, um = 1000)
+    expect_identical(measure(unit, scale), c("L", "Midline", "Midline", "R"))
+  }
 })

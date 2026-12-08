@@ -16,33 +16,6 @@ replace_array_subset_value <- function(expr, replacement) {
   as.call(args)
 }
 
-transform_array_subset_calls <- function(expr) {
-  if (!is.call(expr)) return(expr)
-
-  if (identical(expr[[1L]], as.name("["))) {
-    if (length(expr) != 3L) {
-      stop("Cluster contrast subsetting must use exactly one condition inside brackets.")
-    }
-    value_expr <- transform_array_subset_calls(expr[[2L]])
-    condition_expr <- replace_array_subset_value(expr[[3L]], expr[[2L]])
-    return(as.call(list(
-      as.name(".mask_array"),
-      value_expr,
-      transform_array_subset_calls(condition_expr)
-    )))
-  }
-
-  args <- as.list(expr)
-  if (length(args) > 1L) {
-    for (i in 2L:length(args)) {
-      if (!identical(args[[i]], quote(expr = ))) {
-        args[i] <- list(transform_array_subset_calls(args[[i]]))
-      }
-    }
-  }
-  as.call(args)
-}
-
 contains_unsupported_cluster_call <- function(expr) {
   if (!is.call(expr)) return(FALSE)
 
@@ -92,6 +65,7 @@ evaluate_definition_3d <- function(img_obj, definition, contrasts = NULL) {
   zero_tol <- img_obj$zero_tol
   image_cache <- new.env(parent = emptyenv())
   contrast_cache <- new.env(parent = emptyenv())
+  measured_contrasts <- character(0)
   resolving <- character(0)
   reference_images <- character(0)
 
@@ -145,7 +119,7 @@ evaluate_definition_3d <- function(img_obj, definition, contrasts = NULL) {
     get(key, envir = image_cache, inherits = FALSE)
   }
 
-  mask_array <- function(value, keep) {
+  mask_array <- function(value, keep, output_vars, background_values) {
     if (length(keep) == 1L && is.logical(keep)) {
       keep <- array(rep(isTRUE(keep), prod(expected_dims)), dim = expected_dims)
     }
@@ -158,8 +132,7 @@ evaluate_definition_3d <- function(img_obj, definition, contrasts = NULL) {
     if (!identical(dim(value), expected_dims)) {
       stop("The expression before a cluster contrast bracket must evaluate to a volume matching the input images.")
     }
-    value[is.na(keep) | !keep] <- 0
-    value
+    mask_contrast_values(value, keep, output_vars, background_values)
   }
 
   evaluate_expression <- function(expression, label) {
@@ -177,7 +150,7 @@ evaluate_definition_3d <- function(img_obj, definition, contrasts = NULL) {
       stop("Categorical case_when() contrasts are not supported for cluster definitions.")
     }
 
-    transformed <- transform_array_subset_calls(expr)
+    transformed <- transform_contrast_subset_calls(expr)
     variables <- all.vars(transformed)
     unknown <- setdiff(variables, c(image_names, names(contrasts), names(column_map)))
     if (length(unknown) > 0L) {
@@ -189,7 +162,6 @@ evaluate_definition_3d <- function(img_obj, definition, contrasts = NULL) {
     }
 
     eval_env <- new.env(parent = baseenv())
-    eval_env$.mask_array <- mask_array
     eval_env$`%in%` <- function(x, table) {
       res <- match(x, table, nomatch = 0L) > 0L
       if (!is.null(dim(x))) dim(res) <- dim(x)
@@ -211,6 +183,11 @@ evaluate_definition_3d <- function(img_obj, definition, contrasts = NULL) {
       }
     }
 
+    background_values <- c(paste0(image_names, ".value"),
+                           setdiff(c(image_names, names(contrasts)), measured_contrasts))
+    eval_env$.mask_vec <- function(value, keep, output_vars) {
+      mask_array(value, keep, output_vars, background_values)
+    }
     value <- tryCatch(
       eval(transformed, envir = eval_env),
       error = function(e) {
@@ -231,6 +208,10 @@ evaluate_definition_3d <- function(img_obj, definition, contrasts = NULL) {
     }
     if (!is.numeric(value) && !is.logical(value)) {
       stop("Cluster definitions must evaluate to numeric or logical volumes; categorical contrasts are not supported.")
+    }
+    if (label %in% names(contrasts) && is.numeric(value) &&
+        any(!collect_contrast_output_vars(transformed) %in% background_values)) {
+      measured_contrasts <<- union(measured_contrasts, label)
     }
     value
   }

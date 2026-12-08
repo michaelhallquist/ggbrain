@@ -35,7 +35,8 @@ Default: \code{2L}.}
 Default: \code{1L}.}
 
 \item{stat_name}{Display label for the peak statistic column (e.g., \code{"t"}, \code{"z"}, or \code{"Peak"}).
-Default: \code{"Peak"}.}
+Default: \code{"Peak"}. Coordinate columns carry a Peak or CoM prefix when the label is x, y, or z.
+Other labels that match an included column receive a \code{ (statistic)} suffix.}
 
 \item{include_volume}{Logical; whether to include physical volume (\code{Volume (mm^3)}). Default: \code{TRUE}.}
 

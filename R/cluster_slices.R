@@ -293,7 +293,8 @@ compute_cluster_slices <- function(images, definition, nclusters, min_clust_size
   # 6. Convert voxel coordinates to world coordinates
   # Center of mass in voxel space (1-indexed for R)
   com_voxels <- as.matrix(top_clusters[, c("com_i", "com_j", "com_k")])
-  com_world <- RNifti::voxelToWorld(com_voxels, nii_head)
+  affine_mm <- nifti_affine_mm(nii_head)
+  com_world <- RNifti::voxelToWorld(com_voxels, affine_mm)
   if (is.null(dim(com_world))) {
     com_world <- matrix(com_world, ncol = 3, byrow = TRUE)
   }
@@ -307,7 +308,7 @@ compute_cluster_slices <- function(images, definition, nclusters, min_clust_size
   coord_idx <- switch(plane, sagittal = 1, coronal = 2, axial = 3)
   if (select_voxel) {
     indices <- select_cluster_voxels(
-      labeled_volume, top_clusters$cluster_id, contrast_values, com_voxels, nii_head, slice_at
+      labeled_volume, top_clusters$cluster_id, contrast_values, com_voxels, affine_mm, slice_at
     )
     voxels <- arrayInd(indices, dim(labeled_volume))
     top_clusters$slice_i <- voxels[, 1L]
@@ -316,9 +317,8 @@ compute_cluster_slices <- function(images, definition, nclusters, min_clust_size
     top_clusters$slice_value <- as.numeric(contrast_values[indices])
     slice_coords <- sprintf("%s = %d", c("i", "j", "k")[coord_idx], voxels[, coord_idx])
   } else {
-    xform_mat <- RNifti::xform(nii_head)
-    extent <- (img_obj$dim()[coord_idx] - 1) * xform_mat[coord_idx, coord_idx]
-    bounds <- sort(xform_mat[coord_idx, 4L] + c(0, extent))
+    extent <- (img_obj$dim()[coord_idx] - 1) * affine_mm[coord_idx, coord_idx]
+    bounds <- sort(affine_mm[coord_idx, 4L] + c(0, extent))
     world <- com_world[, coord_idx]
     coord_vals <- round(world, 1)
     # Keep reporting millimeters on cardinal grids, including centers at a rounded edge.
@@ -327,7 +327,7 @@ compute_cluster_slices <- function(images, definition, nclusters, min_clust_size
 
     # An oblique plane cannot be selected by one world coordinate. Also avoid
     # clamping an unrounded center outside the affine bounds beyond float32 noise.
-    use_voxel <- noncardinal_axes(xform_mat)[coord_idx] |
+    use_voxel <- noncardinal_axes(affine_mm)[coord_idx] |
       world < bounds[1L] - 1e-4 | world > bounds[2L] + 1e-4
     slice_coords[use_voxel] <- sprintf("%s = %d", c("i", "j", "k")[coord_idx],
                                        round(com_voxels[use_voxel, coord_idx]))
@@ -378,7 +378,7 @@ compute_cluster_slices <- function(images, definition, nclusters, min_clust_size
 }
 
 
-select_cluster_voxels <- function(labels, cluster_ids, values, centers, header, slice_at) {
+select_cluster_voxels <- function(labels, cluster_ids, values, centers, affine_mm, slice_at) {
   indices <- which(labels %in% cluster_ids)
   by_cluster <- split(indices, factor(labels[indices], levels = cluster_ids))
   if (slice_at == "peak") {
@@ -386,7 +386,7 @@ select_cluster_voxels <- function(labels, cluster_ids, values, centers, header, 
   }
 
   # Convert voxel offsets to millimeter offsets, including anisotropy and affine shear.
-  linear_transform <- RNifti::xform(header)[1:3, 1:3, drop = FALSE]
+  linear_transform <- affine_mm[1:3, 1:3, drop = FALSE]
   vapply(seq_along(by_cluster), function(i) {
     voxels <- by_cluster[[i]]
     offsets <- sweep(arrayInd(voxels, dim(labels)), 2L, centers[i, ], "-")

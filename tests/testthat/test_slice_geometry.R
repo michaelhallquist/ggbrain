@@ -94,3 +94,47 @@ test_that("target_resolution supports preclinical sub-0.1mm and coarse >10mm vox
   expect_error(target_resolution(Inf), "finite")
   expect_error(target_resolution(NA_real_), "May not be NA")
 })
+
+test_that("native and resampled panels preserve physical in-plane proportions", {
+  v <- RNifti::asNifti(array(1, c(5, 5, 5)))
+  RNifti::pixdim(v) <- c(1, 3, 2)
+  for (slice in c("i=3", "j=3", "k=3")) {
+    spec <- ggbrain() + images(list(a = v)) + slices(slice) + geom_brain("a")
+    expected <- switch(slice, "i=3" = 2/3, "j=3" = 2, "k=3" = 3)
+    for (p in list(spec, spec + target_resolution(1), spec + target_resolution(2))) {
+      b <- ggplot2::ggplot_build(render(p)[[1]])
+      expect_equal(b$layout$coord$aspect(b$layout$panel_params[[1]]), expected)
+    }
+  }
+})
+
+test_that("target resolution gives the same grid in equivalent spatial units", {
+  a <- array(seq_len(75), c(5, 5, 3))
+  image <- function(unit, spacing) {
+    v <- RNifti::asNifti(a)
+    RNifti::pixdim(v) <- rep(spacing, 3)
+    RNifti::pixunits(v) <- unit
+    RNifti::sform(v) <- structure(diag(c(rep(spacing, 3), 1)), code = 4L)
+    v
+  }
+  mm <- image("mm", 2)
+  metres <- image("m", .002)
+  render_slice <- function(v, resolution) {
+    p <- ggbrain() + images(list(a = v)) + slices("k=2") + geom_brain("a") +
+      target_resolution(resolution, interpolation = "nearest")
+    p$get_slice_data("a", as_matrix = TRUE)[[1L]]
+  }
+  expect_identical(dim(render_slice(metres, 1)), c(10L, 10L))
+  expect_equal(render_slice(metres, 1), render_slice(mm, 1))
+  # R rounds 2.5 pixels to two in both unit encodings.
+  expect_identical(dim(render_slice(metres, 4)), c(2L, 2L))
+  expect_equal(render_slice(image("um", 2000), 1000), render_slice(mm, 1000))
+
+  # Both validation and world-coordinate slice selection use the same units.
+  mixed <- ggbrain_images$new(list(mm = mm)) + ggbrain_images$new(list(m = metres))
+  slice <- mixed$get_slices("z=2", target_resolution = 1)
+  expect_equal(slice$slice_number, 2L)
+  expect_equal(slice$slice_matrix[[1L]]$mm, slice$slice_matrix[[1L]]$m)
+  slice_m <- ggbrain_images$new(list(m = metres))$get_slices("z=2", target_resolution = 1)
+  expect_equal(slice_m$slice_grid[[1L]]$slice_coord_world, 2, tolerance = 1e-6)
+})
