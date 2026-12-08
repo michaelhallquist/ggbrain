@@ -13,6 +13,7 @@ ggbrain_label <- R6::R6Class(
     pvt_data = NULL, # data.frame containing label data with coordinates of label positions
     pvt_image = NULL, # placeholder for image that contains relevant slice data
     pvt_geom = NULL,
+    pvt_avoid_leader_lines = FALSE,
     pvt_label_column = "label",
     pvt_min_px = 1L # minimum number of pixels on a slice required to display label
   ),
@@ -72,6 +73,9 @@ ggbrain_label <- R6::R6Class(
     }
   ),
   public = list(
+    #' @field region_map Optional matrix of ROI values on the panel's display grid, used for repel placement.
+    region_map = NULL,
+
     #' @field addl_args a named list of additional argument to be passed to geom_text/geom_label at render
     addl_args = NULL,
 
@@ -83,7 +87,10 @@ ggbrain_label <- R6::R6Class(
     #' @param label_column the column in \code{data} that should be drawn as labels on the plot
     #' @param min_px the minimum number of pixels on a slice required to display label. Default: 1
     #' @param ... All other arguments that will be passed directly to geom_text or geom_label such as hjust, size, and color
-    initialize = function(data = NULL, geom="text", image = NULL, label_column = NULL, min_px = NULL, ...) {
+    #' @param avoid_leader_lines Whether to check straight leader lines for obstruction when placing repelled labels.
+    initialize = function(data = NULL, geom="text", image = NULL, label_column = NULL, min_px = NULL, ..., avoid_leader_lines = FALSE) {
+      checkmate::assert_flag(avoid_leader_lines)
+      private$pvt_avoid_leader_lines <- avoid_leader_lines
       self$addl_args <- list(...)
       self$data <- data
       if (!is.null(min_px)) self$min_px <- min_px
@@ -101,7 +108,6 @@ ggbrain_label <- R6::R6Class(
       # if no data are provided, then there is nothing to label
       if (is.null(private$pvt_data)) return(base_gg)
       checkmate::assert_class(base_gg, "gg")
-      n_layers <- length(base_gg$layers)
 
       # enforce presence of label column at the stage of adding labels
       if (!private$pvt_label_column %in% names(private$pvt_data)) {
@@ -114,8 +120,20 @@ ggbrain_label <- R6::R6Class(
         df <- df %>% dplyr::filter(n >= !!self$min_px)
       }
       
-      # for now, always na.rm=TRUE to remove warnings about missing labels
-      self$addl_args$na.rm <- TRUE
+      args <- self$addl_args
+      args$na.rm <- TRUE
+      if (private$pvt_geom %in% c("text_repel", "label_repel") &&
+          is.matrix(self$region_map) && "value" %in% names(df) && nrow(df) &&
+          !any(c("position", "nudge_x", "nudge_y", "stat") %in% names(args))) {
+        labels <- private$pvt_data[[private$pvt_label_column]]
+        values <- private$pvt_data$value[!is.na(labels) & nzchar(as.character(labels))]
+        placement <- region_repel_positions(df, private$pvt_label_column, self$region_map, values, args,
+                                            private$pvt_avoid_leader_lines)
+        args$nudge_x <- placement$x - placement$anchor_x
+        args$nudge_y <- placement$y - placement$anchor_y
+        df$dim1 <- placement$anchor_x
+        df$dim2 <- placement$anchor_y
+      }
       
       # return the modified ggplot object with the labels added
       base_gg +
@@ -130,7 +148,7 @@ ggbrain_label <- R6::R6Class(
                 label = !!rlang::sym(private$pvt_label_column)
               )
             ),
-            self$addl_args
+            args
           )
         )
     }

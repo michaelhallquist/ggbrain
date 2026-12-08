@@ -12,6 +12,8 @@ R6 class for adding labels to a ggbrain_panel
 \section{Public fields}{
   \if{html}{\out{<div class="r6-fields">}}
   \describe{
+    \item{\code{region_map}}{Optional matrix of ROI values on the panel's display grid, used for repel placement.}
+
     \item{\code{addl_args}}{a named list of additional argument to be passed to geom_text/geom_label at render}
   }
   \if{html}{\out{</div>}}
@@ -51,7 +53,8 @@ The dim1 and dim2 columns control where the labels will appear on the panel}
   image = NULL,
   label_column = NULL,
   min_px = NULL,
-  ...
+  ...,
+  avoid_leader_lines = FALSE
 )}
     \if{html}{\out{</div>}}
   }
@@ -65,6 +68,7 @@ The dim1 and dim2 columns control where the labels will appear on the panel}
       \item{\code{label_column}}{the column in \code{data} that should be drawn as labels on the plot}
       \item{\code{min_px}}{the minimum number of pixels on a slice required to display label. Default: 1}
       \item{\code{...}}{All other arguments that will be passed directly to geom_text or geom_label such as hjust, size, and color}
+      \item{\code{avoid_leader_lines}}{Whether to check straight leader lines for obstruction when placing repelled labels.}
     }
     \if{html}{\out{</div>}}
   }
