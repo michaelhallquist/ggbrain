@@ -61,3 +61,22 @@ test_that("ggbrain_plot$generate_plot() accepts list, ggbrain_layer, and charact
   expect_error(gp$generate_plot(layers = list(42)), "Cannot determine how to assign layers")
   expect_error(gp$generate_plot(layers = 123), "Unclear layers input")
 })
+
+test_that("panels sharing a base theme keep their individual styles", {
+  img <- ggbrain_images$new(list(underlay = RNifti::asNifti(array(1:12, c(2, 2, 3)))))
+  gp <- ggbrain_plot$new(slice_data = img$get_slices(paste0("k=", 1:3)), base_size = 10)
+  gp$panel_settings <- list(
+    list(bg_color = "white", clip = "on"),
+    list(base_size = 18),
+    list(bg_color = "black", theme_custom = ggplot2::theme(text = ggplot2::element_text(face = "bold")))
+  )
+  p <- gp$generate_plot(layers = "underlay")$plot()
+
+  expect_equal(vapply(1:3, function(i) p[[i]]$theme$text$size, numeric(1)), c(10, 18, 10))
+  expect_equal(p[[1]]$theme$panel.background$fill, "white")
+  expect_equal(p[[3]]$theme$panel.background$fill, "black")
+  expect_equal(p[[1]]$coordinates$clip, "on")
+  expect_equal(p[[3]]$coordinates$clip, "off")
+  expect_false(identical(p[[1]]$theme$text$face, "bold"))
+  expect_equal(p[[3]]$theme$text$face, "bold")
+})

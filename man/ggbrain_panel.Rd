@@ -54,7 +54,8 @@ in typical use of the package. Instead, look at \code{slices()}.
   region_labels = NULL,
   base_size = NULL,
   clip = NULL,
-  pixel_aspect = 1
+  pixel_aspect = 1,
+  base_theme = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -81,6 +82,8 @@ and passed to ggplot2::annotate()}
 Default: \code{"off"}, preventing orientation labels, repelled region labels, and out-of-bounds
 annotations from being truncated without altering panel aspect ratios.}
       \item{\code{pixel_aspect}}{Physical height of a display pixel divided by its width.}
+      \item{\code{base_theme}}{Optional base theme shared by panels with the same font size.
+Defaults to \code{theme_void(base_size = base_size)}.}
     }
     \if{html}{\out{</div>}}
   }

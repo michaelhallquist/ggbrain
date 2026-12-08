@@ -386,6 +386,14 @@ ggbrain_plot <- R6::R6Class(
         }
       }
 
+      # Share the base theme within this render. Panel-specific styling is added separately.
+      base_sizes <- vapply(seq_len(nrow(slice_df)), function(i) {
+        panel_settings[[i]]$base_size %||% private$pvt_base_size
+      }, numeric(1))
+      theme_sizes <- unique(base_sizes)
+      base_themes <- lapply(theme_sizes, ggplot2::theme_void)
+      theme_indices <- match(base_sizes, theme_sizes)
+
       # generate a list of panel objects that combine layers and slice data
       private$pvt_ggbrain_panels <- lapply(seq_len(nrow(slice_df)), function(i) {
         # match slice data with layers
@@ -507,7 +515,6 @@ ggbrain_plot <- R6::R6Class(
             pan_i$text_color <- private$pvt_text_color
           }
         }
-        if (is.null(pan_i$base_size)) pan_i$base_size <- private$pvt_base_size
 
         # add crosshair and orientation annotations if requested
         slice_index <- slice_df$slice_index[i]
@@ -589,7 +596,8 @@ ggbrain_plot <- R6::R6Class(
           theme_custom = pan_i$theme_custom,
           annotations = if (length(annotations)) annotations else NULL,
           region_labels = slc_labels,
-          base_size = pan_i$base_size,
+          base_size = base_sizes[[i]],
+          base_theme = base_themes[[theme_indices[[i]]]],
           clip = pan_i$clip,
           pixel_aspect = private$pvt_slices$slice_grid[[slice_index]]$pixel_aspect %||% 1
         )

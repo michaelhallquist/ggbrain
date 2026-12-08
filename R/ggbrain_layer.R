@@ -240,12 +240,12 @@ ggbrain_layer <- R6::R6Class(
         }
       }
 
-      # Thread and speck detection operate on occupied pixels.
-      if (measured) dmat <- 1L * !is.na(dmat)
-      vcols <- setdiff(names(d), c("dim1", "dim2", "image"))
-
-      # dim1.dim2 string used for matching rows to drop/NA
-      dind <- paste(d$dim1, d$dim2, sep = ".")
+      if (private$pvt_trim_threads > 0L || private$pvt_remove_specks > 0L) {
+        # Match occupied pixels back to the rows affected by trimming.
+        if (measured) dmat <- 1L * !is.na(dmat)
+        vcols <- setdiff(names(d), c("dim1", "dim2", "image"))
+        dind <- paste(d$dim1, d$dim2, sep = ".")
+      }
 
       # find any thread pixels (iteratively find pixels with few neighbors)
       if (private$pvt_trim_threads > 0L) {
