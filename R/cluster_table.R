@@ -1,3 +1,7 @@
+# NIfTI-1 stores affine coefficients in single precision. Allow one float32
+# epsilon at the threshold when comparing physical distances in millimetres.
+distance_roundoff_mm <- function(distance) max(1, distance) * 2^-23
+
 # Internal helper: find primary peak and optional distance-separated local sub-peaks within a cluster
 find_cluster_peaks <- function(vox_idx, dims, values, affine_mm, subpeaks = FALSE,
                                min_peak_dist = 12, max_subpeaks = 3L) {
@@ -46,6 +50,7 @@ find_cluster_peaks <- function(vox_idx, dims, values, affine_mm, subpeaks = FALS
 
     cand_pos <- setdiff(which(is_local_max), primary_pos)
     if (length(cand_pos) > 0L) {
+      min_peak_dist <- min_peak_dist - distance_roundoff_mm(min_peak_dist)
       cand_pos <- cand_pos[order(-mags[cand_pos], vox_idx[cand_pos])]
       for (p in cand_pos) {
         if (length(selected) >= 1L + max_subpeaks) break
@@ -79,6 +84,7 @@ infer_hemisphere <- function(peak_x, cluster_x = NULL, xform_code = 0L,
   if (is.null(xform_code) || length(xform_code) == 0L || is.na(xform_code) || xform_code == 0L) {
     return(NA_character_)
   }
+  midline_tol <- midline_tol + distance_roundoff_mm(midline_tol)
   if (!isTRUE(is_subpeak) && !is.null(cluster_x) && length(cluster_x) > 0L) {
     frac_l <- mean(cluster_x < -midline_tol)
     frac_r <- mean(cluster_x > midline_tol)

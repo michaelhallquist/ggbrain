@@ -432,15 +432,15 @@ test_that("cluster measurements use millimetres for all NIfTI spatial units", {
   a[2:6, 2, 2] <- c(8, 1, 1, 1, 6)
   measure <- function(unit, scale) {
     v <- make_mni_synthetic_nifti(a, pixdim = c(2, 3, 4) * scale,
-                                  origin = c(6, -5, 2) * scale)
+                                  origin = c(2, -5, 2) * scale)
     RNifti::pixunits(v) <- unit
     spec <- ggbrain() + images(list(a = v))
-    cluster_table(spec, definition = "a", subpeaks = TRUE, min_peak_dist = 7)
+    cluster_table(spec, definition = "a", subpeaks = TRUE, min_peak_dist = 8)
   }
   mm <- measure("mm", 1)
-  expect_equal(mm$peak_x, c(8, 16))
+  expect_equal(mm$peak_x, c(4, 12))
   expect_equal(mm$volume_mm3[1], 120)
-  expect_equal(mm$hemisphere, c("R", "R"))
+  expect_equal(mm$hemisphere, c("Midline", "R"))
   for (other in list(measure("m", .001), measure("um", 1000))) {
     expect_equal(other, mm, tolerance = 1e-6)
   }
