@@ -252,3 +252,72 @@ test_that("inline contrast collisions warn, slice_matrix stays in sync, and disc
     "Circular contrast dependency"
   )
 })
+
+test_that("self-referential replacements read the preceding native contrast", {
+  img <- ggbrain_images$new(list(a = RNifti::asNifti(array(rep(1:4, 6), c(4, 3, 2)))))
+  base <- ggbrain(images = img) + slices("k=1")
+  expected <- rep(c(NA, NA, 6, 8), 3)
+  p <- base + define(a := a * 2) + geom_brain("a := a[a > 4]")
+  expect_equal(suppressWarnings(p$get_slice_data("a")[[1]]$value), expected)
+  p <- base + define(pos := a * 2) + geom_brain("pos := pos[pos > 4]")
+  expect_warning(d <- p$get_slice_data("pos"), "overwrite existing contrast")
+  expect_equal(d[[1]]$value, expected)
+
+  img$add_contrasts(c(pos = "a * 2"))
+  p <- ggbrain(images = img) + slices("k=1") + define(pos := pos + 1) +
+    geom_brain("pos := pos[pos.value > 5]")
+  expect_warning(d <- p$get_slice_data("pos"), "overwrite existing contrast")
+  expect_equal(d[[1]]$value, rep(c(NA, NA, 7, 9), 3))
+  expect_equal(as.vector(evaluate_definition_3d(img, "pos", p$ggb_contrasts)$values),
+               rep(c(3, 5, 7, 9), 6))
+})
+
+test_that("string predicates preserve the native grid in atlas masks and conjunctions", {
+  img <- ggbrain_images$new(list(a = RNifti::asNifti(array(rep(1:4, 6), c(4, 3, 2)))))
+  img$add_labels(a = data.frame(value = 1:4, roi = c("Left A", "Left B", "Right A", "Right B")))
+  d <- img$get_slices("k=1", contrasts = c(
+    left = "a[grepl('^left', a.roi, ignore.case = TRUE)]",
+    prefix = "a[startsWith(a.roi, 'Left')]",
+    side = "case_when(startsWith(a.roi, 'Left') ~ 'L', TRUE ~ 'R')"
+  ))$slice_data[[1]]
+  expect_equal(d$left$value, rep(c(1, 2, NA, NA), 3))
+  expect_equal(d$prefix$value, d$left$value)
+  expect_equal(as.character(d$side$label), rep(c("L", "L", "R", "R"), 3))
+  expect_equal(sum(evaluate_definition_3d(img, "grepl('Left', a.roi)")$mask), 12)
+})
+
+test_that("qualified and bare if_else share voxelwise semantics", {
+  img <- ggbrain_images$new(list(a = RNifti::asNifti(array(rep(1:4, 6), c(4, 3, 2)))))
+  d <- img$get_slices("k=1", contrasts = c(
+    qualified = "dplyr::if_else(a > 2, a, 0L)", bare = "if_else(a > 2, a, 0L)"
+  ))$slice_data[[1]]
+  expect_equal(d$qualified$value, rep(c(NA, NA, 3, 4), 3))
+  expect_equal(d$qualified$value, d$bare$value)
+  expect_equal(sum(evaluate_definition_3d(img, "a[dplyr::if_else(a > 2, TRUE, FALSE)]")$mask), 12)
+})
+
+test_that("a shorter contrast prefix does not hide a dotted atlas name", {
+  img <- ggbrain_images$new(list(a.foo = RNifti::asNifti(array(rep(1:4, 6), c(4, 3, 2)))))
+  img$add_labels(a.foo = data.frame(value = 1:4, beta = c(0, 1, 3, 5)))
+  d <- img$get_slices("k=1", contrasts = c(
+    a = "a.foo * 2", b = "a.foo.beta", copy = "a.foo.value", a.kept = "a.foo[a.foo < 4]",
+    sub = "a.kept.beta"
+  ))$slice_data[[1]]
+  expect_equal(d$b$value, rep(c(0, 1, 3, 5), 3))
+  expect_equal(d$copy$value, d$a.foo$value)
+  expect_equal(d$sub$value, rep(c(0, 1, 3, NA), 3))
+})
+
+test_that("explicit pixel evaluation invalidates a matching native definition only once", {
+  img <- ggbrain_images$new(list(a = RNifti::asNifti(array(rep(1:4, 6), c(4, 3, 2)))))
+  sl <- img$get_slices("k=1", contrasts = c(sq = "a^2", dep = "sq + 1"),
+                       target_resolution = 0.5, resample_interpolation = 3L)
+  before <- sl$slice_data[[1]]
+  expect_false(isTRUE(all.equal(before$sq$value, before$a$value^2)))
+  expect_warning(sl$compute_contrasts(c(sq = "a^2")), "replaced")
+  d <- sl$slice_data[[1]]
+  expect_equal(d$sq$value, d$a$value^2)
+  expect_equal(d$dep$value, d$a$value^2 + 1)
+  expect_equal(as.vector(sl$slice_matrix[[1]]$sq), d$sq$value)
+  expect_silent(sl$compute_contrasts(c(sq = "a^2", dep = "sq + 1")))
+})

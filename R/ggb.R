@@ -593,10 +593,10 @@ ggb <- R6::R6Class(
       )
       layer_sources <- layer_info$layer_sources
       inline_contrasts <- layer_info$inline_contrasts
-      contrasts <- as.list(img$contrasts)
+      contrasts <- img$contrasts
       if (length(self$ggb_contrasts)) {
         checkmate::assert_list(self$ggb_contrasts, names = "unique")
-        contrasts[names(self$ggb_contrasts)] <- self$ggb_contrasts
+        contrasts <- merge_contrast_definitions(contrasts, self$ggb_contrasts)
       }
       if (length(inline_contrasts)) {
         checkmate::assert_list(inline_contrasts, names = "unique")
@@ -610,9 +610,9 @@ ggb <- R6::R6Class(
             paste(replaced, collapse = ", ")
           )
         }
-        contrasts[names(inline_contrasts)] <- inline_contrasts
+        contrasts <- merge_contrast_definitions(contrasts, inline_contrasts)
       }
-      slc <- private$get_slices_for_render(img, cluster_images, render_layers, unlist(contrasts))
+      slc <- private$get_slices_for_render(img, cluster_images, render_layers, contrasts)
 
       # populate source fields in layers so that the appropriate layer can be looked up from slices
       render_layers <- private$assign_layer_sources(layer_sources, render_layers)

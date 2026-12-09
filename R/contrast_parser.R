@@ -32,16 +32,18 @@ collect_contrast_output_vars <- function(node) {
   unique(unlist(lapply(args, collect_contrast_output_vars), use.names = FALSE))
 }
 
-transform_contrast_subset_calls <- function(node) {
+transform_contrast_subset_calls <- function(node, volume = FALSE) {
   if (!is.call(node)) return(node)
 
+  # Qualified calls bypass the volume evaluator's dimension-preserving helpers.
+  if (volume && identical(node[[1L]], quote(dplyr::if_else))) node[[1L]] <- as.name("if_else")
   if (identical(node[[1L]], as.name("["))) {
     if (length(node) != 3L) {
       stop("Contrast subsetting must use exactly one condition inside brackets.")
     }
-    lhs <- transform_contrast_subset_calls(node[[2L]])
+    lhs <- transform_contrast_subset_calls(node[[2L]], volume)
     cond_raw <- replace_array_subset_value(node[[3L]], node[[2L]])
-    cond <- transform_contrast_subset_calls(cond_raw)
+    cond <- transform_contrast_subset_calls(cond_raw, volume)
     lhs_vars <- collect_contrast_output_vars(lhs)
     return(as.call(list(as.name(".mask_vec"), lhs, cond, as.character(lhs_vars))))
   }
@@ -50,7 +52,7 @@ transform_contrast_subset_calls <- function(node) {
   if (length(args) > 1L) {
     for (i in 2L:length(args)) {
       if (!identical(args[[i]], quote(expr = ))) {
-        args[i] <- list(transform_contrast_subset_calls(args[[i]]))
+        args[i] <- list(transform_contrast_subset_calls(args[[i]], volume))
       }
     }
   }

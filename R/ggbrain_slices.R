@@ -1,7 +1,7 @@
 # Select changed contrasts and their cached dependents, in dependency order.
-contrast_updates <- function(cached, requested, image_names) {
+contrast_updates <- function(cached, requested, image_names, native = character()) {
   changed <- names(requested)[vapply(names(requested), function(nm) {
-    !identical(trimws(requested[[nm]]), trimws(cached[[nm]]))
+    nm %in% native || !identical(trimws(requested[[nm]]), trimws(cached[[nm]]))
   }, logical(1))]
   if (!length(changed)) return(list())
   definitions <- as.list(cached)
@@ -72,6 +72,7 @@ ggbrain_slices <- R6::R6Class(
     pvt_is_contrast = NULL, # denotes whether each layer in slice_data is a contrast or an image
     pvt_layer_names = NULL, # names of layers/images within each slice
     pvt_contrast_definitions = NULL,
+    pvt_native_contrasts = character(),
     pvt_orientation_labels = NULL,
     pvt_slice_grid = NULL,
 
@@ -192,6 +193,7 @@ ggbrain_slices <- R6::R6Class(
       if (!all_match) stop("Names of layers in $slice_data are not identical")
 
       private$pvt_contrast_definitions <- attr(slice_df, "contrast_definitions")
+      private$pvt_native_contrasts <- names(private$pvt_contrast_definitions)
       private$pvt_layer_names <- nm[[1]]
       private$pvt_is_contrast <- setNames(nm[[1]] %in% names(private$pvt_contrast_definitions), nm[[1]])
 
@@ -269,7 +271,9 @@ ggbrain_slices <- R6::R6Class(
         stop("Cannot use $compute_contrasts() if there are no slice_data in the object")
       }
 
-      contrast_list <- contrast_updates(private$pvt_contrast_definitions, contrast_list, private$pvt_layer_names)
+      # An identical native expression has not yet been evaluated on display pixels.
+      contrast_list <- contrast_updates(private$pvt_contrast_definitions, contrast_list,
+                                        private$pvt_layer_names, private$pvt_native_contrasts)
       if (length(contrast_list) == 0L) return(self) # skip out if no contrasts to compute
 
       # check overlap with non-contrast data
@@ -383,6 +387,7 @@ ggbrain_slices <- R6::R6Class(
       private$pvt_slice_matrix <- slice_matrix
       private$pvt_layer_names <- names(slice_data[[1L]])
       private$pvt_is_contrast[names(contrast_list)] <- TRUE
+      private$pvt_native_contrasts <- setdiff(private$pvt_native_contrasts, names(contrast_list))
       private$pvt_contrast_definitions[names(contrast_list)] <- contrast_list # keep track of definitions
       return(self)
     },

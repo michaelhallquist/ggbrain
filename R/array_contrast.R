@@ -34,9 +34,26 @@ contains_unsupported_cluster_call <- function(expr) {
   }, logical(1L)))
 }
 
+# A replacement may read its own earlier binding. Keep the preceding batch
+# for those names only, so resolving it also uses its original dependencies.
+merge_contrast_definitions <- function(existing, updates) {
+  if (!length(updates)) return(existing)
+  if (!length(existing)) return(unlist(updates))
+  previous <- attr(existing, "previous")
+  for (nm in intersect(names(existing), names(updates))) {
+    if (!identical(trimws(existing[[nm]]), trimws(updates[[nm]]))) {
+      previous[[nm]] <- existing
+    }
+  }
+  existing[names(updates)] <- unlist(updates)
+  attr(existing, "previous") <- previous
+  existing
+}
+
 # Resolve dependencies lazily and share volume and lookup caches across a batch.
 # The cluster interface below accepts numeric/logical results only.
 volume_evaluator <- function(img_obj, contrasts, allow_categories = FALSE) {
+  previous <- attr(contrasts, "previous")
   if (is.null(contrasts)) {
     contrasts <- list()
   } else if (is.character(contrasts)) {
@@ -52,13 +69,9 @@ volume_evaluator <- function(img_obj, contrasts, allow_categories = FALSE) {
     stop(paste(prefix, "definition names must be unique."))
   }
 
-  # The cluster entry points also accept images with cached definitions.
-  # Explicit plot definitions take precedence over the cached versions.
-  if (!allow_categories && length(img_obj$contrasts)) {
-    cached <- as.list(img_obj$contrasts)
-    contrasts <- c(cached[setdiff(names(cached), names(contrasts))], contrasts)
-  }
   image_names <- img_obj$get_image_names()
+  sources <- union(image_names, names(contrasts))
+  sources <- sources[order(nchar(sources), decreasing = TRUE)]
   img_labels <- img_obj$get_labels()
   expected_dims <- img_obj$dim()
   zero_tol <- img_obj$zero_tol
@@ -97,6 +110,13 @@ volume_evaluator <- function(img_obj, contrasts, allow_categories = FALSE) {
     if (!is.null(dim(x))) dim(res) <- dim(x)
     res
   }
+  helper_env$grepl <- function(pattern, x, ...) {
+    result <- base::grepl(pattern, x, ...)
+    if (!is.null(dim(x))) dim(result) <- dim(x)
+    result
+  }
+  helper_env$startsWith <- preserve_dims(base::startsWith)
+  helper_env$endsWith <- preserve_dims(base::endsWith)
   helper_env$as.numeric <- preserve_dims(base::as.numeric)
   helper_env$as.double <- preserve_dims(base::as.double)
   helper_env$as.integer <- preserve_dims(base::as.integer)
@@ -143,7 +163,7 @@ volume_evaluator <- function(img_obj, contrasts, allow_categories = FALSE) {
     get(name, envir = image_cache, inherits = FALSE)
   }
 
-  get_image_column <- function(img_name, col_name) {
+  get_image_column <- function(img_name, col_name, prior = NULL) {
     derived <- img_name %in% names(contrasts) && !identical(img_name, resolving[length(resolving)])
     if (derived) {
       base_arr <- resolve_contrast(img_name)
@@ -151,7 +171,7 @@ volume_evaluator <- function(img_obj, contrasts, allow_categories = FALSE) {
     }
     key <- paste0(if (derived) "derived:" else "input:", img_name, ".", col_name)
     if (!exists(key, envir = image_cache, inherits = FALSE)) {
-      if (!derived) base_arr <- get_image(img_name)
+      if (!derived) base_arr <- if (is.null(prior)) get_image(img_name) else prior$values
       if (identical(col_name, "value")) {
         assign(key, base_arr, envir = image_cache)
       } else {
@@ -218,15 +238,26 @@ volume_evaluator <- function(img_obj, contrasts, allow_categories = FALSE) {
       stop("Categorical case_when() contrasts are not supported for cluster definitions.")
     }
 
-    transformed <- transform_contrast_subset_calls(expr)
+    transformed <- transform_contrast_subset_calls(expr, volume = TRUE)
     variables <- all.vars(transformed)
+    # Resolve the longest source first, including dotted input names.
+    columns <- setdiff(variables, sources)
+    owners <- vapply(columns, function(v) {
+      sources[match(TRUE, startsWith(v, paste0(sources, ".")))]
+    }, character(1L))
+    prior <- NULL
+    if (label %in% names(previous) && label %in% c(variables, owners)) {
+      prior <- volume_evaluator(img_obj, previous[[label]], allow_categories)(label)
+      reference_images <<- union(reference_images, prior$reference_image)
+      img_labels[[label]] <<- prior$labels
+      categories[[label]] <<- prior$levels
+    }
     # A subset may itself supply atlas columns to another definition.
-    for (variable in setdiff(variables, c(image_names, names(contrasts)))) {
-      candidates <- names(contrasts)[startsWith(variable, paste0(names(contrasts), "."))]
-      if (!length(candidates)) next
-      src <- candidates[which.max(nchar(candidates))]
-      if (identical(src, label) && src %in% image_names) next
-      resolve_contrast(src)
+    for (variable in columns) {
+      src <- owners[[variable]]
+      if (!src %in% names(contrasts)) next
+      if (identical(src, label) && is.null(prior) && src %in% image_names) next
+      if (!identical(src, label) || is.null(prior)) resolve_contrast(src)
       col <- substring(variable, nchar(src) + 2L)
       if (col == "value" || col %in% names(img_labels[[src]])) {
         column_map[[variable]] <<- list(image = src, column = col)
@@ -248,19 +279,23 @@ volume_evaluator <- function(img_obj, contrasts, allow_categories = FALSE) {
       is_self_image <- variable %in% image_names &&
         length(resolving) > 0L &&
         identical(variable, resolving[[length(resolving)]])
-      if (variable %in% names(contrasts) && !is_self_image) {
+      if (identical(variable, label) && !is.null(prior)) {
+        eval_env[[variable]] <- prior$values
+      } else if (variable %in% names(contrasts) && !is_self_image) {
         eval_env[[variable]] <- resolve_contrast(variable)
       } else if (variable %in% image_names) {
         eval_env[[variable]] <- get_image(variable)
       } else if (variable %in% names(column_map)) {
         col_spec <- column_map[[variable]]
-        eval_env[[variable]] <- get_image_column(col_spec$image, col_spec$column)
+        eval_env[[variable]] <- get_image_column(col_spec$image, col_spec$column,
+                                                 if (identical(col_spec$image, label)) prior)
       } else {
         stop(glue::glue("Unable to resolve {tolower(prefix)} variable '{variable}'."))
       }
     }
 
-    background <- setdiff(c(image_names, names(contrasts)), measured_contrasts)
+    measured_inputs <- if (isTRUE(prior$measured)) c(measured_contrasts, label) else measured_contrasts
+    background <- setdiff(sources, measured_inputs)
     background_values <- c(background, paste0(background, ".value"))
     eval_env$.mask_vec <- function(value, keep, output_vars) {
       mask_array(value, keep, output_vars, background_values)
@@ -305,10 +340,11 @@ volume_evaluator <- function(img_obj, contrasts, allow_categories = FALSE) {
       measured_contrasts <<- union(measured_contrasts, label)
     }
     if (label %in% names(contrasts) && length(output_vars) > 0L) {
+      parcels <- if (isTRUE(prior$discrete)) c(parcel_contrasts, label) else parcel_contrasts
       is_parcel_var <- vapply(output_vars, function(v) {
         (v %in% names(column_map) && column_map[[v]]$column != "value") ||
-          v %in% parcel_contrasts ||
-          v %in% paste0(parcel_contrasts, ".value")
+          v %in% parcels ||
+          v %in% paste0(parcels, ".value")
       }, logical(1L))
       if (all(is_parcel_var)) {
         parcel_contrasts <<- union(parcel_contrasts, label)
@@ -362,6 +398,9 @@ evaluate_definition_3d <- function(img_obj, definition, contrasts = NULL) {
   checkmate::assert_class(img_obj, "ggbrain_images")
   checkmate::assert_string(definition)
 
+  if (length(img_obj$contrasts)) {
+    contrasts <- merge_contrast_definitions(img_obj$contrasts, contrasts)
+  }
   result <- volume_evaluator(img_obj, contrasts)(definition)
   values <- result$values
   zero_tol <- img_obj$zero_tol
