@@ -1,6 +1,25 @@
+test_that("bundled prediction-error maps, anatomy and atlas share the original grid", {
+  files <- c(
+    "signed_pe_unthresholded", "signed_pe_ptfce_fwe_p05",
+    "absolute_pe_unthresholded", "absolute_pe_ptfce_fwe_p05",
+    "mni_template_2009c_pe_grid", "Schaefer_200_7networks_2009c_pe_grid"
+  )
+  extdata <- system.file("extdata", package = "ggbrain", mustWork = TRUE)
+  volumes <- lapply(file.path(extdata, paste0(files, ".nii.gz")), RNifti::readNifti)
+  for (i in seq_along(volumes)) {
+    img <- volumes[[i]]
+    expect_equal(dim(img), c(83, 99, 83), info = files[i])
+    expect_equal(as.numeric(RNifti::pixdim(img)), rep(2.3, 3), tolerance = 1e-6, info = files[i])
+    expect_equal(RNifti::xform(img), RNifti::xform(volumes[[1]]), info = files[i])
+    expect_true(all(is.finite(img)), info = files[i])
+  }
+  labels <- read.csv(file.path(extdata, "Schaefer_200_7networks_labels.csv"))
+  expect_setequal(unique(as.vector(volumes[[6]])), c(0, labels$roi_num))
+})
+
 test_that("images with matching dimensions, pixdim, and affine can be combined", {
-  underlay <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
-  overlay <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+  underlay <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
+  overlay <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
 
   # Test combining in a single images() call
   expect_no_error({
@@ -20,14 +39,14 @@ test_that("images with matching dimensions, pixdim, and affine can be combined",
 })
 
 test_that("images with matching properties combine correctly with add() method", {
-  underlay <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
-  overlay <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
-  echange <- system.file("extdata", "echange_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+  underlay <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
+  overlay <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
+  absolute_pe <- system.file("extdata", "absolute_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
 
   # Create separate image objects
   img1 <- ggbrain_images$new(c(underlay = underlay))
   img2 <- ggbrain_images$new(c(overlay = overlay))
-  img3 <- ggbrain_images$new(c(echange = echange))
+  img3 <- ggbrain_images$new(c(absolute_pe = absolute_pe))
 
   # Add them together
   expect_no_error({
@@ -36,7 +55,7 @@ test_that("images with matching properties combine correctly with add() method",
   })
 
   expect_equal(length(img1$get_image_names()), 3)
-  expect_setequal(img1$get_image_names(), c("underlay", "overlay", "echange"))
+  expect_setequal(img1$get_image_names(), c("underlay", "overlay", "absolute_pe"))
 })
 
 test_that("dimension mismatch between images is detected", {

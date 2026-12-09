@@ -1,0 +1,33 @@
+Reward prediction error maps
+============================
+
+Source: Hallquist MN, Hwang K, Luna B, Dombrovski AY (2024). Reward-based
+option competition in human dorsal stream and transition from stochastic
+exploration to exploitation in continuous space. Science Advances 10(8),
+eadj2219. https://doi.org/10.1126/sciadv.adj2219
+
+The four original group-level feedback-phase fMRI z-statistic maps were
+extracted from pe_ggbrain_maps.tar.gz. They share an 83 x 99 x 83 grid in
+MNI space with 2.3 mm isotropic voxels.
+
+  signed_pe_unthresholded.nii.gz        Signed prediction error, unthresholded
+  absolute_pe_unthresholded.nii.gz      Absolute prediction error, unthresholded
+  signed_pe_ptfce_fwe_p05.nii.gz        Signed prediction error, pTFCE FWE p < .05
+  absolute_pe_ptfce_fwe_p05.nii.gz      Absolute prediction error, pTFCE FWE p < .05
+
+Signed prediction error distinguishes better-than-expected from
+worse-than-expected outcomes. Absolute prediction error encodes the magnitude
+of the trial-level error. Both group maps can have negative z statistics
+because they test the direction of the BOLD association with each regressor.
+For the corrected maps, a nonzero voxel indicates retention under the
+study threshold. The corrected values can differ from the unthresholded
+statistics at the same voxels. To show the original magnitudes with corrected
+boundaries, use the unthresholded image for fill and the nonzero support of
+the corresponding corrected image for the outline.
+
+The matching anatomical underlay (mni_template_2009c_pe_grid.nii.gz) and atlas
+(Schaefer_200_7networks_2009c_pe_grid.nii.gz) were sampled from the package's
+2 mm MNI 2009c files onto the original PE grid by the NIfTI affines. The
+underlay used trilinear interpolation and the atlas used nearest neighbor.
+To recreate those two files from a source checkout, run
+Rscript data-raw/prepare-pe-context.R from the repository root.

@@ -65,13 +65,13 @@ same contrast is reused or further restricted in multiple layers.
 }
 \examples{
   # T1-weighted template
-  t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
+  t1 <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
 
   # signed reward prediction error map
-  signed_pe <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+  signed_pe <- system.file("extdata", "signed_pe_unthresholded.nii.gz", package = "ggbrain")
 
   # unsigned (absolute value) prediction error map
-  abspe <- system.file("extdata", "abspe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+  abspe <- system.file("extdata", "absolute_pe_unthresholded.nii.gz", package = "ggbrain")
 
   # preferred unquoted syntax: symbols on the right refer to names in images()
   gg_obj <- ggbrain() +

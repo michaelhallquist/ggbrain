@@ -113,9 +113,9 @@ or \code{.csv} with \code{\link[=save_cluster_table]{save_cluster_table()}}. An 
 clustering parameters is stored in \code{attr(tbl, "table_note")}.
 }
 \examples{
-t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
-pe <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
-atlas_file <- system.file("extdata", "Schaefer_200_7networks_2009c_2mm.nii.gz", package = "ggbrain")
+t1 <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
+pe <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
+atlas_file <- system.file("extdata", "Schaefer_200_7networks_2009c_pe_grid.nii.gz", package = "ggbrain")
 atlas_csv <- system.file("extdata", "Schaefer_200_7networks_labels.csv", package = "ggbrain")
 atlas_labs <- read.csv(atlas_csv)
 atlas_labs$value <- atlas_labs$roi_num

@@ -19,22 +19,12 @@ library(ggbrain)
 library(ggplot2)
 library(patchwork)
 
-# MNI 2009c anatomical underlay
-underlay_2mm <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
-
-# onset of feedback phase for learning task
-feedback_onset_2mm <- system.file("extdata", "feedback_onset_2mm.nii.gz", package = "ggbrain")
-
-# Parametric modulator: entropy change following feedback in learning task
-echange_overlay_2mm <- system.file("extdata", "echange_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
-
-# Parametric modulator: signed reward prediction error following feedback in learning task
-# thresholded to be whole-brain significant at FWE p < .05 using pTFCE
-pe_overlay_2mm <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
-
-# Parametric modulator: absolute reward prediction error following feedback in learning task
-# thresholded to be whole-brain significant at FWE p < .05 using pTFCE
-abspe_overlay_2mm <- system.file("extdata", "abspe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+# Anatomy and original study maps on the 2.3 mm prediction-error grid
+pe_underlay <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
+pe_corrected <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
+abspe_corrected <- system.file("extdata", "absolute_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
+pe_unthresholded <- system.file("extdata", "signed_pe_unthresholded.nii.gz", package = "ggbrain")
+abspe_unthresholded <- system.file("extdata", "absolute_pe_unthresholded.nii.gz", package = "ggbrain")
 
 ```
 
@@ -47,7 +37,7 @@ Note that this package is unrelated to the [ggBrain](https://aaronjfisher.github
 The package includes a few images that can be used for demonstrating its capabilities. The locations of the images on your machine are listed below.
 
 ```{r}
-print(c(underlay_2mm, feedback_onset_2mm, echange_overlay_2mm, pe_overlay_2mm, abspe_overlay_2mm))
+print(c(pe_underlay, pe_corrected, abspe_corrected, pe_unthresholded, abspe_unthresholded))
 ```
 
 # Installing the package
@@ -118,7 +108,7 @@ Use `images(c(overlay = path), volumes = 3)` to select the third volume of a 4D 
 Name each image so that layers, labels, and contrast expressions can refer to it.
 
 ```{r}
-gg_obj <- gg_obj + images(c(underlay = underlay_2mm))
+gg_obj <- gg_obj + images(c(underlay = pe_underlay))
 ```
 
 Note that the image name of 'underlay' has a special meaning in the package. Specifically, using this name will set a default color scale that is grayscale and will not show the legend of this scale in the plot. You don't have to use 'underlay' but it can make things a bit simpler if you have a conventional plot that shows an anatomical scan underneath functional activations.
@@ -127,15 +117,15 @@ You can add many images at once by providing a named vector:
 
 ```{r}
 gg_obj <- ggbrain() + 
-  images(c(underlay = underlay_2mm, echange = echange_overlay_2mm))
+  images(c(underlay = pe_underlay, pe = pe_unthresholded))
 ```
 
 Or you can add many images in independent `images` steps. Note that the order of addition is not important.
 
 ```{r}
 gg_obj <- ggbrain() +
-  images(c(underlay = underlay_2mm)) +
-  images(c(echange = echange_overlay_2mm))
+  images(c(underlay = pe_underlay)) +
+  images(c(pe = pe_unthresholded))
 ```
 
 ## Add slices
@@ -220,13 +210,13 @@ There are two supported ways to supply a contrast to `cluster_slices()`:
 The following example uses the first pathway, an inline masking expression:
 
 ```{r fig.width=7.2, fig.height=5.4}
-t1      <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
-overlay <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+t1 <- pe_underlay
+overlay <- pe_corrected
 
 gg <- ggbrain() +
   images(c(underlay = t1, overlay = overlay)) +
   slices(cluster_slices(
-    definition     = "overlay[abs(overlay) > 3]",
+    definition     = "overlay[overlay != 0]",
     nclusters      = 4,
     min_clust_size = 40,
     plane          = "axial",
@@ -238,7 +228,7 @@ gg <- ggbrain() +
     )
   )) +
   geom_brain("underlay") +
-  geom_brain(definition = "overlay[abs(overlay) > 3]", name = "Activation")
+  geom_brain(definition = "overlay[overlay != 0]", name = "Activation")
 
 plot(gg)
 ```
@@ -248,7 +238,7 @@ For the second pathway, move the expression into `define()` and refer to its nam
 ```{r, eval=FALSE}
 gg <- ggbrain() +
   images(c(underlay = t1, overlay = overlay)) +
-  define(active := overlay[abs(overlay) > 3]) +
+  define(active := overlay[overlay != 0]) +
   slices(cluster_slices(
     definition     = "active",
     nclusters      = 4,
@@ -264,7 +254,7 @@ plot(gg)
 
 Key points:
 
-- With the inline pathway, `definition` contains the complete image or contrast expression, such as `"overlay[abs(overlay) > 3]"` or `"(a - b)[abs(a - b) > 2]"`.
+- With the inline pathway, `definition` contains the complete image or contrast expression, such as `"overlay[overlay != 0]"` or `"(a - b)[abs(a - b) > 2]"`.
 - With the named pathway, call `define()` upstream and pass that contrast name to `cluster_slices()`.
 - Every source image referenced by either pathway must be added using `images()`.
 - `outline = TRUE` adds a `geom_outline()` layer using the cluster IDs as categorical values. Provide `outline_scale` for a custom palette/legend, or `outline_color` (single value) for a fixed outline. Set `outline_show_legend` to force or suppress the outline legend.
@@ -273,7 +263,7 @@ For a table of the clusters used in a rendered figure, call `gg$get_cluster_data
 
 ```{r}
 selected <- cluster_slices(
-  images = c(overlay = pe_overlay_2mm), definition = "overlay[abs(overlay) > 3]",
+  images = c(overlay = pe_corrected), definition = "overlay[overlay != 0]",
   nclusters = 4, min_clust_size = 40, slice_at = "peak"
 )
 selected$cluster_data[, c("size", "side", "slice_coord", "slice_value")]
@@ -313,7 +303,7 @@ For example, here I want to render the underlay and overlay layers with their nu
 ```{r}
 # define a reusable object that has the same images and slices
 gg_base <- ggbrain(bg_color = "gray80", text_color = "black") +
-  images(c(underlay = underlay_2mm, overlay = echange_overlay_2mm)) +
+  images(c(underlay = pe_underlay, overlay = pe_unthresholded)) +
   slices(c("x = 10", "y = 50", "z = 15"))
 
 ```
@@ -366,16 +356,16 @@ plot(gg_obj)
 
 ### Transparent thresholding
 
-An unthresholded map lets the reader see whether a cluster sits in a broader pattern of positive or negative responses. Here the feedback-onset z statistic controls both color and opacity. At `|z| = 1.5` the overlay is 25% opaque. At `|z| >= 3` it is fully opaque. The black outline marks this illustrative voxelwise cutoff. The same opacity rule applies across slices. Start with the full statistic image because a thresholded file has already lost the values needed for the fade. [Taylor et al. (2026)](https://doi.org/10.1038/s41592-026-03206-7)
+An unthresholded map lets the reader see whether a cluster sits in a broader pattern of positive or negative responses. Here the signed reward prediction-error z statistic controls both color and opacity. At `|z| = 1.5` the overlay is 25% opaque. At `|z| >= 3` it is fully opaque. The black outline marks this illustrative voxelwise cutoff. The same opacity rule applies across slices. Start with the full statistic image because a thresholded file has already lost the values needed for the fade. [Taylor et al. (2026)](https://doi.org/10.1038/s41592-026-03206-7)
 
-```{r transparent-onset, fig.width=7.2, fig.height=3.6}
-onset_plot <- ggbrain(bg_color = "white") +
-  images(c(underlay = underlay_2mm, z = feedback_onset_2mm)) +
+```{r transparent-pe, fig.width=7.2, fig.height=3.6}
+pe_alpha_plot <- ggbrain(bg_color = "white") +
+  images(c(underlay = pe_underlay, z = pe_unthresholded)) +
   slices(c("z = 15", "z = 35")) +
   geom_brain("underlay") +
   geom_brain("z", alpha_cutoff = 3, fill_scale = scale_fill_gradient2("z")) +
   geom_outline("z[abs(z) >= 3]", outline = "black", size = 1)
-plot(onset_plot)
+plot(pe_alpha_plot)
 ```
 
 Set `alpha_power = 1` in the same layer for a linear fade. At half the cutoff,
@@ -412,97 +402,112 @@ effect_plot <- ggbrain(bg_color = "white") +
 plot(effect_plot)
 ```
 
-### Defining a contrast layer
+### Comparing signed and absolute prediction error
+
+In [Hallquist et al. (2024)](https://doi.org/10.1126/sciadv.adj2219), participants learned when to respond during a
+four-second clock trial to earn rewards. The signed reward prediction error
+indicates whether feedback was better or worse than the model expected. The
+absolute error measures how far the outcome was from expectation in either
+direction. For example, errors of −4 and +4 both have a magnitude of 4.
+The maps show group-level BOLD associations with those trial-level regressors.
+Both maps can have negative *z* statistics: blue indicates lower BOLD activity
+as the corresponding regressor increases.
+
+First, plot the original unthresholded maps on matched axial slices with one
+color scale. The underlay has been aligned to the study's 2.3 mm grid.
+
+```{r pe-comparison, fig.width=7.2, fig.height=5.6, dev.args=list(bg="white"), fig.cap="Unthresholded feedback-phase z statistics for signed and absolute reward prediction error. Within each row, both maps show the same axial location in MNI millimeters."}
+pe_slices <- c("z = -6.7", "z = 48.5")
+pe_scale <- scale_fill_gradient2("Group z", low = "#20629C", mid = "#F7F3E9",
+                                 high = "#9D350B", limits = c(-10, 10))
+pe_base <- ggbrain(bg_color = "white", text_color = "black") +
+  slices(pe_slices) +
+  geom_brain("underlay", unify_scales = FALSE) +
+  annotate_coordinates(placement = "panel", x = "middle", y = "bottom", hjust = 0.5, size = 3)
+
+pe_view <- function(overlay) {
+  pe_base + images(c(underlay = pe_underlay, overlay = overlay)) +
+    geom_brain("overlay", fill_scale = pe_scale, unify_scales = FALSE) +
+    annotate_orientation(show = c("L", "R"), size = 2.8) +
+    render()
+}
+
+signed <- pe_view(pe_unthresholded)
+absolute <- pe_view(abspe_unthresholded)
+wrap_plots(signed[[1]] + labs(title = "Signed PE"),
+           absolute[[1]] + labs(title = "Absolute PE"),
+           signed[[2]], absolute[[2]], ncol = 2, guides = "collect") &
+  theme(legend.position = "bottom", plot.title = element_text(hjust = 0.5))
+```
+
+### Defining an arithmetic layer
+
+Use `define()` to calculate a descriptive difference between the unthresholded
+*z* statistics. Subtraction compares the two displayed statistics voxel by
+voxel. A statistical test of the difference between regression coefficients
+requires a model contrast and its uncertainty.
+
+```{r pe-z-difference, fig.width=7.2, fig.height=3.4}
+pe_statistics <- pe_base +
+  images(c(underlay = pe_underlay, pe = pe_unthresholded, abspe = abspe_unthresholded))
+
+pe_difference <- pe_statistics +
+  define(diff := pe - abspe) +
+  geom_brain("diff", fill_scale = scale_fill_gradient2("Signed z minus absolute z"),
+             unify_scales = FALSE)
+
+plot(pe_difference)
+```
+
+For a single layer, the same calculation can be written inline as
+`geom_brain("diff := pe - abspe")`. A named definition can also be reused with
+voxel subsetting, for example `geom_brain("diff[diff > 3]")` to display
+differences above a chosen plotting cutoff.
 
 Named and inline contrasts use the full native voxel grid. For example, `define(active := pe[abs(pe) > 3])` thresholds the original voxels before slice extraction. With `target_resolution(1)`, ggbrain interpolates the thresholded image for display. Pixels along its edges may have magnitudes below 3. Cluster membership, peak locations, and counts still refer to the native voxels. Use a logical contrast such as `define(mask := abs(pe) > 3)` for a binary mask that stays discrete when resized.
 
-The `ggbrain` package also supports full contrasts in which images can be added, subtracted, multiplied, or divided. For example, one might wish to see the difference between one activation map and another. Of course, many such contrasts can be computed in the GLM estimation, but it is often useful to compute certain contrasts after the fact.
+### Mapping overlap after correction
 
-For example, what if we have signed and absolute reward prediction error maps from a simple reinforcement learning paradigm? We might be interested to look at areas that are more strongly modulated by signed than absolute PEs.
+Use `case_when()` to classify voxels retained in the corrected signed map,
+absolute map, or both. The study used probabilistic threshold-free cluster
+enhancement (pTFCE) with whole-brain familywise-error-corrected *p* < .05.
+Nonzero values in the corrected files identify retained voxels in either tail.
+The first matching condition takes precedence. Unmatched voxels remain `NA`.
 
-These contrasts can either be defined inline within the `definition` field of `geom_brain` or `geom_outline`. Or, they can be added to the `ggbrain` object in advance using the `define()` function.
-
-```{r, fig.width=7.2, fig.height=3.4}
-gg_obj <- ggbrain(bg_color = "gray80", text_color = "black") +
-  images(c(underlay = underlay_2mm, pe = pe_overlay_2mm, abspe = abspe_overlay_2mm)) +
-  slices(c("x = 10", "y = 50", "z = 15")) +
-  define(diff := pe - abspe) +
-  geom_brain(definition = "underlay") +
-  geom_brain(definition = "diff", fill_scale = scale_fill_bisided(symmetric = FALSE), show_legend = TRUE)
-
-plot(gg_obj)
-```
-
-An equivalent plot would be achieved by including the definition inline:
-
-```{r}
-gg_obj <- ggbrain(bg_color = "gray80", text_color = "black") +
-  images(c(underlay = underlay_2mm, pe = pe_overlay_2mm, abspe = abspe_overlay_2mm)) +
-  slices(c("x = 10", "y = 50", "z = 15")) +
-  geom_brain(definition = "diff := pe - abspe", fill_scale = scale_fill_bisided(symmetric = FALSE), show_legend = TRUE)
-```
-
-The advantage of `define()` is that you can re-use and modify contrasts in multiple layers. Here, we subset the difference to only voxels where the PE - abs(PE) contrast is strongly in favor of signed PEs (i.e., positive difference in the z-statistic \> 3).
-
-```{r, fig.width=7.2, fig.height=3.4}
-gg_obj <- ggbrain(bg_color = "gray80", text_color = "black") +
-  images(c(underlay = underlay_2mm, pe = pe_overlay_2mm, abspe = abspe_overlay_2mm)) +
-  slices(c("x = 10", "y = 50", "z = 15")) +
-  define(diff := pe - abspe) +
-  geom_brain(definition = "underlay") +
-  geom_brain(definition = "diff[diff > 3]", fill_scale = scale_fill_distiller("PE > absPE", palette="Reds"), show_legend = TRUE)
-
-plot(gg_obj)
-```
-
-### Conjunction analysis
-
-Use `case_when()` to define a categorical conjunction map. Each clause has the
-form `logical expression ~ "category"`. As with `dplyr::case_when()`, clauses are
-evaluated from left to right and the first matching category takes precedence.
-Quoted category names can contain spaces and punctuation. Voxels that do not
-match any clause remain `NA`; use a final `TRUE ~ "Other"` clause to assign a
-fallback category.
-
-```{r, fig.width=7.2, fig.height=3.4}
-gg_obj <- ggbrain(bg_color = "gray80", text_color = "black") +
-  images(c(underlay = underlay_2mm, pe = pe_overlay_2mm, abspe = abspe_overlay_2mm)) +
-  slices(c("x = 10", "y = 50", "z = 15")) +
-  define(pe_conjunction := case_when(
-    pe > 3 & abspe > 3 ~ "Both",
-    pe > 3 ~ "Signed PE",
-    abspe > 3 ~ "Absolute PE"
+```{r pe-overlap, fig.width=7.2, fig.height=3.5}
+pe_overlap <- pe_base +
+  images(c(underlay = pe_underlay, pe = pe_corrected, abspe = abspe_corrected)) +
+  define(pe_class := case_when(
+    pe != 0 & abspe != 0 ~ "Both maps",
+    pe != 0 ~ "Signed only",
+    abspe != 0 ~ "Absolute only"
   )) +
-  geom_brain(definition = "underlay") +
-  geom_brain(
-    definition = "pe_conjunction",
-    fill_scale = scale_fill_brewer("Threshold category", palette = "Set2")
-  )
+  geom_brain("pe_class", fill_scale = scale_fill_manual(
+    "Retained voxels",
+    values = c("Both maps" = "#DFA126", "Signed only" = "#007B91", "Absolute only" = "#995298")
+  ))
 
-plot(gg_obj)
+plot(pe_overlap)
 ```
 
-Internally, the conjunction retains integer codes in its `value` column so that
-image-processing operations continue to work. The category names (`Both`,
-`Signed PE`, and `Absolute PE` above) are stored as factor levels and are used
-automatically for the fill mapping. Consequently, discrete scales such as
-`scale_fill_brewer()` and `scale_fill_manual()` can be supplied directly. If no
-fill scale is supplied, `ggbrain` chooses its default categorical palette.
+The dorsal slice shows shared frontoparietal territory as well as a broader
+signed footprint. The ventral slice also shows absolute-only territory in
+posterior cortex. Each category describes where the study threshold retained
+a voxel. A between-regressor contrast answers whether the effects differ.
 
-The original semicolon syntax remains supported:
+The categories are stored as factor levels for discrete fill scales such as
+`scale_fill_brewer()` and `scale_fill_manual()`. Internally, integer codes
+support image-processing operations. The original semicolon syntax also
+uses first-match precedence.
 
 ```{r, eval=FALSE}
 define(paste(
-  "pe_conjunction :=",
-  "both = pe > 3 & abspe > 3;",
-  "signed_pe = pe > 3;",
-  "absolute_pe = abspe > 3"
+  "pe_class :=",
+  "both = pe != 0 & abspe != 0;",
+  "signed = pe != 0;",
+  "absolute = abspe != 0"
 ))
 ```
-
-The semicolon form follows the same first-match precedence as `case_when()`.
-Place more specific conditions before broader conditions when categories can
-overlap.
 
 ## Add outlines
 
@@ -510,14 +515,14 @@ In addition to filling in regions with colors, brain plots often benefit from be
 
 For continuous images (e.g., z-statistics), one typically *sets* the outline color using `geom_outline(outline="cyan")` or whatever color is desired. This draws the outlines for non-NA voxels in a single color. For categorical images (e.g., anatomical or functional atlases), it may be useful to map the color of the outlines to a categorical label such as network or region. This is accomplished with `geom_outline(mapping=aes(outline=roi_name))` or whatever column in the data corresponds to the categories one wishes to draw with different colors.
 
-Here, we might wish to outline voxels whose z-statistics exceed $|z| > 3$ for the feedback onset regressor. These voxels represent areas that are sensitive to the onset of the feedback phase of the reinforcement learning trial.
+Here we outline voxels where the unthresholded signed reward prediction-error statistic has $|z| > 3$. This is an illustrative display cutoff.
 
 ```{r, warning=FALSE, message=FALSE, fig.width=7.2, fig.height=3.4}
 gg_obj <- ggbrain() +
   slices(c("x = -2", "x=2", "y = 40", "z = 15")) +
-  images(c(underlay = underlay_2mm, onset = feedback_onset_2mm)) +
+  images(c(underlay = pe_underlay, pe = pe_unthresholded)) +
   geom_brain(definition = "underlay") +
-  geom_outline(definition = "onset[abs(onset) > 3]", size = 1, outline = "cyan")
+  geom_outline(definition = "pe[abs(pe) > 3]", size = 1, outline = "cyan")
 
 plot(gg_obj)
 ```
@@ -529,11 +534,11 @@ If you want to clusterize an image (i.e., find clusters of contiguous voxels) an
 
 ```{r fig.width=6, fig.height=3.6}
 gg <- ggbrain() +
-  images(c(underlay = underlay_2mm, overlay = pe_overlay_2mm)) +
+  images(c(underlay = pe_underlay, overlay = pe_corrected)) +
   slices("z = 0") +
   geom_brain("underlay") +
   geom_brain_clusterized(
-    definition     = "overlay[abs(overlay) > 3]",
+    definition     = "overlay[overlay != 0]",
     name           = "PE clusters",
     nclusters      = 3,
     min_clust_size = 40,
@@ -562,18 +567,18 @@ The key message here is: place ggbrain-specific additions *before* `render()` an
 # without a render step
 gg_obj <- ggbrain() +
   slices(c("x = -2", "x=2", "y = 40", "z = 15")) +
-  images(c(underlay = underlay_2mm, onset = feedback_onset_2mm)) +
+  images(c(underlay = pe_underlay, pe = pe_unthresholded)) +
   geom_brain(definition="underlay") +
-  geom_outline(definition = "onset[abs(onset) > 3]", size=1, outline="cyan")
+  geom_outline(definition = "pe[abs(pe) > 3]", size=1, outline="cyan")
 
 class(gg_obj)
 
 # note the different class after render
 gg_obj <- ggbrain() +
   slices(c("x = -2", "x=2", "y = 40", "z = 15")) +
-  images(c(underlay = underlay_2mm, onset = feedback_onset_2mm)) +
+  images(c(underlay = pe_underlay, pe = pe_unthresholded)) +
   geom_brain(definition="underlay") +
-  geom_outline(definition = "onset[abs(onset) > 3]", size=1, outline="cyan") +
+  geom_outline(definition = "pe[abs(pe) > 3]", size=1, outline="cyan") +
   render()
 
 class(gg_obj)
@@ -593,9 +598,9 @@ Note that you don't necessarily need to use `render()` at all. When you call `pl
 ```{r,  warning=FALSE, message=FALSE, fig.width=6, fig.height=5}
 brain_plot <- ggbrain() +
   slices(c("x = -2", "x=2", "y = 40", "z = 15")) +
-  images(c(underlay = underlay_2mm, onset = feedback_onset_2mm)) +
+  images(c(underlay = pe_underlay, pe = pe_unthresholded)) +
   geom_brain(definition="underlay") +
-  geom_outline(definition = "onset[abs(onset) > 3]", size=1, outline="cyan")
+  geom_outline(definition = "pe[abs(pe) > 3]", size=1, outline="cyan")
 
 # display the rendered plot with an overall title
 render(brain_plot) + plot_annotation(title = "Overall")
@@ -642,16 +647,16 @@ Cognitive neuroscience manuscripts routinely pair slice figures with a summary t
 You can call `cluster_table(brain)` on an existing plot specification (inheriting its `cluster_slices()` or `geom_brain_clusterized()` settings), or build a lightweight no-plot specification with the same `+` grammar (omitting `slices()` and `geom_brain()`):
 
 ```{r}
-atlas_file <- system.file("extdata", "Schaefer_200_7networks_2009c_2mm.nii.gz", package = "ggbrain")
+atlas_file <- system.file("extdata", "Schaefer_200_7networks_2009c_pe_grid.nii.gz", package = "ggbrain")
 atlas_labs <- read.csv(system.file("extdata", "Schaefer_200_7networks_labels.csv", package = "ggbrain"))
 atlas_labs$value <- atlas_labs$roi_num
 
 pe_spec <- ggbrain() +
   images(
-    c(underlay = underlay_2mm, pe = pe_overlay_2mm, atlas = atlas_file),
+    c(underlay = pe_underlay, pe = pe_corrected, atlas = atlas_file),
     labels = list(atlas = atlas_labs)
   ) +
-  define(active := pe[abs(pe) > 3])
+  define(active := pe[pe != 0])
 
 pe_clusters <- cluster_table(
   pe_spec,

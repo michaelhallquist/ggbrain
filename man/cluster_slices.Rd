@@ -136,8 +136,8 @@ connected:
 \examples{
 \dontrun{
   # Pathway 1: put the complete expression directly in cluster_slices()
-  t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
-  overlay <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+  t1 <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
+  overlay <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
 
   inline_plot <- ggbrain() +
     images(c(underlay = t1, overlay = overlay)) +

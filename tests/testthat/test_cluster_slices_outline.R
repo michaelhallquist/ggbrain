@@ -1,6 +1,6 @@
 test_that("cluster_slices outline uses base image header and preserves cluster ids", {
-  underlay <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
-  overlay <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+  underlay <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
+  overlay <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
 
   img <- ggbrain_images$new(images = c(underlay = underlay, overlay = overlay))
   spec <- cluster_slices(
@@ -47,8 +47,8 @@ test_that("underlay keeps grayscale scale when selected slices contain tiny nega
 })
 
 test_that("cluster_slices outline renders with multiple cluster ids across slices", {
-  underlay <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
-  overlay <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+  underlay <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
+  overlay <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
 
   gg_obj <- ggbrain() +
     images(c(underlay = underlay, overlay = overlay)) +
@@ -90,8 +90,8 @@ test_that("cluster_slices outline validates color/scale exclusivity", {
 })
 
 test_that("cluster_slices outline respects user-provided outline_scale", {
-  underlay <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
-  overlay <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+  underlay <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
+  overlay <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
 
   custom_scale <- ggplot2::scale_fill_manual(
     values = c("1" = "red", "2" = "blue", "3" = "green", "4" = "black"),
@@ -124,8 +124,8 @@ test_that("cluster_slices outline respects user-provided outline_scale", {
 })
 
 test_that("cluster_slices outline honors outline_show_legend", {
-  underlay <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
-  overlay <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+  underlay <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
+  overlay <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
 
   # suppress legend
   gg_off <- ggbrain() +
@@ -163,8 +163,8 @@ test_that("cluster_slices outline honors outline_show_legend", {
 })
 
 test_that("cluster_slices outline with user scale keeps all cluster ids across slices", {
-  underlay <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
-  overlay <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+  underlay <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
+  overlay <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
 
   gg_obj <- ggbrain() +
     images(c(underlay = underlay, overlay = overlay)) +
@@ -172,6 +172,7 @@ test_that("cluster_slices outline with user scale keeps all cluster ids across s
       definition = "overlay[overlay > 2]",
       nclusters = 4,
       min_clust_size = 20,
+      nn = 1,
       plane = "axial",
       outline = TRUE,
       outline_scale = ggplot2::scale_fill_brewer(palette = "Dark2"),
@@ -339,8 +340,8 @@ test_that("outline layer errors when requested grouping column is missing", {
 })
 
 test_that("repeated cluster slice renders do not mutate slices or layers", {
-  underlay <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
-  overlay <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+  underlay <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
+  overlay <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
 
   gg_obj <- ggbrain() +
     images(c(underlay = underlay, overlay = overlay)) +
