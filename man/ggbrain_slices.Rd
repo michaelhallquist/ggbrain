@@ -107,7 +107,9 @@ that slice and the list elements within are each a given image}
 \if{html}{\out{<a id="method-ggbrain_slices-compute_contrasts"></a>}}
 \if{latex}{\out{\hypertarget{method-ggbrain_slices-compute_contrasts}{}}}
 \subsection{\code{ggbrain_slices$compute_contrasts()}}{
-  computes contrasts of the sliced image data
+  Computes contrasts on already extracted display pixels. Use
+\code{define()} or \code{ggbrain_images$get_slices(contrasts = ...)} for
+native-volume evaluation before slicing and resampling.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{ggbrain_slices$compute_contrasts(contrast_list = NULL)}

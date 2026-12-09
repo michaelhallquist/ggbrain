@@ -437,7 +437,7 @@ Uses the syntax \code{"<img_name>[subset_expression] + <img_name>"}.}
     \describe{
       \item{\code{slices}}{a vector of slice positions}
       \item{\code{img_names}}{a character vector of images contained in the ggbrain_images object to be sliced}
-      \item{\code{contrasts}}{a named character vector of contrasts to be calculated for each slice}
+      \item{\code{contrasts}}{a named character vector of contrasts evaluated on the native volume grid before slicing}
       \item{\code{fill_labels}}{if TRUE, the numeric value of the image will be used for any value that does not
 have a corresponding label in the labels data.frame. Default: FALSE}
       \item{\code{make_square}}{If TRUE, center all slices on a common grid using the maximum height and width.}

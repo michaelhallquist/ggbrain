@@ -32,16 +32,30 @@ collect_contrast_output_vars <- function(node) {
   unique(unlist(lapply(args, collect_contrast_output_vars), use.names = FALSE))
 }
 
-transform_contrast_subset_calls <- function(node) {
+transform_contrast_subset_calls <- function(node, volume = FALSE) {
   if (!is.call(node)) return(node)
 
+  # Qualified calls bypass the volume evaluator's dimension-preserving helpers.
+  if (volume && is.call(node[[1L]]) && identical(node[[1L]][[1L]], as.name("::")) &&
+      length(node[[1L]]) == 3L) {
+    pkg <- as.character(node[[1L]][[2L]])
+    fn <- as.character(node[[1L]][[3L]])
+    wrapped <- switch(pkg,
+      dplyr = c("if_else", "between", "coalesce", "near"),
+      base = c("grepl", "startsWith", "endsWith", "as.numeric", "as.double",
+               "as.integer", "as.logical", "pmin", "pmax"),
+      stats = "p.adjust",
+      character()
+    )
+    if (fn %in% wrapped) node[[1L]] <- as.name(fn)
+  }
   if (identical(node[[1L]], as.name("["))) {
     if (length(node) != 3L) {
       stop("Contrast subsetting must use exactly one condition inside brackets.")
     }
-    lhs <- transform_contrast_subset_calls(node[[2L]])
+    lhs <- transform_contrast_subset_calls(node[[2L]], volume)
     cond_raw <- replace_array_subset_value(node[[3L]], node[[2L]])
-    cond <- transform_contrast_subset_calls(cond_raw)
+    cond <- transform_contrast_subset_calls(cond_raw, volume)
     lhs_vars <- collect_contrast_output_vars(lhs)
     return(as.call(list(as.name(".mask_vec"), lhs, cond, as.character(lhs_vars))))
   }
@@ -50,7 +64,7 @@ transform_contrast_subset_calls <- function(node) {
   if (length(args) > 1L) {
     for (i in 2L:length(args)) {
       if (!identical(args[[i]], quote(expr = ))) {
-        args[i] <- list(transform_contrast_subset_calls(args[[i]]))
+        args[i] <- list(transform_contrast_subset_calls(args[[i]], volume))
       }
     }
   }
@@ -124,81 +138,13 @@ contrast_parser <- function(expr, data = NULL, default_val=NA_real_) {
   checkmate::assert_data_frame(data)
 
   parsed_expr <- tryCatch(parse(text = expr), error = function(e) NULL)
-  is_case_when <- FALSE
-  if (!is.null(parsed_expr) && length(parsed_expr) == 1L && is.call(parsed_expr[[1L]])) {
-    call_head <- parsed_expr[[1L]][[1L]]
-    is_case_when <- identical(call_head, as.name("case_when")) ||
-      (is.call(call_head) &&
-        identical(call_head[[1L]], as.name("::")) &&
-        identical(call_head[[2L]], as.name("dplyr")) &&
-        identical(call_head[[3L]], as.name("case_when")))
-  }
-
-  if (isTRUE(is_case_when)) {
-    case_call <- parsed_expr[[1L]]
-    case_args <- as.list(case_call)[-1L]
-    arg_names <- names(case_args)
-    if (is.null(arg_names)) arg_names <- rep("", length(case_args))
-
-    unsupported <- nzchar(arg_names)
-    if (any(unsupported)) {
-      stop(
-        "Named case_when() arguments are not supported in conjunction definitions: ",
-        paste(arg_names[unsupported], collapse = ", "),
-        ". Use logical condition ~ \"label\" clauses."
-      )
+  clauses <- conjunction_clauses(expr, parsed_expr)
+  if (length(clauses)) {
+    for (i in seq_along(clauses)) {
+      clauses[[i]]$num <- i
+      clauses[[i]]$df <- contrast_parser(clauses[[i]]$condition, data, default_val)
     }
-    if (length(case_args) == 0L) {
-      stop("case_when() conjunction definitions require at least one condition ~ \"label\" clause")
-    }
-
-    c_list <- lapply(seq_along(case_args), function(e) {
-      clause <- case_args[[e]]
-      if (!is.call(clause) || !identical(clause[[1L]], as.name("~")) || length(clause) != 3L) {
-        stop("Each case_when() conjunction clause must use logical condition ~ \"label\" syntax")
-      }
-
-      label <- clause[[3L]]
-      if (!is.character(label) || length(label) != 1L || is.na(label) || !nzchar(label)) {
-        stop("Each case_when() conjunction label must be a non-empty quoted character string")
-      }
-
-      condition <- paste(deparse(clause[[2L]], width.cutoff = 500L), collapse = " ")
-      df <- contrast_parser(condition, data = data, default_val = default_val)
-      list(num = e, val = label, df = df)
-    })
-
-    return(build_conjunction(c_list, data))
-  }
-
-  # check for compound contrast (only when top-level ';' separates clauses, not inside string literals)
-  is_single_non_assign <- !is.null(parsed_expr) &&
-    length(parsed_expr) == 1L &&
-    !(is.call(parsed_expr[[1L]]) && identical(parsed_expr[[1L]][[1L]], as.name("=")))
-  if (grepl(";", expr, fixed = TRUE) && !is_single_non_assign) {
-    expr_list <- strsplit(expr, "\\s*;\\s*", perl = TRUE)[[1]]
-
-    c_list <- lapply(seq_along(expr_list), function(e) {
-      this_exp <- expr_list[e]
-      # compound expressions should have the syntax: value = expression; value = expression
-      if (!grepl("^\\s*[\\w.]+\\s*(?<!=)=(?!=)\\s*.+", this_exp, perl = TRUE)) {
-        stop(glue::glue("Compound expression {this_exp} does not follow the <value> = <expr> syntax"))
-      }
-
-      eq_pos <- regexpr("(?<!=)=(?!=)", this_exp, perl = TRUE)
-      val <- trimws(substr(this_exp, 1, eq_pos - 1)) # just value to be used (left-hand side)
-      this_exp <- trimws(substr(this_exp, eq_pos + 1, nchar(this_exp))) # just expression after equals
-
-      df <- contrast_parser(this_exp, data = data, default_val = default_val)
-      ret <- list(num = e, val = val, df = df)
-
-      return(ret)
-    })
-
-    return(build_conjunction(c_list, data))
-
-    # iteratively join these data.frames together (clunkier)
-    #c_df <- Reduce(function(x, y) inner_join(x, y, by = c("dim1", "dim2")), c_list)
+    return(build_conjunction(clauses, data))
   }
 
   if (is.null(parsed_expr) || length(parsed_expr) != 1L) {
@@ -312,3 +258,77 @@ contrast_parser <- function(expr, data = NULL, default_val=NA_real_) {
 
 # simple logical expression
 #res <- contrast_parser("bin1 == 1L", data)
+
+# Parse both conjunction syntaxes once for slice and volume evaluation.
+conjunction_clauses <- function(expr, parsed_expr) {
+  is_case_when <- FALSE
+  if (!is.null(parsed_expr) && length(parsed_expr) == 1L && is.call(parsed_expr[[1L]])) {
+    call_head <- parsed_expr[[1L]][[1L]]
+    is_case_when <- identical(call_head, as.name("case_when")) ||
+      (is.call(call_head) &&
+        identical(call_head[[1L]], as.name("::")) &&
+        identical(call_head[[2L]], as.name("dplyr")) &&
+        identical(call_head[[3L]], as.name("case_when")))
+  }
+
+  if (isTRUE(is_case_when)) {
+    case_call <- parsed_expr[[1L]]
+    case_args <- as.list(case_call)[-1L]
+    arg_names <- names(case_args)
+    if (is.null(arg_names)) arg_names <- rep("", length(case_args))
+
+    unsupported <- nzchar(arg_names)
+    if (any(unsupported)) {
+      stop(
+        "Named case_when() arguments are not supported in conjunction definitions: ",
+        paste(arg_names[unsupported], collapse = ", "),
+        ". Use logical condition ~ \"label\" clauses."
+      )
+    }
+    if (length(case_args) == 0L) {
+      stop("case_when() conjunction definitions require at least one condition ~ \"label\" clause")
+    }
+
+    c_list <- lapply(seq_along(case_args), function(e) {
+      clause <- case_args[[e]]
+      if (!is.call(clause) || !identical(clause[[1L]], as.name("~")) || length(clause) != 3L) {
+        stop("Each case_when() conjunction clause must use logical condition ~ \"label\" syntax")
+      }
+
+      label <- clause[[3L]]
+      if (!is.character(label) || length(label) != 1L || is.na(label) || !nzchar(label)) {
+        stop("Each case_when() conjunction label must be a non-empty quoted character string")
+      }
+
+      condition <- paste(deparse(clause[[2L]], width.cutoff = 500L), collapse = " ")
+      list(val = label, condition = condition)
+    })
+
+    return(c_list)
+  }
+
+  # check for compound contrast (only when top-level ';' separates clauses, not inside string literals)
+  is_single_non_assign <- !is.null(parsed_expr) &&
+    length(parsed_expr) == 1L &&
+    !(is.call(parsed_expr[[1L]]) && identical(parsed_expr[[1L]][[1L]], as.name("=")))
+  if (grepl(";", expr, fixed = TRUE) && !is_single_non_assign) {
+    expr_list <- strsplit(expr, "\\s*;\\s*", perl = TRUE)[[1]]
+
+    c_list <- lapply(seq_along(expr_list), function(e) {
+      this_exp <- expr_list[e]
+      # compound expressions should have the syntax: value = expression; value = expression
+      if (!grepl("^\\s*[\\w.]+\\s*(?<!=)=(?!=)\\s*.+", this_exp, perl = TRUE)) {
+        stop(glue::glue("Compound expression {this_exp} does not follow the <value> = <expr> syntax"))
+      }
+
+      eq_pos <- regexpr("(?<!=)=(?!=)", this_exp, perl = TRUE)
+      val <- trimws(substr(this_exp, 1, eq_pos - 1)) # just value to be used (left-hand side)
+      this_exp <- trimws(substr(this_exp, eq_pos + 1, nchar(this_exp))) # just expression after equals
+
+      list(val = val, condition = this_exp)
+    })
+
+    return(c_list)
+  }
+  NULL
+}

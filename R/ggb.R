@@ -216,12 +216,14 @@ ggb <- R6::R6Class(
     },
 
     # Retrieve slices with target resolution settings, if present
-    get_slices_for_render = function(img, categorical_images, layers) {
+    get_slices_for_render = function(img, categorical_images, layers, contrasts) {
       resolution <- self$ggb_target_resolution
+      available_sources <- union(img$get_image_names(), names(contrasts))
       opacity_images <- unique(unlist(lapply(layers, function(layer) {
-        opacity_sources(layer$mapping, img$get_image_names())
+        opacity_sources(layer$mapping, available_sources)
       }), use.names = FALSE))
       img$get_slices(
+        contrasts = contrasts,
         target_resolution = resolution$voxel_size,
         resample_interpolation = resolution$interpolation_value %||% 5L,
         categorical_images = categorical_images,
@@ -242,7 +244,10 @@ ggb <- R6::R6Class(
         inline_contrasts <- lapply(layer_defs[is_contrast], contrast_split)
 
         con_names <- sapply(inline_contrasts, "[[", "name")
-        con_names[con_names == ""] <- make.unique(rep("con", sum(con_names == "")))
+        unnamed <- con_names == ""
+        reserved <- unique(c(available_sources, con_names[!unnamed]))
+        generated <- make.unique(c(reserved, rep("con", sum(unnamed))))
+        con_names[unnamed] <- generated[seq_along(generated) > length(reserved)]
         inline_contrasts <- lapply(inline_contrasts, "[[", "value")
         names(inline_contrasts) <- con_names
 
@@ -462,8 +467,7 @@ ggb <- R6::R6Class(
       }
 
       checkmate::assert_names(names(contrasts), type = "unique")
-      if (is.null(self$ggb_contrasts)) self$ggb_contrasts <- list()
-      self$ggb_contrasts[names(contrasts)] <- contrasts
+      self$ggb_contrasts <- merge_contrast_definitions(self$ggb_contrasts, contrasts, as_list = TRUE)
       return(self)
     },
 
@@ -575,11 +579,6 @@ ggb <- R6::R6Class(
       if (length(self$ggb_cluster_slices) && !length(img$slices) && !length(render_slices)) {
         stop("No slices to render. Add slices() with explicit coordinates or adjust the cluster selection.")
       }
-      slc <- private$get_slices_for_render(img, cluster_images, render_layers)
-
-      # compute any defined contrasts before looking at inline contrasts
-      slc$compute_contrasts(self$ggb_contrasts)
-
       # image/contrast definitions for each layer
       layer_defs <- trimws(vapply(render_layers, `[[`, character(1L), "definition"))
       cluster_layer_names <- vapply(self$ggb_cluster_slices, function(s) {
@@ -589,11 +588,33 @@ ggb <- R6::R6Class(
         layer_defs,
         img,
         cluster_layer_names,
-        defined_contrast_names = names(self$ggb_contrasts)
+        defined_contrast_names = union(names(img$contrasts), names(self$ggb_contrasts))
       )
       layer_sources <- layer_info$layer_sources
       inline_contrasts <- layer_info$inline_contrasts
-      if (length(inline_contrasts) > 0L) slc$compute_contrasts(inline_contrasts)
+      contrasts <- img$contrasts
+      if (length(self$ggb_contrasts)) {
+        checkmate::assert_list(self$ggb_contrasts, names = "unique")
+        contrasts <- merge_contrast_definitions(contrasts, self$ggb_contrasts)
+      }
+      if (length(inline_contrasts)) {
+        checkmate::assert_list(inline_contrasts, names = "unique")
+        replaced <- intersect(names(inline_contrasts), names(contrasts))
+        replaced <- replaced[vapply(replaced, function(nm) {
+          !identical(trimws(inline_contrasts[[nm]]), trimws(contrasts[[nm]]))
+        }, logical(1L))]
+        if (length(replaced)) {
+          warning(
+            "Inline contrast(s) overwrite existing contrast definitions: ",
+            paste(replaced, collapse = ", ")
+          )
+        }
+        contrasts <- merge_contrast_definitions(contrasts, inline_contrasts)
+      }
+      # This render-local clone already contributed its cached definitions above.
+      # Avoid merging their replacement history a second time in get_slices().
+      img$contrasts <- NULL
+      slc <- private$get_slices_for_render(img, cluster_images, render_layers, contrasts)
 
       # populate source fields in layers so that the appropriate layer can be looked up from slices
       render_layers <- private$assign_layer_sources(layer_sources, render_layers)
