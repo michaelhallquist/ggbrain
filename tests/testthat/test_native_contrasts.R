@@ -321,3 +321,80 @@ test_that("explicit pixel evaluation invalidates a matching native definition on
   expect_equal(as.vector(sl$slice_matrix[[1]]$sq), d$sq$value)
   expect_silent(sl$compute_contrasts(c(sq = "a^2", dep = "sq + 1")))
 })
+
+test_that("chained define(), repeated add_contrasts(), and images() preserve prior contrast history", {
+  arr <- array(rep(1:4, 6), c(4, 3, 2))
+  img <- ggbrain_images$new(list(a = RNifti::asNifti(arr)))
+  expected <- rep(c(NA, NA, 6, 8), 3)
+
+  p_con <- ggbrain(images = img) + slices("k=1") +
+    define(pos := a * 2) + define(pos := pos[pos > 4]) + geom_brain("pos")
+  expect_equal(p_con$get_slice_data("pos")[[1L]]$value, expected)
+  expect_equal(cluster_table(p_con, definition = "pos")$voxels, 12)
+
+  p_img <- ggbrain(images = img) + slices("k=1") +
+    define(a := a * 2) + define(a := a[a > 4]) + geom_brain("a")
+  expect_equal(suppressWarnings(p_img$get_slice_data("a")[[1L]]$value), expected)
+
+  # Repeated add_contrasts(), + images(img), get_slices(contrasts = ...), and 4-stage chains
+  img_chain <- ggbrain_images$new(list(a = RNifti::asNifti(arr)))
+  img_chain$add_contrasts(c(pos = "a * 2"))
+  expect_equal(
+    img_chain$get_slices("k=1", contrasts = c(derived = "pos + 1"))$slice_data[[1L]]$derived$value,
+    rep(c(3, 5, 7, 9), 3)
+  )
+
+  p_four <- ggbrain() + images(img_chain) + slices("k=1") +
+    define(pos := pos + 1) + define(pos := pos * 10) +
+    geom_brain("pos := pos[pos > 50]")
+  expect_warning(d_four <- p_four$get_slice_data("pos"), "overwrite existing contrast")
+  expect_equal(d_four[[1L]]$value, rep(c(NA, NA, 70, 90), 3))
+
+  img_chain$add_contrasts(c(pos = "pos[pos > 4]"))
+  expect_equal(img_chain$get_slices("k=1")$slice_data[[1L]]$pos$value, expected)
+
+  p_plus_img <- ggbrain() + images(img_chain) + slices("k=1") + geom_brain("pos")
+  expect_equal(p_plus_img$get_slice_data("pos")[[1L]]$value, expected)
+
+  # Self-referential subsetting of a categorical conjunction preserves factor levels
+  p_cls <- ggbrain(images = img) + slices("k=1") +
+    define(cls := case_when(a > 3 ~ "high", a > 1 ~ "mid", TRUE ~ "low")) +
+    define(cls := cls[cls.label != "low"]) +
+    geom_brain("cls")
+  d_cls <- p_cls$get_slice_data("cls")[[1L]]
+  expect_identical(levels(d_cls$label), c("high", "mid", "low"))
+  expect_equal(as.character(d_cls$label), rep(c(NA, "mid", "mid", "high"), 3))
+})
+
+test_that("dotted lookup columns survive longer contrast prefixes and qualified vector helpers work", {
+  arr <- array(rep(1:4, 6), c(4, 3, 2))
+  img <- ggbrain_images$new(list(a = RNifti::asNifti(arr)))
+  img$add_labels(a = data.frame(
+    value = 1:4,
+    p.fdr = c(0.001, 0.01, 0.5, NA_real_),
+    roi = c("Left A", "Left B", "Right A", "Right B")
+  ))
+
+  d <- img$get_slices("k=1", contrasts = c(
+    a.p = "a * 2",
+    sig = "a[a.p.fdr < 0.05]",
+    fdr_adj = "a[stats::p.adjust(a.p.fdr, 'fdr') < 0.05]",
+    mid_bare = "a[between(a, 2, 3)]",
+    mid_qual = "a[dplyr::between(a, 2, 3)]",
+    coal_raw = "dplyr::coalesce(a, 0)",
+    coal_col = "coalesce(a.p.fdr, 1)",
+    near_two = "a[near(a, 2)]",
+    qual_str = "a[base::startsWith(a.roi, 'Left') & base::grepl('A$', a.roi)]",
+    qual_num = "base::pmin(3, base::as.numeric(a))"
+  ))$slice_data[[1L]]
+
+  expect_equal(d$sig$value, rep(c(1, 2, NA, NA), 3))
+  expect_equal(d$fdr_adj$value, rep(c(1, 2, NA, NA), 3))
+  expect_equal(d$mid_bare$value, rep(c(NA, 2, 3, NA), 3))
+  expect_equal(d$mid_qual$value, d$mid_bare$value)
+  expect_equal(d$coal_raw$value, rep(1:4, 3))
+  expect_equal(d$coal_col$value, rep(c(0.001, 0.01, 0.5, 1), 3))
+  expect_equal(d$near_two$value, rep(c(NA, 2, NA, NA), 3))
+  expect_equal(d$qual_str$value, rep(c(1, NA, NA, NA), 3))
+  expect_equal(d$qual_num$value, rep(c(1, 2, 3, 3), 3))
+})

@@ -467,8 +467,7 @@ ggb <- R6::R6Class(
       }
 
       checkmate::assert_names(names(contrasts), type = "unique")
-      if (is.null(self$ggb_contrasts)) self$ggb_contrasts <- list()
-      self$ggb_contrasts[names(contrasts)] <- contrasts
+      self$ggb_contrasts <- merge_contrast_definitions(self$ggb_contrasts, contrasts, as_list = TRUE)
       return(self)
     },
 

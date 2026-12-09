@@ -36,18 +36,40 @@ contains_unsupported_cluster_call <- function(expr) {
 
 # A replacement may read its own earlier binding. Keep the preceding batch
 # for those names only, so resolving it also uses its original dependencies.
-merge_contrast_definitions <- function(existing, updates) {
-  if (!length(updates)) return(existing)
-  if (!length(existing)) return(unlist(updates))
-  previous <- attr(existing, "previous")
-  for (nm in intersect(names(existing), names(updates))) {
-    if (!identical(trimws(existing[[nm]]), trimws(updates[[nm]]))) {
-      previous[[nm]] <- existing
+merge_contrast_definitions <- function(existing, updates, as_list = FALSE) {
+  format_out <- function(x, prev, list_out = as_list) {
+    if (is.null(x)) return(NULL)
+    vals <- unlist(x)
+    out <- if (list_out) as.list(vals) else vals
+    if (length(prev)) attr(out, "previous") <- prev
+    out
+  }
+  if (!length(updates)) return(format_out(existing, attr(existing, "previous")))
+  upd_names <- names(updates)
+  if (is.null(upd_names) || any(upd_names == "") || anyDuplicated(upd_names)) {
+    raw <- c(unlist(existing), unlist(updates))
+    return(if (as_list) as.list(raw) else raw)
+  }
+  if (!length(existing)) return(format_out(updates, attr(updates, "previous")))
+
+  prev_existing <- attr(existing, "previous")
+  prev_updates <- attr(updates, "previous")
+  previous <- if (is.null(prev_existing)) list() else prev_existing
+  existing_snap <- format_out(existing, prev_existing, list_out = FALSE)
+
+  for (nm in names(prev_updates)) {
+    previous[[nm]] <- merge_contrast_definitions(existing_snap, prev_updates[[nm]], as_list = FALSE)
+  }
+  for (nm in setdiff(intersect(names(existing_snap), upd_names), names(prev_updates))) {
+    if (!identical(trimws(existing_snap[[nm]]), trimws(updates[[nm]]))) {
+      previous[[nm]] <- existing_snap
     }
   }
-  existing[names(updates)] <- unlist(updates)
-  attr(existing, "previous") <- previous
-  existing
+
+  merged <- existing_snap
+  attr(merged, "previous") <- NULL
+  merged[upd_names] <- unlist(updates)
+  format_out(merged, previous, list_out = as_list)
 }
 
 # Resolve dependencies lazily and share volume and lookup caches across a batch.
@@ -73,15 +95,27 @@ volume_evaluator <- function(img_obj, contrasts, allow_categories = FALSE) {
   sources <- union(image_names, names(contrasts))
   sources <- sources[order(nchar(sources), decreasing = TRUE)]
   img_labels <- img_obj$get_labels()
+  input_labels <- img_labels
   expected_dims <- img_obj$dim()
   zero_tol <- img_obj$zero_tol
   image_cache <- new.env(parent = emptyenv())
   contrast_cache <- new.env(parent = emptyenv())
+  prior_cache <- new.env(parent = emptyenv())
   measured_contrasts <- character(0)
   parcel_contrasts <- character(0)
   categories <- list()
   resolving <- character(0)
   reference_images <- character(0)
+
+  get_prior <- function(name) {
+    if (!name %in% names(previous)) return(NULL)
+    if (!exists(name, envir = prior_cache, inherits = FALSE)) {
+      p <- volume_evaluator(img_obj, previous[[name]], allow_categories)(name)
+      reference_images <<- union(reference_images, p$reference_image)
+      assign(name, p, envir = prior_cache)
+    }
+    get(name, envir = prior_cache, inherits = FALSE)
+  }
 
   # Expose package imports and search path functions (e.g., stats::quantile/median/sd)
   # without leaking local evaluator bindings, and preserve 3D array dims on common helpers.
@@ -123,6 +157,7 @@ volume_evaluator <- function(img_obj, contrasts, allow_categories = FALSE) {
   helper_env$as.logical <- preserve_dims(base::as.logical)
   helper_env$pmin <- preserve_parallel_dims(base::pmin)
   helper_env$pmax <- preserve_parallel_dims(base::pmax)
+  helper_env$p.adjust <- preserve_dims(stats::p.adjust)
   helper_env$if_else <- function(condition, true, false, missing = NULL, ...) {
     d <- dim(condition)
     res <- dplyr::if_else(
@@ -133,6 +168,34 @@ volume_evaluator <- function(img_obj, contrasts, allow_categories = FALSE) {
       ...
     )
     if (!is.null(d) && length(res) == prod(d)) dim(res) <- d
+    res
+  }
+  helper_env$between <- function(x, left, right) {
+    d <- dim(x)
+    res <- dplyr::between(if (!is.null(d)) as.vector(x) else x, left, right)
+    if (!is.null(d) && length(res) == prod(d)) dim(res) <- d
+    res
+  }
+  helper_env$coalesce <- function(...) {
+    raw_args <- list(...)
+    flat_args <- lapply(raw_args, function(a) if (!is.null(dim(a))) as.vector(a) else a)
+    res <- do.call(dplyr::coalesce, flat_args)
+    if (is.null(dim(res)) && length(res) == prod(expected_dims) &&
+        any(vapply(raw_args, function(a) identical(dim(a), expected_dims), logical(1L)))) {
+      dim(res) <- expected_dims
+    }
+    res
+  }
+  helper_env$near <- function(x, y, tol = .Machine$double.eps^0.5) {
+    res <- dplyr::near(
+      if (!is.null(dim(x))) as.vector(x) else x,
+      if (!is.null(dim(y))) as.vector(y) else y,
+      tol = tol
+    )
+    if (is.null(dim(res)) && length(res) == prod(expected_dims) &&
+        (identical(dim(x), expected_dims) || identical(dim(y), expected_dims))) {
+      dim(res) <- expected_dims
+    }
     res
   }
 
@@ -169,13 +232,14 @@ volume_evaluator <- function(img_obj, contrasts, allow_categories = FALSE) {
       base_arr <- resolve_contrast(img_name)
       if (col_name == "value") return(base_arr)
     }
-    key <- paste0(if (derived) "derived:" else "input:", img_name, ".", col_name)
+    key <- paste0(if (derived) "derived:" else if (!is.null(prior)) "prior:" else "input:",
+                  img_name, ".", col_name)
     if (!exists(key, envir = image_cache, inherits = FALSE)) {
       if (!derived) base_arr <- if (is.null(prior)) get_image(img_name) else prior$values
       if (identical(col_name, "value")) {
         assign(key, base_arr, envir = image_cache)
       } else {
-        lb <- img_labels[[img_name]]
+        lb <- if (derived) img_labels[[img_name]] else if (!is.null(prior)) prior$labels else input_labels[[img_name]]
         col_vals <- lb[[col_name]]
         if (is.factor(col_vals)) col_vals <- as.character(col_vals)
         base_vec <- as.vector(base_arr)
@@ -240,27 +304,48 @@ volume_evaluator <- function(img_obj, contrasts, allow_categories = FALSE) {
 
     transformed <- transform_contrast_subset_calls(expr, volume = TRUE)
     variables <- all.vars(transformed)
-    # Resolve the longest source first, including dotted input names.
-    columns <- setdiff(variables, sources)
-    owners <- vapply(columns, function(v) {
-      sources[match(TRUE, startsWith(v, paste0(sources, ".")))]
-    }, character(1L))
-    prior <- NULL
-    if (label %in% names(previous) && label %in% c(variables, owners)) {
-      prior <- volume_evaluator(img_obj, previous[[label]], allow_categories)(label)
-      reference_images <<- union(reference_images, prior$reference_image)
-      img_labels[[label]] <<- prior$labels
-      categories[[label]] <<- prior$levels
+    prior <- if (label %in% variables) get_prior(label) else NULL
+
+    # Resolve dotted <source>.<column> references, trying longer source prefixes
+    # first and falling back to shorter sources when a longer prefix lacks that column.
+    table_col_names <- function(lb) {
+      if (is.null(lb)) return(character(0))
+      cols <- attr(lb, "table_columns")
+      if (is.null(cols)) cols <- setdiff(names(lb), c("value", "dim1", "dim2", "image"))
+      intersect(cols, names(lb))
     }
-    # A subset may itself supply atlas columns to another definition.
+    columns <- setdiff(variables, sources)
     for (variable in columns) {
-      src <- owners[[variable]]
-      if (!src %in% names(contrasts)) next
-      if (identical(src, label) && is.null(prior) && src %in% image_names) next
-      if (!identical(src, label) || is.null(prior)) resolve_contrast(src)
-      col <- substring(variable, nchar(src) + 2L)
-      if (col == "value" || col %in% names(img_labels[[src]])) {
-        column_map[[variable]] <<- list(image = src, column = col)
+      candidates <- sources[startsWith(variable, paste0(sources, "."))]
+      matched <- NULL
+      for (cand in candidates) {
+        col <- substring(variable, nchar(cand) + 2L)
+        if (cand %in% names(contrasts)) {
+          if (identical(cand, label)) {
+            cand_prior <- get_prior(label)
+            if (!is.null(cand_prior)) {
+              prior <- cand_prior
+              cand_labels <- cand_prior$labels
+            } else if (cand %in% image_names) {
+              cand_labels <- input_labels[[cand]]
+            } else {
+              resolve_contrast(cand)
+            }
+          } else {
+            resolve_contrast(cand)
+            cand_labels <- img_labels[[cand]]
+          }
+          if (identical(col, "value") || col %in% names(cand_labels)) {
+            matched <- list(image = cand, column = col)
+            break
+          }
+        } else if (identical(col, "value") || col %in% table_col_names(input_labels[[cand]])) {
+          matched <- list(image = cand, column = col)
+          break
+        }
+      }
+      if (!is.null(matched)) {
+        column_map[[variable]] <<- matched
       } else {
         column_map[[variable]] <<- NULL
       }
@@ -329,8 +414,15 @@ volume_evaluator <- function(img_obj, contrasts, allow_categories = FALSE) {
     if (is.symbol(source)) {
       src <- as.character(source)
       if (src %in% names(column_map) && column_map[[src]]$column == "value") src <- column_map[[src]]$image
-      source_labels <- img_labels[[src]]
-      source_levels <- categories[[src]]
+      if (identical(src, label) && !is.null(prior)) {
+        source_labels <- prior$labels
+        source_levels <- prior$levels
+      } else if (identical(src, label) && src %in% image_names) {
+        source_labels <- input_labels[[src]]
+      } else {
+        source_labels <- img_labels[[src]]
+        source_levels <- categories[[src]]
+      }
     }
     img_labels[[label]] <<- source_labels
     categories[[label]] <<- source_levels

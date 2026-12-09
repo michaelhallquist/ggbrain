@@ -284,7 +284,7 @@ ggbrain_images <- R6::R6Class(
       if (missing(value)) {
         private$pvt_contrasts
       } else {
-        checkmate::assert_character(value) # probably need better validation...
+        checkmate::assert_character(value, names = "unique", null.ok = TRUE)
         private$pvt_contrasts <- value
       }
     }
@@ -364,8 +364,9 @@ ggbrain_images <- R6::R6Class(
         self$zero_tol <- new_tol
       }
 
-      # add any slice specifications from other object
+      # add any slice and contrast specifications from other object
       self$add_slices(obj$slices)
+      self$add_contrasts(obj$contrasts)
 
       # get image list (list of Niftis) of object to be added
       self$add_images(obj$get_images(drop=FALSE))
@@ -715,7 +716,7 @@ ggbrain_images <- R6::R6Class(
     add_contrasts = function(contrasts = NULL) {
       if (!is.null(contrasts)) {
         checkmate::assert_character(contrasts)
-        private$pvt_contrasts <- c(private$pvt_contrasts, contrasts)
+        private$pvt_contrasts <- merge_contrast_definitions(private$pvt_contrasts, contrasts)
       }
       return(self)
     },
@@ -757,8 +758,8 @@ ggbrain_images <- R6::R6Class(
         }
       }
 
-      if (is.null(contrasts) && !is.null(private$pvt_contrasts)) {
-          contrasts <- private$pvt_contrasts # use cached contrast settings
+      if (!is.null(private$pvt_contrasts)) {
+        contrasts <- merge_contrast_definitions(private$pvt_contrasts, contrasts)
       }
 
       all_img_names <- self$get_image_names()

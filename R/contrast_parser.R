@@ -36,7 +36,19 @@ transform_contrast_subset_calls <- function(node, volume = FALSE) {
   if (!is.call(node)) return(node)
 
   # Qualified calls bypass the volume evaluator's dimension-preserving helpers.
-  if (volume && identical(node[[1L]], quote(dplyr::if_else))) node[[1L]] <- as.name("if_else")
+  if (volume && is.call(node[[1L]]) && identical(node[[1L]][[1L]], as.name("::")) &&
+      length(node[[1L]]) == 3L) {
+    pkg <- as.character(node[[1L]][[2L]])
+    fn <- as.character(node[[1L]][[3L]])
+    wrapped <- switch(pkg,
+      dplyr = c("if_else", "between", "coalesce", "near"),
+      base = c("grepl", "startsWith", "endsWith", "as.numeric", "as.double",
+               "as.integer", "as.logical", "pmin", "pmax"),
+      stats = "p.adjust",
+      character()
+    )
+    if (fn %in% wrapped) node[[1L]] <- as.name(fn)
+  }
   if (identical(node[[1L]], as.name("["))) {
     if (length(node) != 3L) {
       stop("Contrast subsetting must use exactly one condition inside brackets.")
