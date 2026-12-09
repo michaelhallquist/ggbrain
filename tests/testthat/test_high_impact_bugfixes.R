@@ -217,7 +217,7 @@ test_that("cluster_slices rounding at volume bounds and outline_color fixed mode
 })
 
 test_that("geom_brain_clusterized respects cluster_info ordering", {
-  pe <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+  pe <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
   g <- ggbrain() +
     images(c(pe = pe)) +
     slices("z = 0") +

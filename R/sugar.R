@@ -243,13 +243,13 @@ montage <- function(plane = NULL, n = 12, min = 0.1, max = 0.9, min_coord = NULL
 #'
 #' @examples
 #'   # T1-weighted template
-#'   t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
+#'   t1 <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
 #'
 #'   # signed reward prediction error map
-#'   signed_pe <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+#'   signed_pe <- system.file("extdata", "signed_pe_unthresholded.nii.gz", package = "ggbrain")
 #'
 #'   # unsigned (absolute value) prediction error map
-#'   abspe <- system.file("extdata", "abspe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+#'   abspe <- system.file("extdata", "absolute_pe_unthresholded.nii.gz", package = "ggbrain")
 #'
 #'   # preferred unquoted syntax: symbols on the right refer to names in images()
 #'   gg_obj <- ggbrain() +
@@ -346,10 +346,10 @@ define <- function(contrasts = NULL) {
 #' @return a ggb object populated with the relevant geom_brain and the action of 'add_layers'
 #' @examples
 #'   # T1-weighted template
-#'   t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
+#'   t1 <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
 #'
 #'   # signed reward prediction error map
-#'   signed_pe <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+#'   signed_pe <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
 #'
 #'   gg_obj <- ggbrain() +
 #'     images(c(underlay = t1, overlay = signed_pe)) +
@@ -417,10 +417,10 @@ geom_brain <- function(definition = NULL, name = NULL, fill = NULL, fill_scale =
 #' @return a ggb object populated with the geom_outline layer and the action of 'add_layers'
 #' @examples
 #'   # T1-weighted template
-#'   t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
+#'   t1 <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
 #'
 #'   # signed reward prediction error map
-#'   signed_pe <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+#'   signed_pe <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
 #'
 #'   gg_obj <- ggbrain() +
 #'     images(c(underlay = t1, overlay = signed_pe)) +
@@ -795,10 +795,10 @@ contrast_split <- function(x, no_name="") {
 #'   consider using a high-resolution anatomical template (e.g., 1mm) as your underlay.
 #'
 #' @examples
-#'   t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
-#'   overlay <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+#'   t1 <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
+#'   overlay <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
 #'
-#'   # Display 2mm images at 1mm resolution (upsampling) using cubic interpolation
+#'   # Display 2.3 mm images at 1 mm resolution (upsampling) using cubic interpolation
 #'   gg_obj <- ggbrain() +
 #'     images(c(underlay = t1, overlay = overlay)) +
 #'     slices(c("x = 0", "z = 20")) +

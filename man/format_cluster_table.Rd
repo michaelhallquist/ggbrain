@@ -73,8 +73,8 @@ right-aligned numeric columns, and a \code{Note.} footer) suitable for Word \cod
 via \code{\link[=save_cluster_table]{save_cluster_table()}}.
 }
 \examples{
-t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
-pe <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+t1 <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
+pe <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
 
 spec <- ggbrain() + images(c(underlay = t1, pe = pe))
 tbl <- cluster_table(spec, definition = "pe[abs(pe) > 3]", min_clust_size = 40, subpeaks = TRUE)

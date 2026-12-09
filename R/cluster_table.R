@@ -532,9 +532,9 @@ build_cluster_table_note <- function(specs, xform_codes, atlas = NULL, subpeaks 
 #'   list with `clusters` and `overlap` tibbles).
 #'
 #' @examples
-#' t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
-#' pe <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
-#' atlas_file <- system.file("extdata", "Schaefer_200_7networks_2009c_2mm.nii.gz", package = "ggbrain")
+#' t1 <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
+#' pe <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
+#' atlas_file <- system.file("extdata", "Schaefer_200_7networks_2009c_pe_grid.nii.gz", package = "ggbrain")
 #' atlas_csv <- system.file("extdata", "Schaefer_200_7networks_labels.csv", package = "ggbrain")
 #' atlas_labs <- read.csv(atlas_csv)
 #' atlas_labs$value <- atlas_labs$roi_num
@@ -836,8 +836,8 @@ build_cluster_flextable <- function(out, coords = "peak", stat_name = "Peak",
 #'   `flextable` object when `output = "flextable"`.
 #'
 #' @examples
-#' t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
-#' pe <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+#' t1 <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
+#' pe <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
 #'
 #' spec <- ggbrain() + images(c(underlay = t1, pe = pe))
 #' tbl <- cluster_table(spec, definition = "pe[abs(pe) > 3]", min_clust_size = 40, subpeaks = TRUE)
@@ -1026,8 +1026,8 @@ format_cluster_table <- function(
 #' @return Invisibly returns the normalized path to the written file.
 #'
 #' @examples
-#' t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
-#' pe <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+#' t1 <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
+#' pe <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
 #'
 #' spec <- ggbrain() + images(c(underlay = t1, pe = pe))
 #' tbl <- cluster_table(spec, definition = "pe[abs(pe) > 3]", min_clust_size = 40)

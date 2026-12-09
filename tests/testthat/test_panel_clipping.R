@@ -1,6 +1,6 @@
 test_that("ggbrain panels default to clip = 'off' without altering aspect ratios or layout", {
-  underlay <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
-  overlay <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+  underlay <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
+  overlay <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
 
   spec_off <- ggbrain(bg_color = "white") +
     images(c(underlay = underlay, overlay = overlay)) +

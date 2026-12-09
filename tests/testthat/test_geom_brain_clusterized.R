@@ -1,6 +1,6 @@
 test_that("geom_brain_clusterized adds categorical cluster layer without altering slices", {
-  underlay <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
-  overlay <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+  underlay <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
+  overlay <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
 
   gg_obj <- ggbrain() +
     images(c(underlay = underlay, overlay = overlay)) +
@@ -17,8 +17,8 @@ test_that("geom_brain_clusterized adds categorical cluster layer without alterin
       nn = 1
     )
 
-  # render should flag that 4 clusters, not 30, were found
-  expect_warning(patch <- gg_obj$render(), regexp = "Only 4 cluster\\(s\\) found")
+  # The signed PE map has five face-connected clusters at this size threshold.
+  expect_warning(patch <- gg_obj$render(), regexp = "Only 5 cluster\\(s\\) found")
   expect_s3_class(patch, "ggbrain_patchwork")
 
   # Ensure slices remain as provided
@@ -34,8 +34,8 @@ test_that("geom_brain_clusterized adds categorical cluster layer without alterin
 })
 
 test_that("repeated clusterized renders retain the placeholder specification", {
-  underlay <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
-  overlay <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+  underlay <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
+  overlay <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
 
   gg_obj <- ggbrain() +
     images(c(underlay = underlay, overlay = overlay)) +

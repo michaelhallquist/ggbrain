@@ -48,8 +48,8 @@ test_that("cluster_table() extracts clusters cleanly from a no-plot ggb specific
 })
 
 test_that("cluster_table() inherits cluster_slices() / geom_brain_clusterized() and matches figure data", {
-  t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
-  pe <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+  t1 <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
+  pe <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
 
   brain <- ggbrain() +
     images(c(underlay = t1, pe = pe)) +

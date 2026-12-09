@@ -1,6 +1,6 @@
 test_that("basic ggbrain pipeline renders a patchwork object with expected layers", {
-  underlay <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
-  overlay <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+  underlay <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
+  overlay <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
 
   ggb_obj <- ggbrain(bg_color = "gray90", text_color = "black") +
     images(c(underlay = underlay, overlay = overlay)) +
