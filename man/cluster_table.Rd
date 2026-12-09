@@ -20,7 +20,8 @@ cluster_table(
   midline_tol = 4,
   overlap_top_n = 3L,
   min_overlap_pct = 5,
-  return_overlap = FALSE
+  return_overlap = FALSE,
+  stat = NULL
 )
 }
 \arguments{
@@ -30,8 +31,8 @@ cluster_table(
 
 \item{definition}{Optional character string giving an image or contrast definition to cluster
 (e.g., \code{"stat[abs(stat) > 3]"} or a name created with \code{\link[=define]{define()}}). Mutually exclusive with
-\code{layer}. If both \code{definition} and \code{layer} are \code{NULL}, \code{cluster_table()} inherits any cluster
-specifications already attached to \code{x} via \code{\link[=cluster_slices]{cluster_slices()}} or \code{\link[=geom_brain_clusterized]{geom_brain_clusterized()}}.}
+\code{layer} and \code{stat}. When all three are omitted, registered statistics take
+precedence over \code{\link[=cluster_slices]{cluster_slices()}} or \code{\link[=geom_brain_clusterized]{geom_brain_clusterized()}} specifications.}
 
 \item{layer}{Optional name of a layer in \code{x} whose definition should be clustered. Mutually
 exclusive with \code{definition}.}
@@ -79,6 +80,11 @@ appear in the \code{atlas_overlap} summary string. Default: \code{5}.}
 \item{return_overlap}{Logical. If \code{TRUE} (and \code{atlas} is supplied), return a list with elements
 \code{clusters} (the \code{ggbrain_cluster_table}) and \code{overlap} (the full cluster-by-region overlap
 tibble including \code{pct_cluster} and \code{pct_parcel}). Default: \code{FALSE}.}
+
+\item{stat}{Name registered with \code{stat_clusters()}. With no explicit source,
+registered statistics are reported once each, in preference to slice or display
+specifications. Use \code{nclusters} to limit the report independently of slices.
+Set connectivity, sidedness and minimum size on the statistic itself.}
 }
 \value{
 A \code{tibble} of class \code{ggbrain_cluster_table} (or, when \code{return_overlap = TRUE}, a named
@@ -95,9 +101,8 @@ labeling/overlap—from a \code{ggb} object built with \code{\link[=ggbrain]{ggb
 a \code{ggbrain} specification as a plottable object rather than morphing it into a data frame:
 \enumerate{
 \item \strong{From a plot specification}: pass an existing \code{brain} object as \code{cluster_table(brain)}
-to extract a table inheriting any \code{\link[=cluster_slices]{cluster_slices()}} or \code{\link[=geom_brain_clusterized]{geom_brain_clusterized()}} settings,
-guaranteed to match the rendered figure while keeping \code{brain} plottable via \code{plot(brain)}
-or \code{\link[=render]{render()}}.
+to report each \code{\link[=stat_clusters]{stat_clusters()}} result, or inherit \code{\link[=cluster_slices]{cluster_slices()}} or
+\code{\link[=geom_brain_clusterized]{geom_brain_clusterized()}} settings if there are no registered statistics.
 \item \strong{No-plot specification}: build a lightweight \code{spec <- ggbrain() + images(...) + define(...)}
 object (omitting \code{slices()} and \code{geom_brain()}) and pass it to \code{cluster_table(spec, definition = ...)}.
 }

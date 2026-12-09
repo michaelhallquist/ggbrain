@@ -80,7 +80,7 @@ Whether you name a contrast with `define()` or write it directly in a layer, ggb
 Aligned 3D volumes                   images()
         |
         v
-Evaluate contrasts on native voxels  define() or inline expressions
+Evaluate native 3D expressions       define(), stat_clusters(), inline expressions
         |
         +--> Report clusters         cluster_table() (optional)
         |
@@ -202,7 +202,45 @@ gg_obj <- gg_obj + slices(montage("sagittal", 5, min_coord = -10, max_coord = 10
 
 Use `cluster_slices()` within `slices()` to select locations from the largest 3D clusters in a statistical overlay. The default, `slice_at = "center_of_mass"`, places the slice at the cluster's center of mass. Use `slice_at = "peak"` to show the voxel with the strongest absolute statistic, or `slice_at = "nearest"` to show the cluster voxel nearest its center of mass in millimeters. The nearest-voxel option is useful when the center of an irregular cluster lies in the surrounding background.
 
-There are two supported ways to supply a contrast to `cluster_slices()`:
+### Share a cluster analysis across layers and tables
+
+Use `define()` to name voxel values and `stat_clusters()` to name the connected regions formed by those values. The corrected map below stores zero outside the surviving regions. Subsetting keeps the original signed statistics so that the peak is the strongest absolute value in each cluster. A logical expression such as `z != 0` alone would give every surviving voxel the same value.
+
+```{r reusable_clusters}
+analysis <- ggbrain() +
+  images(c(underlay = pe_underlay, z = pe_corrected)) +
+  define(active := z[z != 0]) +
+  stat_clusters("active", name = "clusters", nn = 1, min_clust_size = 40)
+
+report <- cluster_table(analysis, stat = "clusters")
+report[c("cluster_index", "side", "voxels", "peak_value")]
+
+peak_view <- analysis +
+  slices(cluster_slices(stat = "clusters", nclusters = 3, slice_at = "peak")) +
+  geom_brain("underlay") +
+  geom_brain("clusters", mapping = aes(fill = cluster_id)) +
+  annotate_crosshairs(stat = "clusters", at = "peak")
+```
+
+This analysis finds five clusters. The three largest determine which slices to show. All five remain eligible to appear on those slices and in the table. To draw only the three largest, use `geom_brain("clusters[clusters.rank <= 3]")`. Each ID still matches the original `cluster_index`. Use `cluster_table(analysis, nclusters = 3)` to limit the report separately.
+
+Each render or table call computes membership on the native grid once per named statistic. Interpolating first could connect separate regions or change their sizes. Display resampling uses nearest neighbors for IDs so boundaries stay categorical. You can also use a cluster property to select voxels from the original map, preserving their signed values.
+
+```{r cluster_properties}
+large_view <- analysis +
+  define(large := z[clusters.voxels >= 100]) +
+  slices("z = 0") +
+  geom_brain("underlay") +
+  geom_brain("large") +
+  geom_outline("clusters[clusters.voxels >= 100]",
+               mapping = aes(group = cluster_id), outline = "white")
+```
+
+Within a layer, use unprefixed columns such as `aes(fill = voxels)` or `aes(fill = side, alpha = voxels)` with `alpha_cutoff = 100`. In expressions, the prefix in `clusters.voxels` identifies the source. A plot can register several statistics. With no source specified, `cluster_table()` reports each once and identifies it in `cluster_source` when there are several. To change connectivity or sidedness, register another statistic with its own name.
+
+### Select slices directly from a contrast
+
+For slice selection alone, you can also supply a contrast to `cluster_slices()` in either of two ways.
 
 1. Put the complete expression directly in `definition`. This inline pathway works both inside a `ggbrain()` pipeline and in an immediate call that supplies `images` directly.
 2. Create a reusable named contrast upstream with `define()`, then reference that name in `cluster_slices(definition = ...)`. Because `define()` belongs to the parent plot specification, the same contrast can also be used by `geom_brain()` and other downstream layers.
@@ -644,7 +682,7 @@ One small note: some PDF viewers will automatically interpolate the 'raster' par
 
 Cognitive neuroscience manuscripts routinely pair slice figures with a summary table of cluster extents, peak coordinates, local sub-peaks, and anatomical labels. `cluster_table()` is a pure extractor on a `ggbrain` object—so passing `brain` to `cluster_table(brain)` extracts Table 1 using the exact same thresholded contrast, connectivity (`nn`), and sidedness (`bisided` vs. `two_sided`) as Figure 1 while leaving `brain` intact and plottable via `plot(brain)` or `render(brain)`.
 
-You can call `cluster_table(brain)` on an existing plot specification (inheriting its `cluster_slices()` or `geom_brain_clusterized()` settings), or build a lightweight no-plot specification with the same `+` grammar (omitting `slices()` and `geom_brain()`):
+A named statistic also works without any plotting layers. The example below adds atlas labels and sub-peaks at reporting time. If there are no registered statistics, `cluster_table(brain)` inherits any `cluster_slices()` or `geom_brain_clusterized()` settings.
 
 ```{r}
 atlas_file <- system.file("extdata", "Schaefer_200_7networks_2009c_pe_grid.nii.gz", package = "ggbrain")
@@ -656,12 +694,12 @@ pe_spec <- ggbrain() +
     c(underlay = pe_underlay, pe = pe_corrected, atlas = atlas_file),
     labels = list(atlas = atlas_labs)
   ) +
-  define(active := pe[pe != 0])
+  define(active := pe[pe != 0]) +
+  stat_clusters("active", name = "clusters", min_clust_size = 40)
 
 pe_clusters <- cluster_table(
   pe_spec,
-  definition = "active",
-  min_clust_size = 40,
+  stat = "clusters",
   atlas = "atlas",
   label_column = "schaefer_region",
   subpeaks = TRUE,

@@ -1068,6 +1068,7 @@ ggbrain_images <- R6::R6Class(
             attr(this_img, "label_columns") <- if (length(label_columns) > 0L) label_columns else NULL
             attr(this_img, "table_columns") <- if (length(table_columns) > 0L) table_columns else NULL
 
+            attr(this_img, "categorical_fill_column") <- attr(lb, "categorical_fill_column")
             levels <- category_levels[[label_name]]
             if (length(levels)) {
               attr(this_img, "categorical_fill_column") <- "label"

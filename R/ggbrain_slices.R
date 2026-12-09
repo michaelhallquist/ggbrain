@@ -1,5 +1,5 @@
 # Select changed contrasts and their cached dependents, in dependency order.
-contrast_updates <- function(cached, requested, image_names) {
+contrast_updates <- function(cached, requested, image_names, stats = character()) {
   changed <- names(requested)[vapply(names(requested), function(nm) {
     !identical(trimws(requested[[nm]]), trimws(cached[[nm]]))
   }, logical(1))]
@@ -29,7 +29,7 @@ contrast_updates <- function(cached, requested, image_names) {
     }), use.names = FALSE))
   })
   # Overwriting an image with a transformation of itself reads its existing values.
-  for (nm in names(dependencies)) dependencies[[nm]] <- as.character(setdiff(dependencies[[nm]], nm))
+  for (nm in setdiff(names(dependencies), stats)) dependencies[[nm]] <- as.character(setdiff(dependencies[[nm]], nm))
   repeat {
     affected <- names(Filter(function(inputs) any(inputs %in% changed), dependencies))
     expanded <- union(changed, affected)

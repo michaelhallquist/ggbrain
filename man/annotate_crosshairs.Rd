@@ -12,7 +12,8 @@ annotate_crosshairs(
   linetype = "dashed",
   tol = 1,
   ...,
-  at = NULL
+  at = NULL,
+  stat = NULL
 )
 }
 \arguments{
@@ -34,8 +35,12 @@ slicing axis (and as a minimum in-plane edge tolerance) when using \code{xyz}. D
 
 \item{...}{Additional arguments passed to \code{ggplot2::annotate} for the crosshair segments.}
 
-\item{at}{Set to \code{"cluster_peaks"} to mark peaks from
+\item{at}{Use \code{"peak"} with a named statistic (the default with \code{stat}).
+Set to \code{"cluster_peaks"} to mark peaks from
 \code{slices(cluster_slices(..., slice_at = "peak"))}. Supply either \code{xyz} or \code{at}.}
+
+\item{stat}{Name registered with \code{stat_clusters()}. Marks every retained peak
+on slices that contain it, independently of how slices were selected.}
 }
 \value{
 A \code{ggb} object with action "add_annotations"

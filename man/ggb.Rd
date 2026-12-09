@@ -17,6 +17,8 @@ this object becomes a simple storage class that contains all relevant objects
 
     \item{\code{ggb_slices}}{list slices to extract for this plot}
 
+    \item{\code{ggb_cluster_stats}}{Named native-volume clustering specifications.}
+
     \item{\code{ggb_cluster_slices}}{a list of cluster_slices_spec objects for deferred slice computation}
 
     \item{\code{ggb_cluster_data}}{a list of data.frames containing cluster information from resolved cluster_slices}

@@ -384,6 +384,19 @@ gg_peaks <- ggbrain() +
 plot(gg_peaks)
 ```
 
+To mark peaks on manually chosen slices, use a named statistic. Here the coronal planes are fixed. Each crosshair appears only where a plane passes through a retained peak. The same named result supplies the cluster labels.
+
+```{r named_peak_crosshairs}
+marked <- ggbrain() +
+  images(c(underlay = pe_underlay, z = pe_corrected)) +
+  stat_clusters("z[z != 0]", name = "clusters", nn = 1, min_clust_size = 40) +
+  slices(c("j = 59", "j = 62", "j = 64")) +
+  geom_brain("underlay") +
+  geom_brain("clusters", mapping = aes(fill = side)) +
+  geom_region_label_repel(image = "clusters", label_column = "cluster_id") +
+  annotate_crosshairs(stat = "clusters", at = "peak", color = "white")
+```
+
 # Creating reusable plot components
 
 When creating multiple related plots, it's efficient to define common components that can be reused. This is similar to creating a 'theme' for your brain plots:

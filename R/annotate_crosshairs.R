@@ -11,7 +11,10 @@
 #' @param tol Tolerance (in mm) for matching a coordinate to a displayed slice along its
 #'   slicing axis (and as a minimum in-plane edge tolerance) when using `xyz`. Default: 1.
 #' @param ... Additional arguments passed to `ggplot2::annotate` for the crosshair segments.
-#' @param at Set to `"cluster_peaks"` to mark peaks from
+#' @param stat Name registered with `stat_clusters()`. Marks every retained peak
+#'   on slices that contain it, independently of how slices were selected.
+#' @param at Use `"peak"` with a named statistic (the default with `stat`).
+#'   Set to `"cluster_peaks"` to mark peaks from
 #'   `slices(cluster_slices(..., slice_at = "peak"))`. Supply either `xyz` or `at`.
 #'
 #' @details
@@ -42,8 +45,14 @@
 #' @return A `ggb` object with action "add_annotations"
 #' @export
 annotate_crosshairs <- function(xyz = NULL, color = NULL, linewidth = 0.4, alpha = 0.7,
-                                linetype = "dashed", tol = 1, ..., at = NULL) {
-  checkmate::assert_choice(at, "cluster_peaks", null.ok = TRUE)
+                                linetype = "dashed", tol = 1, ..., at = NULL, stat = NULL) {
+  if (!is.null(stat)) {
+    checkmate::assert_string(stat, min.chars = 1L)
+    at <- at %||% "peak"
+    checkmate::assert_choice(at, "peak")
+  } else {
+    checkmate::assert_choice(at, "cluster_peaks", null.ok = TRUE)
+  }
   checkmate::assert_number(tol, lower = 0, finite = TRUE)
   if (!is.null(at) && !is.null(xyz)) {
     stop("Arguments 'xyz' and 'at' are mutually exclusive.")
@@ -79,6 +88,7 @@ annotate_crosshairs <- function(xyz = NULL, color = NULL, linewidth = 0.4, alpha
   params <- list(
     xyz = xyz,
     at = at,
+    stat = stat,
     color = color,
     linewidth = linewidth,
     alpha = alpha,

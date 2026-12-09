@@ -18,7 +18,8 @@ compute_cluster_slices(
   outline_show_legend = NULL,
   sided = c("bisided", "two_sided"),
   contrasts = NULL,
-  slice_at = "center_of_mass"
+  slice_at = "center_of_mass",
+  analysis = NULL
 )
 }
 \arguments{
@@ -60,6 +61,8 @@ is supplied. No legend is shown by default when a fixed \code{outline_color} is 
 \code{"peak"} uses the voxel with the largest absolute value in the clustering
 image or contrast. \code{"nearest"} uses the cluster voxel closest to the
 center of mass by Euclidean distance in world coordinates.}
+
+\item{analysis}{Optional precomputed native clustering result.}
 }
 \value{
 A list with elements: coordinates (character vector of slice coords) and

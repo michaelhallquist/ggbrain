@@ -18,12 +18,13 @@ cluster_slices(
   outline_scale = NULL,
   outline_show_legend = NULL,
   sided = c("bisided", "two_sided"),
-  slice_at = c("center_of_mass", "peak", "nearest")
+  slice_at = c("center_of_mass", "peak", "nearest"),
+  stat = NULL
 )
 }
 \arguments{
 \item{images}{A ggbrain_images object or a named character vector of image file paths.
-Required for computing cluster locations.}
+Supply only for immediate computation.}
 
 \item{layer}{The name of a geom_brain layer whose definition should be used for clustering.
 Mutually exclusive with \code{definition}. When using \code{layer}, the function returns
@@ -78,6 +79,10 @@ to connect regardless of sign.}
 \code{"peak"} uses the voxel with the largest absolute value in the clustering
 image or contrast. \code{"nearest"} uses the cluster voxel closest to the
 center of mass by Euclidean distance in world coordinates.}
+
+\item{stat}{Name registered with \code{stat_clusters()} on the plot. Use in
+\code{slices()} without images, layer, definition or clustering parameters.
+Only the selected slices and optional outlines are limited by \code{nclusters}.}
 }
 \value{
 If \code{images} is provided along with \code{definition}, returns a list.

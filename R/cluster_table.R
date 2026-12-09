@@ -238,29 +238,19 @@ compute_cluster_table_for_spec <- function(
   midline_tol = 4,
   overlap_top_n = 3L,
   min_overlap_pct = 5,
-  source_label = NULL
+  source_label = NULL,
+  analysis = NULL
 ) {
   has_atlas <- !is.null(atlas_info)
   include_source <- !is.null(source_label)
 
-  evaluated <- evaluate_definition_3d(img_obj, definition, contrasts = contrasts)
-  contrast_values <- evaluated$values
-  masked_vol <- evaluated$mask
-  reference_image <- evaluated$reference_image
-
-  if (identical(sided, "bisided")) {
-    cluster_info <- find_bisided_3d_clusters(
-      masked_vol, contrast_values, min_size = min_clust_size, nn = nn,
-      return_labels = TRUE, zero_tol = img_obj$zero_tol
-    )
-  } else {
-    cluster_info <- find_3d_clusters(
-      masked_vol, min_size = min_clust_size, nn = nn, return_labels = TRUE
-    )
-    cluster_info$side <- rep("two_sided", nrow(cluster_info))
+  if (is.null(analysis)) {
+    analysis <- compute_clusters_3d(img_obj, definition, contrasts, min_clust_size, nn, sided)
   }
-
-  labeled_volume <- attr(cluster_info, "labeled_volume")
+  cluster_info <- analysis$info
+  labeled_volume <- analysis$labels
+  contrast_values <- analysis$values
+  reference_image <- analysis$reference_image
   if (nrow(cluster_info) == 0L || is.null(labeled_volume)) {
     return(list(
       clusters = empty_cluster_table(has_atlas = has_atlas, subpeaks = subpeaks, include_source = include_source),
@@ -470,8 +460,8 @@ build_cluster_table_note <- function(specs, xform_codes, atlas = NULL, subpeaks 
 #'   `plot(x)` or [render()].
 #' @param definition Optional character string giving an image or contrast definition to cluster
 #'   (e.g., `"stat[abs(stat) > 3]"` or a name created with [define()]). Mutually exclusive with
-#'   `layer`. If both `definition` and `layer` are `NULL`, `cluster_table()` inherits any cluster
-#'   specifications already attached to `x` via [cluster_slices()] or [geom_brain_clusterized()].
+#'   `layer` and `stat`. When all three are omitted, registered statistics take
+#'   precedence over [cluster_slices()] or [geom_brain_clusterized()] specifications.
 #' @param layer Optional name of a layer in `x` whose definition should be clustered. Mutually
 #'   exclusive with `definition`.
 #' @param nclusters Optional maximum number of clusters to retain (ranked by descending voxel count).
@@ -502,6 +492,10 @@ build_cluster_table_note <- function(specs, xform_codes, atlas = NULL, subpeaks 
 #'   `atlas_overlap` column. Default: `3L`.
 #' @param min_overlap_pct Minimum percentage of a cluster's voxels required for an atlas region to
 #'   appear in the `atlas_overlap` summary string. Default: `5`.
+#' @param stat Name registered with \code{stat_clusters()}. With no explicit source,
+#'   registered statistics are reported once each, in preference to slice or display
+#'   specifications. Use \code{nclusters} to limit the report independently of slices.
+#'   Set connectivity, sidedness and minimum size on the statistic itself.
 #' @param return_overlap Logical. If `TRUE` (and `atlas` is supplied), return a list with elements
 #'   `clusters` (the `ggbrain_cluster_table`) and `overlap` (the full cluster-by-region overlap
 #'   tibble including `pct_cluster` and `pct_parcel`). Default: `FALSE`.
@@ -511,9 +505,8 @@ build_cluster_table_note <- function(specs, xform_codes, atlas = NULL, subpeaks 
 #' a `ggbrain` specification as a plottable object rather than morphing it into a data frame:
 #' \enumerate{
 #'   \item **From a plot specification**: pass an existing `brain` object as `cluster_table(brain)`
-#'     to extract a table inheriting any [cluster_slices()] or [geom_brain_clusterized()] settings,
-#'     guaranteed to match the rendered figure while keeping `brain` plottable via `plot(brain)`
-#'     or [render()].
+#'     to report each [stat_clusters()] result, or inherit [cluster_slices()] or
+#'     [geom_brain_clusterized()] settings if there are no registered statistics.
 #'   \item **No-plot specification**: build a lightweight `spec <- ggbrain() + images(...) + define(...)`
 #'     object (omitting `slices()` and `geom_brain()`) and pass it to `cluster_table(spec, definition = ...)`.
 #' }
@@ -590,7 +583,8 @@ cluster_table <- function(
   midline_tol = 4,
   overlap_top_n = 3L,
   min_overlap_pct = 5,
-  return_overlap = FALSE
+  return_overlap = FALSE,
+  stat = NULL
 ) {
   if (missing(x) || !inherits(x, "ggb")) {
     stop(
@@ -599,6 +593,10 @@ cluster_table <- function(
     )
   }
 
+  checkmate::assert_string(stat, min.chars = 1L, null.ok = TRUE)
+  if (!is.null(stat) && (!is.null(layer) || !is.null(definition))) {
+    stop("Supply only one of 'stat', 'layer' or 'definition'.")
+  }
   if (!is.null(layer) && !is.null(definition)) {
     stop("Specify either 'layer' or 'definition', not both.")
   }
@@ -635,6 +633,11 @@ cluster_table <- function(
     do.call(img$add_labels, x$ggb_image_labels)
   }
 
+  named <- is.null(layer) && is.null(definition) && (length(x$ggb_cluster_stats) > 0L || !is.null(stat))
+  if (named && (!is.null(nn) || !is.null(sided) || !is.null(min_clust_size))) {
+    stop("Set nn, sided and min_clust_size in stat_clusters().")
+  }
+  stats <- resolve_cluster_stats(x, img)
   atlas_info <- if (!is.null(atlas)) {
     prepare_atlas_lookup(img, atlas = atlas, label_column = label_column)
   } else {
@@ -656,7 +659,6 @@ cluster_table <- function(
     layers[[match_idx[1L]]]$definition
   }
 
-  # Build list of specs to evaluate: explicit definition/layer OR inherited from ggb_cluster_slices
   specs_to_run <- list()
   if (!is.null(definition) || !is.null(layer)) {
     def_str <- if (!is.null(layer)) resolve_layer_def(layer) else definition
@@ -668,6 +670,14 @@ cluster_table <- function(
       sided = sided %||% "bisided",
       source_label = NULL
     )
+  } else if (named) {
+    requested <- stat %||% names(x$ggb_cluster_stats)
+    specs_to_run <- lapply(requested, function(nm) {
+      sp <- get_cluster_stat(stats, nm)$spec
+      sp$nclusters <- nclusters %||% Inf
+      if (length(requested) > 1L) sp$source_label <- nm
+      sp
+    })
   } else if (!is.null(x$ggb_cluster_slices) && length(x$ggb_cluster_slices) > 0L) {
     multi_specs <- length(x$ggb_cluster_slices) > 1L
     specs_to_run <- lapply(x$ggb_cluster_slices, function(sp) {
@@ -685,12 +695,20 @@ cluster_table <- function(
   } else {
     stop(
       "No cluster specification found in the ggbrain object. ",
-      "Supply 'definition' or 'layer', or add cluster_slices() / geom_brain_clusterized() first."
+      "Supply 'definition' or 'layer', or add stat_clusters(), cluster_slices() or geom_brain_clusterized() first."
     )
   }
 
   results <- lapply(specs_to_run, function(sp) {
+    analysis <- if (named) stats[[sp$name]]
+    if (named && is.null(atlas_info) && !subpeaks && midline_tol == 4) {
+      result <- analysis$report
+      if (is.finite(sp$nclusters)) result$clusters <- head(result$clusters, sp$nclusters)
+      if (!is.null(sp$source_label)) result$clusters$cluster_source <- rep(sp$source_label, nrow(result$clusters))
+      return(result)
+    }
     compute_cluster_table_for_spec(
+      analysis = analysis,
       img_obj = img,
       definition = sp$definition,
       contrasts = x$ggb_contrasts,

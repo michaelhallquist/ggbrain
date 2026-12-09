@@ -8,7 +8,7 @@ ggb <- R6::R6Class(
   "ggb",
   private=list(
     # Resolve any deferred cluster_slices specifications before slicing
-    resolve_cluster_specs = function(img) {
+    resolve_cluster_specs = function(img, stats) {
       outline_imgs <- character(0) # track any auto-generated outline images to refresh slices later
       render_slices <- self$ggb_slices
       render_layers <- if (is.null(self$ggb_layers)) {
@@ -33,7 +33,7 @@ ggb <- R6::R6Class(
           spec,
           img,
           render_layers,
-          contrasts = self$ggb_contrasts
+          contrasts = self$ggb_contrasts, stats = stats
         )
         if (length(cluster_result$coordinates) > 0 && !identical(spec$action, "clusterized")) {
           # Convert to the list format expected by ggb_slices
@@ -46,7 +46,7 @@ ggb <- R6::R6Class(
         cluster_df <- cluster_result$cluster_data
         is_display <- identical(spec$action, "clusterized")
         cluster_df$type <- rep(if (is_display) "display" else "slicing", nrow(cluster_df))
-        cluster_df$cluster_source <- rep(spec$layer %||% spec$definition, nrow(cluster_df))
+        cluster_df$cluster_source <- rep(spec$stat %||% spec$layer %||% spec$definition, nrow(cluster_df))
         cluster_df$cluster_layer <- rep(spec$cluster_layer_name %||% NA_character_, nrow(cluster_df))
         cluster_data <- c(cluster_data, list(cluster_df))
 
@@ -272,6 +272,9 @@ ggb <- R6::R6Class(
 
     #' @field ggb_slices list slices to extract for this plot
     ggb_slices = NULL,
+
+    #' @field ggb_cluster_stats Named native-volume clustering specifications.
+    ggb_cluster_stats = NULL,
 
     #' @field ggb_cluster_slices a list of cluster_slices_spec objects for deferred slice computation
     ggb_cluster_slices = NULL,
@@ -565,7 +568,8 @@ ggb <- R6::R6Class(
       img <- self$ggb_images$clone(deep = TRUE)
       if (!is.null(self$ggb_image_labels)) do.call(img$add_labels, self$ggb_image_labels)
 
-      res <- private$resolve_cluster_specs(img)
+      stats <- resolve_cluster_stats(self, img)
+      res <- private$resolve_cluster_specs(img, stats)
       img <- res$img
       render_slices <- res$slices
       render_layers <- res$layers
@@ -592,6 +596,7 @@ ggb <- R6::R6Class(
       )
       layer_sources <- layer_info$layer_sources
       inline_contrasts <- layer_info$inline_contrasts
+      if (any(names(inline_contrasts) %in% names(stats))) stop("Inline contrast would replace a cluster statistic.")
       contrasts <- as.list(img$contrasts)
       for (batch in list(self$ggb_contrasts, inline_contrasts)) {
         if (length(batch)) {
@@ -621,7 +626,11 @@ ggb <- R6::R6Class(
         identical(spec$slice_at, "peak") && !identical(spec$action, "clusterized")
       }, logical(1L))
       peak_voxels <- lapply(res$cluster_data[peak_specs], `[`, c("slice_i", "slice_j", "slice_k"))
-      self$ggb_plot$generate_plot(peak_voxels = unique(dplyr::bind_rows(peak_voxels)))
+      stat_peaks <- lapply(stats, function(result) {
+        peaks <- result$report$clusters[c("peak_i", "peak_j", "peak_k")]
+        setNames(peaks, c("slice_i", "slice_j", "slice_k"))
+      })
+      self$ggb_plot$generate_plot(peak_voxels = unique(dplyr::bind_rows(peak_voxels)), stat_peaks = stat_peaks)
       
       # call the ggbrain_plot $plot method to convert to a patchwork object
       g <- self$ggb_plot$plot(guides)
@@ -766,9 +775,10 @@ chooseOpsMethod.ggb <- function(x, y, mx, my, cl, reverse) {
     # nothing to do
     # actually, combine o2 with o1 to the extent possible
     if (!is.null(o2$ggb_slices)) actions <- c(actions, "add_slices")
+    if (!is.null(o2$ggb_cluster_stats)) actions <- c(actions, "add_cluster_stats")
     if (!is.null(o2$ggb_cluster_slices)) actions <- c(actions, "add_cluster_slices")
     if (!is.null(o2$ggb_contrasts)) actions <- c(actions, "add_contrasts")
-    if (!is.null(o2$ggb_images$get_image_names())) actions <- c(actions, "add_images")
+    if (!is.null(o2$ggb_images) && length(o2$ggb_images$get_image_names())) actions <- c(actions, "add_images")
     if (!is.null(o2$ggb_layers)) actions <- c(actions, "add_layers")
     if (!is.null(o2$ggb_image_labels)) actions <- c(actions, "add_image_labels")
     if (!is.null(o2$ggb_annotations)) actions <- c(actions, "add_annotations")
@@ -789,6 +799,10 @@ chooseOpsMethod.ggb <- function(x, y, mx, my, cl, reverse) {
   for (aa in actions) {
     if (aa == "add_slices") {
       oc$add_slices(o2$ggb_slices)
+    } else if (aa == "add_cluster_stats") {
+      duplicates <- intersect(names(oc$ggb_cluster_stats), names(o2$ggb_cluster_stats))
+      if (length(duplicates)) stop("Duplicate cluster statistic: ", paste(duplicates, collapse = ", "))
+      oc$ggb_cluster_stats <- c(oc$ggb_cluster_stats, o2$ggb_cluster_stats)
     } else if (aa %in% c("add_cluster_slices", "add_clusterized_layer")) {
       for (spec in o2$ggb_cluster_slices) {
         if (!is.null(spec$cluster_layer_index)) {

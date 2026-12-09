@@ -5,8 +5,11 @@
 #'   clusters. Slices can pass through the center of mass, the peak, or the voxel
 #'   nearest the center of mass within each cluster.
 #'
+#' @param stat Name registered with \code{stat_clusters()} on the plot. Use in
+#'   \code{slices()} without images, layer, definition or clustering parameters.
+#'   Only the selected slices and optional outlines are limited by \code{nclusters}.
 #' @param images A ggbrain_images object or a named character vector of image file paths.
-#'   Required for computing cluster locations.
+#'   Supply only for immediate computation.
 #' @param layer The name of a geom_brain layer whose definition should be used for clustering.
 #'   Mutually exclusive with \code{definition}. When using \code{layer}, the function returns
 #'   a deferred specification that is resolved during rendering when layer definitions are available.
@@ -135,12 +138,21 @@ cluster_slices <- function(images = NULL, layer = NULL, definition = NULL,
                            outline = FALSE, outline_color = NULL, outline_size = 1L,
                            outline_scale = NULL, outline_show_legend = NULL,
                            sided = c("bisided", "two_sided"),
-                           slice_at = c("center_of_mass", "peak", "nearest")) {
+                           slice_at = c("center_of_mass", "peak", "nearest"), stat = NULL) {
+  if (!is.null(stat)) {
+    checkmate::assert_string(stat, min.chars = 1L)
+    if (!is.null(images) || !is.null(layer) || !is.null(definition)) {
+      stop("Use 'stat' without 'images', 'layer' or 'definition'.")
+    }
+    if (!missing(nn) || !missing(sided) || !missing(min_clust_size)) {
+      stop("Set nn, sided and min_clust_size in stat_clusters().")
+    }
+  }
   # Validate mutually exclusive arguments
   if (!is.null(layer) && !is.null(definition)) {
     stop("Specify either 'layer' or 'definition', not both.")
   }
-  if (is.null(layer) && is.null(definition)) {
+  if (is.null(stat) && is.null(layer) && is.null(definition)) {
     stop("Must specify either 'layer' (name of a geom_brain layer) or 'definition' (a contrast string).")
   }
 
@@ -179,6 +191,7 @@ cluster_slices <- function(images = NULL, layer = NULL, definition = NULL,
     # Return a deferred specification to be resolved during render()
     ret <- structure(
       list(
+        stat = stat,
         layer = layer,
         definition = definition,
         nclusters = nclusters,
@@ -210,6 +223,7 @@ cluster_slices <- function(images = NULL, layer = NULL, definition = NULL,
 #' @param plane The plane for slice selection
 #' @param nn Neighborhood connectivity (1, 2, or 3)
 #' @param sided Sidedness for clustering thresholded images. See \code{cluster_slices()}.
+#' @param analysis Optional precomputed native clustering result.
 #' @inheritParams cluster_slices
 #' @param contrasts Optional named character strings containing numeric/logical contrast expressions.
 #' @return A list with elements: coordinates (character vector of slice coords) and
@@ -220,7 +234,7 @@ cluster_slices <- function(images = NULL, layer = NULL, definition = NULL,
 #' @keywords internal
 compute_cluster_slices <- function(images, definition, nclusters, min_clust_size, plane, nn,
   outline = FALSE, outline_color = NULL, outline_size = 1L, outline_scale = NULL, outline_show_legend = NULL,
-  sided = c("bisided", "two_sided"), contrasts = NULL, slice_at = "center_of_mass") {
+  sided = c("bisided", "two_sided"), contrasts = NULL, slice_at = "center_of_mass", analysis = NULL) {
   sided <- normalize_cluster_sided(sided)
   select_voxel <- slice_at != "center_of_mass"
   return_labels <- isTRUE(outline) || select_voxel
@@ -234,25 +248,13 @@ compute_cluster_slices <- function(images, definition, nclusters, min_clust_size
     stop("images must be a character vector of file paths or a ggbrain_images object")
   }
 
-  # 2. Evaluate the image/contrast definition over complete 3D volumes.
-  evaluated <- evaluate_definition_3d(img_obj, definition, contrasts = contrasts)
-  masked_vol <- evaluated$mask
-  contrast_values <- evaluated$values
-  reference_image <- evaluated$reference_image
-
-  # 3. Find 3D connected components and their properties
-  if (identical(sided, "bisided")) {
-    cluster_info <- find_bisided_3d_clusters(
-      masked_vol, contrast_values, min_size = min_clust_size, nn = nn,
-      return_labels = return_labels, zero_tol = img_obj$zero_tol
-    )
-  } else {
-    cluster_info <- find_3d_clusters(masked_vol, min_size = min_clust_size, nn = nn, return_labels = return_labels)
-    cluster_info$side <- rep("two_sided", nrow(cluster_info))
+  if (is.null(analysis)) {
+    analysis <- compute_clusters_3d(img_obj, definition, contrasts, min_clust_size, nn, sided, return_labels)
   }
-  labeled_volume <- attr(cluster_info, "labeled_volume")
-  # Voxel-based selection needs labels internally, even when the report needs no outline.
-  if (select_voxel) attr(cluster_info, "labeled_volume") <- NULL
+  cluster_info <- analysis$info
+  labeled_volume <- analysis$labels
+  contrast_values <- analysis$values
+  reference_image <- analysis$reference_image
 
   if (nrow(cluster_info) == 0) {
     warning("No clusters found meeting the size criterion. Returning empty slice specification.")
@@ -309,14 +311,19 @@ compute_cluster_slices <- function(images, definition, nclusters, min_clust_size
   # Use voxel indices for in-cluster locations so rounding millimeters cannot move the slice.
   coord_idx <- switch(plane, sagittal = 1, coronal = 2, axial = 3)
   if (select_voxel) {
-    indices <- select_cluster_voxels(
-      labeled_volume, top_clusters$cluster_id, contrast_values, com_voxels, affine_mm, slice_at
-    )
-    voxels <- arrayInd(indices, dim(labeled_volume))
+    if (slice_at == "peak" && !is.null(analysis$report)) {
+      peaks <- analysis$report$clusters
+      voxels <- as.matrix(peaks[top_clusters$cluster_index, c("peak_i", "peak_j", "peak_k")])
+    } else {
+      indices <- select_cluster_voxels(
+        labeled_volume, top_clusters$cluster_id, contrast_values, com_voxels, affine_mm, slice_at
+      )
+      voxels <- arrayInd(indices, dim(labeled_volume))
+    }
     top_clusters$slice_i <- voxels[, 1L]
     top_clusters$slice_j <- voxels[, 2L]
     top_clusters$slice_k <- voxels[, 3L]
-    top_clusters$slice_value <- as.numeric(contrast_values[indices])
+    top_clusters$slice_value <- as.numeric(contrast_values[voxels])
     slice_coords <- sprintf("%s = %d", c("i", "j", "k")[coord_idx], voxels[, coord_idx])
   } else {
     extent <- (img_obj$dim()[coord_idx] - 1) * affine_mm[coord_idx, coord_idx]
@@ -640,13 +647,14 @@ is_cluster_slices_spec <- function(x) {
 
 #' Resolve a deferred cluster_slices_spec
 #'
+#' @param stats Named list of resolved cluster statistics.
 #' @param spec A cluster_slices_spec object
 #' @param images A ggbrain_images object
 #' @param layers A list of ggbrain_layer objects (optional, for layer reference)
 #' @param contrasts Optional named character contrast definitions.
 #' @return A list with elements: coordinates (character vector) and cluster_data (data.frame)
 #' @keywords internal
-resolve_cluster_slices <- function(spec, images, layers = NULL, contrasts = NULL) {
+resolve_cluster_slices <- function(spec, images, layers = NULL, contrasts = NULL, stats = list()) {
   checkmate::assert_class(spec, "cluster_slices_spec")
   checkmate::assert_class(images, "ggbrain_images")
 
@@ -676,6 +684,7 @@ resolve_cluster_slices <- function(spec, images, layers = NULL, contrasts = NULL
   outline_flag <- if (identical(spec$action, "clusterized")) TRUE else isTRUE(spec$outline)
   compute_cluster_slices(
     images = images,
+    analysis = if (!is.null(spec$stat)) get_cluster_stat(stats, spec$stat),
     definition = definition,
     nclusters = spec$nclusters,
     min_clust_size = spec$min_clust_size,

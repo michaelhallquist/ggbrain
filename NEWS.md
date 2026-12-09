@@ -1,5 +1,6 @@
 # ggbrain 1.0 (28Nov2026)
 
+* `stat_clusters()` registers a named 3D result for layers, expressions, slice selection, peak crosshairs and tables. The cluster IDs match `cluster_table()` indices even when only a subset is displayed.
 * Named and inline contrasts now use the full native voxel grid before slicing and display resampling. Nonlinear expressions, thresholds and volume summaries can produce different figures than in previous versions. Logical masks and conjunction labels use nearest-neighbor resampling.
 * Bundled statistical examples now use the original 2.3 mm signed and absolute reward prediction-error maps in `extdata`, in both unthresholded and pTFCE-corrected form. Use `mni_template_2009c_pe_grid.nii.gz` for the matching anatomical underlay. The earlier 2 mm statistical examples and the duplicate Schaefer atlas file are no longer distributed. The 2 mm anatomy and `Schaefer_200_7networks_2009c_2mm.nii.gz` atlas still ship together.
 * `geom_region_text_repel()` and `geom_region_label_repel()` now look for open space near each ROI and reserve space for neighboring labels on the slice. Set `avoid_leader_lines = TRUE` to also check whether another label obscures a straight leader line. Explicit nudges still control the starting positions.

@@ -4,7 +4,13 @@
 \alias{resolve_cluster_slices}
 \title{Resolve a deferred cluster_slices_spec}
 \usage{
-resolve_cluster_slices(spec, images, layers = NULL, contrasts = NULL)
+resolve_cluster_slices(
+  spec,
+  images,
+  layers = NULL,
+  contrasts = NULL,
+  stats = list()
+)
 }
 \arguments{
 \item{spec}{A cluster_slices_spec object}
@@ -14,6 +20,8 @@ resolve_cluster_slices(spec, images, layers = NULL, contrasts = NULL)
 \item{layers}{A list of ggbrain_layer objects (optional, for layer reference)}
 
 \item{contrasts}{Optional named character contrast definitions.}
+
+\item{stats}{Named list of resolved cluster statistics.}
 }
 \value{
 A list with elements: coordinates (character vector) and cluster_data (data.frame)

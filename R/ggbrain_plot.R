@@ -261,13 +261,14 @@ ggbrain_plot <- R6::R6Class(
     #'   slice_data object. If NULL, all layers in the slices object will be plotted. If only
     #'   a character string is passed, then those layers will be plotted with default scales.
     #' @param slice_indices An optional subset of slice indices to display from the stored slice data
+    #' @param stat_peaks Peak voxel coordinates by statistic name.
     #' @param peak_voxels Voxel coordinates of selected cluster peaks for crosshair annotations
     #' @details In addition to \code{name}, the elements of a layer can include
     #'   \code{fill_scale} a ggplot2 scale object for coloring the layer. Should be a scale_fill_* object.
     #'   \code{limits} the numeric limits to use for the color scale of this layer
     #'   \code{breaks} the scale breaks to use for the color scale of this layer
     #'   \code{show_legend} if FALSE, the color scale will not appear in the legend
-    generate_plot = function(layers=NULL, slice_indices=NULL, peak_voxels=NULL) {
+    generate_plot = function(layers=NULL, slice_indices=NULL, peak_voxels=NULL, stat_peaks=list()) {
       possible_layer_names <- names(private$pvt_layers)
       if (is.null(layers)) {
         if (!is.null(private$pvt_layers)) {
@@ -538,7 +539,8 @@ ggbrain_plot <- R6::R6Class(
                   linetype = params$linetype,
                   tol = params$tol,
                   extra = params$extra,
-                  ijk = if (identical(params$at, "cluster_peaks")) peak_voxels
+                  ijk = if (!is.null(params$stat)) get_cluster_stat(stat_peaks, params$stat)
+                    else if (identical(params$at, "cluster_peaks")) peak_voxels
                 )
               }))
             }
