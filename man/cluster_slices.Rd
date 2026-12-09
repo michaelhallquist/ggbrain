@@ -143,7 +143,7 @@ connected:
     images(c(underlay = t1, overlay = overlay)) +
     slices(cluster_slices(
       definition = "overlay[abs(overlay) > 2.5]",
-      nclusters = 5,
+      nclusters = 4,
       min_clust_size = 50,
       plane = "axial"
     )) +
@@ -156,7 +156,9 @@ connected:
     define(active := overlay[abs(overlay) > 2.5]) +
     slices(cluster_slices(
       definition = "active",
-      nclusters = 5
+      nclusters = 4,
+      min_clust_size = 50,
+      plane = "axial"
     )) +
     geom_brain("underlay") +
     geom_brain("active")
