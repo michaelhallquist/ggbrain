@@ -35,8 +35,9 @@ Conversely, if you have high-resolution images (e.g., 0.5mm) that are slow to re
 very large file sizes, you can downsample them using \code{target_resolution(2)} to display at 2mm.
 
 The resampling is performed on each 2D slice after extraction, which is more efficient than resampling
-the entire 3D volume. Each plane uses its two in-plane voxel spacings. Images supplied
-with label tables and automatically generated cluster IDs use nearest-neighbor interpolation.
+the entire 3D volume. Each plane uses its two in-plane voxel spacings.
+Contrasts are evaluated before resampling. Logical masks, categorical conjunctions,
+labeled images and cluster IDs use nearest-neighbor interpolation.
 For an integer atlas without a label table, request \code{interpolation = "nearest"}.
 
 Note that upsampling does not add information to the image -- it simply provides a smoother visual

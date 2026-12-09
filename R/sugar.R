@@ -206,6 +206,12 @@ montage <- function(plane = NULL, n = 12, min = 0.1, max = 0.9, min_coord = NULL
 #' expressions restrict values to matching voxels, for example
 #' `define(pos := img1[img1 > 2])`.
 #'
+#' Named and inline contrasts are evaluated on complete aligned volumes before
+#' slicing and display resampling. For example, `img1[img1 > mean(img1)]` uses
+#' the mean of the entire volume, including background zeros. Changing the
+#' selected slices or [target_resolution()] does not change this threshold.
+#' Interpolation can still change displayed pixel values near a boundary.
+#'
 #' Categorical conjunctions use a constrained `case_when()` syntax:
 #'
 #' ```
@@ -773,8 +779,9 @@ contrast_split <- function(x, no_name="") {
 #'   very large file sizes, you can downsample them using \code{target_resolution(2)} to display at 2mm.
 #'
 #'   The resampling is performed on each 2D slice after extraction, which is more efficient than resampling
-#'   the entire 3D volume. Each plane uses its two in-plane voxel spacings. Images supplied
-#'   with label tables and automatically generated cluster IDs use nearest-neighbor interpolation.
+#'   the entire 3D volume. Each plane uses its two in-plane voxel spacings.
+#'   Contrasts are evaluated before resampling. Logical masks, categorical conjunctions,
+#'   labeled images and cluster IDs use nearest-neighbor interpolation.
 #'   For an integer atlas without a label table, request \code{interpolation = "nearest"}.
 #'
 #'   Note that upsampling does not add information to the image -- it simply provides a smoother visual

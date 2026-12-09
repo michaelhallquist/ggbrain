@@ -34,17 +34,9 @@ contains_unsupported_cluster_call <- function(expr) {
   }, logical(1L)))
 }
 
-#' Evaluate an image or numeric/logical contrast over complete 3D volumes
-#'
-#' @param img_obj A ggbrain_images object.
-#' @param definition A numeric or logical image expression.
-#' @param contrasts Optional named character contrast definitions available to the expression.
-#' @return A list with values, mask, and reference_image.
-#' @keywords internal
-evaluate_definition_3d <- function(img_obj, definition, contrasts = NULL) {
-  checkmate::assert_class(img_obj, "ggbrain_images")
-  checkmate::assert_string(definition)
-
+# Resolve dependencies lazily and share volume and lookup caches across a batch.
+# The cluster interface below accepts numeric/logical results only.
+volume_evaluator <- function(img_obj, contrasts, allow_categories = FALSE) {
   if (is.null(contrasts)) {
     contrasts <- list()
   } else if (is.character(contrasts)) {
@@ -59,6 +51,12 @@ evaluate_definition_3d <- function(img_obj, definition, contrasts = NULL) {
     stop("Cluster contrast definition names must be unique.")
   }
 
+  # The cluster entry points also accept images with cached definitions.
+  # Explicit plot definitions take precedence over the cached versions.
+  if (!allow_categories && length(img_obj$contrasts)) {
+    cached <- as.list(img_obj$contrasts)
+    contrasts <- c(cached[setdiff(names(cached), names(contrasts))], contrasts)
+  }
   image_names <- img_obj$get_image_names()
   img_labels <- img_obj$get_labels()
   expected_dims <- img_obj$dim()
@@ -66,6 +64,7 @@ evaluate_definition_3d <- function(img_obj, definition, contrasts = NULL) {
   image_cache <- new.env(parent = emptyenv())
   contrast_cache <- new.env(parent = emptyenv())
   measured_contrasts <- character(0)
+  categories <- list()
   resolving <- character(0)
   reference_images <- character(0)
 
@@ -97,9 +96,14 @@ evaluate_definition_3d <- function(img_obj, definition, contrasts = NULL) {
   }
 
   get_image_column <- function(img_name, col_name) {
-    key <- paste0(img_name, ".", col_name)
+    derived <- img_name %in% names(contrasts) && !identical(img_name, resolving[length(resolving)])
+    if (derived) {
+      base_arr <- resolve_contrast(img_name)
+      if (col_name == "value") return(base_arr)
+    }
+    key <- paste0(if (derived) "derived:" else "input:", img_name, ".", col_name)
     if (!exists(key, envir = image_cache, inherits = FALSE)) {
-      base_arr <- get_image(img_name)
+      if (!derived) base_arr <- get_image(img_name)
       if (identical(col_name, "value")) {
         assign(key, base_arr, envir = image_cache)
       } else {
@@ -115,7 +119,6 @@ evaluate_definition_3d <- function(img_obj, definition, contrasts = NULL) {
         assign(key, mapped, envir = image_cache)
       }
     }
-    if (!img_name %in% reference_images) reference_images <<- c(reference_images, img_name)
     get(key, envir = image_cache, inherits = FALSE)
   }
 
@@ -124,25 +127,39 @@ evaluate_definition_3d <- function(img_obj, definition, contrasts = NULL) {
       keep <- array(rep(isTRUE(keep), prod(expected_dims)), dim = expected_dims)
     }
     if (!is.logical(keep) || !identical(dim(keep), expected_dims)) {
-      stop("Cluster contrast bracket conditions must evaluate to a logical volume matching the input images.")
+      stop("Contrast bracket conditions must evaluate to a logical volume matching the input images.")
     }
     if (length(value) == 1L) {
       value <- array(rep(value, prod(expected_dims)), dim = expected_dims)
     }
     if (!identical(dim(value), expected_dims)) {
-      stop("The expression before a cluster contrast bracket must evaluate to a volume matching the input images.")
+      stop("The expression before a contrast bracket must evaluate to a volume matching the input images.")
     }
     mask_contrast_values(value, keep, output_vars, background_values)
   }
 
-  evaluate_expression <- function(expression, label) {
-    parsed <- tryCatch(
-      parse(text = expression),
-      error = function(e) {
-        stop(glue::glue("Could not parse cluster contrast '{label}': {e$message}"))
+  evaluate_expression <- function(expression, label, condition = FALSE) {
+    parsed <- tryCatch(parse(text = expression), error = function(e) NULL)
+    if (allow_categories && !condition) {
+      clauses <- conjunction_clauses(expression, parsed)
+      if (length(clauses)) {
+        levels <- vapply(clauses, `[[`, character(1L), "val")
+        if (anyDuplicated(levels)) stop("Conjunction labels must be unique")
+        codes <- array(0L, expected_dims)
+        for (i in seq_along(clauses)) {
+          keep <- evaluate_expression(clauses[[i]]$condition, label, condition = TRUE)
+          if (!is.logical(keep)) stop("Each conjunction condition must evaluate to TRUE or FALSE")
+          codes[codes == 0L & !is.na(keep) & keep] <- i
+        }
+        categories[[label]] <<- levels
+        img_labels[[label]] <<- data.frame(value = seq_along(levels), label = factor(levels, levels))
+        attr(img_labels[[label]], "label_columns") <<- "label"
+        return(codes)
       }
-    )
+    }
+    if (is.null(parsed)) stop("Could not parse contrast expression: ", expression)
     if (length(parsed) != 1L) {
+      if (allow_categories) stop("Expected a single contrast expression: ", expression)
       stop("Cluster definitions must contain one numeric or logical expression; categorical/semicolon conjunctions are not supported.")
     }
     expr <- parsed[[1L]]
@@ -152,10 +169,22 @@ evaluate_definition_3d <- function(img_obj, definition, contrasts = NULL) {
 
     transformed <- transform_contrast_subset_calls(expr)
     variables <- all.vars(transformed)
+    # A subset may itself supply atlas columns to another definition.
+    for (variable in setdiff(variables, c(image_names, names(contrasts)))) {
+      candidates <- names(contrasts)[startsWith(variable, paste0(names(contrasts), "."))]
+      if (!length(candidates)) next
+      src <- candidates[which.max(nchar(candidates))]
+      if (identical(src, label) && src %in% image_names) next
+      resolve_contrast(src)
+      col <- substring(variable, nchar(src) + 2L)
+      if (col == "value" || col %in% names(img_labels[[src]])) {
+        column_map[[variable]] <<- list(image = src, column = col)
+      }
+    }
     unknown <- setdiff(variables, c(image_names, names(contrasts), names(column_map)))
     if (length(unknown) > 0L) {
       stop(glue::glue(
-        "Cluster contrast '{label}' contains image, atlas column, or contrast name(s) not found: ",
+        "Contrast '{label}' contains image, atlas column, or contrast name(s) not found: ",
         "{paste(unknown, collapse = ', ')}. Available images: {paste(image_names, collapse = ', ')}",
         if (length(contrasts) > 0L) ". Available contrasts: {paste(names(contrasts), collapse = ', ')}" else ""
       ))
@@ -183,32 +212,45 @@ evaluate_definition_3d <- function(img_obj, definition, contrasts = NULL) {
       }
     }
 
-    background_values <- c(paste0(image_names, ".value"),
-                           setdiff(c(image_names, names(contrasts)), measured_contrasts))
+    background <- setdiff(c(image_names, names(contrasts)), measured_contrasts)
+    background_values <- c(background, paste0(background, ".value"))
     eval_env$.mask_vec <- function(value, keep, output_vars) {
       mask_array(value, keep, output_vars, background_values)
     }
     value <- tryCatch(
       eval(transformed, envir = eval_env),
       error = function(e) {
-        stop(glue::glue("Error evaluating cluster contrast '{label}': {e$message}"))
+        stop(glue::glue("Error evaluating contrast '{label}': {e$message}"))
       }
     )
-    if (length(value) == 1L) {
+    if (condition && is.logical(value) && length(value) == 1L) return(array(value, expected_dims))
+    if (length(value) == 1L && is.null(dim(value))) {
       stop(glue::glue(
-        "Cluster contrast '{label}' returned a scalar; it must evaluate to a per-voxel numeric or logical volume."
+        "Contrast '{label}' returned a scalar; it must evaluate to a per-voxel numeric or logical volume."
       ))
     }
     if (!identical(dim(value), expected_dims)) {
       value_dims <- dim(value)
       value_dims <- if (is.null(value_dims)) "<none>" else paste(value_dims, collapse = "x")
       stop(glue::glue(
-        "Cluster contrast '{label}' returned dimensions {value_dims}; expected {paste(expected_dims, collapse = 'x')}."
+        "Contrast '{label}' returned dimensions {value_dims}; expected {paste(expected_dims, collapse = 'x')}."
       ))
     }
     if (!is.numeric(value) && !is.logical(value)) {
+      if (allow_categories) stop("Use case_when() to define a categorical volume.")
       stop("Cluster definitions must evaluate to numeric or logical volumes; categorical contrasts are not supported.")
     }
+    if (condition) return(value)
+    source <- if (is.call(expr) && identical(expr[[1L]], as.name("["))) expr[[2L]] else expr
+    source_labels <- source_levels <- NULL
+    if (is.symbol(source)) {
+      src <- as.character(source)
+      if (src %in% names(column_map) && column_map[[src]]$column == "value") src <- column_map[[src]]$image
+      source_labels <- img_labels[[src]]
+      source_levels <- categories[[src]]
+    }
+    img_labels[[label]] <<- source_labels
+    categories[[label]] <<- source_levels
     if (label %in% names(contrasts) && is.numeric(value) &&
         any(!collect_contrast_output_vars(transformed) %in% background_values)) {
       measured_contrasts <<- union(measured_contrasts, label)
@@ -233,29 +275,39 @@ evaluate_definition_3d <- function(img_obj, definition, contrasts = NULL) {
     value
   }
 
-  split_definition <- contrast_split(trimws(definition))
-  expression <- trimws(split_definition$value)
-  if (expression %in% names(contrasts)) {
-    values <- resolve_contrast(expression)
-  } else if (expression %in% image_names) {
-    values <- get_image(expression)
-  } else if (expression %in% names(column_map)) {
-    col_spec <- column_map[[expression]]
-    values <- get_image_column(col_spec$image, col_spec$column)
-    if (!is.numeric(values) && !is.logical(values)) {
-      stop("Cluster definitions must evaluate to numeric or logical volumes; categorical contrasts are not supported.")
+  function(definition) {
+    expression <- trimws(contrast_split(trimws(definition))$value)
+    values <- if (expression %in% names(contrasts)) {
+      resolve_contrast(expression)
+    } else if (expression %in% image_names) {
+      get_image(expression)
+    } else {
+      evaluate_expression(expression, definition)
     }
-  } else {
-    values <- evaluate_expression(expression, definition)
+    if (!length(reference_images) && !allow_categories) stop("Contrast did not reference any input image.")
+    list(values = values, reference_image = reference_images[1L],
+         labels = img_labels[[expression]], levels = categories[[expression]],
+         measured = expression %in% measured_contrasts)
   }
+}
 
-  if (length(reference_images) == 0L) {
-    stop("Cluster contrast did not reference any input image.")
-  }
+#' Evaluate an image or numeric/logical contrast over complete 3D volumes
+#'
+#' @param img_obj A ggbrain_images object.
+#' @param definition A numeric or logical image expression.
+#' @param contrasts Optional named character contrast definitions available to the expression.
+#' @return A list with values, mask, and reference_image.
+#' @keywords internal
+evaluate_definition_3d <- function(img_obj, definition, contrasts = NULL) {
+  checkmate::assert_class(img_obj, "ggbrain_images")
+  checkmate::assert_string(definition)
 
+  result <- volume_evaluator(img_obj, contrasts)(definition)
+  values <- result$values
+  zero_tol <- img_obj$zero_tol
   if (is.logical(values)) {
     mask <- !is.na(values) & values
-    numeric_values <- array(as.numeric(values), dim = expected_dims)
+    numeric_values <- array(as.numeric(values), dim = dim(values))
     numeric_values[!mask] <- 0
   } else {
     mask <- is.finite(values) & abs(values) > zero_tol
@@ -266,6 +318,6 @@ evaluate_definition_3d <- function(img_obj, definition, contrasts = NULL) {
   list(
     values = numeric_values,
     mask = mask,
-    reference_image = reference_images[[1L]]
+    reference_image = result$reference_image
   )
 }

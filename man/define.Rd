@@ -33,6 +33,12 @@ Standard arithmetic, comparison, and logical operators can be used. Bracket
 expressions restrict values to matching voxels, for example
 \code{define(pos := img1[img1 > 2])}.
 
+Named and inline contrasts are evaluated on complete aligned volumes before
+slicing and display resampling. For example, \code{img1[img1 > mean(img1)]} uses
+the mean of the entire volume, including background zeros. Changing the
+selected slices or \code{\link[=target_resolution]{target_resolution()}} does not change this threshold.
+Interpolation can still change displayed pixel values near a boundary.
+
 Categorical conjunctions use a constrained \code{case_when()} syntax:
 
 \if{html}{\out{<div class="sourceCode">}}\preformatted{define(overlap := case_when(

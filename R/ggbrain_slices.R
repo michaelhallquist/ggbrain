@@ -191,9 +191,9 @@ ggbrain_slices <- R6::R6Class(
       all_match <- all(sapply(nm, function(x) identical(x, nm[[1]])))
       if (!all_match) stop("Names of layers in $slice_data are not identical")
 
-      # all slice_data provided at $initialize are treated as primary image data, not contrasts
+      private$pvt_contrast_definitions <- attr(slice_df, "contrast_definitions")
       private$pvt_layer_names <- nm[[1]]
-      private$pvt_is_contrast <- rep(FALSE, length(nm[[1]])) %>% setNames(private$pvt_layer_names)
+      private$pvt_is_contrast <- setNames(nm[[1]] %in% names(private$pvt_contrast_definitions), nm[[1]])
 
       # empty lists for populating unused fields -- match length of slice_df for consistency
       empty_list <- lapply(seq_len(nrow(slice_df)), function(i) list())
@@ -250,7 +250,9 @@ ggbrain_slices <- R6::R6Class(
       return(invisible(NULL))
     },
 
-    #' @description computes contrasts of the sliced image data
+    #' @description Computes contrasts on already extracted display pixels. Use
+    #'   \code{define()} or \code{ggbrain_images$get_slices(contrasts = ...)} for
+    #'   native-volume evaluation before slicing and resampling.
     #' @param contrast_list a named list or character vector containing contrasts to be computed.
     #'   The names of the list form the contrast names, while the values should be character strings
     #'   that use standard R syntax for logical tests, subsetting, and arithmetic

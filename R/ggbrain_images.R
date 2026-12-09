@@ -1,3 +1,19 @@
+slice_volume <- function(dat, slice_numbers, plane, drop) {
+  if (plane == "sagittal") {
+    slc_mat <- aperm(dat[slice_numbers, , , drop = FALSE], c(1, 2, 3))
+  } else if (plane == "coronal") {
+    slc_mat <- aperm(dat[, slice_numbers, , drop = FALSE], c(2, 1, 3))
+  } else if (plane == "axial") {
+    slc_mat <- aperm(dat[, , slice_numbers, drop = FALSE], c(3, 1, 2))
+  }
+
+  attr(slc_mat, "slice_numbers") <- slice_numbers
+  attr(slc_mat, "plane") <- plane
+
+  if (isTRUE(drop) && length(slice_numbers) == 1L) dim(slc_mat) <- dim(slc_mat)[-1L]
+  return(slc_mat)
+}
+
 # NIfTI spatial units may be unspecified. Treat these as millimetres, as for
 # existing images without a unit code. Leave any non-spatial dimensions alone.
 nifti_mm_per_unit <- function(image) {
@@ -713,7 +729,7 @@ ggbrain_images <- R6::R6Class(
     #' @description get slice data for one or more slices based on their coordinates
     #' @param slices a vector of slice positions
     #' @param img_names a character vector of images contained in the ggbrain_images object to be sliced
-    #' @param contrasts a named character vector of contrasts to be calculated for each slice
+    #' @param contrasts a named character vector of contrasts evaluated on the native volume grid before slicing
     #' @param fill_labels if TRUE, the numeric value of the image will be used for any value that does not
     #'   have a corresponding label in the labels data.frame. Default: FALSE
     #' @param make_square If TRUE, center all slices on a common grid using the maximum height and width.
@@ -745,7 +761,6 @@ ggbrain_images <- R6::R6Class(
           contrasts <- private$pvt_contrasts # use cached contrast settings
       }
 
-      slice_df <- self$lookup_slices(slices) # defaults to ignoring null space
       all_img_names <- self$get_image_names()
       if (!is.null(img_names)) {
         checkmate::assert_subset(img_names, all_img_names)
@@ -761,16 +776,43 @@ ggbrain_images <- R6::R6Class(
       checkmate::assert_subset(categorical_images, all_img_names)
       checkmate::assert_subset(opacity_images, all_img_names)
 
-      # which images contain integer-valued data that should be labeled?
-      label_imgs <- img_names[img_names %in% names(private$pvt_img_labels)]
+      # Keep derived volumes local to this extraction. Avoid NIfTI conversion,
+      # which can lose logical type, missing measurements or numeric precision.
+      volumes <- private$pvt_imgs[img_names]
+      labels <- private$pvt_img_labels
+      measured <- logical_masks <- character()
+      category_levels <- list()
+      if (length(contrasts)) {
+        overlap <- intersect(names(contrasts), img_names)
+        if (length(overlap)) warning("Contrasts overwrite input images: ", paste(overlap, collapse = ", "))
+        evaluate <- volume_evaluator(self, contrasts, allow_categories = TRUE)
+        for (nm in names(contrasts)) {
+          result <- evaluate(nm)
+          category_levels[[nm]] <- result$levels
+          values <- result$values
+          if (is.numeric(values) && any(!is.finite(values))) values[!is.finite(values)] <- NA_real_
+          volumes[[nm]] <- values
+          labels[[nm]] <- result$labels
+          if (result$measured) measured <- c(measured, nm)
+          if (is.logical(result$values)) logical_masks <- c(logical_masks, nm)
+        }
+        # Release cached input arrays and lookup columns before display resampling.
+        evaluate <- result <- values <- NULL
+        img_names <- names(volumes)
+        categorical_images <- union(categorical_images, logical_masks)
+      }
+      label_imgs <- intersect(img_names, names(labels))
 
+      slice_df <- self$lookup_slices(slices)
       coords <- slice_df %>%
         group_by(slice_index) %>%
         group_split()
 
       slc <- lapply(coords, function(slc) {
-        self$get_slices_inplane(img_names, slc$slice_number, slc$plane, drop = TRUE)
+        lapply(volumes, slice_volume, slc$slice_number, slc$plane, drop = TRUE)
       })
+
+      volumes <- NULL
 
       # track how voxel indices map onto display coordinates for each slice
       slice_maps <- lapply(slc, function(ilist) {
@@ -873,7 +915,7 @@ ggbrain_images <- R6::R6Class(
 
           ilist <- slc[[si]]
           methods <- setNames(ifelse(names(ilist) %in% discrete_images, 1L, resample_interpolation), names(ilist))
-          slc[[si]] <- Map(resize_slice, ilist, methods)
+          slc[[si]] <- Map(resize_slice, ilist, methods, names(ilist) %in% measured)
           opacity_slices[[si]] <- Map(resize_slice, opacity_slices[[si]], methods[names(opacity_slices[[si]])],
                                      MoreArgs = list(preserve_zeros = TRUE))
         }
@@ -905,7 +947,7 @@ ggbrain_images <- R6::R6Class(
       }
 
       # look up labels for each slice
-      if (any(img_names %in% names(private$pvt_img_labels))) {
+      if (length(label_imgs)) {
 
         # compute CoM statistics for label images based on unique numeric values
         label_slc <- lapply(slc, "[", label_imgs)
@@ -934,12 +976,14 @@ ggbrain_images <- R6::R6Class(
         label_imgs <- NULL
       }
 
-      # set values to NA where the image is 0 in order to create correct transparency on plot
-      slc <- lapply(slc, function(slc_i) {
-        lapply(slc_i, function(lay_i) {
-          lay_i[!is.na(lay_i) & abs(lay_i) < private$pvt_zero_tol] <- NA_real_
-          return(lay_i)
+      # FALSE and measured zeros are data. Only intensity images mask zero.
+      intensity <- setdiff(img_names, c(measured, logical_masks))
+      slc <- lapply(slc, function(panel) {
+        panel[intensity] <- lapply(panel[intensity], function(mat) {
+          mat[!is.na(mat) & abs(mat) < private$pvt_zero_tol] <- NA_real_
+          mat
         })
+        panel
       })
 
       # create a list of image data.frames for each slice
@@ -948,6 +992,8 @@ ggbrain_images <- R6::R6Class(
         sapply(names(dd), function(lname) {
           #df <- reshape2::melt(dd[[lname]], varnames = c("dim1", "dim2"))
           df <- mat2df(dd[[lname]]) # use internal melt, which is faster
+          if (lname %in% logical_masks) df$value <- as.logical(df$value)
+          if (lname %in% measured) attr(df, "measured_statistic") <- TRUE
           df$image <- lname
           return(df)
         }, USE.NAMES = TRUE, simplify = FALSE)
@@ -970,7 +1016,7 @@ ggbrain_images <- R6::R6Class(
             all_vals <- sort(unique(this_img$value)) # note that sort drops NA by default
 
             # get labels data.frame
-            lb <- private$pvt_img_labels[[label_name]]
+            lb <- labels[[label_name]]
 
             # which columns in the data.frame are categorical labels vs all joined table columns
             label_columns <- attr(lb, "label_columns")
@@ -1022,6 +1068,11 @@ ggbrain_images <- R6::R6Class(
             attr(this_img, "label_columns") <- if (length(label_columns) > 0L) label_columns else NULL
             attr(this_img, "table_columns") <- if (length(table_columns) > 0L) table_columns else NULL
 
+            levels <- category_levels[[label_name]]
+            if (length(levels)) {
+              attr(this_img, "categorical_fill_column") <- "label"
+              attr(this_img, "categorical_fill_levels") <- levels
+            }
             slc_nestlist[[ii]][[label_name]] <- this_img
             com_stats[[ii]][[label_name]] <- this_com # update com stats
           }
@@ -1081,12 +1132,8 @@ ggbrain_images <- R6::R6Class(
         )
       })
 
-      slice_obj <- ggbrain_slices$new(slice_df)
-      if (!is.null(contrasts)) { # compute contrasts, if requested
-        slice_obj$compute_contrasts(contrasts)
-      }
-
-      return(slice_obj)
+      attr(slice_df, "contrast_definitions") <- as.list(contrasts)
+      ggbrain_slices$new(slice_df)
     },
 
     #' @description get_slices_inplane is mostly an internal funciton for getting one or more slices from a given plane
@@ -1107,19 +1154,7 @@ ggbrain_images <- R6::R6Class(
       #return named list of slices for the images requested
       sapply(imgs, function(iname) {
         dat <- private$pvt_imgs[[iname]]
-        if (plane == "sagittal") {
-          slc_mat <- aperm(dat[slice_numbers, , , drop = FALSE], c(1, 2, 3))
-        } else if (plane == "coronal") {
-          slc_mat <- aperm(dat[, slice_numbers, , drop = FALSE], c(2, 1, 3))
-        } else if (plane == "axial") {
-          slc_mat <- aperm(dat[, , slice_numbers, drop = FALSE], c(3, 1, 2))
-        }
-
-        attr(slc_mat, "slice_numbers") <- slice_numbers
-        attr(slc_mat, "plane") <- plane
-
-        if (isTRUE(drop) && length(slice_numbers) == 1L) dim(slc_mat) <- dim(slc_mat)[-1L]
-        return(slc_mat)
+        slice_volume(dat, slice_numbers, plane, drop)
       }, simplify = FALSE)
     },
 

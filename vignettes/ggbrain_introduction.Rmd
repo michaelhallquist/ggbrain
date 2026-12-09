@@ -387,6 +387,8 @@ plot(effect_plot)
 
 ### Defining a contrast layer
 
+Named and inline contrasts use the full native voxel grid. For example, `define(active := pe[abs(pe) > 3])` thresholds the original voxels before slice extraction. With `target_resolution(1)`, ggbrain interpolates the thresholded image for display. Pixels along its edges may have magnitudes below 3. Cluster membership, peak locations, and counts still refer to the native voxels. Use a logical contrast such as `define(mask := abs(pe) > 3)` for a binary mask that stays discrete when resized.
+
 The `ggbrain` package also supports full contrasts in which images can be added, subtracted, multiplied, or divided. For example, one might wish to see the difference between one activation map and another. Of course, many such contrasts can be computed in the GLM estimation, but it is often useful to compute certain contrasts after the fact.
 
 For example, what if we have signed and absolute reward prediction error maps from a simple reinforcement learning paradigm? We might be interested to look at areas that are more strongly modulated by signed than absolute PEs.
