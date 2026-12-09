@@ -157,7 +157,8 @@ volume_evaluator <- function(img_obj, contrasts, allow_categories = FALSE) {
   helper_env$as.logical <- preserve_dims(base::as.logical)
   helper_env$pmin <- preserve_parallel_dims(base::pmin)
   helper_env$pmax <- preserve_parallel_dims(base::pmax)
-  helper_env$p.adjust <- preserve_dims(stats::p.adjust)
+  adjust_volume <- preserve_dims(stats::p.adjust)
+  helper_env$p.adjust <- function(p, ...) adjust_volume(p, ...)
   helper_env$if_else <- function(condition, true, false, missing = NULL, ...) {
     d <- dim(condition)
     res <- dplyr::if_else(
@@ -172,7 +173,11 @@ volume_evaluator <- function(img_obj, contrasts, allow_categories = FALSE) {
   }
   helper_env$between <- function(x, left, right) {
     d <- dim(x)
-    res <- dplyr::between(if (!is.null(d)) as.vector(x) else x, left, right)
+    res <- dplyr::between(
+      if (!is.null(d)) as.vector(x) else x,
+      if (!is.null(dim(left))) as.vector(left) else left,
+      if (!is.null(dim(right))) as.vector(right) else right
+    )
     if (!is.null(d) && length(res) == prod(d)) dim(res) <- d
     res
   }
@@ -318,6 +323,7 @@ volume_evaluator <- function(img_obj, contrasts, allow_categories = FALSE) {
     for (variable in columns) {
       candidates <- sources[startsWith(variable, paste0(sources, "."))]
       matched <- NULL
+      deferred_self <- FALSE
       for (cand in candidates) {
         col <- substring(variable, nchar(cand) + 2L)
         if (cand %in% names(contrasts)) {
@@ -329,7 +335,9 @@ volume_evaluator <- function(img_obj, contrasts, allow_categories = FALSE) {
             } else if (cand %in% image_names) {
               cand_labels <- input_labels[[cand]]
             } else {
-              resolve_contrast(cand)
+              # A shorter atlas name may own this dotted column.
+              deferred_self <- TRUE
+              next
             }
           } else {
             resolve_contrast(cand)
@@ -344,6 +352,7 @@ volume_evaluator <- function(img_obj, contrasts, allow_categories = FALSE) {
           break
         }
       }
+      if (is.null(matched) && deferred_self) resolve_contrast(label)
       if (!is.null(matched)) {
         column_map[[variable]] <<- matched
       } else {

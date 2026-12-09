@@ -611,6 +611,9 @@ ggb <- R6::R6Class(
         }
         contrasts <- merge_contrast_definitions(contrasts, inline_contrasts)
       }
+      # This render-local clone already contributed its cached definitions above.
+      # Avoid merging their replacement history a second time in get_slices().
+      img$contrasts <- NULL
       slc <- private$get_slices_for_render(img, cluster_images, render_layers, contrasts)
 
       # populate source fields in layers so that the appropriate layer can be looked up from slices

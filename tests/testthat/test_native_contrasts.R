@@ -398,3 +398,38 @@ test_that("dotted lookup columns survive longer contrast prefixes and qualified 
   expect_equal(d$qual_str$value, rep(c(1, NA, NA, NA), 3))
   expect_equal(d$qual_num$value, rep(c(1, 2, 3, 3), 3))
 })
+
+test_that("rendering applies cached input transformations exactly once", {
+  img <- ggbrain_images$new(list(a = RNifti::asNifti(array(rep(1:4, 6), c(4, 3, 2)))))
+  img$add_contrasts(c(a = "a * 2"))
+  img$add_contrasts(c(a = "a + 1"))
+  original <- img$contrasts
+  p <- ggbrain(images = img) + slices("k=1") + geom_brain("a")
+  expect_warning(direct <- img$get_slices("k=1"), "overwrite input images")
+  expect_warning(rendered <- p$get_slice_data("a"), "overwrite input images")
+  expect_equal(rendered[[1]]$value, rep(c(3, 5, 7, 9), 3))
+  expect_equal(rendered[[1]]$value, direct$slice_data[[1]]$a$value)
+  expect_equal(max(rendered[[1]]$value), cluster_table(p, definition = "a")$peak_value)
+  expect_identical(img$contrasts, original)
+})
+
+test_that("a contrast name can be a prefix of the atlas column it reads", {
+  img <- ggbrain_images$new(list(a = RNifti::asNifti(array(rep(1:4, 6), c(4, 3, 2)))))
+  img$add_labels(a = data.frame(value = 1:4, p.fdr = c(.01, .02, .04, .1)))
+  d <- img$get_slices("k=1", contrasts = c(a.p = "a[a.p.fdr < .05]"))
+  expect_equal(d$slice_data[[1]]$a.p$value, rep(c(1, 2, 3, NA), 3))
+  expect_error(img$get_slices("k=1", contrasts = c(x = "x.value")), "Circular")
+})
+
+test_that("p.adjust accepts a named p argument on the full grid", {
+  a <- array(rep(c(.01, .02, .04, .1), 6), c(4, 3, 2))
+  img <- ggbrain_images$new(list(a = RNifti::asNifti(a)))
+  d <- img$get_slices("k=1", contrasts = c(adj = "stats::p.adjust(p = a, method = 'BH')"))
+  expect_equal(d$slice_data[[1]]$adj$value, stats::p.adjust(as.vector(a), "BH")[1:12])
+})
+
+test_that("between accepts voxelwise lower and upper bounds", {
+  img <- ggbrain_images$new(list(a = RNifti::asNifti(array(rep(1:4, 6), c(4, 3, 2)))))
+  d <- img$get_slices("k=1", contrasts = c(mid = "dplyr::between(a, a - 1, 5 - a)"))
+  expect_identical(d$slice_data[[1]]$mid$value, rep(c(TRUE, TRUE, FALSE, FALSE), 3))
+})
