@@ -45,6 +45,10 @@ merge_contrast_definitions <- function(existing, updates, as_list = FALSE) {
     out
   }
   if (!length(updates)) return(format_out(existing, attr(existing, "previous")))
+  if (identical(unlist(existing), unlist(updates)) &&
+      identical(attr(existing, "previous"), attr(updates, "previous"))) {
+    return(format_out(existing, attr(existing, "previous")))
+  }
   upd_names <- names(updates)
   if (is.null(upd_names) || any(upd_names == "") || anyDuplicated(upd_names)) {
     raw <- c(unlist(existing), unlist(updates))
@@ -323,7 +327,7 @@ volume_evaluator <- function(img_obj, contrasts, allow_categories = FALSE) {
     for (variable in columns) {
       candidates <- sources[startsWith(variable, paste0(sources, "."))]
       matched <- NULL
-      deferred_self <- FALSE
+      deferred_cycle <- NULL
       for (cand in candidates) {
         col <- substring(variable, nchar(cand) + 2L)
         if (cand %in% names(contrasts)) {
@@ -336,9 +340,12 @@ volume_evaluator <- function(img_obj, contrasts, allow_categories = FALSE) {
               cand_labels <- input_labels[[cand]]
             } else {
               # A shorter atlas name may own this dotted column.
-              deferred_self <- TRUE
+              if (is.null(deferred_cycle)) deferred_cycle <- cand
               next
             }
+          } else if (cand %in% resolving) {
+            if (is.null(deferred_cycle)) deferred_cycle <- cand
+            next
           } else {
             resolve_contrast(cand)
             cand_labels <- img_labels[[cand]]
@@ -352,7 +359,7 @@ volume_evaluator <- function(img_obj, contrasts, allow_categories = FALSE) {
           break
         }
       }
-      if (is.null(matched) && deferred_self) resolve_contrast(label)
+      if (is.null(matched) && !is.null(deferred_cycle)) resolve_contrast(deferred_cycle)
       if (!is.null(matched)) {
         column_map[[variable]] <<- matched
       } else {

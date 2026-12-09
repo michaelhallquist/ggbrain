@@ -409,6 +409,10 @@ test_that("rendering applies cached input transformations exactly once", {
   expect_warning(rendered <- p$get_slice_data("a"), "overwrite input images")
   expect_equal(rendered[[1]]$value, rep(c(3, 5, 7, 9), 3))
   expect_equal(rendered[[1]]$value, direct$slice_data[[1]]$a$value)
+  expect_equal(suppressWarnings(img$get_slices("k=1", contrasts = img$contrasts)$slice_data[[1]]$a$value),
+               rep(c(3, 5, 7, 9), 3))
+  expect_equal(as.vector(evaluate_definition_3d(img, "a", contrasts = img$contrasts)$values),
+               rep(c(3, 5, 7, 9), 6))
   expect_equal(max(rendered[[1]]$value), cluster_table(p, definition = "a")$peak_value)
   expect_identical(img$contrasts, original)
 })
@@ -418,7 +422,10 @@ test_that("a contrast name can be a prefix of the atlas column it reads", {
   img$add_labels(a = data.frame(value = 1:4, p.fdr = c(.01, .02, .04, .1)))
   d <- img$get_slices("k=1", contrasts = c(a.p = "a[a.p.fdr < .05]"))
   expect_equal(d$slice_data[[1]]$a.p$value, rep(c(1, 2, 3, NA), 3))
+  d_ind <- img$get_slices("k=1", contrasts = c(a.p = "b * 2", b = "a[a.p.fdr < .05]"))
+  expect_equal(d_ind$slice_data[[1]]$a.p$value, rep(c(2, 4, 6, NA), 3))
   expect_error(img$get_slices("k=1", contrasts = c(x = "x.value")), "Circular")
+  expect_error(img$get_slices("k=1", contrasts = c(x = "y + 1", y = "x.value")), "Circular")
 })
 
 test_that("p.adjust accepts a named p argument on the full grid", {

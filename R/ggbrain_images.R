@@ -758,6 +758,7 @@ ggbrain_images <- R6::R6Class(
         }
       }
 
+      checkmate::assert_character(contrasts, names = "unique", null.ok = TRUE)
       if (!is.null(private$pvt_contrasts)) {
         contrasts <- merge_contrast_definitions(private$pvt_contrasts, contrasts)
       }
