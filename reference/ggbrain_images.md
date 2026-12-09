@@ -478,7 +478,8 @@ get slice data for one or more slices based on their coordinates
 
 - `contrasts`:
 
-  a named character vector of contrasts to be calculated for each slice
+  a named character vector of contrasts evaluated on the native volume
+  grid before slicing
 
 - `fill_labels`:
 

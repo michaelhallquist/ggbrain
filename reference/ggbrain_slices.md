@@ -126,7 +126,10 @@ factor labels)
 
 ### `ggbrain_slices$compute_contrasts()`
 
-computes contrasts of the sliced image data
+Computes contrasts on already extracted display pixels. Use
+[`define()`](https://michaelhallquist.github.io/ggbrain/reference/define.md)
+or `ggbrain_images$get_slices(contrasts = ...)` for native-volume
+evaluation before slicing and resampling.
 
 #### Usage
 

@@ -2,6 +2,11 @@
 
 ## ggbrain 1.0 (28Nov2026)
 
+- Named and inline contrasts now use the full native voxel grid before
+  slicing and display resampling. Nonlinear expressions, thresholds and
+  volume summaries can produce different figures than in previous
+  versions. Logical masks and conjunction labels use nearest-neighbor
+  resampling.
 - [`geom_region_text_repel()`](https://michaelhallquist.github.io/ggbrain/reference/geom_region_text_repel.md)
   and
   [`geom_region_label_repel()`](https://michaelhallquist.github.io/ggbrain/reference/geom_region_label_repel.md)

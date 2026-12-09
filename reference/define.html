@@ -80,6 +80,15 @@ to <code><a href="images.html">images()</a></code>.</p></li>
 Standard arithmetic, comparison, and logical operators can be used. Bracket
 expressions restrict values to matching voxels, for example
 <code>define(pos := img1[img1 &gt; 2])</code>.</p>
+<p>Named and inline contrasts are evaluated on complete aligned volumes before
+slicing and display resampling. For example, <code>img1[img1 &gt; mean(img1)]</code> uses
+the mean of the entire volume, including background zeros. Changing the
+selected slices or <code><a href="target_resolution.html">target_resolution()</a></code> does not change this threshold.
+Interpolation can still change displayed pixel values near a boundary.
+Aesthetic expressions inside <code>mapping = aes(fill = ..., alpha = ...)</code> are
+evaluated after display resampling on each extracted slice, so place
+nonlinear transforms (such as <code>abs(img1)</code>) in <code>define()</code> or a layer
+<code>definition</code> when they should operate on native voxels.</p>
 <p>Categorical conjunctions use a constrained <code>case_when()</code> syntax:</p>
 <p></p><div class="sourceCode"><pre><code><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">define</span>(<span class="at">overlap :=</span> <span class="fu">case_when</span>(</span>
 <span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>  img1 <span class="sc">&gt;</span> <span class="dv">2</span> <span class="sc">&amp;</span> img2 <span class="sc">&gt;</span> <span class="dv">2</span> <span class="sc">~</span> <span class="st">"Both"</span>,</span>

@@ -55,9 +55,12 @@ them using `target_resolution(2)` to display at 2mm.
 
 The resampling is performed on each 2D slice after extraction, which is
 more efficient than resampling the entire 3D volume. Each plane uses its
-two in-plane voxel spacings. Images supplied with label tables and
-automatically generated cluster IDs use nearest-neighbor interpolation.
-For an integer atlas without a label table, request
+two in-plane voxel spacings. Contrasts are evaluated before resampling.
+Logical masks, categorical conjunctions, labeled images, parcel-table
+contrasts (such as `atlas.beta`), and cluster IDs use nearest-neighbor
+interpolation. Combining a parcel-table column with a continuous
+voxelwise image (e.g., `atlas.beta + pe`) uses the requested continuous
+interpolation. For an integer atlas without a label table, request
 `interpolation = "nearest"`.
 
 Note that upsampling does not add information to the image – it simply

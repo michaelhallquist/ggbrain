@@ -77,15 +77,57 @@ using the `+` operator, as we elaborate below. The main thing to know at
 this point is that **you need to add all ggbrain-specific elements
 before adding typical ggplot components such as `theme()`**.
 
-Also note that the order of the addition operations for images and
-slices (`images` and `slices`, respectively) is not important. The
-example order below – adding images, slices, layers, and labels – is
-conceptually intuitive, but could be reordered without altering the
-plot. As in `ggplot2`, the order of all geom\_\* layers *does* matter,
-such that geom\_\* layers that are added later are rendered on top of
-layers added earlier. For example, the
-[`geom_brain()`](https://michaelhallquist.github.io/ggbrain/reference/geom_brain.md)
-layer for an underlay image should be added before an overlay.
+You can add
+[`images()`](https://michaelhallquist.github.io/ggbrain/reference/images.md)
+and
+[`slices()`](https://michaelhallquist.github.io/ggbrain/reference/slices.md)
+in either order. Drawing order matters for image layers, so add the
+anatomical underlay before the statistical overlay.
+
+### When does ggbrain evaluate expressions?
+
+Whether you name a contrast with
+[`define()`](https://michaelhallquist.github.io/ggbrain/reference/define.md)
+or write it directly in a layer, ggbrain evaluates it on the full,
+aligned 3D volumes. The order of these calculations is the same even if
+you add
+[`slices()`](https://michaelhallquist.github.io/ggbrain/reference/slices.md)
+or
+[`target_resolution()`](https://michaelhallquist.github.io/ggbrain/reference/target_resolution.md)
+before
+[`define()`](https://michaelhallquist.github.io/ggbrain/reference/define.md).
+
+``` text
+Aligned 3D volumes                   images()
+        |
+        v
+Evaluate contrasts on native voxels  define() or inline expressions
+        |
+        +--> Report clusters         cluster_table() (optional)
+        |
+        v
+Select slices                        slices(), cluster_slices()
+        |
+        v
+Extract 2D slices
+        |
+        v
+Resample for display (optional)      target_resolution()
+        |
+        v
+Refine and draw each slice           e.g., remove_specks, fill_holes, aes() mappings
+```
+
+Why transform first? Suppose two neighboring voxels have values of −4
+and +4. Linear interpolation gives a midpoint of 0. If you take the
+absolute value first, both voxels have magnitude 4, so the midpoint is
+also 4. With this order, changing the display resolution can smooth a
+boundary without changing which native voxels pass a threshold or
+contribute to a cluster report. Expressions inside
+`mapping = aes(fill = ..., alpha = ...)` still run at the draw stage
+after resampling, so put nonlinear transforms such as `abs(pe)` in
+[`define()`](https://michaelhallquist.github.io/ggbrain/reference/define.md)
+or the layer `definition` when you want them evaluated on native voxels.
 
 ### Add images
 
@@ -638,6 +680,15 @@ above it. Black outlines mark voxels surviving two-sided BH FDR
 correction at q ≤ 0.05 across the volume.
 
 #### Defining a contrast layer
+
+Named and inline contrasts use the full native voxel grid. For example,
+`define(active := pe[abs(pe) > 3])` thresholds the original voxels
+before slice extraction. With `target_resolution(1)`, ggbrain
+interpolates the thresholded image for display. Pixels along its edges
+may have magnitudes below 3. Cluster membership, peak locations, and
+counts still refer to the native voxels. Use a logical contrast such as
+`define(mask := abs(pe) > 3)` for a binary mask that stays discrete when
+resized.
 
 The `ggbrain` package also supports full contrasts in which images can
 be added, subtracted, multiplied, or divided. For example, one might

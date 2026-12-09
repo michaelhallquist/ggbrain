@@ -44,6 +44,18 @@ Standard arithmetic, comparison, and logical operators can be used.
 Bracket expressions restrict values to matching voxels, for example
 `define(pos := img1[img1 > 2])`.
 
+Named and inline contrasts are evaluated on complete aligned volumes
+before slicing and display resampling. For example,
+`img1[img1 > mean(img1)]` uses the mean of the entire volume, including
+background zeros. Changing the selected slices or
+[`target_resolution()`](https://michaelhallquist.github.io/ggbrain/reference/target_resolution.md)
+does not change this threshold. Interpolation can still change displayed
+pixel values near a boundary. Aesthetic expressions inside
+`mapping = aes(fill = ..., alpha = ...)` are evaluated after display
+resampling on each extracted slice, so place nonlinear transforms (such
+as `abs(img1)`) in `define()` or a layer `definition` when they should
+operate on native voxels.
+
 Categorical conjunctions use a constrained `case_when()` syntax:
 
     define(overlap := case_when(
