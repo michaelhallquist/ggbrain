@@ -187,7 +187,7 @@ test_that("+.ggb rejects non-ggb objects and + render(...) forwards arguments", 
   expect_identical(p_keep$patches$layout$guides, "keep")
 })
 
-test_that("cluster_slices rounding at volume bounds and outline_color fixed mode work", {
+test_that("cluster_slices rounding at volume bounds and outline fixed mode work", {
   arr <- array(0, dim = c(5, 5, 5))
   arr[2:3, 2:3, 1] <- 5
   vol <- RNifti::asNifti(arr)
@@ -197,39 +197,25 @@ test_that("cluster_slices rounding at volume bounds and outline_color fixed mode
 
   g <- ggbrain() +
     images(list(a = vol)) +
-    slices(cluster_slices(definition = "a", nclusters = 1, plane = "axial")) +
+    stat_clusters("a") +
+    slices(cluster_slices("clusters", n = 1, plane = "axial")) +
     geom_brain("a")
   expect_no_error(render(g))
 
-  # Fixed outline_color with multiple clusters uses fixed outline without N-entry legend
+  # Fixed outline with multiple clusters uses fixed outline without N-entry legend
   arr2 <- array(0, dim = c(7, 7, 3))
   arr2[2:3, 2:3, 2] <- 4
   arr2[5:6, 5:6, 2] <- 5
   g_fixed <- ggbrain() +
     images(list(a = RNifti::asNifti(arr2))) +
-    slices(cluster_slices(definition = "a", nclusters = 2, outline = TRUE, outline_color = "yellow")) +
-    geom_brain("a")
+    stat_clusters("a") + slices(cluster_slices("clusters", n = 2)) +
+    geom_brain("a") + geom_outline("clusters", mapping = ggplot2::aes(group = cluster_id),
+                                  outline = "yellow", show_legend = FALSE)
   render(g_fixed)
   ol <- Filter(function(l) inherits(l, "ggbrain_layer_outline"), g_fixed$ggb_plot$layers)[[1L]]
   expect_identical(ol$outline, "yellow")
   expect_false(ol$show_legend)
   expect_null(ol$fill_scale)
-})
-
-test_that("geom_brain_clusterized respects cluster_info ordering", {
-  pe <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
-  g <- ggbrain() +
-    images(c(pe = pe)) +
-    slices("z = 0") +
-    geom_brain_clusterized(
-      "pe[abs(pe) > 3]",
-      nclusters = 2,
-      min_clust_size = 40,
-      cluster_info = c("size", "number")
-    )
-  p <- render(g)
-  labs <- unname(p[[1L]]$scales$get_scales("fill")$labels)
-  expect_true(all(grepl("mm\\^3, [0-9]+$", labs)))
 })
 
 test_that("scale break helpers, R6 bindings, label defaults, and image methods handle edge cases", {

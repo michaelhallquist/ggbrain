@@ -36,7 +36,8 @@ Its integer values are the \code{cluster_index} in \code{\link{cluster_table}()}
 ranked by decreasing size with ties broken by component ID.
 }
 \details{
-Map \code{cluster_id} (factor), \code{rank} (integer), \code{side},
+Map \code{cluster_id} (factor), \code{cluster_label} (ID and voxel count),
+\code{rank} (integer), \code{side},
 \code{hemisphere}, \code{voxels}, \code{volume_mm3}, \code{peak_value},
 \code{mean_value}, peak and center coordinates (\code{peak_x}, \code{com_x},
 and corresponding y and z), or peak indices (\code{peak_i}, \code{peak_j},
@@ -48,7 +49,7 @@ path <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbr
 brain <- ggbrain() + images(c(z = path)) +
   stat_clusters("z[z != 0]", name = "clusters", min_clust_size = 40, nn = 1)
 cluster_table(brain, stat = "clusters")
-p <- brain + slices(cluster_slices(stat = "clusters", nclusters = 3, slice_at = "peak")) +
+p <- brain + slices(cluster_slices(stat = "clusters", n = 3, at = "peak")) +
   geom_brain("clusters", mapping = ggplot2::aes(fill = cluster_id))
 }
 \seealso{

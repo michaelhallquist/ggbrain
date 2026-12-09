@@ -49,7 +49,7 @@ analysis <- ggbrain() +
 
 cluster_table(analysis, stat = "clusters")
 montage <- analysis +
-  slices(cluster_slices(stat = "clusters", nclusters = 3, slice_at = "peak")) +
+  slices(cluster_slices("clusters", n = 3, at = "peak")) +
   geom_brain("underlay") +
   geom_brain("clusters", mapping = ggplot2::aes(fill = cluster_id))
 plot(montage)

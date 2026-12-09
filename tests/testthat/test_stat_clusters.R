@@ -16,18 +16,17 @@ test_that("one native statistic serves multiple slice requests and a complete re
   expect_equal(tbl$peak_i, c(7, 3))
   expect_identical(tbl$side, c("negative", "positive"))
   expect_match(attr(tbl, "table_note"), "6-connected")
-  expect_equal(cluster_table(brain, nclusters = 1)$voxels, 4)
+  expect_equal(cluster_table(brain, n = 1)$voxels, 4)
   with_peaks <- cluster_table(brain, subpeaks = TRUE)
   expect_equal(with_peaks$peak_i[!with_peaks$is_subpeak], tbl$peak_i)
 
   p <- brain +
-    slices(cluster_slices(stat = "clusters", nclusters = 1, slice_at = "peak")) +
-    slices(cluster_slices(stat = "clusters", nclusters = 1, plane = "x", slice_at = "nearest")) +
+    slices(cluster_slices(stat = "clusters", n = 1, at = "peak")) +
+    slices(cluster_slices(stat = "clusters", n = 1, plane = "x", at = "nearest")) +
     geom_brain("clusters")
   expect_silent(fig <- render(p))
   expect_true(inherits(fig[[1]]$scales$scales[[1]], "ScaleDiscrete"))
-  expect_equal(p$get_cluster_data()$slice_coord, c("k = 4", "i = 5"))
-  expect_equal(p$get_cluster_data()$cluster_source, rep("clusters", 2))
+  expect_equal(p$ggb_plot$slices$slice_number, c(4, 5))
   expect_equal(cluster_table(p), tbl)
   expect_identical(p$ggb_images$get_image_names(), "z")
 })
@@ -66,7 +65,7 @@ test_that("statistics and contrasts are resolved in dependency order", {
     define(large := z[clusters.voxels >= 4])
   expect_equal(cluster_table(p, stat = "second")$peak_value, -7)
   expect_equal(cluster_table(p)$cluster_source, c("clusters", "clusters", "second"))
-  expect_equal(cluster_table(p, definition = "large")$voxels, 4)
+  expect_equal(cluster_table(p, "second")$voxels, 4)
   empty <- p + stat_clusters("z[z > 100]", name = "empty")
   expect_equal(nrow(cluster_table(empty, stat = "empty")), 0L)
   expect_silent(fig <- render(empty + slices("k = 2") + geom_brain("empty")))
@@ -81,10 +80,12 @@ test_that("ambiguous names, cycles and inconsistent cluster parameters fail clea
   cycle <- p + define(mask := z[other.rank == 1]) + stat_clusters("mask", "other")
   expect_error(cluster_table(cycle), "Circular")
   expect_error(cluster_table(p, stat = "unknown"), "Unknown cluster statistic")
-  expect_error(cluster_table(p, stat = "clusters", definition = "active"), "only one")
-  expect_error(cluster_table(p, nn = 2), "stat_clusters")
-  expect_error(cluster_slices(stat = "clusters", min_clust_size = 1), "stat_clusters")
-  expect_error(cluster_slices(stat = "clusters", layer = "active"), "without")
+  expect_named(formals(cluster_slices), c("stat", "n", "plane", "at"))
+  expect_false(any(c("definition", "nn", "sided", "layer", "min_clust_size") %in% names(formals(cluster_table))))
+  expect_error(cluster_slices("clusters", n = 0))
+  expect_error(cluster_slices("clusters", plane = "unknown"))
+  expect_error(cluster_slices("clusters", at = "unknown"))
+  expect_error(annotate_crosshairs(at = "peak"), "stat")
   expect_error(annotate_crosshairs(c(x = 1, y = 1, z = 1), stat = "clusters"), "mutually exclusive")
 })
 
@@ -97,8 +98,8 @@ test_that("one render computes membership once across consumers", {
     compute(...)
   })
   p <- cluster_example() +
-    slices(cluster_slices(stat = "clusters", nclusters = 1, slice_at = "peak")) +
-    slices(cluster_slices(stat = "clusters", nclusters = 2, plane = "x")) +
+    slices(cluster_slices(stat = "clusters", n = 1, at = "peak")) +
+    slices(cluster_slices(stat = "clusters", n = 2, plane = "x")) +
     geom_brain("clusters") + annotate_crosshairs(stat = "clusters")
   fig <- render(p)
   expect_equal(calls, 1L)

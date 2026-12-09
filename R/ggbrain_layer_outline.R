@@ -45,13 +45,8 @@ ggbrain_layer_outline <- R6::R6Class(
       df <- df[keep_rows, , drop = FALSE]
       attr(df, "dim1") <- max_dim1
       attr(df, "dim2") <- max_dim2
-      # preserve an existing factor outline_id (e.g., from cluster_slices), otherwise copy value
-      if (!"outline_id" %in% names(df)) {
-        df$outline_id <- df$value
-      }
 
-      # only group when the user has supplied a grouping mapping (e.g., outline or group)
-      # without forcing per-ROI outline_id splits when outlining a coarser column such as network
+      # Split only on mapped columns, so coarser groups can merge adjacent regions.
       use_grouping <- !is.null(group_cols) && length(group_cols) > 0L
       if (isTRUE(use_grouping)) {
         group_cols <- unique(group_cols)
@@ -94,8 +89,13 @@ ggbrain_layer_outline <- R6::R6Class(
           slc_img <- imager::erode(slc_img, ker)
         }
 
-        # simpler approach of using imager boundary function
-        b <- imager::boundary(slc_img, depth = private$pvt_size)
+        # Cropping can leave a cluster flush against the panel edge or filling
+        # the entire panel. Supply an exterior background for boundary tracing.
+        padded <- matrix(0, max_dim1 + 2L, max_dim2 + 2L)
+        rows <- seq_len(max_dim1) + 1L
+        cols <- seq_len(max_dim2) + 1L
+        padded[rows, cols] <- slc_img
+        b <- imager::boundary(imager::as.cimg(padded), depth = private$pvt_size)
         if (!is.null(blur_sigma)) {
           orig <- imager::as.cimg(b)
           res <- imager::isoblur(orig, sigma = blur_sigma)
@@ -110,7 +110,7 @@ ggbrain_layer_outline <- R6::R6Class(
         # need to protect value in AsIs I() notation to get simple alpha mapping in ggplot2
         # https://www.andrea-rau.com/post/alpha-transparency-in-ggplot2/
         # isoblur generates some tiny values! If alpha is less than 5%, treat it as NA/empty
-        ret_raw <- mat2df(as.matrix(res))
+        ret_raw <- mat2df(as.matrix(res)[rows, cols, drop = FALSE])
         mask_val <- ifelse(ret_raw$value < .05, 0, ret_raw$value) * base_alpha
         zvals <- mask_val < 1e-6
         ret <- data.frame(dim1 = ret_raw$dim1, dim2 = ret_raw$dim2, alpha = I(mask_val))
@@ -139,11 +139,6 @@ ggbrain_layer_outline <- R6::R6Class(
 
         return(ret)
       }))
-
-      # ensure cluster id used for coloring is a factor for discrete scales (preserving existing levels)
-      if ("outline_id" %in% names(df_melt) && !is.factor(df_melt$outline_id)) {
-        df_melt$outline_id <- factor(df_melt$outline_id)
-      }
 
       # handle alpha layering -- convert to an alpha mapping internally for antialiasing without erasing pvt_alpha
       if (!is.null(blur_sigma)) {

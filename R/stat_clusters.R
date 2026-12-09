@@ -6,7 +6,8 @@
 #' Its integer values are the \code{cluster_index} in \code{\link{cluster_table}()},
 #' ranked by decreasing size with ties broken by component ID.
 #'
-#' Map \code{cluster_id} (factor), \code{rank} (integer), \code{side},
+#' Map \code{cluster_id} (factor), \code{cluster_label} (ID and voxel count),
+#' \code{rank} (integer), \code{side},
 #' \code{hemisphere}, \code{voxels}, \code{volume_mm3}, \code{peak_value},
 #' \code{mean_value}, peak and center coordinates (\code{peak_x}, \code{com_x},
 #' and corresponding y and z), or peak indices (\code{peak_i}, \code{peak_j},
@@ -27,7 +28,7 @@
 #' brain <- ggbrain() + images(c(z = path)) +
 #'   stat_clusters("z[z != 0]", name = "clusters", min_clust_size = 40, nn = 1)
 #' cluster_table(brain, stat = "clusters")
-#' p <- brain + slices(cluster_slices(stat = "clusters", nclusters = 3, slice_at = "peak")) +
+#' p <- brain + slices(cluster_slices(stat = "clusters", n = 3, at = "peak")) +
 #'   geom_brain("clusters", mapping = ggplot2::aes(fill = cluster_id))
 #' @export
 stat_clusters <- function(definition, name = "clusters", min_clust_size = 1L,
@@ -38,14 +39,13 @@ stat_clusters <- function(definition, name = "clusters", min_clust_size = 1L,
   checkmate::assert_count(min_clust_size, positive = TRUE)
   checkmate::assert_choice(nn, 1:3)
   spec <- list(name = name, definition = definition, min_clust_size = min_clust_size,
-               nn = nn, sided = normalize_cluster_sided(sided))
+               nn = nn, sided = match.arg(sided))
   obj <- ggb$new(action = "add_cluster_stats")
   obj$ggb_cluster_stats <- setNames(list(spec), name)
   obj
 }
 
-compute_clusters_3d <- function(img_obj, definition, contrasts, min_clust_size, nn, sided,
-                                return_labels = TRUE) {
+compute_clusters_3d <- function(img_obj, definition, contrasts, min_clust_size, nn, sided) {
   evaluated <- evaluate_definition_3d(img_obj, definition, contrasts = contrasts)
   contrast_values <- evaluated$values
   masked_vol <- evaluated$mask
@@ -54,11 +54,11 @@ compute_clusters_3d <- function(img_obj, definition, contrasts, min_clust_size, 
   if (identical(sided, "bisided")) {
     cluster_info <- find_bisided_3d_clusters(
       masked_vol, contrast_values, min_size = min_clust_size, nn = nn,
-      return_labels = return_labels, zero_tol = img_obj$zero_tol
+      return_labels = TRUE, zero_tol = img_obj$zero_tol
     )
   } else {
     cluster_info <- find_3d_clusters(
-      masked_vol, min_size = min_clust_size, nn = nn, return_labels = return_labels
+      masked_vol, min_size = min_clust_size, nn = nn, return_labels = TRUE
     )
     cluster_info$side <- rep("two_sided", nrow(cluster_info))
   }
@@ -90,17 +90,20 @@ resolve_cluster_stats <- function(x, img) {
   for (nm in intersect(names(ordered), names(specs))) {
     sp <- specs[[nm]]
     result <- compute_clusters_3d(img, sp$definition, contrasts, sp$min_clust_size, sp$nn, sp$sided)
-    result$spec <- sp
     info <- result$info
     info <- info[order(-info$size, info$cluster_id), , drop = FALSE]
     # Translate component IDs to the same size ranks used in reports and slices.
     result$labels <- array(match(as.vector(result$labels), info$cluster_id), dim = img$dim())
     info$cluster_id <- seq_len(nrow(info))
     result$info <- info
-    result$report <- compute_cluster_table_for_spec(img, sp$definition, analysis = result)
+    result$affine_mm <- nifti_affine_mm(img$get_headers(result$reference_image, drop = TRUE))
+    result$report <- summarize_clusters(result)
     lookup <- as.data.frame(result$report$clusters)
     lookup$value <- lookup$rank <- lookup$cluster_index
     lookup$cluster_id <- factor(lookup$rank)
+    labels <- sprintf("%d: %d %s", lookup$rank, lookup$voxels,
+                      ifelse(lookup$voxels == 1L, "voxel", "voxels"))
+    lookup$cluster_label <- factor(labels, levels = labels)
     lookup$label <- as.character(lookup$rank)
     attr(lookup, "categorical_fill_column") <- "cluster_id"
     img$add_array_as_image(result$labels, name = nm,

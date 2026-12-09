@@ -30,16 +30,17 @@ test_that("thresholds and cluster statistics use the same complete volume", {
     define(active := a[a > mean(a)]) + geom_brain("a") + geom_brain("active")
   first <- (p + slices("k=1"))$get_slice_data("active")[[1]]
   expect_true(all(is.na(first$value)))
-  report <- cluster_table(p, definition = "active")
+  p <- p + stat_clusters("active")
+  report <- cluster_table(p)
   expect_equal(report$voxels, 12)
   expect_equal(report$mean_value, 10)
 
-  view <- p + slices(cluster_slices(definition = "active", nclusters = 1, slice_at = "peak", plane = "axial")) +
+  view <- p + slices(cluster_slices("clusters", n = 1, at = "peak")) +
     target_resolution(0.5, "linear")
   selected <- view$get_slice_data()[[1]]
   expect_equal(selected$active$value, selected$expected$value)
-  expect_equal(view$get_cluster_data()$size, report$voxels)
-  expect_equal(cluster_table(view, definition = "active"), report)
+  expect_equal(view$ggb_plot$slices$slice_number, report$peak_k)
+  expect_equal(cluster_table(view), report)
 })
 
 test_that("logical and categorical volumes follow the discrete display grid", {
@@ -80,7 +81,7 @@ test_that("cached definitions and unnamed inline expressions have distinct sourc
     geom_brain("con") + geom_brain("a + 1") + geom_outline("a > 2", outline = "red")
   panel <- p$get_slice_data()[[1]]
   expect_equal(panel$con$value, rep(c(NA, NA, 4, 5), 3))
-  expect_equal(cluster_table(p, definition = "con")$voxels, 12)
+  expect_equal(cluster_table(p + stat_clusters("con"))$voxels, 12)
   expect_equal(panel$con.1$value, panel$a$value + 1)
   expect_equal(panel$con.2$value, panel$a$value > 2)
 })

@@ -2,7 +2,7 @@
 % Please edit documentation in R/annotate_crosshairs.R
 \name{annotate_crosshairs}
 \alias{annotate_crosshairs}
-\title{Annotate crosshairs at world coordinates or cluster peaks}
+\title{Annotate crosshairs at world coordinates or cluster locations}
 \usage{
 annotate_crosshairs(
   xyz = NULL,
@@ -35,18 +35,16 @@ slicing axis (and as a minimum in-plane edge tolerance) when using \code{xyz}. D
 
 \item{...}{Additional arguments passed to \code{ggplot2::annotate} for the crosshair segments.}
 
-\item{at}{Use \code{"peak"} with a named statistic (the default with \code{stat}).
-Set to \code{"cluster_peaks"} to mark peaks from
-\code{slices(cluster_slices(..., slice_at = "peak"))}. Supply either \code{xyz} or \code{at}.}
+\item{at}{Location for each retained cluster, independent of slice selection.
+Defaults to \code{"peak"}. See \code{\link[=cluster_slices]{cluster_slices()}} for \code{"center_of_mass"} and \code{"nearest"}.}
 
-\item{stat}{Name registered with \code{stat_clusters()}. Marks every retained peak
-on slices that contain it, independently of how slices were selected.}
+\item{stat}{Name registered with \code{\link[=stat_clusters]{stat_clusters()}}. Supply either \code{stat} or \code{xyz}.}
 }
 \value{
 A \code{ggb} object with action "add_annotations"
 }
 \description{
-Annotate crosshairs at world coordinates or cluster peaks
+Annotate crosshairs at world coordinates or cluster locations
 }
 \details{
 Crosshairs are drawn on slices whose slicing axis (e.g., z for axial) falls within
@@ -58,10 +56,8 @@ nearest displayed voxel). In-plane coordinates outside a slice's displayed exten
 omitted rather than clamped to the slice edge. Coordinates are provided in world space
 to match the \code{slices()} API.
 
-With \code{at = "cluster_peaks"}, each peak is marked on every displayed slice
-that passes through its voxel. The slice match uses the exact voxel index.
-If several peaks lie on a slice, each gets a crosshair. When no peaks are
-selected, this annotation draws nothing.
+Each cluster location is marked on every displayed slice through its native
+voxel. Multiple clusters can contribute crosshairs to one slice.
 }
 \examples{
 \dontrun{

@@ -6,12 +6,8 @@
 \usage{
 cluster_table(
   x,
-  definition = NULL,
-  layer = NULL,
-  nclusters = NULL,
-  min_clust_size = NULL,
-  nn = NULL,
-  sided = NULL,
+  stat = NULL,
+  n = Inf,
   atlas = NULL,
   label_column = NULL,
   subpeaks = FALSE,
@@ -20,8 +16,7 @@ cluster_table(
   midline_tol = 4,
   overlap_top_n = 3L,
   min_overlap_pct = 5,
-  return_overlap = FALSE,
-  stat = NULL
+  return_overlap = FALSE
 )
 }
 \arguments{
@@ -29,28 +24,12 @@ cluster_table(
 \code{cluster_table()} does not modify \code{x}, so plot specifications remain directly plottable with
 \code{plot(x)} or \code{\link[=render]{render()}}.}
 
-\item{definition}{Optional character string giving an image or contrast definition to cluster
-(e.g., \code{"stat[abs(stat) > 3]"} or a name created with \code{\link[=define]{define()}}). Mutually exclusive with
-\code{layer} and \code{stat}. When all three are omitted, registered statistics take
-precedence over \code{\link[=cluster_slices]{cluster_slices()}} or \code{\link[=geom_brain_clusterized]{geom_brain_clusterized()}} specifications.}
+\item{stat}{Name registered with \code{\link[=stat_clusters]{stat_clusters()}}. By default, report every
+statistic once. Multiple results are distinguished by \code{cluster_source}.}
 
-\item{layer}{Optional name of a layer in \code{x} whose definition should be clustered. Mutually
-exclusive with \code{definition}.}
-
-\item{nclusters}{Optional maximum number of clusters to retain (ranked by descending voxel count).
-When inheriting from \code{cluster_slices()} / \code{geom_brain_clusterized()}, defaults to the spec's
-\code{nclusters}; otherwise defaults to \code{Inf} (all surviving clusters).}
-
-\item{min_clust_size}{Optional minimum cluster size in voxels. Defaults to the inherited spec's
-\code{min_clust_size} when available, or \code{1L}.}
-
-\item{nn}{Optional 3D neighborhood connectivity: \code{1} (6-connected faces), \code{2} (18-connected
-faces/edges), or \code{3} (26-connected faces/edges/corners). Defaults to the inherited spec's \code{nn}
-when available, or \code{3L}.}
-
-\item{sided}{Optional sidedness: \code{"bisided"} (positive and negative surviving voxels clustered
-separately) or \code{"two_sided"}. Defaults to the inherited spec's \code{sided} when available, or
-\code{"bisided"}.}
+\item{n}{Maximum number of clusters per statistic, in decreasing size order.
+Defaults to all retained clusters. This limit is independent of slice and
+layer selection and applies before adding sub-peaks.}
 
 \item{atlas}{Optional name of an atlas image in \code{x} (added via \code{\link[=images]{images()}}) to annotate peak
 regions and cluster percent overlap.}
@@ -80,11 +59,6 @@ appear in the \code{atlas_overlap} summary string. Default: \code{5}.}
 \item{return_overlap}{Logical. If \code{TRUE} (and \code{atlas} is supplied), return a list with elements
 \code{clusters} (the \code{ggbrain_cluster_table}) and \code{overlap} (the full cluster-by-region overlap
 tibble including \code{pct_cluster} and \code{pct_parcel}). Default: \code{FALSE}.}
-
-\item{stat}{Name registered with \code{stat_clusters()}. With no explicit source,
-registered statistics are reported once each, in preference to slice or display
-specifications. Use \code{nclusters} to limit the report independently of slices.
-Set connectivity, sidedness and minimum size on the statistic itself.}
 }
 \value{
 A \code{tibble} of class \code{ggbrain_cluster_table} (or, when \code{return_overlap = TRUE}, a named
@@ -97,15 +71,9 @@ hemisphere labels, optional distance-separated local sub-peaks, and optional ana
 labeling/overlap—from a \code{ggb} object built with \code{\link[=ggbrain]{ggbrain()}}.
 }
 \details{
-\code{cluster_table()} is a pure extractor on a \code{ggb} object, so the \code{+} grammar always preserves
-a \code{ggbrain} specification as a plottable object rather than morphing it into a data frame:
-\enumerate{
-\item \strong{From a plot specification}: pass an existing \code{brain} object as \code{cluster_table(brain)}
-to report each \code{\link[=stat_clusters]{stat_clusters()}} result, or inherit \code{\link[=cluster_slices]{cluster_slices()}} or
-\code{\link[=geom_brain_clusterized]{geom_brain_clusterized()}} settings if there are no registered statistics.
-\item \strong{No-plot specification}: build a lightweight \code{spec <- ggbrain() + images(...) + define(...)}
-object (omitting \code{slices()} and \code{geom_brain()}) and pass it to \code{cluster_table(spec, definition = ...)}.
-}
+Define membership with \code{\link[=stat_clusters]{stat_clusters()}} before calling \code{cluster_table()}.
+No rendering, layers or slice selection are required. The \code{cluster_index}
+is the integer value of the named cluster image and matches its \code{cluster_id}.
 
 Hemisphere labels (\code{"L"}, \code{"R"}, \code{"Midline"}, and \code{"Bilateral"} for primary clusters with at
 least 25\% of voxels in each hemisphere outside \code{midline_tol}) are inferred from NIfTI RAS+ world
@@ -128,12 +96,11 @@ atlas_labs$value <- atlas_labs$roi_num
 # 1. Build a ggbrain specification (no slices/layers required) and extract clusters
 spec <- ggbrain() +
   images(c(underlay = t1, pe = pe, atlas = atlas_file), labels = list(atlas = atlas_labs)) +
-  define(active := pe[abs(pe) > 3])
+  define(active := pe[abs(pe) > 3]) +
+  stat_clusters("active", min_clust_size = 40)
 
 tbl <- cluster_table(
   spec,
-  definition = "active",
-  min_clust_size = 40,
   atlas = "atlas",
   label_column = "schaefer_region",
   subpeaks = TRUE,

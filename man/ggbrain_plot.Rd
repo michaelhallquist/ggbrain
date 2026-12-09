@@ -116,8 +116,7 @@ specifies the settings for that layer. Example: \verb{list(list(name='hello', fi
     \preformatted{ggbrain_plot$generate_plot(
   layers = NULL,
   slice_indices = NULL,
-  peak_voxels = NULL,
-  stat_peaks = list()
+  cluster_locations = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -131,8 +130,7 @@ the layer \code{name}, which is used to lookup data of images or contrasts withi
 slice_data object. If NULL, all layers in the slices object will be plotted. If only
 a character string is passed, then those layers will be plotted with default scales.}
       \item{\code{slice_indices}}{An optional subset of slice indices to display from the stored slice data}
-      \item{\code{peak_voxels}}{Voxel coordinates of selected cluster peaks for crosshair annotations}
-      \item{\code{stat_peaks}}{Peak voxel coordinates by statistic name.}
+      \item{\code{cluster_locations}}{Function resolving a statistic and location to native voxels.}
     }
     \if{html}{\out{</div>}}
   }
