@@ -211,6 +211,10 @@ montage <- function(plane = NULL, n = 12, min = 0.1, max = 0.9, min_coord = NULL
 #' the mean of the entire volume, including background zeros. Changing the
 #' selected slices or [target_resolution()] does not change this threshold.
 #' Interpolation can still change displayed pixel values near a boundary.
+#' Aesthetic expressions inside `mapping = aes(fill = ..., alpha = ...)` are
+#' evaluated after display resampling on each extracted slice, so place
+#' nonlinear transforms (such as `abs(img1)`) in `define()` or a layer
+#' `definition` when they should operate on native voxels.
 #'
 #' Categorical conjunctions use a constrained `case_when()` syntax:
 #'
@@ -781,7 +785,9 @@ contrast_split <- function(x, no_name="") {
 #'   The resampling is performed on each 2D slice after extraction, which is more efficient than resampling
 #'   the entire 3D volume. Each plane uses its two in-plane voxel spacings.
 #'   Contrasts are evaluated before resampling. Logical masks, categorical conjunctions,
-#'   labeled images and cluster IDs use nearest-neighbor interpolation.
+#'   labeled images, parcel-table contrasts (such as \code{atlas.beta}), and cluster IDs
+#'   use nearest-neighbor interpolation. Combining a parcel-table column with a continuous
+#'   voxelwise image (e.g., \code{atlas.beta + pe}) uses the requested continuous interpolation.
 #'   For an integer atlas without a label table, request \code{interpolation = "nearest"}.
 #'
 #'   Note that upsampling does not add information to the image -- it simply provides a smoother visual

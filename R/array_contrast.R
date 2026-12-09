@@ -43,12 +43,13 @@ volume_evaluator <- function(img_obj, contrasts, allow_categories = FALSE) {
     contrasts <- as.list(contrasts)
   }
   checkmate::assert_list(contrasts, types = "character")
+  prefix <- if (allow_categories) "Contrast" else "Cluster contrast"
   if (length(contrasts) > 0L &&
       (is.null(names(contrasts)) || any(names(contrasts) == ""))) {
-    stop("Cluster contrast definitions must be named.")
+    stop(paste(prefix, "definitions must be named."))
   }
   if (anyDuplicated(names(contrasts))) {
-    stop("Cluster contrast definition names must be unique.")
+    stop(paste(prefix, "definition names must be unique."))
   }
 
   # The cluster entry points also accept images with cached definitions.
@@ -64,9 +65,56 @@ volume_evaluator <- function(img_obj, contrasts, allow_categories = FALSE) {
   image_cache <- new.env(parent = emptyenv())
   contrast_cache <- new.env(parent = emptyenv())
   measured_contrasts <- character(0)
+  parcel_contrasts <- character(0)
   categories <- list()
   resolving <- character(0)
   reference_images <- character(0)
+
+  # Expose package imports and search path functions (e.g., stats::quantile/median/sd)
+  # without leaking local evaluator bindings, and preserve 3D array dims on common helpers.
+  helper_env <- new.env(parent = parent.env(topenv(environment())))
+  preserve_dims <- function(fn) {
+    function(x, ...) {
+      d <- dim(x)
+      res <- fn(x, ...)
+      if (!is.null(d) && length(res) == prod(d)) dim(res) <- d
+      res
+    }
+  }
+  preserve_parallel_dims <- function(fn) {
+    function(..., na.rm = FALSE) {
+      args <- list(...)
+      res <- do.call(fn, c(args, list(na.rm = na.rm)))
+      if (is.null(dim(res)) && length(res) == prod(expected_dims) &&
+          any(vapply(args, function(a) identical(dim(a), expected_dims), logical(1L)))) {
+        dim(res) <- expected_dims
+      }
+      res
+    }
+  }
+  helper_env$`%in%` <- function(x, table) {
+    res <- match(x, table, nomatch = 0L) > 0L
+    if (!is.null(dim(x))) dim(res) <- dim(x)
+    res
+  }
+  helper_env$as.numeric <- preserve_dims(base::as.numeric)
+  helper_env$as.double <- preserve_dims(base::as.double)
+  helper_env$as.integer <- preserve_dims(base::as.integer)
+  helper_env$as.logical <- preserve_dims(base::as.logical)
+  helper_env$pmin <- preserve_parallel_dims(base::pmin)
+  helper_env$pmax <- preserve_parallel_dims(base::pmax)
+  helper_env$if_else <- function(condition, true, false, missing = NULL, ...) {
+    d <- dim(condition)
+    res <- dplyr::if_else(
+      if (!is.null(d)) as.vector(condition) else condition,
+      if (!is.null(dim(true))) as.vector(true) else true,
+      if (!is.null(dim(false))) as.vector(false) else false,
+      missing = if (!is.null(missing) && !is.null(dim(missing))) as.vector(missing) else missing,
+      ...
+    )
+    if (!is.null(d) && length(res) == prod(d)) dim(res) <- d
+    res
+  }
 
   # Map <image>.value and any joined atlas/ROI lookup table columns (<image>.<col>)
   column_map <- list()
@@ -164,6 +212,9 @@ volume_evaluator <- function(img_obj, contrasts, allow_categories = FALSE) {
     }
     expr <- parsed[[1L]]
     if (contains_unsupported_cluster_call(expr)) {
+      if (allow_categories) {
+        stop("case_when() must be the top-level expression in a categorical contrast definition.")
+      }
       stop("Categorical case_when() contrasts are not supported for cluster definitions.")
     }
 
@@ -179,6 +230,8 @@ volume_evaluator <- function(img_obj, contrasts, allow_categories = FALSE) {
       col <- substring(variable, nchar(src) + 2L)
       if (col == "value" || col %in% names(img_labels[[src]])) {
         column_map[[variable]] <<- list(image = src, column = col)
+      } else {
+        column_map[[variable]] <<- NULL
       }
     }
     unknown <- setdiff(variables, c(image_names, names(contrasts), names(column_map)))
@@ -190,12 +243,7 @@ volume_evaluator <- function(img_obj, contrasts, allow_categories = FALSE) {
       ))
     }
 
-    eval_env <- new.env(parent = baseenv())
-    eval_env$`%in%` <- function(x, table) {
-      res <- match(x, table, nomatch = 0L) > 0L
-      if (!is.null(dim(x))) dim(res) <- dim(x)
-      res
-    }
+    eval_env <- new.env(parent = helper_env)
     for (variable in variables) {
       is_self_image <- variable %in% image_names &&
         length(resolving) > 0L &&
@@ -208,7 +256,7 @@ volume_evaluator <- function(img_obj, contrasts, allow_categories = FALSE) {
         col_spec <- column_map[[variable]]
         eval_env[[variable]] <- get_image_column(col_spec$image, col_spec$column)
       } else {
-        stop(glue::glue("Unable to resolve cluster contrast variable '{variable}'."))
+        stop(glue::glue("Unable to resolve {tolower(prefix)} variable '{variable}'."))
       }
     }
 
@@ -251,9 +299,20 @@ volume_evaluator <- function(img_obj, contrasts, allow_categories = FALSE) {
     }
     img_labels[[label]] <<- source_labels
     categories[[label]] <<- source_levels
+    output_vars <- collect_contrast_output_vars(transformed)
     if (label %in% names(contrasts) && is.numeric(value) &&
-        any(!collect_contrast_output_vars(transformed) %in% background_values)) {
+        any(!output_vars %in% background_values)) {
       measured_contrasts <<- union(measured_contrasts, label)
+    }
+    if (label %in% names(contrasts) && length(output_vars) > 0L) {
+      is_parcel_var <- vapply(output_vars, function(v) {
+        (v %in% names(column_map) && column_map[[v]]$column != "value") ||
+          v %in% parcel_contrasts ||
+          v %in% paste0(parcel_contrasts, ".value")
+      }, logical(1L))
+      if (all(is_parcel_var)) {
+        parcel_contrasts <<- union(parcel_contrasts, label)
+      }
     }
     value
   }
@@ -265,7 +324,7 @@ volume_evaluator <- function(img_obj, contrasts, allow_categories = FALSE) {
     if (name %in% resolving) {
       cycle_start <- match(name, resolving)
       cycle <- c(resolving[cycle_start:length(resolving)], name)
-      stop(glue::glue("Circular cluster contrast dependency detected: {paste(cycle, collapse = ' -> ')}"))
+      stop(glue::glue("Circular {tolower(prefix)} dependency detected: {paste(cycle, collapse = ' -> ')}"))
     }
 
     resolving <<- c(resolving, name)
@@ -287,7 +346,8 @@ volume_evaluator <- function(img_obj, contrasts, allow_categories = FALSE) {
     if (!length(reference_images) && !allow_categories) stop("Contrast did not reference any input image.")
     list(values = values, reference_image = reference_images[1L],
          labels = img_labels[[expression]], levels = categories[[expression]],
-         measured = expression %in% measured_contrasts)
+         measured = expression %in% measured_contrasts,
+         discrete = expression %in% parcel_contrasts)
   }
 }
 

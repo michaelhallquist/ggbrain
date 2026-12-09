@@ -327,6 +327,7 @@ ggbrain_slices <- R6::R6Class(
       # loop over slices in the wide structure, exposing each computed contrast to
       # subsequent contrasts in the same call (supporting chained define() expressions)
       slice_data <- private$pvt_slice_data
+      slice_matrix <- private$pvt_slice_matrix
       for (ww in seq_along(wide)) {
         wide_ww <- wide[[ww]]
 
@@ -351,6 +352,17 @@ ggbrain_slices <- R6::R6Class(
           old_columns <- c(attr(previous, "label_columns"), attr(previous, "table_columns"))
           if (length(old_columns)) wide_ww[paste(con_name, old_columns, sep = ".")] <- NULL
           slice_data[[ww]][[con_name]] <- df
+          if (length(slice_matrix) >= ww && length(slice_matrix[[ww]]) > 0L) {
+            ref_mat <- slice_matrix[[ww]][[1L]]
+            if (is.matrix(ref_mat) && nrow(df) > 0L &&
+                max(df$dim1) <= nrow(ref_mat) && max(df$dim2) <= ncol(ref_mat)) {
+              mat <- matrix(if (is.logical(df$value)) NA else NA_real_,
+                            nrow = nrow(ref_mat), ncol = ncol(ref_mat))
+              storage.mode(mat) <- storage.mode(df$value)
+              mat[cbind(df$dim1, df$dim2)] <- df$value
+              slice_matrix[[ww]][[con_name]] <- mat
+            }
+          }
 
           # Make the newly computed contrast and any carried-through columns available to downstream contrasts.
           attr_cols <- unique(c("value", attr(df, "label_columns"), attr(df, "table_columns")))
@@ -368,6 +380,7 @@ ggbrain_slices <- R6::R6Class(
       }
 
       private$pvt_slice_data <- slice_data
+      private$pvt_slice_matrix <- slice_matrix
       private$pvt_layer_names <- names(slice_data[[1L]])
       private$pvt_is_contrast[names(contrast_list)] <- TRUE
       private$pvt_contrast_definitions[names(contrast_list)] <- contrast_list # keep track of definitions

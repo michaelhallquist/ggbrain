@@ -218,8 +218,9 @@ ggb <- R6::R6Class(
     # Retrieve slices with target resolution settings, if present
     get_slices_for_render = function(img, categorical_images, layers, contrasts) {
       resolution <- self$ggb_target_resolution
+      available_sources <- union(img$get_image_names(), names(contrasts))
       opacity_images <- unique(unlist(lapply(layers, function(layer) {
-        opacity_sources(layer$mapping, img$get_image_names())
+        opacity_sources(layer$mapping, available_sources)
       }), use.names = FALSE))
       img$get_slices(
         contrasts = contrasts,
@@ -593,11 +594,23 @@ ggb <- R6::R6Class(
       layer_sources <- layer_info$layer_sources
       inline_contrasts <- layer_info$inline_contrasts
       contrasts <- as.list(img$contrasts)
-      for (batch in list(self$ggb_contrasts, inline_contrasts)) {
-        if (length(batch)) {
-          checkmate::assert_list(batch, names = "unique")
-          contrasts[names(batch)] <- batch
+      if (length(self$ggb_contrasts)) {
+        checkmate::assert_list(self$ggb_contrasts, names = "unique")
+        contrasts[names(self$ggb_contrasts)] <- self$ggb_contrasts
+      }
+      if (length(inline_contrasts)) {
+        checkmate::assert_list(inline_contrasts, names = "unique")
+        replaced <- intersect(names(inline_contrasts), names(contrasts))
+        replaced <- replaced[vapply(replaced, function(nm) {
+          !identical(trimws(inline_contrasts[[nm]]), trimws(contrasts[[nm]]))
+        }, logical(1L))]
+        if (length(replaced)) {
+          warning(
+            "Inline contrast(s) overwrite existing contrast definitions: ",
+            paste(replaced, collapse = ", ")
+          )
         }
+        contrasts[names(inline_contrasts)] <- inline_contrasts
       }
       slc <- private$get_slices_for_render(img, cluster_images, render_layers, unlist(contrasts))
 

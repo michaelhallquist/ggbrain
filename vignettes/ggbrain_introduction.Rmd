@@ -104,10 +104,10 @@ Extract 2D slices
 Resample for display (optional)      target_resolution()
         |
         v
-Refine and draw each slice           e.g., remove_specks, fill_holes
+Refine and draw each slice           e.g., remove_specks, fill_holes, aes() mappings
 ```
 
-Why transform first? Suppose two neighboring voxels have values of −4 and +4. Linear interpolation gives a midpoint of 0. If you take the absolute value first, both voxels have magnitude 4, so the midpoint is also 4. With this order, changing the display resolution can smooth a boundary without changing which native voxels pass a threshold or contribute to a cluster report.
+Why transform first? Suppose two neighboring voxels have values of −4 and +4. Linear interpolation gives a midpoint of 0. If you take the absolute value first, both voxels have magnitude 4, so the midpoint is also 4. With this order, changing the display resolution can smooth a boundary without changing which native voxels pass a threshold or contribute to a cluster report. Expressions inside `mapping = aes(fill = ..., alpha = ...)` still run at the draw stage after resampling, so put nonlinear transforms such as `abs(pe)` in `define()` or the layer `definition` when you want them evaluated on native voxels.
 
 ## Add images
 
