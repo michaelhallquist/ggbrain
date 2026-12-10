@@ -30,16 +30,17 @@ test_that("thresholds and cluster statistics use the same complete volume", {
     define(active := a[a > mean(a)]) + geom_brain("a") + geom_brain("active")
   first <- (p + slices("k=1"))$get_slice_data("active")[[1]]
   expect_true(all(is.na(first$value)))
-  report <- cluster_table(p, definition = "active")
+  p <- p + define(clusters := cluster_voxels(active))
+  report <- cluster_table(p)
   expect_equal(report$voxels, 12)
   expect_equal(report$mean_value, 10)
 
-  view <- p + slices(cluster_slices(definition = "active", nclusters = 1, slice_at = "peak", plane = "axial")) +
+  view <- p + slices(cluster_slices("clusters", n = 1, at = "peak")) +
     target_resolution(0.5, "linear")
   selected <- view$get_slice_data()[[1]]
   expect_equal(selected$active$value, selected$expected$value)
-  expect_equal(view$get_cluster_data()$size, report$voxels)
-  expect_equal(cluster_table(view, definition = "active"), report)
+  expect_equal(view$ggb_plot$slices$slice_number, report$peak_k)
+  expect_equal(cluster_table(view), report)
 })
 
 test_that("logical and categorical volumes follow the discrete display grid", {
@@ -80,7 +81,7 @@ test_that("cached definitions and unnamed inline expressions have distinct sourc
     geom_brain("con") + geom_brain("a + 1") + geom_outline("a > 2", outline = "red")
   panel <- p$get_slice_data()[[1]]
   expect_equal(panel$con$value, rep(c(NA, NA, 4, 5), 3))
-  expect_equal(cluster_table(p, definition = "con")$voxels, 12)
+  expect_equal(cluster_table(p + define(clusters := cluster_voxels(con)))$voxels, 12)
   expect_equal(panel$con.1$value, panel$a$value + 1)
   expect_equal(panel$con.2$value, panel$a$value > 2)
 })
@@ -330,7 +331,7 @@ test_that("chained define(), repeated add_contrasts(), and images() preserve pri
   p_con <- ggbrain(images = img) + slices("k=1") +
     define(pos := a * 2) + define(pos := pos[pos > 4]) + geom_brain("pos")
   expect_equal(p_con$get_slice_data("pos")[[1L]]$value, expected)
-  expect_equal(cluster_table(p_con, definition = "pos")$voxels, 12)
+  expect_equal(cluster_table(p_con + define(regions := cluster_voxels(pos)))$voxels, 12)
 
   p_img <- ggbrain(images = img) + slices("k=1") +
     define(a := a * 2) + define(a := a[a > 4]) + geom_brain("a")
@@ -413,7 +414,7 @@ test_that("rendering applies cached input transformations exactly once", {
                rep(c(3, 5, 7, 9), 3))
   expect_equal(as.vector(evaluate_definition_3d(img, "a", contrasts = img$contrasts)$values),
                rep(c(3, 5, 7, 9), 6))
-  expect_equal(max(rendered[[1]]$value), cluster_table(p, definition = "a")$peak_value)
+  expect_equal(max(rendered[[1]]$value), cluster_table(p + define(regions := cluster_voxels(a)))$peak_value)
   expect_identical(img$contrasts, original)
 })
 

@@ -38,4 +38,21 @@ The signed and absolute prediction-error maps share a 2.3 mm grid. Pair them wit
 
 Supply images on the same voxel grid. ggbrain checks their dimensions, voxel sizes, and voxel-to-world transforms. For a 4D NIfTI file, select a single 1-based volume with `images(c(activation = path), volumes = 3)`.
 
+## Use the same clusters for a figure and table
+
+`define()` names the 3D result of `cluster_voxels()` for other plot components to use. Here the figure selects slices through the peaks of the three largest clusters, while the table includes every cluster of at least 40 voxels.
+
+```r
+analysis <- ggbrain() +
+  images(c(underlay = anatomy, z = activation)) +
+  define(regions := cluster_voxels(z[z != 0], min_clust_size = 40, nn = 1))
+
+cluster_table(analysis, stat = "regions")
+montage <- analysis +
+  slices(cluster_slices("regions", n = 3, at = "peak")) +
+  geom_brain("underlay") +
+  geom_brain("regions")
+plot(montage)
+```
+
 The package vignettes cover [slice selection and contrasts](https://michaelhallquist.github.io/ggbrain/articles/ggbrain_introduction.html), [atlas labels](https://michaelhallquist.github.io/ggbrain/articles/ggbrain_labels.html), and [plot aesthetics](https://michaelhallquist.github.io/ggbrain/articles/ggbrain_aesthetics.html). Open the installed guides with `browseVignettes("ggbrain")`.

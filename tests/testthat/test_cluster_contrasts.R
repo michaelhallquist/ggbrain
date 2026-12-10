@@ -157,161 +157,20 @@ test_that("3D contrast evaluator excludes missing and non-finite values", {
 
 test_that("cluster sidedness is based on calculated contrast values", {
   images <- make_cluster_contrast_images()
-  result <- compute_cluster_slices(
-    images = images,
-    definition = "a - b",
-    nclusters = 2,
-    min_clust_size = 1,
-    plane = "sagittal",
-    nn = 1,
-    sided = "bisided",
-    outline = TRUE
-  )
-
-  expect_equal(nrow(result$cluster_data), 2L)
-  expect_equal(sort(result$cluster_data$size), c(2L, 2L))
-  expect_setequal(result$cluster_data$side, c("positive", "negative"))
-  expect_identical(result$reference_image, "a")
-
-  labeled_line <- result$labeled_volume[3:6, 5, 5]
-  expect_length(unique(labeled_line[1:2]), 1L)
-  expect_length(unique(labeled_line[3:4]), 1L)
-  expect_false(labeled_line[1] == labeled_line[3])
-
-  combined <- compute_cluster_slices(
-    images = images,
-    definition = "a - b",
-    nclusters = 1,
-    min_clust_size = 1,
-    plane = "sagittal",
-    nn = 1,
-    sided = "two_sided",
-    outline = TRUE
-  )
-  expect_equal(nrow(combined$cluster_data), 1L)
-  expect_identical(combined$cluster_data$size, 4L)
-  expect_identical(combined$cluster_data$side, "two_sided")
-})
-
-test_that("direct, deferred, and layer-based contrast clustering agree", {
-  images <- make_cluster_contrast_images()
-  contrasts <- list(difference = "a - b")
-
-  direct <- compute_cluster_slices(
-    images, "difference", 2, 1, "sagittal", 1,
-    sided = "bisided", outline = TRUE, contrasts = contrasts
-  )
-
-  deferred_spec <- cluster_slices(
-    definition = "difference",
-    nclusters = 2,
-    min_clust_size = 1,
-    plane = "sagittal",
-    nn = 1,
-    outline = TRUE
-  )
-  deferred <- resolve_cluster_slices(
-    deferred_spec,
-    images,
-    contrasts = contrasts
-  )
-
-  layer <- ggbrain_layer_brain$new(
-    name = "difference_layer",
-    definition = "a - b"
-  )
-  layer_spec <- cluster_slices(
-    layer = "difference_layer",
-    nclusters = 2,
-    min_clust_size = 1,
-    plane = "sagittal",
-    nn = 1,
-    outline = TRUE
-  )
-  layer_result <- resolve_cluster_slices(layer_spec, images, layers = list(layer))
-
-  expect_equal(deferred$cluster_data, direct$cluster_data)
-  expect_identical(deferred$labeled_volume, direct$labeled_volume)
-  expect_equal(layer_result$cluster_data, direct$cluster_data)
-  expect_identical(layer_result$labeled_volume, direct$labeled_volume)
-})
-
-test_that("cluster_slices does not expose a local contrast namespace", {
-  images <- make_cluster_contrast_images()
-
-  expect_false("contrasts" %in% names(formals(cluster_slices)))
-  expect_error(
-    cluster_slices(
-      images = images,
-      definition = "difference",
-      contrasts = list(difference = "a - b")
-    ),
-    "unused argument"
-  )
-})
-
-test_that("defined contrasts reach deferred and clusterized render workflows", {
-  images_obj <- make_cluster_contrast_images()
-
-  deferred_plot <- ggbrain() +
-    images(images_obj) +
-    define(difference := a - b) +
-    slices(cluster_slices(
-      definition = "difference",
-      nclusters = 2,
-      min_clust_size = 1,
-      plane = "sagittal",
-      nn = 1
-    )) +
-    geom_brain("a", show_legend = FALSE)
-
-  resolved <- deferred_plot$.__enclos_env__$private$resolve_cluster_specs(
-    deferred_plot$ggb_images$clone(deep = TRUE)
-  )
-  deferred_data <- resolved$cluster_data[[1L]]
-  expect_equal(nrow(deferred_data), 2L)
-  expect_setequal(deferred_data$side, c("positive", "negative"))
-
-  clusterized_plot <- ggbrain() +
-    images(images_obj) +
-    define(difference := a - b) +
-    slices("i = 3") +
-    geom_brain("a", show_legend = FALSE) +
-    geom_brain_clusterized(
-      "difference",
-      nclusters = 2,
-      min_clust_size = 1,
-      nn = 1,
-      show_legend = FALSE
-    )
-
-  expect_silent(clusterized_plot$render())
-  clusterized_data <- clusterized_plot$get_cluster_data()
-  expect_equal(nrow(clusterized_data), 2L)
-  expect_setequal(clusterized_data$side, c("positive", "negative"))
-  expect_true(any(vapply(
-    clusterized_plot$ggb_plot$layers,
-    function(layer) grepl("^clusterized", layer$name),
-    logical(1L)
-  )))
-})
-
-test_that("immediate cluster_slices accepts inline contrasts", {
-  images <- make_cluster_contrast_images()
-
-  result <- cluster_slices(
-    images = images,
-    definition = "(a - b)[a - b > 0]",
-    nclusters = 1,
-    min_clust_size = 1,
-    plane = "sagittal",
-    nn = 1,
-    outline = TRUE
-  )
-
-  expect_equal(nrow(result$cluster_data), 1L)
-  expect_identical(result$cluster_data$side, "positive")
-  expect_identical(result$cluster_data$size, 2L)
+  base <- ggbrain(images = images) + define(difference := a - b)
+  signed <- base + define(clusters := cluster_voxels(difference, nn = 1))
+  report <- cluster_table(signed)
+  expect_equal(report$voxels, c(2L, 2L))
+  expect_setequal(report$side, c("positive", "negative"))
+  expect_equal(cluster_table(base + define(clusters := cluster_voxels(a - b, nn = 1))), report)
+  combined <- cluster_table(base + define(clusters := cluster_voxels(difference, nn = 1, sided = "two_sided")))
+  expect_identical(combined$voxels, 4L)
+  expect_identical(combined$side, "two_sided")
+  p <- signed + slices(cluster_slices("clusters", n = 2, plane = "sagittal")) +
+    geom_brain("difference") + geom_brain("clusters", alpha = 0.6)
+  expect_silent(fig <- render(p))
+  expect_equal(length(p$ggb_plot$slices$slice_number), 2)
+  expect_equal(cluster_table(p), report)
 })
 
 test_that("3D cluster contrasts support joined numeric and categorical atlas columns", {
@@ -352,20 +211,12 @@ test_that("3D cluster contrasts support joined numeric and categorical atlas col
   expect_false(any(res_sig$mask[atlas == 0L]))
 
   # 2. Direct numeric atlas column as clustering target (bisided separates adjacent +2.5 and -4.0)
-  res_beta <- cluster_slices(
-    images = img_obj,
-    definition = "atlas.beta[atlas.p_fdr < 0.05]",
-    nclusters = 3,
-    min_clust_size = 1,
-    plane = "axial",
-    nn = 1,
-    sided = "bisided",
-    slice_at = "peak"
-  )
-  expect_equal(nrow(res_beta$cluster_data), 3L)
-  expect_setequal(res_beta$cluster_data$slice_value, c(-4.0, -3.0, 2.5))
-  expect_equal(sum(res_beta$cluster_data$side == "positive"), 1L)
-  expect_equal(sum(res_beta$cluster_data$side == "negative"), 2L)
+  res_beta <- cluster_table(ggbrain(images = img_obj) +
+    define(clusters := cluster_voxels(atlas.beta[atlas.p_fdr < 0.05], nn = 1)))
+  expect_equal(nrow(res_beta), 3L)
+  expect_setequal(res_beta$peak_value, c(-4.0, -3.0, 2.5))
+  expect_equal(sum(res_beta$side == "positive"), 1L)
+  expect_equal(sum(res_beta$side == "negative"), 2L)
 
   # 3. Bare numeric column works directly and excludes beta == 0 and NA parcels
   res_raw_beta <- evaluate_definition_3d(img_obj, "atlas.beta")
@@ -382,17 +233,19 @@ test_that("3D cluster contrasts support joined numeric and categorical atlas col
   res_val <- evaluate_definition_3d(img_obj, "atlas.beta[abs(value) >= 3]")
   expect_setequal(unique(res_val$values[res_val$mask]), c(-4.0, -3.0))
 
-  # 6. End-to-end deferred cluster_slices() + define() + geom_brain_clusterized() + add_image_labels()
+  # Resolve signed statistics and a second membership image from the same atlas.
   g <- ggbrain() +
     images(list(underlay = RNifti::asNifti(underlay), atlas = RNifti::asNifti(atlas))) +
     define(sig_beta := atlas.beta[atlas.p_fdr < 0.05]) +
-    slices(cluster_slices(definition = "sig_beta", nclusters = 3, plane = "axial", nn = 1)) +
+    define(clusters := cluster_voxels(sig_beta, nn = 1)) +
+    define(regions := cluster_voxels(atlas[atlas.p_fdr < 0.05], nn = 1)) +
+    slices(cluster_slices("clusters", n = 3)) +
     geom_brain("underlay", show_legend = FALSE) +
-    geom_brain_clusterized("atlas[atlas.p_fdr < 0.05]", nclusters = 1, nn = 1, alpha = 0.7)
+    geom_brain("regions[regions.rank == 1]", alpha = 0.7)
   g$add_image_labels(atlas = roi_stats)
   expect_no_error(pw <- render(g))
   expect_s3_class(pw, "ggbrain_patchwork")
-  expect_equal(nrow(g$get_cluster_data()[g$get_cluster_data()$type == "slicing", ]), 3L)
+  expect_equal(nrow(cluster_table(g, "clusters")), 3L)
 
   # 7. Bare categorical column and unknown column raise clear errors
   expect_error(evaluate_definition_3d(img_obj, "atlas.network"), "categorical contrasts are not supported")
@@ -411,13 +264,13 @@ test_that("atlas masks retain missing measurements through cluster arithmetic", 
     plotted <- unlist(lapply(spec$get_slice_data(name), "[[", "value"))
     expect_equal(sum(is.na(plotted)), 8L)
     expect_equal(unname(plotted[!is.na(plotted)]), rep(6, 8))
-    tbl <- cluster_table(spec, definition = name)
+    tbl <- cluster_table(spec + define(c(clusters = sprintf("cluster_voxels(%s)", name))))
     expect_equal(tbl$voxels, sum(!is.na(plotted)))
     expect_equal(tbl$mean_value, mean(plotted, na.rm = TRUE))
   }
 
   # For raw images the masked background is zero, so adding one includes it.
-  raw <- cluster_table(spec, definition = "atlas[atlas.p < .05] + 1")
+  raw <- cluster_table(spec + define(clusters := cluster_voxels(atlas[atlas.p < .05] + 1)))
   expect_equal(raw$voxels, 16)
   expect_equal(raw$mean_value, 1.5)
 })

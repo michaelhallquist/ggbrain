@@ -1,5 +1,8 @@
 # ggbrain 1.0 (28Nov2026)
 
+* Breaking change. Use `define(regions := cluster_voxels(active))` to name connected components and their properties. Replace `geom_brain_clusterized()` with `geom_brain("regions")` or map `fill = cluster_label` for IDs and voxel counts. Use `geom_outline()` for boundaries.
+* `cluster_slices("regions", n = 3, at = "peak")` selects planes independently of layer filters and `cluster_table(x, n = 3)`. Use `cluster_table()` on a registered statistic to inspect clusters before or after rendering.
+* `annotate_crosshairs(stat = "regions")` marks peaks on any displayed slices. It shares the selector's `at` choices of peak, center of mass and nearest in-cluster voxel.
 * Named and inline contrasts now use the full native voxel grid before slicing and display resampling. Nonlinear expressions, thresholds and volume summaries can produce different figures than in previous versions. Logical masks and conjunction labels use nearest-neighbor resampling.
 * Bundled statistical examples now use the original 2.3 mm signed and absolute reward prediction-error maps in `extdata`, in both unthresholded and pTFCE-corrected form. Use `mni_template_2009c_pe_grid.nii.gz` for the matching anatomical underlay. The earlier 2 mm statistical examples and the duplicate Schaefer atlas file are no longer distributed. The 2 mm anatomy and `Schaefer_200_7networks_2009c_2mm.nii.gz` atlas still ship together.
 * `geom_region_text_repel()` and `geom_region_label_repel()` now look for open space near each ROI and reserve space for neighboring labels on the slice. Set `avoid_leader_lines = TRUE` to also check whether another label obscures a straight leader line. Explicit nudges still control the starting positions.
@@ -8,14 +11,10 @@
 * feature: `geom_brain()` supports voxelwise opacity using a numeric layer column, aligned image, or named contrast. Set `alpha_cutoff` for transparent thresholding with a shared opacity key across slices. The default fade is quadratic. Set `alpha_power = 1` for a linear fade or choose another positive exponent.
 * feature: display resampling now uses the voxel spacing of each in-plane axis and preserves generated cluster IDs.
 * feature: cluster reports handle empty selections and mixed outline settings. Extending a rendered figure refreshes the data returned by slice inspection.
-* feature: `cluster_slices(slice_at = "peak")` selects the strongest absolute statistic in each cluster. `slice_at = "nearest"` selects the cluster voxel closest to its center of mass in millimeters.
-* feature: `annotate_crosshairs(at = "cluster_peaks")` marks the selected cluster peaks on every displayed slice that passes through them.
 * feature: `annotate_coordinates()` can put slice labels in per-panel captions. In-panel text gets edge padding and inward alignment at the default corner.
 * feature: annotation position `"q1"` now means the 1st percentile. Use `"q1.0"` or `"q100"` for the 100th percentile.
 * feature: `define()` now supports unquoted definitions such as `define(diff := img1 - img2)`
 * feature: conjunctions can use `case_when(condition ~ "label", ...)` with first-match precedence
-* feature: added `cluster_slices()` function that allows user to choose slices based on connected clusters in a given image
-* feature: added `geom_brain_clusterized()`, which allows users to display connected clusters instead of continuous values 
 * feature: added `target_resolution()` function to resample slices to a different resolution for display. This allows
   users to upsample images to finer resolution (e.g., show 2.5mm data at 1mm) or downsample for faster rendering
   and smaller file sizes. Supports nearest neighbor, linear, cubic (default), and lanczos interpolation methods.
@@ -28,8 +27,7 @@
 * breaking change: legacy semicolon conjunctions now also use first-match precedence; place specific conditions first
 * bugfix: preserve explicit, partial (`NA`), and functional `limits` as well as custom continuous and discrete `breaks` (including `scale_fill_lut(..., breaks = ...)`) across `geom_brain()`, `geom_outline()`, `scale_fill_bisided()`, and transformed or reversed scales under both `unify_scales = TRUE` and `unify_scales = FALSE`, while cloning scales per layer and draw so shared scale objects are never mutated.
 * bugfix: replace regex rewriting in `contrast_parser()` with AST traversal so parenthesized/scaled subsets (e.g., `2 * a[a > 0]`, `(a + 1)[a > 0]`), dotted image names, and string literals (including semicolons and image-name matches) parse accurately; support chained and overridden `define()` contrasts with transitive dependency updates, atomic rollback on errors, preserved categorical subset metadata, and consistent logical-mask handling across `case_when()`, `geom_brain()`, and `geom_outline()`.
-* bugfix: fix `geom_outline()` grouping so coarse mappings (e.g., `aes(outline = network)`) merge adjacent parcels instead of splitting per ROI, `aes(outline = factor(value))` preserves discrete values, missing (`NA`) group values are excluded rather than outlined as a phantom region, `blur_edge` retains fixed `alpha` across repeated renders, and `cluster_slices(outline = TRUE, outline_color = ...)` applies a fixed outline color while preserving boundaries between adjacent signed clusters.
-* bugfix: prevent `cluster_slices()` center-of-mass world-coordinate rounding from exceeding volume bounds, use voxel coordinates along oblique axes, and respect the requested `cluster_info` field order in `geom_brain_clusterized()` legend labels.
+* bugfix: fix `geom_outline()` grouping so coarse mappings (e.g., `aes(outline = network)`) merge adjacent parcels instead of splitting per ROI, `aes(outline = factor(value))` preserves discrete values, missing (`NA`) group values are excluded rather than outlined as a phantom region, `blur_edge` retains fixed `alpha` across repeated renders.
 * bugfix: guard `+.ggb` (including `chooseOpsMethod.ggb` on R >= 4.3) so adding `ggplot2` or `patchwork` objects before `render()` raises an informative error instead of silently discarding the `ggbrain` specification, forward arguments in `+ render(...)`, propagate `ggbrain(base_size = ...)` to panels, keep empty outline or fixed-fill panels renderable, and draw to the active device in `plot.ggbrain_plot()`.
 * bugfix: allow reading `trim_threads`, `fill_holes`, and `remove_specks` active bindings (including `trim_threads = 0`), apply `trim_threads` before `remove_specks` in `refine_image()`, fix `ggbrain_label$new()` defaults and British `colour` spelling on region labels, fix out-of-range annotation quantiles in `ggbrain_panel`, fix `winsorize_images()` on `NA`/negative values and `+.ggbrain_images` with empty objects, and handle empty, narrow, and constant ranges in `range_breaks()` and `integer_breaks()`.
 * bugfix: clone input matrices in `fill_from_edge()` and seed flood-filling along entire borders rather than only corners so exterior border indentations are not misclassified as interior holes; use C++11-compatible stack unpacking in `flood_fill()`; fix `integer_mode()` and `nn_impute()` for empty inputs, negative values with `demote_zeros`, and `ignore_zeros = FALSE`; and initialize unpopulated sparse cells to `NA` with index validation in `df2mat()`.
@@ -45,8 +43,7 @@
 * bugfix: Correct invalid 1-based indexing assumption in `nearest_pts` used for filling holes.
 * bugfix: Refactor `nearest_pts` to exclude missing, non-finite, ignored-zero, and target pixels before selecting neighbors. This prevents invalid values from entering
   `nn_impute` when fewer than the requested number of valid neighbors are available and improves performance, especially for sparse images.
-* bugfix: Make repeated `render()` calls idempotent for cluster-derived slices and layers. Generated cluster slices, clusterized layers, and outline layers are now
-  kept in render-local state instead of being appended to the stored `ggb_slices` and `ggb_layers` specification.
+* Repeated rendering keeps resolved slice locations and cluster images local to each render.
 * bugfix: Keep `ggbrain_images` metadata and nonzero-range caches synchronized after image addition, filtering, thresholding, and removal. Nested image filters are
   now applied correctly, and removing images also removes their names, labels, and other associated metadata.
 * bugfix: Import `ggplot2::geom_text()` and `ggplot2::geom_label()` so region text and label layers render without requiring users to attach ggplot2.
@@ -58,8 +55,6 @@
 * bugfix: Always apply filter expressions passed with `images()`, not just for labeled images
 * bugfix: Do not default to bisided scale for underlay when in contains negative values
 * bugfix: conjunction labels are preserved as factor levels and automatically use categorical fill scales
-* bugfix: allow `cluster_slices()` and `geom_brain_clusterized()` to evaluate arithmetic and logical contrasts over complete 3D images,
-  including contrasts added with `define()`. Signed clustering now uses the calculated contrast values rather than a single source image.
 * tests: add core vignette-style integration tests covering rendering, outlines, and labeled atlas slices; add tests for `refine_image` call count and hole filling
 
 # ggbrain 0.9.1 (22Aug2025)

@@ -44,8 +44,9 @@ test_that("a fixed outline color keeps adjacent signed cluster boundaries", {
   vol[5:7, 2:6, 2] <- 4
   base <- ggbrain() + images(list(underlay = RNifti::asNifti(vol * 0 + 1), a = RNifti::asNifti(vol)))
   boundary <- function(color) {
-    g <- base + slices(cluster_slices(definition = "a", nclusters = 2, outline = TRUE,
-                                      outline_color = color)) + geom_brain("underlay")
+    mapping <- if (is.null(color)) ggplot2::aes(outline = cluster_id) else ggplot2::aes(group = cluster_id)
+    g <- base + define(clusters := cluster_voxels(a)) + slices(cluster_slices("clusters", n = 2)) +
+      geom_brain("underlay") + geom_outline("clusters", mapping = mapping, outline = color)
     layers <- ggplot2::ggplot_build(render(g)[[1]])$data
     layers[[length(layers)]]
   }
@@ -63,10 +64,9 @@ test_that("oblique centers of mass select the voxel plane containing the cluster
   affine[3, 1] <- 1
   RNifti::sform(nii) <- structure(affine, code = 2L)
   img <- ggbrain_images$new(list(a = nii))
-  cluster <- cluster_slices(images = img, definition = "a", nclusters = 1)
-  expect_equal(cluster$cluster_data$com_z, 8.5)
-  expect_identical(cluster$coordinates, "k = 4")
-  g <- ggbrain(images = img) + slices(cluster_slices(definition = "a", nclusters = 1)) + geom_brain("a")
+  expect_equal(cluster_table(ggbrain(images = img) + define(clusters := cluster_voxels(a)))$com_z, 8.5)
+  g <- ggbrain(images = img) + define(clusters := cluster_voxels(a)) +
+    slices(cluster_slices("clusters", n = 1)) + geom_brain("a")
   expect_warning(render(g), "oblique")
   expect_equal(sum(g$get_slice_data("a")[[1]]$value == 3, na.rm = TRUE), 4L)
 })

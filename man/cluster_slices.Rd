@@ -2,166 +2,41 @@
 % Please edit documentation in R/cluster_slices.R
 \name{cluster_slices}
 \alias{cluster_slices}
-\title{Select slices through clusters in a 3D brain image}
+\title{Select slice locations from a named cluster statistic}
 \usage{
 cluster_slices(
-  images = NULL,
-  layer = NULL,
-  definition = NULL,
-  nclusters = 10,
-  min_clust_size = 1,
+  stat,
+  n = 10,
   plane = "axial",
-  nn = 3,
-  outline = FALSE,
-  outline_color = NULL,
-  outline_size = 1L,
-  outline_scale = NULL,
-  outline_show_legend = NULL,
-  sided = c("bisided", "two_sided"),
-  slice_at = c("center_of_mass", "peak", "nearest")
+  at = c("center_of_mass", "peak", "nearest")
 )
 }
 \arguments{
-\item{images}{A ggbrain_images object or a named character vector of image file paths.
-Required for computing cluster locations.}
+\item{stat}{Name assigned by \code{\link[=define]{define()}} to a \code{\link[=cluster_voxels]{cluster_voxels()}} result.}
 
-\item{layer}{The name of a geom_brain layer whose definition should be used for clustering.
-Mutually exclusive with \code{definition}. When using \code{layer}, the function returns
-a deferred specification that is resolved during rendering when layer definitions are available.}
+\item{n}{Maximum number of clusters to use for slice selection (positive integer or \code{Inf}).}
 
-\item{definition}{A definition string (same syntax as geom_brain) specifying the image/contrast
-to use for clustering. Examples: \code{"overlay"}, \code{"overlay[overlay > 2.5]"},
-\code{"overlay[abs(overlay) > 2.5]"}, or \code{"a - b"}. A named contrast created
-upstream with \code{define()} can also be referenced when \code{cluster_slices()} is
-used within a \code{ggbrain()} pipeline. Mutually exclusive with \code{layer}.}
+\item{plane}{One of \code{"axial"}, \code{"sagittal"}, \code{"coronal"} or \code{"z"}, \code{"x"}, \code{"y"}.}
 
-\item{nclusters}{Maximum number of clusters to return slices for. Clusters are sorted by
-size (descending), and the top \code{nclusters} are selected. Default: 10}
-
-\item{min_clust_size}{Minimum cluster size in voxels. Clusters smaller than this are ignored. Default: 1}
-
-\item{plane}{The plane for slice selection: \code{"axial"} (z), \code{"sagittal"} (x),
-or \code{"coronal"} (y). Default: \code{"axial"}}
-
-\item{nn}{Neighborhood connectivity for defining clusters. Must be 1, 2, or 3:
-\itemize{
-\item \code{nn=1}: 6-connectivity (faces touching only)
-\item \code{nn=2}: 18-connectivity (faces and edges touching)
-\item \code{nn=3}: 26-connectivity (faces, edges, and corners touching)
-}
-Default: 3 (most inclusive)}
-
-\item{outline}{Logical. If \code{TRUE}, a cluster outline mask is generated and automatically
-added as a \code{geom_outline()} layer during rendering. Default: \code{FALSE}}
-
-\item{outline_color}{A single color string for all cluster outlines. If \code{NULL} (default),
-distinct colors are assigned to each cluster using the "Dark 3" HCL palette. Mutually
-exclusive with \code{outline_scale}.}
-
-\item{outline_size}{Integer specifying the outline thickness in pixels. Default: 1}
-
-\item{outline_scale}{A ggplot2 scale object (e.g., \code{scale_fill_manual}) to use for
-cluster outline colors. Mutually exclusive with \code{outline_color}.}
-
-\item{outline_show_legend}{Logical. Whether to show a legend for cluster outlines. If
-\code{NULL} (default), a legend is shown when multiple clusters are mapped to distinct
-colors (i.e., when \code{outline_color} is \code{NULL}) or when \code{outline_scale}
-is supplied. No legend is shown by default when a fixed \code{outline_color} is used.}
-
-\item{sided}{Sidedness for clustering thresholded images. \code{"bisided"} (default)
-clusters positive and negative surviving voxels separately, matching AFNI's
-\code{3dClusterize -bisided} behavior. \code{"two_sided"} allows all surviving voxels
-to connect regardless of sign.}
-
-\item{slice_at}{Location within each cluster used to select a slice.
-\code{"center_of_mass"} (default) uses the cluster's center of mass. On an oblique axis, the slice is selected in voxel coordinates.
-\code{"peak"} uses the voxel with the largest absolute value in the clustering
-image or contrast. \code{"nearest"} uses the cluster voxel closest to the
-center of mass by Euclidean distance in world coordinates.}
+\item{at}{Use the center of mass rounded to the nearest native voxel
+(\code{"center_of_mass"}), the strongest absolute statistic (\code{"peak"}), or
+the cluster voxel nearest its center in millimeters (\code{"nearest"}).
+The center can fall outside an irregular cluster. Peak and nearest ties
+use the first voxel in array order, with i varying fastest.}
 }
 \value{
-If \code{images} is provided along with \code{definition}, returns a list.
-Pass its \code{$coordinates} character vector to \code{slices()} and use
-\code{$cluster_data} to inspect cluster sizes and centers. For \code{"peak"} and
-\code{"nearest"}, the table also reports the selected voxel indices
-(\code{slice_i}, \code{slice_j}, \code{slice_k}) and its signed \code{slice_value}.
-When outlines are requested, \code{$labeled_volume} contains the selected cluster
-IDs. If \code{layer} is specified or \code{images} is omitted, returns a deferred
-specification object (class \code{"cluster_slices_spec"}) that is resolved during rendering.
+A slice selector resolved when the plot is rendered.
 }
 \description{
-This function identifies connected clusters in a brain image (after applying
-an optional definition/contrast) and returns slice coordinates for the largest
-clusters. Slices can pass through the center of mass, the peak, or the voxel
-nearest the center of mass within each cluster.
-}
-\details{
-The function performs 3D connected component labeling on the thresholded/masked image
-to identify distinct clusters. Clusters are ranked by size for all slice locations.
-The \code{"peak"} and \code{"nearest"} options always select a voxel inside the
-cluster and return its slice in voxel coordinates. For a negative cluster,
-\code{"peak"} selects the most negative voxel. Ties use the
-first voxel in array order (\code{i} varies fastest). For a logical definition,
-all included voxels have value 1. Use a masked numeric definition such as
-\code{"overlay[abs(overlay) > 3]"} to select peaks by statistic magnitude.
-
-Contrast definitions can be supplied in two ways:
-\enumerate{
-\item Put the complete image, arithmetic, logical, or masking expression directly in
-\code{definition}, such as \code{"(a - b)[abs(a - b) > 2]"}. This inline pathway
-works for both immediate calls with \code{images} and deferred calls inside a
-\code{ggbrain()} pipeline.
-\item Add a named contrast upstream with \code{define()}, then reference that name in
-\code{definition}. For example, use \code{define(difference := a - b)} followed by
-\code{cluster_slices(definition = "difference")}. This pathway is resolved during
-rendering and keeps the same named contrast available to other layers such as
-\code{geom_brain("difference")}.
-}
-
-When \code{outline = TRUE}, a thin outline mask is also generated for the selected clusters.
-This outline can be automatically added as a \code{geom_outline()} layer during rendering so
-that clusters are highlighted on each slice. By default, distinct colors are assigned to each
-cluster using a categorical palette, but a single fixed \code{outline_color} (without a legend)
-or a custom \code{outline_scale} (e.g., \code{scale_fill_manual()}) can also be provided. The
-outline thickness can be controlled via \code{outline_size}.
-
-The neighborhood connectivity parameter (\code{nn}) controls how voxels are considered
-connected:
-\itemize{
-\item \code{nn=1} (6-connectivity): Only voxels sharing a face are connected
-\item \code{nn=2} (18-connectivity): Voxels sharing a face or edge are connected
-\item \code{nn=3} (26-connectivity): Voxels sharing a face, edge, or corner are connected
-}
+Pass this selector to \code{\link[=slices]{slices()}} to request one plane per selected cluster.
+Clusters are ranked by decreasing voxel count. Clusters on the same plane
+share a panel. Slice selection does not filter layers, crosshairs or reports.
 }
 \examples{
-\dontrun{
-  # Pathway 1: put the complete expression directly in cluster_slices()
-  t1 <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
-  overlay <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
-
-  inline_plot <- ggbrain() +
-    images(c(underlay = t1, overlay = overlay)) +
-    slices(cluster_slices(
-      definition = "overlay[abs(overlay) > 2.5]",
-      nclusters = 4,
-      min_clust_size = 50,
-      plane = "axial"
-    )) +
-    geom_brain("underlay") +
-    geom_brain(definition = "overlay[abs(overlay) > 2.5]")
-
-  # Pathway 2: define a reusable contrast upstream, then reference its name
-  defined_plot <- ggbrain() +
-    images(c(underlay = t1, overlay = overlay)) +
-    define(active := overlay[abs(overlay) > 2.5]) +
-    slices(cluster_slices(
-      definition = "active",
-      nclusters = 4,
-      min_clust_size = 50,
-      plane = "axial"
-    )) +
-    geom_brain("underlay") +
-    geom_brain("active")
-}
-
+path <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
+p <- ggbrain() + images(c(z = path)) +
+  define(clusters := cluster_voxels(z, min_clust_size = 40)) +
+  slices(cluster_slices("clusters", n = 3, at = "peak")) +
+  geom_brain("z") +
+  geom_outline("clusters", mapping = ggplot2::aes(group = cluster_id), outline = "white")
 }

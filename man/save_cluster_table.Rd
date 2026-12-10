@@ -37,7 +37,7 @@ t1 <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggb
 pe <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
 
 spec <- ggbrain() + images(c(underlay = t1, pe = pe))
-tbl <- cluster_table(spec, definition = "pe[abs(pe) > 3]", min_clust_size = 40)
+tbl <- cluster_table(spec + define(clusters := cluster_voxels(pe[abs(pe) > 3], min_clust_size = 40)))
 
 # Always available: CSV export
 out_csv <- tempfile(fileext = ".csv")
