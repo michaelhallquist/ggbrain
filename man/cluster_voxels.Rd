@@ -49,7 +49,7 @@ brain <- ggbrain() + images(c(z = path)) +
   define(regions := cluster_voxels(z[z != 0], min_clust_size = 40, nn = 1))
 cluster_table(brain, stat = "regions")
 p <- brain + slices(cluster_slices(stat = "regions", n = 3, at = "peak")) +
-  geom_brain("regions", mapping = ggplot2::aes(fill = cluster_id))
+  geom_brain("regions")
 }
 \seealso{
 \code{\link{cluster_slices}()}, \code{\link{annotate_crosshairs}()}

@@ -46,3 +46,17 @@ test_that("different statistics on one explicitly chosen panel keep separate mem
   expect_error(render(p + annotate_crosshairs(stat = "absent")), "Unknown cluster statistic")
   expect_error(render(p + define(clusters := cluster_voxels(absent))), "absent")
 })
+
+test_that("fixed fill on a cluster layer renders without rewriting fill mapping", {
+  a <- array(0, c(8, 8, 4))
+  a[2:4, 2:4, 2] <- 5
+  a[5:6, 5:6, 2] <- -4
+  p <- ggbrain() + images(list(a = RNifti::asNifti(a))) +
+    define(clusters := cluster_voxels(a)) +
+    slices("k = 2") +
+    geom_brain("clusters", fill = "red")
+  expect_silent(fig <- render(p))
+  fills <- unique(ggplot2::ggplot_build(fig[[1]])$data[[1]]$fill)
+  expect_true("red" %in% fills)
+  expect_true(all(fills[!is.na(fills)] == "red"))
+})

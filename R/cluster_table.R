@@ -243,7 +243,8 @@ summarize_clusters <- function(
   if (nrow(cluster_info) == 0L || is.null(labeled_volume)) {
     return(list(
       clusters = empty_cluster_table(has_atlas = has_atlas, subpeaks = subpeaks, include_source = include_source),
-      overlap = empty_overlap_table(include_source = include_source)
+      overlap = empty_overlap_table(include_source = include_source),
+      xform_code = attr(analysis$affine_mm, "code")
     ))
   }
 
@@ -432,10 +433,10 @@ build_cluster_table_note <- function(specs, xform_codes, atlas = NULL, subpeaks 
 
 #' Extract a publication-ready table of 3D clusters and peaks from a ggbrain object
 #'
-#' @description Computes a tidy table of 3D connected clusters—including voxel counts, physical
+#' @description Computes a tidy table of 3D connected clusters -- including voxel counts, physical
 #'   volumes (\code{mm^3}), peak and mean statistics, peak and center-of-mass world coordinates,
 #'   hemisphere labels, optional distance-separated local sub-peaks, and optional anatomical atlas
-#'   labeling/overlap—from a `ggb` object built with [ggbrain()].
+#'   labeling/overlap -- from a `ggb` object built with [ggbrain()].
 #'
 #' @param x A `ggb` object created with [ggbrain()] (e.g., `ggbrain() + images(...) + ...`).
 #'   `cluster_table()` does not modify `x`, so plot specifications remain directly plottable with
@@ -553,6 +554,9 @@ cluster_table <- function(
   }
   if (!length(x$ggb_cluster_stats)) {
     stop("No cluster statistic found. Use define(regions := cluster_voxels(image)) before calling cluster_table().")
+  }
+  if (!is.null(stat) && !stat %in% names(x$ggb_cluster_stats)) {
+    stop("Unknown cluster statistic '", stat, "'. Define it with define(regions := cluster_voxels(image)) first.")
   }
   checkmate::assert_string(atlas, null.ok = TRUE)
   checkmate::assert_string(label_column, null.ok = TRUE)

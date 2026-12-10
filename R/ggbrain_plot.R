@@ -311,7 +311,8 @@ ggbrain_plot <- R6::R6Class(
           cat_col <- attr(source_data, "categorical_fill_column")
           fill_mapping <- l_obj$mapping$fill
 
-          if (checkmate::test_string(cat_col) &&
+          if (is.null(l_obj$fill) &&
+              checkmate::test_string(cat_col) &&
               cat_col %in% names(source_data) &&
               !is.null(fill_mapping) &&
               identical(rlang::as_label(fill_mapping), "value")) {
@@ -521,7 +522,12 @@ ggbrain_plot <- R6::R6Class(
                   linetype = params$linetype,
                   tol = params$tol,
                   extra = params$extra,
-                  ijk = if (!is.null(params$stat)) cluster_locations(params$stat, params$at)
+                  ijk = if (!is.null(params$stat)) {
+                    if (!is.function(cluster_locations)) {
+                      stop("Cluster crosshair annotations require resolved cluster statistics from ggbrain rendering.")
+                    }
+                    cluster_locations(params$stat, params$at)
+                  }
                 )
               }))
             }

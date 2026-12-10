@@ -65,10 +65,10 @@ A \code{tibble} of class \code{ggbrain_cluster_table} (or, when \code{return_ove
 list with \code{clusters} and \code{overlap} tibbles).
 }
 \description{
-Computes a tidy table of 3D connected clusters—including voxel counts, physical
+Computes a tidy table of 3D connected clusters -- including voxel counts, physical
 volumes (\code{mm^3}), peak and mean statistics, peak and center-of-mass world coordinates,
 hemisphere labels, optional distance-separated local sub-peaks, and optional anatomical atlas
-labeling/overlap—from a \code{ggb} object built with \code{\link[=ggbrain]{ggbrain()}}.
+labeling/overlap -- from a \code{ggb} object built with \code{\link[=ggbrain]{ggbrain()}}.
 }
 \details{
 Define membership with \code{\link[=define]{define()}} and \code{\link[=cluster_voxels]{cluster_voxels()}} before calling \code{cluster_table()}.

@@ -126,3 +126,41 @@ test_that("named statistics respect connectivity, sidedness and atlas reporting"
     geom_outline("split[split.rank <= 2]", mapping = ggplot2::aes(group = cluster_id), outline = "white")
   expect_silent(fig <- render(view))
 })
+
+test_that("cluster_slices accepts n = Inf and empty cluster_table retains spatial transform note", {
+  a <- array(0, c(8, 8, 4))
+  a[2:4, 2:4, 2] <- 5
+  a[5:6, 5:6, 3] <- -4
+  nii <- RNifti::asNifti(a)
+  RNifti::sform(nii) <- structure(diag(c(2, 2, 2, 1)), code = 4L)
+
+  base <- ggbrain() + images(list(a = nii)) +
+    define(clusters := cluster_voxels(a)) +
+    define(empty := cluster_voxels(a[a > 100]))
+
+  # n = Inf selects all surviving clusters without spurious warnings
+  p_all <- base + slices(cluster_slices("clusters", n = Inf)) + geom_brain("clusters")
+  expect_silent(fig <- render(p_all))
+  expect_equal(p_all$ggb_plot$slices$slice_number, c(2, 3))
+
+  # n = Inf still warns when 0 clusters exist
+  p_empty <- base + slices("k = 2") + slices(cluster_slices("empty", n = Inf)) + geom_brain("a")
+  expect_warning(render(p_empty), "Only 0 cluster")
+
+  # Empty cluster table preserves MNI152 coordinate space note
+  empty_tbl <- cluster_table(base, stat = "empty")
+  expect_equal(nrow(empty_tbl), 0L)
+  expect_match(attr(empty_tbl, "table_note"), "MNI152 world space")
+})
+
+test_that("cluster_table validates unknown stat names before running 3D clustering", {
+  skip_if_not_installed("testthat", "3.2.0")
+  calls <- 0L
+  testthat::local_mocked_bindings(compute_clusters_3d = function(...) {
+    calls <<- calls + 1L
+    stop("should not be called")
+  })
+  p <- cluster_example()
+  expect_error(cluster_table(p, stat = "unknown"), "Unknown cluster statistic")
+  expect_equal(calls, 0L)
+})

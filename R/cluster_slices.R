@@ -5,7 +5,7 @@
 #' share a panel. Slice selection does not filter layers, crosshairs or reports.
 #'
 #' @param stat Name assigned by [define()] to a [cluster_voxels()] result.
-#' @param n Maximum number of clusters to use for slice selection.
+#' @param n Maximum number of clusters to use for slice selection (positive integer or `Inf`).
 #' @param plane One of `"axial"`, `"sagittal"`, `"coronal"` or `"z"`, `"x"`, `"y"`.
 #' @param at Use the center of mass rounded to the nearest native voxel
 #'   (`"center_of_mass"`), the strongest absolute statistic (`"peak"`), or
@@ -25,7 +25,9 @@
 cluster_slices <- function(stat, n = 10, plane = "axial",
                            at = c("center_of_mass", "peak", "nearest")) {
   checkmate::assert_string(stat, min.chars = 1L)
-  checkmate::assert_count(n, positive = TRUE)
+  if (!identical(n, Inf) && !checkmate::test_count(n, positive = TRUE)) {
+    stop("n must be a positive integer or Inf.")
+  }
   plane <- tolower(plane)
   checkmate::assert_choice(plane, c("axial", "sagittal", "coronal", "x", "y", "z"))
   axis <- switch(plane, sagittal = , x = "i", coronal = , y = "j", "k")
@@ -71,10 +73,13 @@ resolve_slices <- function(slices, locations) {
     spec <- panel$coordinate
     if (!inherits(spec, "cluster_slices_spec")) return(list(panel))
     points <- locations(spec$stat, spec$at)
-    if (nrow(points) < spec$n) {
+    if (is.finite(spec$n) && nrow(points) < spec$n) {
       warning(sprintf("Only %d cluster(s) found for '%s' (requested %d).", nrow(points), spec$stat, spec$n))
+    } else if (nrow(points) == 0L) {
+      warning(sprintf("Only 0 cluster(s) found for '%s'.", spec$stat))
     }
-    lapply(unique(head(points[[spec$axis]], spec$n)), function(index) {
+    selected <- if (is.finite(spec$n)) head(points[[spec$axis]], spec$n) else points[[spec$axis]]
+    lapply(unique(selected), function(index) {
       panel$coordinate <- sprintf("%s = %d", spec$axis, index)
       panel
     })

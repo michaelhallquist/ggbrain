@@ -391,6 +391,8 @@ marked <- ggbrain() +
   geom_brain("regions", mapping = aes(fill = side)) +
   geom_region_label_repel(image = "regions", label_column = "cluster_label") +
   annotate_crosshairs(stat = "regions", at = "peak", color = "white")
+
+plot(marked)
 ```
 
 # Creating reusable plot components

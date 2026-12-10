@@ -14,7 +14,7 @@ cluster_slices(
 \arguments{
 \item{stat}{Name assigned by \code{\link[=define]{define()}} to a \code{\link[=cluster_voxels]{cluster_voxels()}} result.}
 
-\item{n}{Maximum number of clusters to use for slice selection.}
+\item{n}{Maximum number of clusters to use for slice selection (positive integer or \code{Inf}).}
 
 \item{plane}{One of \code{"axial"}, \code{"sagittal"}, \code{"coronal"} or \code{"z"}, \code{"x"}, \code{"y"}.}
 

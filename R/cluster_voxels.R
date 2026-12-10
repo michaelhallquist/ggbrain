@@ -30,7 +30,7 @@
 #'   define(regions := cluster_voxels(z[z != 0], min_clust_size = 40, nn = 1))
 #' cluster_table(brain, stat = "regions")
 #' p <- brain + slices(cluster_slices(stat = "regions", n = 3, at = "peak")) +
-#'   geom_brain("regions", mapping = ggplot2::aes(fill = cluster_id))
+#'   geom_brain("regions")
 #' @export
 cluster_voxels <- function(x, min_clust_size = 1L, nn = 3L,
                            sided = c("bisided", "two_sided")) {
