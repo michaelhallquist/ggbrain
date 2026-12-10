@@ -24,7 +24,7 @@ cluster_table(
 \code{cluster_table()} does not modify \code{x}, so plot specifications remain directly plottable with
 \code{plot(x)} or \code{\link[=render]{render()}}.}
 
-\item{stat}{Name registered with \code{\link[=stat_clusters]{stat_clusters()}}. By default, report every
+\item{stat}{Name assigned by \code{\link[=define]{define()}} to a \code{\link[=cluster_voxels]{cluster_voxels()}} result. By default, report every
 statistic once. Multiple results are distinguished by \code{cluster_source}.}
 
 \item{n}{Maximum number of clusters per statistic, in decreasing size order.
@@ -71,7 +71,7 @@ hemisphere labels, optional distance-separated local sub-peaks, and optional ana
 labeling/overlap—from a \code{ggb} object built with \code{\link[=ggbrain]{ggbrain()}}.
 }
 \details{
-Define membership with \code{\link[=stat_clusters]{stat_clusters()}} before calling \code{cluster_table()}.
+Define membership with \code{\link[=define]{define()}} and \code{\link[=cluster_voxels]{cluster_voxels()}} before calling \code{cluster_table()}.
 No rendering, layers or slice selection are required. The \code{cluster_index}
 is the integer value of the named cluster image and matches its \code{cluster_id}.
 
@@ -97,7 +97,7 @@ atlas_labs$value <- atlas_labs$roi_num
 spec <- ggbrain() +
   images(c(underlay = t1, pe = pe, atlas = atlas_file), labels = list(atlas = atlas_labs)) +
   define(active := pe[abs(pe) > 3]) +
-  stat_clusters("active", min_clust_size = 40)
+  define(clusters := cluster_voxels(active, min_clust_size = 40))
 
 tbl <- cluster_table(
   spec,

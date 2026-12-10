@@ -4,7 +4,7 @@ test_that("ordinary cluster layers preserve panel order, settings and stable lab
   a[5:6, 5:6, 3] <- -4
   a[1, 1, 4] <- 9
   p <- ggbrain() + images(list(a = RNifti::asNifti(a))) +
-    stat_clusters("a") + slices(cluster_slices("clusters", n = 2), title = "Selected") +
+    define(clusters := cluster_voxels(a)) + slices(cluster_slices("clusters", n = 2), title = "Selected") +
     slices("k = 4", title = "Manual") +
     geom_brain("clusters", mapping = ggplot2::aes(fill = cluster_label), alpha = 0.6) +
     geom_outline("clusters", mapping = ggplot2::aes(outline = cluster_id),
@@ -33,7 +33,7 @@ test_that("different statistics on one explicitly chosen panel keep separate mem
   a[2:3, 2:3, 2] <- 3
   a[5:6, 5:6, 2] <- -4
   p <- ggbrain() + images(list(a = RNifti::asNifti(a))) +
-    stat_clusters("a[a > 0]", "pos") + stat_clusters("a[a < 0]", "neg") +
+    define(pos := cluster_voxels(a[a > 0])) + define(neg := cluster_voxels(a[a < 0])) +
     slices("k = 2") + geom_brain("pos") + geom_brain("neg")
   fig <- render(p)
   expect_equal(p$ggb_plot$slices$slice_number, 2)
@@ -44,5 +44,5 @@ test_that("different statistics on one explicitly chosen panel keep separate mem
   expect_false(any(!is.na(pos) & !is.na(neg)))
   expect_error(render(p + slices(cluster_slices("absent"))), "Unknown cluster statistic")
   expect_error(render(p + annotate_crosshairs(stat = "absent")), "Unknown cluster statistic")
-  expect_error(render(p + stat_clusters("absent")), "absent")
+  expect_error(render(p + define(clusters := cluster_voxels(absent))), "absent")
 })

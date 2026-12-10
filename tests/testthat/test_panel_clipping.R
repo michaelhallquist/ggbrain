@@ -49,7 +49,7 @@ test_that("slices(clip = ...) works per-slice, with cluster_slices(), and valida
   g <- ggbrain(images = img) +
     slices("k = 2") +
     slices("k = 3", clip = "on") +
-    stat_clusters("stat") +
+    define(clusters := cluster_voxels(stat)) +
     slices(cluster_slices("clusters", n = 1, plane = "axial"), clip = "on") +
     geom_brain("underlay", show_legend = FALSE)
 

@@ -40,18 +40,18 @@ Supply images on the same voxel grid. ggbrain checks their dimensions, voxel siz
 
 ## Use the same clusters for a figure and table
 
-`stat_clusters()` names a 3D result for other plot components to use. Here the figure selects slices through the peaks of the three largest clusters, while the table includes every cluster of at least 40 voxels.
+`define()` names the 3D result of `cluster_voxels()` for other plot components to use. Here the figure selects slices through the peaks of the three largest clusters, while the table includes every cluster of at least 40 voxels.
 
 ```r
 analysis <- ggbrain() +
   images(c(underlay = anatomy, z = activation)) +
-  stat_clusters("z[z != 0]", name = "clusters", min_clust_size = 40, nn = 1)
+  define(regions := cluster_voxels(z[z != 0], min_clust_size = 40, nn = 1))
 
-cluster_table(analysis, stat = "clusters")
+cluster_table(analysis, stat = "regions")
 montage <- analysis +
-  slices(cluster_slices("clusters", n = 3, at = "peak")) +
+  slices(cluster_slices("regions", n = 3, at = "peak")) +
   geom_brain("underlay") +
-  geom_brain("clusters", mapping = ggplot2::aes(fill = cluster_id))
+  geom_brain("regions", mapping = ggplot2::aes(fill = cluster_id))
 plot(montage)
 ```
 

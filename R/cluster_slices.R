@@ -4,7 +4,7 @@
 #' Clusters are ranked by decreasing voxel count. Clusters on the same plane
 #' share a panel. Slice selection does not filter layers, crosshairs or reports.
 #'
-#' @param stat Name registered with [stat_clusters()].
+#' @param stat Name assigned by [define()] to a [cluster_voxels()] result.
 #' @param n Maximum number of clusters to use for slice selection.
 #' @param plane One of `"axial"`, `"sagittal"`, `"coronal"` or `"z"`, `"x"`, `"y"`.
 #' @param at Use the center of mass rounded to the nearest native voxel
@@ -16,7 +16,7 @@
 #' @examples
 #' path <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
 #' p <- ggbrain() + images(c(z = path)) +
-#'   stat_clusters("z", min_clust_size = 40) +
+#'   define(clusters := cluster_voxels(z, min_clust_size = 40)) +
 #'   slices(cluster_slices("clusters", n = 3, at = "peak")) +
 #'   geom_brain("z") +
 #'   geom_outline("clusters", mapping = ggplot2::aes(group = cluster_id), outline = "white")

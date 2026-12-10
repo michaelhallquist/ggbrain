@@ -158,12 +158,12 @@ test_that("3D contrast evaluator excludes missing and non-finite values", {
 test_that("cluster sidedness is based on calculated contrast values", {
   images <- make_cluster_contrast_images()
   base <- ggbrain(images = images) + define(difference := a - b)
-  signed <- base + stat_clusters("difference", nn = 1)
+  signed <- base + define(clusters := cluster_voxels(difference, nn = 1))
   report <- cluster_table(signed)
   expect_equal(report$voxels, c(2L, 2L))
   expect_setequal(report$side, c("positive", "negative"))
-  expect_equal(cluster_table(base + stat_clusters("a - b", nn = 1)), report)
-  combined <- cluster_table(base + stat_clusters("difference", nn = 1, sided = "two_sided"))
+  expect_equal(cluster_table(base + define(clusters := cluster_voxels(a - b, nn = 1))), report)
+  combined <- cluster_table(base + define(clusters := cluster_voxels(difference, nn = 1, sided = "two_sided")))
   expect_identical(combined$voxels, 4L)
   expect_identical(combined$side, "two_sided")
   p <- signed + slices(cluster_slices("clusters", n = 2, plane = "sagittal")) +
@@ -212,7 +212,7 @@ test_that("3D cluster contrasts support joined numeric and categorical atlas col
 
   # 2. Direct numeric atlas column as clustering target (bisided separates adjacent +2.5 and -4.0)
   res_beta <- cluster_table(ggbrain(images = img_obj) +
-    stat_clusters("atlas.beta[atlas.p_fdr < 0.05]", nn = 1))
+    define(clusters := cluster_voxels(atlas.beta[atlas.p_fdr < 0.05], nn = 1)))
   expect_equal(nrow(res_beta), 3L)
   expect_setequal(res_beta$peak_value, c(-4.0, -3.0, 2.5))
   expect_equal(sum(res_beta$side == "positive"), 1L)
@@ -237,8 +237,8 @@ test_that("3D cluster contrasts support joined numeric and categorical atlas col
   g <- ggbrain() +
     images(list(underlay = RNifti::asNifti(underlay), atlas = RNifti::asNifti(atlas))) +
     define(sig_beta := atlas.beta[atlas.p_fdr < 0.05]) +
-    stat_clusters("sig_beta", nn = 1) +
-    stat_clusters("atlas[atlas.p_fdr < 0.05]", "regions", nn = 1) +
+    define(clusters := cluster_voxels(sig_beta, nn = 1)) +
+    define(regions := cluster_voxels(atlas[atlas.p_fdr < 0.05], nn = 1)) +
     slices(cluster_slices("clusters", n = 3)) +
     geom_brain("underlay", show_legend = FALSE) +
     geom_brain("regions[regions.rank == 1]", alpha = 0.7)
@@ -264,13 +264,13 @@ test_that("atlas masks retain missing measurements through cluster arithmetic", 
     plotted <- unlist(lapply(spec$get_slice_data(name), "[[", "value"))
     expect_equal(sum(is.na(plotted)), 8L)
     expect_equal(unname(plotted[!is.na(plotted)]), rep(6, 8))
-    tbl <- cluster_table(spec + stat_clusters(name))
+    tbl <- cluster_table(spec + define(c(clusters = sprintf("cluster_voxels(%s)", name))))
     expect_equal(tbl$voxels, sum(!is.na(plotted)))
     expect_equal(tbl$mean_value, mean(plotted, na.rm = TRUE))
   }
 
   # For raw images the masked background is zero, so adding one includes it.
-  raw <- cluster_table(spec + stat_clusters("atlas[atlas.p < .05] + 1"))
+  raw <- cluster_table(spec + define(clusters := cluster_voxels(atlas[atlas.p < .05] + 1)))
   expect_equal(raw$voxels, 16)
   expect_equal(raw$mean_value, 1.5)
 })

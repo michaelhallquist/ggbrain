@@ -2,7 +2,7 @@
 % Please edit documentation in R/sugar.R
 \name{define}
 \alias{define}
-\title{Define derived image contrasts}
+\title{Name a derived volume or a cluster analysis}
 \usage{
 define(contrasts = NULL)
 }
@@ -10,13 +10,13 @@ define(contrasts = NULL)
 \item{contrasts}{One or more named contrast definitions. The preferred form is
 a single unquoted expression, \code{<name> := <expression>}. Character strings
 using that syntax and named character vectors are retained for compatibility
-and for defining multiple contrasts in one call.}
+and for defining several results in one call.}
 }
 \value{
-a \code{ggb} object with the relevant contrasts and an action of 'add_contrasts'
+A ggbrain component registering the named definitions.
 }
 \description{
-Define derived image contrasts
+Name a derived volume or a cluster analysis
 }
 \details{
 \code{define()} names a derived image that can subsequently be used by
@@ -32,6 +32,16 @@ For example, if \code{images()} includes images named \code{img1} and \code{img2
 Standard arithmetic, comparison, and logical operators can be used. Bracket
 expressions restrict values to matching voxels, for example
 \code{define(pos := img1[img1 > 2])}.
+
+Use \code{\link[=cluster_voxels]{cluster_voxels()}} as the right-hand side to name a 3D membership image
+with a table of region properties. For example,
+\code{define(regions := cluster_voxels(active, nn = 1))} reads \code{active} from the
+plot's native volumes. Clustering options in an unquoted call may use R
+variables from the caller. In character definitions, supply literal options.
+Use the name with \code{\link[=cluster_slices]{cluster_slices()}} or \code{\link[=cluster_table]{cluster_table()}}, or refer to joined
+columns in another definition such as \code{define(large := active[regions.voxels >= 100])}.
+The latter defines a filtered volume. Cluster reports refer to the original
+membership and IDs established by \code{cluster_voxels()}.
 
 Named and inline contrasts are evaluated on complete aligned volumes before
 slicing and display resampling. For example, \code{img1[img1 > mean(img1)]} uses

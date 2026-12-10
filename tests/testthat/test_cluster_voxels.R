@@ -5,7 +5,7 @@ cluster_example <- function() {
   z[8, 7, 1] <- 99
   img <- ggbrain_images$new(list(z = RNifti::asNifti(z)))
   ggbrain(images = img) + define(active := z[z != 0]) +
-    stat_clusters("active", nn = 1, min_clust_size = 2)
+    define(clusters := cluster_voxels(active, nn = 1, min_clust_size = 2))
 }
 
 test_that("one native statistic serves multiple slice requests and a complete report", {
@@ -61,23 +61,23 @@ test_that("statistic peaks are available on independently selected slices", {
 })
 
 test_that("statistics and contrasts are resolved in dependency order", {
-  p <- cluster_example() + stat_clusters("large", name = "second") +
+  p <- cluster_example() + define(second := cluster_voxels(large)) +
     define(large := z[clusters.voxels >= 4])
   expect_equal(cluster_table(p, stat = "second")$peak_value, -7)
   expect_equal(cluster_table(p)$cluster_source, c("clusters", "clusters", "second"))
   expect_equal(cluster_table(p, "second")$voxels, 4)
-  empty <- p + stat_clusters("z[z > 100]", name = "empty")
+  empty <- p + define(empty := cluster_voxels(z[z > 100]))
   expect_equal(nrow(cluster_table(empty, stat = "empty")), 0L)
   expect_silent(fig <- render(empty + slices("k = 2") + geom_brain("empty")))
 })
 
 test_that("ambiguous names, cycles and inconsistent cluster parameters fail clearly", {
   p <- cluster_example()
-  expect_error(p + stat_clusters("z"), "Duplicate")
-  expect_error(cluster_table(p + stat_clusters("active", "z")), "already used")
-  expect_error(cluster_table(p + stat_clusters("z", "active")), "already used")
-  expect_error(cluster_table(p + stat_clusters("loop", "loop")), "Circular")
-  cycle <- p + define(mask := z[other.rank == 1]) + stat_clusters("mask", "other")
+  expect_error(p + define(clusters := cluster_voxels(z)), "Duplicate")
+  expect_error(cluster_table(p + define(z := cluster_voxels(active))), "already used")
+  expect_error(cluster_table(p + define(active := cluster_voxels(z))), "already used")
+  expect_error(cluster_table(p + define(loop := cluster_voxels(loop))), "Circular")
+  cycle <- p + define(mask := z[other.rank == 1]) + define(other := cluster_voxels(mask))
   expect_error(cluster_table(cycle), "Circular")
   expect_error(cluster_table(p, stat = "unknown"), "Unknown cluster statistic")
   expect_named(formals(cluster_slices), c("stat", "n", "plane", "at"))
@@ -115,8 +115,8 @@ test_that("named statistics respect connectivity, sidedness and atlas reporting"
   atlas[z != 0] <- 7
   img <- ggbrain_images$new(list(z = RNifti::asNifti(z), atlas = RNifti::asNifti(atlas)))
   p <- ggbrain(images = img) +
-    stat_clusters("z", "split", nn = 1) +
-    stat_clusters("z", "joined", nn = 1, sided = "two_sided")
+    define(split := cluster_voxels(z, nn = 1)) +
+    define(joined := cluster_voxels(z, nn = 1, sided = "two_sided"))
   expect_equal(cluster_table(p, stat = "split")$voxels, c(4, 4))
   report <- cluster_table(p, stat = "joined", atlas = "atlas", return_overlap = TRUE)
   expect_equal(report$clusters$voxels, 8)

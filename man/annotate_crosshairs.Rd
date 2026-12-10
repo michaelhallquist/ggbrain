@@ -38,7 +38,7 @@ slicing axis (and as a minimum in-plane edge tolerance) when using \code{xyz}. D
 \item{at}{Location for each retained cluster, independent of slice selection.
 Defaults to \code{"peak"}. See \code{\link[=cluster_slices]{cluster_slices()}} for \code{"center_of_mass"} and \code{"nearest"}.}
 
-\item{stat}{Name registered with \code{\link[=stat_clusters]{stat_clusters()}}. Supply either \code{stat} or \code{xyz}.}
+\item{stat}{Name assigned by \code{\link[=define]{define()}} to a \code{\link[=cluster_voxels]{cluster_voxels()}} result. Supply either \code{stat} or \code{xyz}.}
 }
 \value{
 A \code{ggb} object with action "add_annotations"

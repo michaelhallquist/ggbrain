@@ -12,7 +12,7 @@ cluster_slices(
 )
 }
 \arguments{
-\item{stat}{Name registered with \code{\link[=stat_clusters]{stat_clusters()}}.}
+\item{stat}{Name assigned by \code{\link[=define]{define()}} to a \code{\link[=cluster_voxels]{cluster_voxels()}} result.}
 
 \item{n}{Maximum number of clusters to use for slice selection.}
 
@@ -35,7 +35,7 @@ share a panel. Slice selection does not filter layers, crosshairs or reports.
 \examples{
 path <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
 p <- ggbrain() + images(c(z = path)) +
-  stat_clusters("z", min_clust_size = 40) +
+  define(clusters := cluster_voxels(z, min_clust_size = 40)) +
   slices(cluster_slices("clusters", n = 3, at = "peak")) +
   geom_brain("z") +
   geom_outline("clusters", mapping = ggplot2::aes(group = cluster_id), outline = "white")

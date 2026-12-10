@@ -152,7 +152,7 @@ test_that("cluster peak crosshairs follow the displayed voxel grid after resizin
   a[3, 3, 2] <- 7.25
   spec <- ggbrain() + images(list(underlay = RNifti::asNifti(array(1, dim(a))),
                                   a = RNifti::asNifti(a))) +
-    stat_clusters("a") +
+    define(clusters := cluster_voxels(a)) +
     slices(cluster_slices("clusters", n = 1, at = "peak", plane = "axial")) +
     slices("k=1") + geom_brain("underlay") + annotate_crosshairs(stat = "clusters")
   for (resolution in c(.5, 2, 10)) {
@@ -172,7 +172,7 @@ test_that("nearest-neighbour crosshairs intersect the displayed cluster peak", {
   a[3, 3, 2] <- 7.25
   spec <- ggbrain() + images(list(underlay = RNifti::asNifti(array(1, dim(a))),
                                   a = RNifti::asNifti(a))) +
-    stat_clusters("a") +
+    define(clusters := cluster_voxels(a)) +
     slices(cluster_slices("clusters", n = 1, at = "peak", plane = "axial")) +
     geom_brain("underlay") + geom_brain("a") + annotate_crosshairs(stat = "clusters")
   for (resolution in c(2, .25)) {

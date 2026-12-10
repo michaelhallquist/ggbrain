@@ -197,7 +197,7 @@ test_that("cluster_slices rounding at volume bounds and outline fixed mode work"
 
   g <- ggbrain() +
     images(list(a = vol)) +
-    stat_clusters("a") +
+    define(clusters := cluster_voxels(a)) +
     slices(cluster_slices("clusters", n = 1, plane = "axial")) +
     geom_brain("a")
   expect_no_error(render(g))
@@ -208,7 +208,7 @@ test_that("cluster_slices rounding at volume bounds and outline fixed mode work"
   arr2[5:6, 5:6, 2] <- 5
   g_fixed <- ggbrain() +
     images(list(a = RNifti::asNifti(arr2))) +
-    stat_clusters("a") + slices(cluster_slices("clusters", n = 2)) +
+    define(clusters := cluster_voxels(a)) + slices(cluster_slices("clusters", n = 2)) +
     geom_brain("a") + geom_outline("clusters", mapping = ggplot2::aes(group = cluster_id),
                                   outline = "yellow", show_legend = FALSE)
   render(g_fixed)

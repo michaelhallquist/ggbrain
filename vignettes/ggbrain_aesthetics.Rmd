@@ -371,11 +371,11 @@ Select slices and mark locations independently. The selector below uses the two 
 ```{r peak_crosshairs, fig.width=8, fig.height=4}
 gg_peaks <- ggbrain() +
   images(c(underlay = pe_underlay, overlay = pe_corrected)) +
-  stat_clusters("overlay[overlay != 0]", min_clust_size = 40) +
-  slices(cluster_slices("clusters", n = 2, at = "peak")) +
+  define(regions := cluster_voxels(overlay[overlay != 0], min_clust_size = 40)) +
+  slices(cluster_slices("regions", n = 2, at = "peak")) +
   geom_brain("underlay") +
   geom_brain("overlay") +
-  annotate_crosshairs(stat = "clusters", at = "peak", color = "white", linewidth = 0.6)
+  annotate_crosshairs(stat = "regions", at = "peak", color = "white", linewidth = 0.6)
 
 plot(gg_peaks)
 ```
@@ -385,12 +385,12 @@ To mark peaks on manually chosen slices, use a named statistic. Here the coronal
 ```{r named_peak_crosshairs}
 marked <- ggbrain() +
   images(c(underlay = pe_underlay, z = pe_corrected)) +
-  stat_clusters("z[z != 0]", name = "clusters", nn = 1, min_clust_size = 40) +
+  define(regions := cluster_voxels(z[z != 0], nn = 1, min_clust_size = 40)) +
   slices(c("j = 59", "j = 62", "j = 64")) +
   geom_brain("underlay") +
-  geom_brain("clusters", mapping = aes(fill = side)) +
-  geom_region_label_repel(image = "clusters", label_column = "cluster_label") +
-  annotate_crosshairs(stat = "clusters", at = "peak", color = "white")
+  geom_brain("regions", mapping = aes(fill = side)) +
+  geom_region_label_repel(image = "regions", label_column = "cluster_label") +
+  annotate_crosshairs(stat = "regions", at = "peak", color = "white")
 ```
 
 # Creating reusable plot components

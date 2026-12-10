@@ -57,7 +57,7 @@ will be reused for all slices added by this operation. Thus, if you want to cust
 multiple addition operations, as in \code{slices(c('x=10', 'y=15'), bg_color='white') + slices(c('x=18', 'y=22'), bg_color='black')}.
 
 You can also pass the result of \code{cluster_slices()} to automatically select slices based on
-a named statistic registered with \code{stat_clusters()}.
+a cluster result named with \code{define()}.
 }
 \examples{
   t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")

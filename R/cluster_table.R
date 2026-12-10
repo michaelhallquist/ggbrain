@@ -440,7 +440,7 @@ build_cluster_table_note <- function(specs, xform_codes, atlas = NULL, subpeaks 
 #' @param x A `ggb` object created with [ggbrain()] (e.g., `ggbrain() + images(...) + ...`).
 #'   `cluster_table()` does not modify `x`, so plot specifications remain directly plottable with
 #'   `plot(x)` or [render()].
-#' @param stat Name registered with [stat_clusters()]. By default, report every
+#' @param stat Name assigned by [define()] to a [cluster_voxels()] result. By default, report every
 #'   statistic once. Multiple results are distinguished by `cluster_source`.
 #' @param n Maximum number of clusters per statistic, in decreasing size order.
 #'   Defaults to all retained clusters. This limit is independent of slice and
@@ -467,7 +467,7 @@ build_cluster_table_note <- function(specs, xform_codes, atlas = NULL, subpeaks 
 #'   tibble including `pct_cluster` and `pct_parcel`). Default: `FALSE`.
 #'
 #' @details
-#' Define membership with [stat_clusters()] before calling `cluster_table()`.
+#' Define membership with [define()] and [cluster_voxels()] before calling `cluster_table()`.
 #' No rendering, layers or slice selection are required. The `cluster_index`
 #' is the integer value of the named cluster image and matches its `cluster_id`.
 #'
@@ -496,7 +496,7 @@ build_cluster_table_note <- function(specs, xform_codes, atlas = NULL, subpeaks 
 #' spec <- ggbrain() +
 #'   images(c(underlay = t1, pe = pe, atlas = atlas_file), labels = list(atlas = atlas_labs)) +
 #'   define(active := pe[abs(pe) > 3]) +
-#'   stat_clusters("active", min_clust_size = 40)
+#'   define(clusters := cluster_voxels(active, min_clust_size = 40))
 #'
 #' tbl <- cluster_table(
 #'   spec,
@@ -552,7 +552,7 @@ cluster_table <- function(
     stop("n must be a positive integer or Inf.")
   }
   if (!length(x$ggb_cluster_stats)) {
-    stop("No cluster statistic found. Add stat_clusters() before calling cluster_table().")
+    stop("No cluster statistic found. Use define(regions := cluster_voxels(image)) before calling cluster_table().")
   }
   checkmate::assert_string(atlas, null.ok = TRUE)
   checkmate::assert_string(label_column, null.ok = TRUE)
@@ -738,7 +738,7 @@ build_cluster_flextable <- function(out, coords = "peak", stat_name = "Peak",
 #' pe <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
 #'
 #' spec <- ggbrain() + images(c(underlay = t1, pe = pe))
-#' tbl <- cluster_table(spec + stat_clusters("pe[abs(pe) > 3]", min_clust_size = 40), subpeaks = TRUE)
+#' tbl <- cluster_table(spec + define(clusters := cluster_voxels(pe[abs(pe) > 3], min_clust_size = 40)), subpeaks = TRUE)
 #'
 #' # Plain formatted tibble (e.g., for knitr::kable or gt)
 #' format_cluster_table(tbl, stat_name = "z", coord_digits = 0)
@@ -928,7 +928,7 @@ format_cluster_table <- function(
 #' pe <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
 #'
 #' spec <- ggbrain() + images(c(underlay = t1, pe = pe))
-#' tbl <- cluster_table(spec + stat_clusters("pe[abs(pe) > 3]", min_clust_size = 40))
+#' tbl <- cluster_table(spec + define(clusters := cluster_voxels(pe[abs(pe) > 3], min_clust_size = 40)))
 #'
 #' # Always available: CSV export
 #' out_csv <- tempfile(fileext = ".csv")

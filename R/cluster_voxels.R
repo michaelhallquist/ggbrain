@@ -1,6 +1,7 @@
-#' Register a reusable 3D cluster statistic
+#' Define connected regions on the native voxel grid
 #'
-#' Clusters are computed on the native grid before slice selection and interpolation.
+#' Use this operation on the right of an assignment in \code{define()} to name
+#' a membership image and its cluster properties. Clusters are computed on the native grid before slice selection and interpolation.
 #' Each render or table call computes the components once per statistic. A named
 #' result acts like a labelled image, with missing values outside retained clusters.
 #' Its integer values are the \code{cluster_index} in \code{\link{cluster_table}()},
@@ -12,37 +13,37 @@
 #' \code{mean_value}, peak and center coordinates (\code{peak_x}, \code{com_x},
 #' and corresponding y and z), or peak indices (\code{peak_i}, \code{peak_j},
 #' \code{peak_k}). In expressions prefix columns with the statistic name,
-#' e.g. \code{clusters.voxels}. Filtering preserves the original IDs.
+#' e.g. \code{regions.voxels}. Filtering preserves the original IDs.
 #'
-#' @param definition Image name, named contrast or numeric/logical volume expression.
+#' @param x An unquoted image name, named contrast or numeric/logical volume
+#'   expression. A literal string can also supply the expression.
 #'   Subset a signed image to retain its values for peak and mean calculations.
-#' @param name Unique R name for the result, distinct from images and contrasts.
 #' @param min_clust_size Smallest component to retain, in voxels.
 #' @param nn Connectivity by face (1), face or edge (2), or face, edge or corner (3).
 #' @param sided Separate positive and negative components (\code{"bisided"}) or
 #'   connect adjacent voxels regardless of sign (\code{"two_sided"}).
-#' @return A ggbrain component to add with \code{+}.
+#' @return A deferred clustering specification for \code{define(regions := cluster_voxels(x))}.
 #' @seealso \code{\link{cluster_slices}()}, \code{\link{annotate_crosshairs}()}
 #' @examples
 #' path <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
 #' brain <- ggbrain() + images(c(z = path)) +
-#'   stat_clusters("z[z != 0]", name = "clusters", min_clust_size = 40, nn = 1)
-#' cluster_table(brain, stat = "clusters")
-#' p <- brain + slices(cluster_slices(stat = "clusters", n = 3, at = "peak")) +
-#'   geom_brain("clusters", mapping = ggplot2::aes(fill = cluster_id))
+#'   define(regions := cluster_voxels(z[z != 0], min_clust_size = 40, nn = 1))
+#' cluster_table(brain, stat = "regions")
+#' p <- brain + slices(cluster_slices(stat = "regions", n = 3, at = "peak")) +
+#'   geom_brain("regions", mapping = ggplot2::aes(fill = cluster_id))
 #' @export
-stat_clusters <- function(definition, name = "clusters", min_clust_size = 1L,
-                          nn = 3L, sided = c("bisided", "two_sided")) {
+cluster_voxels <- function(x, min_clust_size = 1L, nn = 3L,
+                           sided = c("bisided", "two_sided")) {
+  if (missing(x)) stop("Supply an image or volume expression to cluster_voxels().")
+  expr <- substitute(x)
+  definition <- if (is.character(expr)) expr else paste(deparse(expr, backtick = TRUE), collapse = " ")
   checkmate::assert_string(definition, min.chars = 1L)
-  checkmate::assert_string(name, min.chars = 1L)
-  if (make.names(name) != name) stop("Statistic name must be a syntactically valid R name.")
   checkmate::assert_count(min_clust_size, positive = TRUE)
   checkmate::assert_choice(nn, 1:3)
-  spec <- list(name = name, definition = definition, min_clust_size = min_clust_size,
-               nn = nn, sided = match.arg(sided))
-  obj <- ggb$new(action = "add_cluster_stats")
-  obj$ggb_cluster_stats <- setNames(list(spec), name)
-  obj
+  structure(
+    list(definition = definition, min_clust_size = min_clust_size, nn = nn, sided = match.arg(sided)),
+    class = "ggbrain_cluster_spec"
+  )
 }
 
 compute_clusters_3d <- function(img_obj, definition, contrasts, min_clust_size, nn, sided) {
@@ -70,7 +71,7 @@ compute_clusters_3d <- function(img_obj, definition, contrasts, min_clust_size, 
 }
 
 get_cluster_stat <- function(stats, name) {
-  if (is.null(stats[[name]])) stop("Unknown cluster statistic '", name, "'. Add stat_clusters() first.")
+  if (is.null(stats[[name]])) stop("Unknown cluster statistic '", name, "'. Define it with define(regions := cluster_voxels(image)) first.")
   stats[[name]]
 }
 

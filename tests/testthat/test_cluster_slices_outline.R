@@ -29,7 +29,7 @@ test_that("cluster slicing supports cross-image conditions", {
   RNifti::writeNifti(overlay_arr, tf_overlay)
 
   p <- ggbrain() + images(c(feedback = tf_base, overlay = tf_overlay)) +
-    stat_clusters("feedback[overlay > 0]") +
+    define(clusters := cluster_voxels(feedback[overlay > 0])) +
     slices(cluster_slices("clusters", n = 2)) + geom_brain("clusters")
   expect_warning(render(p), "Only 1 cluster")
   expect_equal(cluster_table(p)$voxels, 13)
@@ -79,7 +79,7 @@ test_that("empty cluster selections preserve explicit panels in either sidedness
   base <- ggbrain(images = image) + geom_brain("underlay")
 
   for (side in c("bisided", "two_sided")) {
-    empty <- base + stat_clusters("underlay[underlay > 2]", sided = side) +
+    empty <- base + define(clusters := cluster_voxels(underlay[underlay > 2], sided = side)) +
       slices(cluster_slices("clusters", at = "nearest")) + geom_brain("clusters") +
       annotate_crosshairs(stat = "clusters")
     p <- empty + slices("k=2")
@@ -98,7 +98,7 @@ test_that("cluster reports avoid duplicate rows and display preserves categorica
   values[5:6, 5:6, 2] <- -1
   image <- ggbrain_images$new(list(map = RNifti::asNifti(values)))
   selection <- cluster_slices("clusters", n = 2)
-  p <- ggbrain(images = image) + stat_clusters("map") + slices(selection, title = "Selected regions") +
+  p <- ggbrain(images = image) + define(clusters := cluster_voxels(map)) + slices(selection, title = "Selected regions") +
     geom_brain("map") + geom_brain("clusters") +
     target_resolution(0.5, interpolation = "cubic")
   figure <- render(p)
@@ -136,7 +136,7 @@ test_that("a fixed outline with multiple clusters draws fixed outlines without a
 
   g <- ggbrain() +
     images(list(underlay = underlay, stat = stat)) +
-    stat_clusters("stat") + slices(cluster_slices("clusters", n = 3)) +
+    define(clusters := cluster_voxels(stat)) + slices(cluster_slices("clusters", n = 3)) +
     geom_brain("underlay", show_legend = FALSE) +
     geom_brain("stat", show_legend = FALSE) +
     geom_outline("clusters", mapping = ggplot2::aes(group = cluster_id), outline = "yellow", show_legend = FALSE)

@@ -1,8 +1,8 @@
 # ggbrain 1.0 (28Nov2026)
 
-* Breaking change. Use `stat_clusters()` to define connected components once. Replace `geom_brain_clusterized()` with `geom_brain("clusters")` or map `fill = cluster_label` for IDs and voxel counts. Use `geom_outline()` for boundaries.
-* `cluster_slices("clusters", n = 3, at = "peak")` selects planes independently of layer filters and `cluster_table(x, n = 3)`. Use `cluster_table()` on a registered statistic to inspect clusters before or after rendering.
-* `annotate_crosshairs(stat = "clusters")` marks peaks on any displayed slices. It shares the selector's `at` choices of peak, center of mass and nearest in-cluster voxel.
+* Breaking change. Use `define(regions := cluster_voxels(active))` to name connected components and their properties. Replace `geom_brain_clusterized()` with `geom_brain("regions")` or map `fill = cluster_label` for IDs and voxel counts. Use `geom_outline()` for boundaries.
+* `cluster_slices("regions", n = 3, at = "peak")` selects planes independently of layer filters and `cluster_table(x, n = 3)`. Use `cluster_table()` on a registered statistic to inspect clusters before or after rendering.
+* `annotate_crosshairs(stat = "regions")` marks peaks on any displayed slices. It shares the selector's `at` choices of peak, center of mass and nearest in-cluster voxel.
 * Named and inline contrasts now use the full native voxel grid before slicing and display resampling. Nonlinear expressions, thresholds and volume summaries can produce different figures than in previous versions. Logical masks and conjunction labels use nearest-neighbor resampling.
 * Bundled statistical examples now use the original 2.3 mm signed and absolute reward prediction-error maps in `extdata`, in both unthresholded and pTFCE-corrected form. Use `mni_template_2009c_pe_grid.nii.gz` for the matching anatomical underlay. The earlier 2 mm statistical examples and the duplicate Schaefer atlas file are no longer distributed. The 2 mm anatomy and `Schaefer_200_7networks_2009c_2mm.nii.gz` atlas still ship together.
 * `geom_region_text_repel()` and `geom_region_label_repel()` now look for open space near each ROI and reserve space for neighboring labels on the slice. Set `avoid_leader_lines = TRUE` to also check whether another label obscures a straight leader line. Explicit nudges still control the starting positions.

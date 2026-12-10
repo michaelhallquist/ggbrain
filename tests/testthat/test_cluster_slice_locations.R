@@ -13,9 +13,8 @@ test_that("peak slices use signed contrast magnitude within size-ranked clusters
     observed = RNifti::asNifti(values + reference),
     reference = RNifti::asNifti(reference)
   ))
-  definition <- "(observed - reference)[abs(observed - reference) > 1]"
 
-  p <- ggbrain(images = img) + stat_clusters(definition, min_clust_size = 2, nn = 1) +
+  p <- ggbrain(images = img) + define(clusters := cluster_voxels((observed - reference)[abs(observed - reference) > 1], min_clust_size = 2, nn = 1)) +
     slices(cluster_slices("clusters", n = 2, plane = "sagittal", at = "peak")) +
     geom_brain("clusters")
   fig <- render(p)
@@ -35,7 +34,7 @@ test_that("nearest cluster voxels are selected by physical distance", {
   RNifti::sform(volume) <- structure(diag(c(1, 1, 4, 1)), code = 2L)
   img <- ggbrain_images$new(list(map = volume))
 
-  base <- ggbrain(images = img) + stat_clusters("map", nn = 1) + geom_brain("map")
+  base <- ggbrain(images = img) + define(clusters := cluster_voxels(map, nn = 1)) + geom_brain("map")
   for (at in c("center_of_mass", "nearest")) {
     p <- base + slices(cluster_slices("clusters", n = 1, plane = "x", at = at)) +
       slices("i = 4") + annotate_crosshairs(stat = "clusters", at = at)
@@ -61,7 +60,7 @@ test_that("peak slices and crosshairs use exact voxels even on a fine grid", {
   p <- ggbrain(images = img) +
     define(active := map[abs(map) > 1]) +
     slices(c("k = 2", "i = 2")) +
-    stat_clusters("active") +
+    define(clusters := cluster_voxels(active)) +
     slices(cluster_slices("clusters", n = 2, at = "peak")) +
     geom_brain("active", name = "Activation") +
     annotate_crosshairs(stat = "clusters", color = "gold", linewidth = 0.8,
@@ -87,7 +86,7 @@ test_that("peak selection respects two-sided connectivity", {
   values <- array(0, c(4, 5, 4))
   values[2, 2:3, 2] <- c(5, -6)
   img <- ggbrain_images$new(list(map = RNifti::asNifti(values)))
-  p <- ggbrain(images = img) + stat_clusters("map", nn = 1, sided = "two_sided") +
+  p <- ggbrain(images = img) + define(clusters := cluster_voxels(map, nn = 1, sided = "two_sided")) +
     slices(cluster_slices("clusters", n = 1, plane = "coronal", at = "peak")) + geom_brain("map")
   fig <- render(p)
   expect_equal(p$ggb_plot$slices$slice_number, 3)
@@ -100,7 +99,7 @@ test_that("peak crosshairs work on nearest-voxel selections and coexist with wor
   values[2:3, 2:3, 2:3] <- 2
   img <- ggbrain_images$new(list(map = RNifti::asNifti(values)))
   p <- ggbrain(images = img) +
-    stat_clusters("map") +
+    define(clusters := cluster_voxels(map)) +
     slices(cluster_slices("clusters", n = 1, at = "nearest")) +
     geom_brain("map") +
     annotate_crosshairs(stat = "clusters")

@@ -11,7 +11,7 @@
 #' @param tol Tolerance (in mm) for matching a coordinate to a displayed slice along its
 #'   slicing axis (and as a minimum in-plane edge tolerance) when using `xyz`. Default: 1.
 #' @param ... Additional arguments passed to `ggplot2::annotate` for the crosshair segments.
-#' @param stat Name registered with [stat_clusters()]. Supply either `stat` or `xyz`.
+#' @param stat Name assigned by [define()] to a [cluster_voxels()] result. Supply either `stat` or `xyz`.
 #' @param at Location for each retained cluster, independent of slice selection.
 #'   Defaults to `"peak"`. See [cluster_slices()] for `"center_of_mass"` and `"nearest"`.
 #'

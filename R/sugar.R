@@ -113,7 +113,7 @@ images <- function(images = NULL, volumes = NULL, labels = NULL, filter = NULL) 
 #'   multiple addition operations, as in `slices(c('x=10', 'y=15'), bg_color='white') + slices(c('x=18', 'y=22'), bg_color='black')`.
 #'
 #'   You can also pass the result of \code{cluster_slices()} to automatically select slices based on
-#'   a named statistic registered with \code{stat_clusters()}.
+#'   a cluster result named with \code{define()}.
 #' @return a `ggb` object with the relevant slices and an action of 'add_slices'
 #' @examples
 #'   t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
@@ -182,11 +182,11 @@ montage <- function(plane = NULL, n = 12, min = 0.1, max = 0.9, min_coord = NULL
   return(v)
 }
 
-#' Define derived image contrasts
+#' Name a derived volume or a cluster analysis
 #' @param contrasts One or more named contrast definitions. The preferred form is
 #'   a single unquoted expression, \code{<name> := <expression>}. Character strings
 #'   using that syntax and named character vectors are retained for compatibility
-#'   and for defining multiple contrasts in one call.
+#'   and for defining several results in one call.
 #' @details
 #' `define()` names a derived image that can subsequently be used by
 #' `geom_brain()` or `geom_outline()`. A definition has two parts:
@@ -200,6 +200,16 @@ montage <- function(plane = NULL, n = 12, min = 0.1, max = 0.9, min_coord = NULL
 #' Standard arithmetic, comparison, and logical operators can be used. Bracket
 #' expressions restrict values to matching voxels, for example
 #' `define(pos := img1[img1 > 2])`.
+#'
+#' Use [cluster_voxels()] as the right-hand side to name a 3D membership image
+#' with a table of region properties. For example,
+#' `define(regions := cluster_voxels(active, nn = 1))` reads `active` from the
+#' plot's native volumes. Clustering options in an unquoted call may use R
+#' variables from the caller. In character definitions, supply literal options.
+#' Use the name with [cluster_slices()] or [cluster_table()], or refer to joined
+#' columns in another definition such as `define(large := active[regions.voxels >= 100])`.
+#' The latter defines a filtered volume. Cluster reports refer to the original
+#' membership and IDs established by `cluster_voxels()`.
 #'
 #' Named and inline contrasts are evaluated on complete aligned volumes before
 #' slicing and display resampling. For example, `img1[img1 > mean(img1)]` uses
@@ -272,11 +282,12 @@ montage <- function(plane = NULL, n = 12, min = 0.1, max = 0.9, min_coord = NULL
 #'     total = "signed_pe + abspe"
 #'   ))
 #'   legacy <- define("difference := signed_pe - abspe")
-#' @return a `ggb` object with the relevant contrasts and an action of 'add_contrasts'
+#' @return A ggbrain component registering the named definitions.
 #' @export
 define <- function(contrasts = NULL) {
   captured <- substitute(contrasts)
-  if (is.call(captured) && identical(captured[[1L]], as.name(":="))) {
+  unquoted <- rlang::is_call(captured, ":=")
+  if (unquoted) {
     if (length(captured) != 3L || !is.symbol(captured[[2L]])) {
       stop("Unquoted define() syntax must use a simple name on the left side of :=")
     }
@@ -289,6 +300,29 @@ define <- function(contrasts = NULL) {
   checkmate::assert_character(contrasts)
 
   ret <- ggb$new(contrasts = contrasts, action = "add_contrasts")
+  # Reuse ordinary name/assignment parsing for both text and expression inputs.
+  # Only a complete cluster operation defines reportable connected regions.
+  for (name in names(ret$ggb_contrasts)) {
+    value <- ret$ggb_contrasts[[name]]
+    if (!grepl("cluster_voxels", value, fixed = TRUE)) next
+    # Existing contrasts can include legacy semicolon syntax. Leave their
+    # parsing to the contrast evaluator.
+    rhs <- if (unquoted) captured[[3L]] else tryCatch(rlang::parse_expr(value), error = function(e) NULL)
+    while (rlang::is_call(rhs, "(")) rhs <- rhs[[2L]]
+    if (!rlang::is_call(rhs, "cluster_voxels", ns = c("", "ggbrain"))) next
+    if (make.names(name) != name) stop("Cluster result must have a syntactically valid R name.")
+    # Capture image symbols inside the constructor. Only the unquoted API
+    # evaluates option expressions in the caller's environment.
+    rhs[[1L]] <- cluster_voxels
+    spec <- eval(rhs, envir = if (unquoted) parent.frame() else emptyenv())
+    ret$ggb_cluster_stats[[name]] <- spec
+    ret$ggb_contrasts[[name]] <- NULL
+  }
+  if (length(ret$ggb_cluster_stats)) {
+    if (!length(ret$ggb_contrasts)) ret$ggb_contrasts <- NULL
+    # A batch may contribute both contrasts and cluster specifications.
+    ret$action <- NULL
+  }
   return(ret)
 }
 

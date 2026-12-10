@@ -30,7 +30,7 @@ test_that("thresholds and cluster statistics use the same complete volume", {
     define(active := a[a > mean(a)]) + geom_brain("a") + geom_brain("active")
   first <- (p + slices("k=1"))$get_slice_data("active")[[1]]
   expect_true(all(is.na(first$value)))
-  p <- p + stat_clusters("active")
+  p <- p + define(clusters := cluster_voxels(active))
   report <- cluster_table(p)
   expect_equal(report$voxels, 12)
   expect_equal(report$mean_value, 10)
@@ -81,7 +81,7 @@ test_that("cached definitions and unnamed inline expressions have distinct sourc
     geom_brain("con") + geom_brain("a + 1") + geom_outline("a > 2", outline = "red")
   panel <- p$get_slice_data()[[1]]
   expect_equal(panel$con$value, rep(c(NA, NA, 4, 5), 3))
-  expect_equal(cluster_table(p + stat_clusters("con"))$voxels, 12)
+  expect_equal(cluster_table(p + define(clusters := cluster_voxels(con)))$voxels, 12)
   expect_equal(panel$con.1$value, panel$a$value + 1)
   expect_equal(panel$con.2$value, panel$a$value > 2)
 })

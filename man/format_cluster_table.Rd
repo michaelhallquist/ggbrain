@@ -77,7 +77,7 @@ t1 <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggb
 pe <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
 
 spec <- ggbrain() + images(c(underlay = t1, pe = pe))
-tbl <- cluster_table(spec + stat_clusters("pe[abs(pe) > 3]", min_clust_size = 40), subpeaks = TRUE)
+tbl <- cluster_table(spec + define(clusters := cluster_voxels(pe[abs(pe) > 3], min_clust_size = 40)), subpeaks = TRUE)
 
 # Plain formatted tibble (e.g., for knitr::kable or gt)
 format_cluster_table(tbl, stat_name = "z", coord_digits = 0)
