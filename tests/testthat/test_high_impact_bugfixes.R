@@ -87,7 +87,7 @@ test_that("geom_outline merges adjacent parcels sharing a group and supports fac
     images(list(underlay = RNifti::asNifti(underlay))) +
     images(list(atlas = RNifti::asNifti(arr)), labels = lb) +
     slices("k = 1") +
-    geom_outline("atlas", mapping = ggplot2::aes(outline = network), size = 1)
+    geom_outline("atlas", mapping = ggplot2::aes(colour = network), size = 1)
   p_net <- render(g_net)
   d_net <- ggplot2::ggplot_build(p_net[[1L]])$data[[1L]]
   expect_gt(nrow(d_net), 0L)
@@ -99,12 +99,31 @@ test_that("geom_outline merges adjacent parcels sharing a group and supports fac
     images(list(underlay = RNifti::asNifti(underlay))) +
     images(list(atlas = RNifti::asNifti(arr)), labels = lb) +
     slices("k = 1") +
-    geom_outline("atlas", mapping = ggplot2::aes(outline = network, group = parcel), size = 1)
+    geom_outline("atlas", mapping = ggplot2::aes(colour = network, group = parcel), size = 1)
   p_sub <- render(g_sub)
   d_sub <- ggplot2::ggplot_build(p_sub[[1L]])$data[[1L]]
   expect_gt(sum(d_sub$x %in% c(3, 4) & d_sub$y %in% c(3, 4)), 0L)
 
-  # Mapping outline = factor(value) renders cleanly with discrete scale
+  base <- ggbrain() + images(list(atlas = RNifti::asNifti(arr)), labels = lb) + slices("k = 1")
+  stroke <- ggplot2::scale_colour_manual(values = c(NetA = "purple"))
+  coloured <- geom_outline("atlas", ggplot2::aes(group = value, colour = network), colour_scale = stroke)
+  fixed <- geom_outline("atlas", ggplot2::aes(group = value), colour = "white")
+  pixels <- function(layer) ggplot2::ggplot_build(render(base + layer)[[1]])$data[[1]]
+  expect_equal(pixels(coloured)[c("x", "y")], pixels(fixed)[c("x", "y")])
+  expect_identical(unique(pixels(coloured)$fill), "purple")
+  expect_identical(stroke$aesthetics, "colour")
+
+  # Two different parcel colours cannot describe a single network stroke.
+  expect_error(render(base + geom_outline("atlas", ggplot2::aes(group = network, colour = parcel))),
+               "one colour per group")
+  expect_error(render(base + geom_outline("atlas", ggplot2::aes(group = network, colour = value - 1.5))),
+               "one colour per group")
+  expect_error(render(base + geom_outline("atlas", ggplot2::aes(colour = value))), "explicit aes")
+  expect_error(geom_outline("atlas", ggplot2::aes(fill = network)), "Unsupported outline aesthetic")
+  expect_error(geom_outline("atlas", ggplot2::aes(colour = network), colour = "white"), "fixed colour")
+  expect_error(geom_outline("atlas", colour_scale = ggplot2::scale_fill_discrete()), "scale_colour")
+
+  # Mapping colour = factor(value) renders cleanly with discrete scale
   arr2 <- array(0, dim = c(6, 6, 2))
   arr2[2:3, 2:3, ] <- 10
   arr2[4:5, 4:5, ] <- 20
@@ -112,7 +131,7 @@ test_that("geom_outline merges adjacent parcels sharing a group and supports fac
     images(list(underlay = RNifti::asNifti(underlay))) +
     images(list(atlas = RNifti::asNifti(arr2))) +
     slices("k = 1") +
-    geom_outline("atlas", mapping = ggplot2::aes(outline = factor(value)), size = 1)
+    geom_outline("atlas", mapping = ggplot2::aes(colour = factor(value)), size = 1)
   p_fac <- render(g_fac)
   expect_no_error(b_fac <- ggplot2::ggplot_build(p_fac[[1L]]))
   expect_length(unique(b_fac$data[[1L]]$fill), 2L)
@@ -123,7 +142,7 @@ test_that("geom_outline merges adjacent parcels sharing a group and supports fac
     images(list(underlay = RNifti::asNifti(underlay))) +
     images(list(atlas = RNifti::asNifti(arr2))) +
     slices("k = 1") +
-    geom_outline("atlas", outline = "cyan", alpha = 0.5, blur_edge = 0.8)
+    geom_outline("atlas", colour = "cyan", alpha = 0.5, blur_edge = 0.8)
   p_b1 <- render(g_blur)
   p_b2 <- render(g_blur)
   a1 <- max(ggplot2::ggplot_build(p_b1[[1L]])$data[[1L]]$alpha, na.rm = TRUE)
@@ -210,10 +229,10 @@ test_that("cluster_slices rounding at volume bounds and outline fixed mode work"
     images(list(a = RNifti::asNifti(arr2))) +
     define(clusters := cluster_voxels(a)) + slices(cluster_slices("clusters", n = 2)) +
     geom_brain("a") + geom_outline("clusters", mapping = ggplot2::aes(group = cluster_id),
-                                  outline = "yellow", show_legend = FALSE)
+                                  colour = "yellow", show_legend = FALSE)
   render(g_fixed)
   ol <- Filter(function(l) inherits(l, "ggbrain_layer_outline"), g_fixed$ggb_plot$layers)[[1L]]
-  expect_identical(ol$outline, "yellow")
+  expect_identical(ol$colour, "yellow")
   expect_false(ol$show_legend)
   expect_null(ol$fill_scale)
 })

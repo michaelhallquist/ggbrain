@@ -1,3 +1,28 @@
+outline_groups <- function(mapping, data) {
+  if (!is.null(mapping$group)) return(rlang::eval_tidy(mapping$group, data))
+  if (is.null(mapping$colour)) return(NULL)
+  colour <- rlang::eval_tidy(mapping$colour, data)
+  if (!is_discrete_colour(colour)) {
+    stop("A continuous outline colour requires an explicit aes(group = ...) mapping.", call. = FALSE)
+  }
+  colour
+}
+
+is_discrete_colour <- function(x) is.factor(x) || is.character(x) || is.logical(x)
+
+# Outline strokes are painted as tiles. Adapt a private copy of the scale,
+# including the two component scales of a signed statistic.
+outline_scale_aesthetic <- function(scale, aesthetic) {
+  if (is.null(scale)) return(NULL)
+  scale <- clone_fill_scale(scale)
+  scale$aesthetics <- aesthetic
+  if (inherits(scale, "ScaleBisided")) {
+    scale$pos_scale$aesthetics <- aesthetic
+    scale$neg_scale$aesthetics <- aesthetic
+  }
+  scale
+}
+
 #' @title R6 class for a single layer of a ggbrain panel using outline geom
 #' @details 
 #'   Note that this class is exported only for power users and rarely needs to be called directly
@@ -15,67 +40,57 @@ ggbrain_layer_outline <- R6::R6Class(
   inherit = ggbrain_layer,
   private = list(
     pvt_size = NULL,
-    pvt_group_column = NULL, # handles case where we want to control how outlines are defined/grouped (e.g., by region versus by label)
     pvt_dil_ero = 0L, # number of pixels to dilate or erode outline
 
-    get_plot_data = function() {
-      if (is.null(self$size)) return(NULL) # if size is NULL, there is nothing to plot
-
-      data_list <- super$get_plot_data() # general data
-
-      # convert all relevant data.frames to outlines
-      data_list[c("df", "df_pos", "df_neg")] <- lapply(
-        data_list[c("df", "df_pos", "df_neg")], private$slice_to_outline, private$pvt_group_column, private$pvt_blur_edge, private$pvt_dil_ero
-      )
-
-      return(data_list)
+    validate_layer = function() {
+      if (!is.null(private$pvt_mapping$colour)) {
+        private$pvt_data$.ggbrain_colour <- mapped_fill_values(self, private$pvt_data)
+        private$pvt_categorical_fill <- is_discrete_colour(private$pvt_data$.ggbrain_colour)
+      }
+      super$validate_layer()
     },
 
-    # function that traces the outline of the slice, grouped by image
-    slice_to_outline = function(df, group_cols = NULL, blur_sigma = 0.9, dil_ero=0) {
-      if (is.null(df) || nrow(df) == 0L) return(df) # don't attempt to outline an empty object
+    get_plot_data = function() {
+      # Trace whole groups before the renderer splits a signed colour scale.
+      boundary <- private$slice_to_outline(private$pvt_data, private$pvt_blur_edge, private$pvt_dil_ero)
+      result <- super$get_plot_data(boundary, mapped = TRUE)
+      if (isTRUE(result$bisided)) {
+        # A panel can contain only one sign even when the shared scale spans both.
+        result$df_neg <- result$df_neg[!is.na(result$df_neg[[result$vcol]]), , drop = FALSE]
+        result$df_pos <- result$df_pos[!is.na(result$df_pos[[result$vcol]]), , drop = FALSE]
+      }
+      result
+    },
 
-      # always drop NAs before proceeding with outline since only non-NA points can contribute
-      max_dim1 <- max(df$dim1) # extent of x axis (before na.omit)
+    slice_to_outline = function(df, blur_sigma = 0.9, dil_ero = 0L) {
+      if (is.null(df) || nrow(df) == 0L) return(df)
+      max_dim1 <- max(df$dim1)
       max_dim2 <- max(df$dim2)
-      keep_rows <- !is.na(df$value)
-      if (isTRUE(private$pvt_map_fill) && !is.null(private$pvt_fill_column) && private$pvt_fill_column %in% names(df)) {
-        keep_rows <- keep_rows & !is.na(df[[private$pvt_fill_column]])
+      mapping <- private$pvt_mapping
+      # Re-evaluate on cleaned slice data so holes inherit their imputed parcel.
+      if (!is.null(mapping$colour)) df$.ggbrain_colour <- mapped_fill_values(self, df)
+      groups <- outline_groups(mapping, df)
+      keep <- !is.na(df$value)
+      if (!is.null(groups)) {
+        df$.ggbrain_group <- groups
+        keep <- keep & !is.na(df$.ggbrain_group)
       }
-      df <- df[keep_rows, , drop = FALSE]
-      attr(df, "dim1") <- max_dim1
-      attr(df, "dim2") <- max_dim2
-
-      # Split only on mapped columns, so coarser groups can merge adjacent regions.
-      use_grouping <- !is.null(group_cols) && length(group_cols) > 0L
-      if (isTRUE(use_grouping)) {
-        group_cols <- unique(group_cols)
-      } else {
-        group_cols <- NULL
-      }
-
-      if (nrow(df) == 0L) return(df) # skip out if no valid rows
-
-      # if we have grouping factors, split on these and get outlines for each component
-      if (!is.null(group_cols)) {
-        stopifnot(all(group_cols %in% names(df)))
-        keep_group <- rep(TRUE, nrow(df))
-        for (gc in group_cols) {
-          keep_group <- keep_group & !is.na(df[[gc]])
-        }
-        df <- df[keep_group, , drop = FALSE]
-        if (nrow(df) == 0L) return(df)
-        dfg <- df %>% dplyr::group_by(across(all_of(group_cols)))
-        df_split <- dfg %>% dplyr::group_split(.keep = TRUE)
-        df_keys <- dfg %>% dplyr::group_keys()
-        by_roi <- TRUE
-      } else {
+      df <- df[keep, , drop = FALSE]
+      if (!nrow(df)) return(df)
+      if (is.null(groups)) {
         df_split <- list(df)
-        by_roi <- FALSE
+      } else {
+        df_split <- split(df, df$.ggbrain_group, drop = TRUE)
       }
 
-      df_melt <- dplyr::bind_rows(lapply(seq_along(df_split), function(ii) {
-        dd <- df_split[[ii]]
+      df_melt <- dplyr::bind_rows(lapply(df_split, function(dd) {
+        if (!is.null(mapping$colour)) {
+          stroke <- unique(dd$.ggbrain_colour)
+          if (length(stroke) != 1L) {
+            stop("Outline group '", as.character(dd$.ggbrain_group[1L]),
+                 "' has multiple colour values on this slice. Map one colour per group.", call. = FALSE)
+          }
+        }
         # convert to a 0/1 matrix where 1s denote present voxels
         slc_mat <- as.matrix(Matrix::sparseMatrix(i = dd$dim1, j = dd$dim2, x = 1, dims = c(max_dim1, max_dim2)))
         slc_img <- imager::as.cimg(slc_mat) # convert to cimg object
@@ -115,29 +130,11 @@ ggbrain_layer_outline <- R6::R6Class(
         zvals <- mask_val < 1e-6
         ret <- data.frame(dim1 = ret_raw$dim1, dim2 = ret_raw$dim2, alpha = I(mask_val))
 
-        # copy across grouping key columns (including factor(value) or label columns)
-        if (isTRUE(by_roi)) {
-          key_df <- df_keys[ii, , drop = FALSE]
+        ret$value <- mask_val
+        if (!is.null(mapping$colour)) ret$.ggbrain_colour <- stroke
+        if (!is.null(groups)) ret$.ggbrain_group <- dd$.ggbrain_group[1L]
 
-          # If any remaining key columns collide with existing names, prefix them
-          dup_cols <- intersect(names(key_df), names(ret))
-          if (length(dup_cols) > 0L) {
-            names(key_df)[names(key_df) %in% dup_cols] <- paste0("group_", names(key_df)[names(key_df) %in% dup_cols])
-          }
-
-          ret <- ret %>% dplyr::bind_cols(key_df)
-        }
-
-        if (!"value" %in% names(ret)) {
-          ret$value <- mask_val
-        }
-
-        na_cols <- setdiff(names(ret), c("dim1", "dim2"))
-        if (any(zvals)) {
-          ret[zvals, na_cols] <- NA # set alpha==0 pixels to NA (and drop grouping keys there)
-        }
-
-        return(ret)
+        ret[!zvals, , drop = FALSE]
       }))
 
       # handle alpha layering -- convert to an alpha mapping internally for antialiasing without erasing pvt_alpha
@@ -155,74 +152,40 @@ ggbrain_layer_outline <- R6::R6Class(
   ),
   active = list(
     #' @field mapping the ggplot2 aesthetic mapping between the data columns and the display
-    #' @details To set mapping, you must provide a ggplot2 aes() object. A geom_outline() layer requires
-    #'   an `outline` aesthetic mapping, which controls the color of outlines drawn around regions.
+    #' @details Map group to a region identifier and colour to its stroke colour.
     mapping = function(value) {
-      if (missing(value)) {
-        private$pvt_mapping
-      } else {
-        checkmate::assert_class(value, "uneval")
-        private$pvt_mapping <- value
-        if (!is.null(value$fill)) {
-          stop("geom_outline() objects only support an outline aesthetic mapping: aes(outline=<value>)")
-        }
-
-        if (is.null(value$outline)) {
-          private$pvt_fill_column <- NULL
-          private$pvt_group_column <- NULL
-        } else {
-          private$pvt_fill_column <- all.vars(value$outline) # pull out the outline column from aes
-          if (length(private$pvt_fill_column) > 1L) stop("Cannot pass multiple columns as a fill mapping")
-
-          # if the user modifies the fill column such as as.factor(), we need to carry through the expression to geom_raster
-          # inside the add_raster method of ggbrain_layer, we use 'new_val' as the column name to plot. Create a glue expression here
-          # that will be evaluated at the time of the add_raster.
-          fill_expr <- rlang::as_label(value$outline)
-          if (fill_expr != private$pvt_fill_column) {
-            private$pvt_fill_expr <- sub(private$pvt_fill_column, "{new_val}", fill_expr, fixed = TRUE)
-            # if user is wrapping column name in factor or as.factor, treat as factor internally
-            # also strip factor conversion from fill expression so that ggplot doesn't relevel the factor inline, undermining unify_scales
-            if (private$pvt_fill_expr == "factor({new_val})" ||
-              private$pvt_fill_expr == "as.factor({new_val})") {
-              private$pvt_categorical_fill <- TRUE
-              private$pvt_fill_expr <- sub("(as.)*factor\\({new_val}\\)", "{new_val}", private$pvt_fill_expr, perl = TRUE)
-            }
-          }
-
-          # always pass through the group as the fill column so that the outline conversion gets the grouping right
-          private$pvt_group_column <- private$pvt_fill_column
-          private$pvt_has_fill <- TRUE
-          if (is.null(private$pvt_size)) private$pvt_size <- 1L
-        }
-
-        # allow for additional outline splits by another discrete variable
-        # useful for when outlines should be colored by one variable (e.g., network), but drawn more finely by another (e.g., region)
-        if (!is.null(value$group)) {
-          private$pvt_group_column <- c(private$pvt_group_column, rlang::as_name(value$group))
-        }
-      }
-    },
-
-    #' @field outline controls color of outline draw around non-NA (valid) voxels
-    #' @details note that the ggbrain_layer_outline class maps onto *_fill fields
-    outline = function(value) {
-      if (missing(value)) {
-        private$pvt_fill
-      } else {
-        checkmate::assert_string(value)
-        private$pvt_fill <- value
+      if (missing(value)) return(private$pvt_mapping)
+      checkmate::assert_class(value, "uneval")
+      unknown <- setdiff(names(value), c("group", "colour"))
+      if (length(unknown)) stop("Unsupported outline aesthetic: ", paste(unknown, collapse = ", "),
+                                ". Use aes(group = ..., colour = ...).", call. = FALSE)
+      private$pvt_mapping <- value
+      private$pvt_fill_column <- if (!is.null(value$colour)) ".ggbrain_colour"
+      if (!is.null(value$colour)) {
+        private$pvt_fill <- NULL
         private$pvt_has_fill <- TRUE
         if (is.null(private$pvt_size)) private$pvt_size <- 1L
       }
     },
 
-    #' @field outline_scale a scale_fill_* object containing the ggplot2 outline color scale for this layer
-    outline_scale = function(value) {
+    #' @field colour Fixed stroke colour.
+    colour = function(value) {
+      if (missing(value)) return(private$pvt_fill)
+      checkmate::assert_string(value)
+      private$pvt_fill <- value
+      private$pvt_has_fill <- TRUE
+      if (is.null(private$pvt_size)) private$pvt_size <- 1L
+    },
+
+    #' @field colour_scale A ggplot2 colour scale for the outline stroke.
+    colour_scale = function(value) {
       if (missing(value)) {
-        return(private$pvt_fill_scale)
-      } else {
-        super$set_scale(value)
+        return(outline_scale_aesthetic(private$pvt_fill_scale, "colour"))
       }
+      if (!inherits(value, "Scale") || !identical(value$aesthetics, "colour")) {
+        stop("colour_scale must be a ggplot2 scale_colour_*() scale.", call. = FALSE)
+      }
+      private$set_scale(outline_scale_aesthetic(value, "fill"))
     },
 
     #' @field size controls size of outline drawn around non-NA (valid) voxels
@@ -257,12 +220,6 @@ ggbrain_layer_outline <- R6::R6Class(
     #' @param interpolate passes to geom_raster and controls whether the fill is interpolated over continuous space
     #' @param unify_scales if TRUE, when this layer is reused across panels, unify the scales to match
     #' @param alpha a number between 0 and 1 that sets the alpha transparency of this layer. Default: 1
-    #' @param mapping the aesthetic mapping of the layer data to the display. Should be an aes() object and supports
-    #'   `outline` (color of outline around clusters). Default is `aes(outline=value)`, which maps the numeric value of the layer data
-    #'   to the outline color of the squares at around spatial regions. For labeled data, you might use \code{aes(fill=<label_col_name>)}.
-    #' @param outline A character string indicating the color used to outline all non-NA pixels in this layer. This is used in
-    #'   distinction to \code{mapping=aes(outline=<variable>)}.
-    #' @param outline_scale a ggplot scale object used for mapping the value column as the outline color for the layer.
     #' @param size controls the thickness of outlines
     #' @param blur_edge the standard deviation (sigma) of a Gaussian kernel applied to the edge of this layer to
     #'   smooth it. This makes the layer less jagged in appearance and is akin to antialiasing.
@@ -274,8 +231,8 @@ ggbrain_layer_outline <- R6::R6Class(
     #'   and "value" as columns
 
     initialize = function(name = NULL, definition = NULL, limits = NULL, breaks = NULL,
-      show_legend = TRUE, interpolate = NULL, unify_scales = TRUE, alpha = NULL, mapping = ggplot2::aes(outline = NULL, fill=NULL),
-      outline = NULL, outline_scale = NULL, size = NULL, blur_edge=NULL, fill_holes = NULL, remove_specks = NULL,
+      show_legend = TRUE, interpolate = NULL, unify_scales = TRUE, alpha = NULL, mapping = ggplot2::aes(),
+      colour = NULL, colour_scale = NULL, size = NULL, blur_edge=NULL, fill_holes = NULL, remove_specks = NULL,
       trim_threads = NULL, dil_ero = NULL, data = NULL) {
 
       # common initialization steps
@@ -285,8 +242,11 @@ ggbrain_layer_outline <- R6::R6Class(
       )
 
       # outline-specific initialization
-      if (!is.null(outline)) self$outline <- outline # fixed outline
-      if (!is.null(outline_scale)) self$outline_scale <- outline_scale
+      if (!is.null(colour) && !is.null(mapping$colour)) {
+        stop("Choose either a fixed colour or aes(colour = ...).", call. = FALSE)
+      }
+      if (!is.null(colour)) self$colour <- colour
+      if (!is.null(colour_scale)) self$colour_scale <- colour_scale
 
       if (!is.null(mapping)) self$mapping <- mapping # aesthetic mapping
       if (!is.null(size)) self$size <- size
@@ -294,9 +254,9 @@ ggbrain_layer_outline <- R6::R6Class(
       if (!is.null(dil_ero)) self$dil_ero <- dil_ero
       
       # set default color of fixed outline if none provided
-      if (isFALSE(private$pvt_has_fill) && is.null(self$mapping$outline)) {
+      if (isFALSE(private$pvt_has_fill) && is.null(self$mapping$colour)) {
         message("No outline color or mapping set for geom_outline. Defaulting to cyan outline color.")
-        self$outline <- "cyan"
+        self$colour <- "cyan"
       }
 
       if (!is.null(data)) self$data <- data

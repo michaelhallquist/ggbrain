@@ -7,8 +7,8 @@ test_that("ordinary cluster layers preserve panel order, settings and stable lab
     define(clusters := cluster_voxels(a)) + slices(cluster_slices("clusters", n = 2), title = "Selected") +
     slices("k = 4", title = "Manual") +
     geom_brain("clusters", mapping = ggplot2::aes(fill = cluster_label), alpha = 0.6) +
-    geom_outline("clusters", mapping = ggplot2::aes(outline = cluster_id),
-                 outline_scale = ggplot2::scale_fill_manual(values = c("red", "blue", "green")))
+    geom_outline("clusters", mapping = ggplot2::aes(colour = cluster_id),
+                 colour_scale = ggplot2::scale_colour_manual(values = c("red", "blue", "green")))
   for (run in 1:2) {
     expect_silent(fig <- render(p))
     expect_equal(p$ggb_plot$slices$slice_number, c(2, 3, 4))

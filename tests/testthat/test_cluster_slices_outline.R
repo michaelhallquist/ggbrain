@@ -38,7 +38,7 @@ test_that("cluster slicing supports cross-image conditions", {
 test_that("slice_to_outline preserves group key columns", {
   layer <- ggbrain_layer_outline$new(
     definition = "test_outline",
-    mapping = ggplot2::aes(outline = network),
+    mapping = ggplot2::aes(colour = network),
     size = 1L
   )
 
@@ -49,15 +49,15 @@ test_that("slice_to_outline preserves group key columns", {
     network = c("netA", "netA", "netA", "netA")
   )
 
-  res <- layer$.__enclos_env__$private$slice_to_outline(df, group_cols = c("network"), blur_sigma = NULL, dil_ero = 0L)
-  expect_true("network" %in% names(res))
-  expect_true(all(na.omit(res$network) == "netA"))
+  res <- layer$.__enclos_env__$private$slice_to_outline(df, blur_sigma = NULL, dil_ero = 0L)
+  expect_true(".ggbrain_colour" %in% names(res))
+  expect_true(all(na.omit(res$.ggbrain_colour) == "netA"))
 })
 
 test_that("outline layer errors when requested grouping column is missing", {
   layer <- ggbrain_layer_outline$new(
     definition = "test_outline",
-    mapping = ggplot2::aes(outline = value, group = roi),
+    mapping = ggplot2::aes(colour = value, group = roi),
     size = 1L
   )
 
@@ -70,7 +70,7 @@ test_that("outline layer errors when requested grouping column is missing", {
   suppressWarnings(layer$data <- df)
   expect_error(
     suppressWarnings(layer$.__enclos_env__$private$get_plot_data()),
-    "group_cols"
+    "roi"
   )
 })
 
@@ -114,9 +114,9 @@ test_that("fixed-color signed outlines trace both tails of the same mask", {
   z[2:4, 2:4, ] <- -4
   z[6:8, 6:8, ] <- 4
   base <- ggbrain() + images(list(z = RNifti::asNifti(z))) + slices("k=1")
-  signed <- base + geom_outline("z[abs(z) >= 3]", outline = "black", size = 1)
+  signed <- base + geom_outline("z[abs(z) >= 3]", colour = "black", size = 1)
   mask <- base + define("magnitude := abs(z)") +
-    geom_outline("magnitude[magnitude >= 3]", outline = "black", size = 1)
+    geom_outline("magnitude[magnitude >= 3]", colour = "black", size = 1)
 
   boundary <- function(obj) ggplot2::ggplot_build(render(obj)[[1]])$data[[1]][c("x", "y")]
   expect_no_warning(pixels <- boundary(signed))
@@ -139,11 +139,11 @@ test_that("a fixed outline with multiple clusters draws fixed outlines without a
     define(clusters := cluster_voxels(stat)) + slices(cluster_slices("clusters", n = 3)) +
     geom_brain("underlay", show_legend = FALSE) +
     geom_brain("stat", show_legend = FALSE) +
-    geom_outline("clusters", mapping = ggplot2::aes(group = cluster_id), outline = "yellow", show_legend = FALSE)
+    geom_outline("clusters", mapping = ggplot2::aes(group = cluster_id), colour = "yellow", show_legend = FALSE)
 
   pw <- render(g)
   ol <- Filter(function(l) inherits(l, "ggbrain_layer_outline"), g$ggb_plot$layers)[[1L]]
-  expect_identical(ol$outline, "yellow")
+  expect_identical(ol$colour, "yellow")
   expect_false(ol$show_legend)
   expect_null(ol$fill_scale)
 

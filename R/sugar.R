@@ -418,16 +418,18 @@ geom_brain <- function(definition = NULL, name = NULL, fill = NULL, fill_scale =
 #' @param definition a character string of the contrast or image definition used to define this layer.
 #'   Can be a simple image name (e.g., 'underlay') or a contrast string (e.g., \code{'overlay[overlay > 5]'})
 #' @param name the name of this layer, used for referencing in layer and panel modifications
-#' @param outline A character string indicating the color used to draw outlines in this layer. This is used to set
-#'   the outline color, in distinction to outline color mapping: \code{mapping=aes(outline=<variable>)}.
-#' @param outline_scale a ggplot scale_fill_* object used for mapping the fill column to the color of pixels in this layer.
-#' @param mapping the aesthetic mapping of the layer data to the display. Should be an aes() object and supports
-#'   `outline` (outline color of pixels). Default is `aes(outline=NULL)`, which uses a set outline color.
+#' @param mapping A [ggplot2::aes()] mapping for `group` and `colour`. Pixels with
+#'   the same group form a region on each slice. With no explicit group, a discrete
+#'   colour groups pixels by category. A continuous colour requires an explicit group.
+#'   Each group must have one colour value per slice. Missing groups are omitted.
+#' @param colour Fixed stroke colour. Defaults to cyan when colour is unmapped.
+#' @param colour_scale A layer-local ggplot2 colour scale, such as
+#'   [ggplot2::scale_colour_manual()] or [scale_colour_lut()].
 #' @param size the size of outlines to be drawn in pixel units. Default: 1
 #' @param limits if provided, sets the upper and lower bounds on the scale
-#' @param breaks if provided, a function to draw the breaks on the fill scale
-#' @param show_legend if TRUE, show the fill scale in the plot legend
-#' @param interpolate passes to geom_raster and controls whether the fill is interpolated over continuous space
+#' @param breaks if provided, a function to draw the breaks on the colour scale
+#' @param show_legend if TRUE, show the stroke colour scale in the plot legend
+#' @param interpolate retained for the common raster layer interface. Boundary pixels are drawn as tiles.
 #' @param unify_scales if TRUE, when this layer is reused across panels, unify the scales to match
 #' @param alpha a number between 0 and 1 that sets the alpha transparency of this layer. Default: 1
 #' @param blur_edge the standard deviation (sigma) of a Gaussian kernel applied to the edge of this layer to
@@ -439,10 +441,9 @@ geom_brain <- function(definition = NULL, name = NULL, fill = NULL, fill_scale =
 #' @param trim_threads the minimum number of neighboring pixels (including diagonals) that must be present to keep a pixel.
 #' @param dil_ero the number of pixels to dilate (> 0) or erode (< 0) the outline for display purposes. Default: 0L
 #'
-#' @details Note that the fill_scale and limits must be specified at the time of the geom_brain creation
-#'   in order for them to be mapped properly within ggplot. Because we overlay many raster layers in a ggplot
-#'   object that all use the fill aesthetic mapping, it becomes hard to map the color scales after the layer is
-#'   created using the typical + scale_fill_* syntax, and similarly for scale limits.
+#' @details With a fixed colour and no grouping, the boundary follows the full
+#'   nonmissing footprint. On an atlas, `aes(colour = network)` traces networks,
+#'   while `aes(group = value, colour = network)` preserves parcel boundaries.
 #' @return a ggb object populated with the geom_outline layer and the action of 'add_layers'
 #' @examples
 #'   # T1-weighted template
@@ -455,24 +456,18 @@ geom_brain <- function(definition = NULL, name = NULL, fill = NULL, fill_scale =
 #'     images(c(underlay = t1, overlay = signed_pe)) +
 #'     slices(c("x = 25%", "x = 75%")) +
 #'     geom_brain("underlay") +
-#'     geom_outline(definition="overlay[overlay > 2]", outline="cyan")
+#'     geom_outline(definition="overlay[overlay > 2]", colour="cyan")
 #' @export
-geom_outline <- function(definition = NULL, name = NULL, outline = NULL, outline_scale = NULL,
-      mapping = ggplot2::aes(outline = NULL, fill=NULL), size = NULL, limits = NULL, breaks = NULL,
+geom_outline <- function(definition = NULL, mapping = ggplot2::aes(), name = NULL, colour = NULL,
+      colour_scale = NULL, size = NULL, limits = NULL, breaks = NULL,
       show_legend = TRUE, interpolate = FALSE, unify_scales=TRUE, alpha = 1.0,
       blur_edge = NULL, fill_holes = NULL, remove_specks = NULL, trim_threads = NULL, dil_ero = 0L) {
 
   arglist <- named_list(definition, name, limits, breaks, show_legend, interpolate, unify_scales,
-                        alpha, mapping, outline, outline_scale, size, blur_edge, fill_holes, remove_specks, trim_threads, dil_ero)
+                        alpha, mapping, colour, colour_scale, size, blur_edge, fill_holes, remove_specks, trim_threads, dil_ero)
 
   # only pass through non-NULLs so that default arguments of layer are used when no input is provided
   arglist <- arglist[!sapply(arglist, is.null)]
-
-  # this generates problems because it overrides default arguments of layer class
-  # l_obj <- ggbrain_layer_outline$new(
-  #   name, definition, limits, breaks, show_legend, interpolate, unify_scales,
-  #   alpha, mapping, outline, outline_scale, size, blur_edge, fill_holes, remove_specks, trim_threads
-  # )
 
   l_obj <- do.call(ggbrain_layer_outline$new, arglist)
 

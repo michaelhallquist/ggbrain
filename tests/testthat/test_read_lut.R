@@ -176,7 +176,7 @@ test_that("read_lut and scale_fill_lut integrate end-to-end with ggbrain plots a
     slices("k = 1") +
     geom_brain("underlay") +
     geom_brain("atlas", mapping = ggplot2::aes(fill = label), fill_scale = scale_fill_lut(lut)) +
-    geom_outline("atlas", mapping = ggplot2::aes(outline = label), outline_scale = scale_fill_lut(lut), show_legend = FALSE)
+    geom_outline("atlas", mapping = ggplot2::aes(colour = label), colour_scale = scale_colour_lut(lut), show_legend = FALSE)
 
   patch <- render(p)
   expect_s3_class(patch, "ggbrain_patchwork")
@@ -188,4 +188,5 @@ test_that("read_lut and scale_fill_lut integrate end-to-end with ggbrain plots a
   built <- ggplot2::ggplot_build(patch[[1L]])
   fill_cols <- unique(stats::na.omit(built$data[[2L]]$fill))
   expect_setequal(toupper(fill_cols), c("#FF0000", "#0000FF"))
+  expect_setequal(toupper(unique(built$data[[3L]]$fill)), c("#FF0000", "#0000FF"))
 })

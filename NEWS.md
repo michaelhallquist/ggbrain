@@ -1,5 +1,11 @@
 # ggbrain 1.0 (28Nov2026)
 
+* `geom_outline()` takes a mapping as its second argument. Use `colour`,
+  `aes(colour = ...)` and `colour_scale = scale_colour_*()` in place of
+  `outline`, `aes(outline = ...)` and `outline_scale = scale_fill_*()`.
+  Use `aes(group = ...)` to choose boundaries independently of stroke colour.
+  `scale_colour_lut()` supplies atlas colours from a lookup table.
+
 * Breaking change. Use `define(regions := cluster_voxels(active))` to name connected components and their properties. Replace `geom_brain_clusterized()` with `geom_brain("regions")` or map `fill = cluster_label` for IDs and voxel counts. Use `geom_outline()` for boundaries.
 * `cluster_slices("regions", n = 3, at = "peak")` selects planes independently of layer filters and `cluster_table(x, n = 3)`. Use `cluster_table()` on a registered statistic to inspect clusters before or after rendering.
 * `annotate_crosshairs(stat = "regions")` marks peaks on any displayed slices. It shares the selector's `at` choices of peak, center of mass and nearest in-cluster voxel.

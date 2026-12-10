@@ -38,5 +38,5 @@ p <- ggbrain() + images(c(z = path)) +
   define(clusters := cluster_voxels(z, min_clust_size = 40)) +
   slices(cluster_slices("clusters", n = 3, at = "peak")) +
   geom_brain("z") +
-  geom_outline("clusters", mapping = ggplot2::aes(group = cluster_id), outline = "white")
+  geom_outline("clusters", mapping = ggplot2::aes(group = cluster_id), colour = "white")
 }

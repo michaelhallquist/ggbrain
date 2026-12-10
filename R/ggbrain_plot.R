@@ -363,11 +363,22 @@ ggbrain_plot <- R6::R6Class(
         if (!isTRUE(layer$unify_scales) || isTRUE(layer$categorical_fill) ||
             is.null(column) || !nrow(slice_df)) next
         source_data <- slice_df$slice_data[[1L]][[layer$source]]
-        if (!is.numeric(source_data[[column]])) next
+        outline <- inherits(layer, "ggbrain_layer_outline")
+        if (!outline && !is.numeric(source_data[[column]])) next
 
-        values <- unlist(lapply(slice_df$slice_data, function(slice) {
+        by_slice <- lapply(slice_df$slice_data, function(slice) {
           unique(mapped_fill_values(layer, slice[[layer$source]]))
-        }), use.names = FALSE)
+        })
+        if (outline && is_discrete_colour(by_slice[[1L]])) {
+          scale <- layer$fill_scale %||% ggplot2::scale_fill_brewer(palette = "Set3")
+          scale$drop <- FALSE
+          scale$na.translate <- FALSE
+          for (v in by_slice) scale$train(v)
+          scale$limits <- scale$get_limits()
+          layer$fill_scale <- scale
+          next
+        }
+        values <- unlist(by_slice, use.names = FALSE)
         if (is.null(layer$fill_scale)) {
           if (identical(layer$definition, "underlay")) {
             layer$fill_scale <- scale_fill_gradient(low = "grey8", high = "grey92")

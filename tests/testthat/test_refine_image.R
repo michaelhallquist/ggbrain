@@ -79,7 +79,7 @@ test_that("fill_holes uses mode for labeled data even with fixed outline", {
   layer <- ggbrain_layer_outline$new(
     name = "lay",
     definition = "lay",
-    outline = "black",
+    colour = "black",
     fill_holes = 5
   )
   layer$data <- df

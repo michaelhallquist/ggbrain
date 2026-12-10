@@ -18,9 +18,9 @@ in typical use of the package. Instead, look at \code{geom_outline()}.
   \describe{
     \item{\code{mapping}}{the ggplot2 aesthetic mapping between the data columns and the display}
 
-    \item{\code{outline}}{controls color of outline draw around non-NA (valid) voxels}
+    \item{\code{colour}}{Fixed stroke colour.}
 
-    \item{\code{outline_scale}}{a scale_fill_* object containing the ggplot2 outline color scale for this layer}
+    \item{\code{colour_scale}}{A ggplot2 colour scale for the outline stroke.}
 
     \item{\code{size}}{controls size of outline drawn around non-NA (valid) voxels}
 
@@ -65,9 +65,9 @@ in typical use of the package. Instead, look at \code{geom_outline()}.
   interpolate = NULL,
   unify_scales = TRUE,
   alpha = NULL,
-  mapping = ggplot2::aes(outline = NULL, fill = NULL),
-  outline = NULL,
-  outline_scale = NULL,
+  mapping = ggplot2::aes(),
+  colour = NULL,
+  colour_scale = NULL,
   size = NULL,
   blur_edge = NULL,
   fill_holes = NULL,
@@ -91,12 +91,9 @@ to allow layers to be defined without data in advance of the plot.}
       \item{\code{interpolate}}{passes to geom_raster and controls whether the fill is interpolated over continuous space}
       \item{\code{unify_scales}}{if TRUE, when this layer is reused across panels, unify the scales to match}
       \item{\code{alpha}}{a number between 0 and 1 that sets the alpha transparency of this layer. Default: 1}
-      \item{\code{mapping}}{the aesthetic mapping of the layer data to the display. Should be an aes() object and supports
-\code{outline} (color of outline around clusters). Default is \code{aes(outline=value)}, which maps the numeric value of the layer data
-to the outline color of the squares at around spatial regions. For labeled data, you might use \code{aes(fill=<label_col_name>)}.}
-      \item{\code{outline}}{A character string indicating the color used to outline all non-NA pixels in this layer. This is used in
-distinction to \code{mapping=aes(outline=<variable>)}.}
-      \item{\code{outline_scale}}{a ggplot scale object used for mapping the value column as the outline color for the layer.}
+      \item{\code{mapping}}{the ggplot2 aesthetic mapping between the data columns and the display}
+      \item{\code{colour}}{Fixed stroke colour.}
+      \item{\code{colour_scale}}{A ggplot2 colour scale for the outline stroke.}
       \item{\code{size}}{controls the thickness of outlines}
       \item{\code{blur_edge}}{the standard deviation (sigma) of a Gaussian kernel applied to the edge of this layer to
 smooth it. This makes the layer less jagged in appearance and is akin to antialiasing.}
@@ -110,11 +107,7 @@ and "value" as columns}
     \if{html}{\out{</div>}}
   }
   \subsection{Details}{
-    To set mapping, you must provide a ggplot2 aes() object. A geom_outline() layer requires
-an \code{outline} aesthetic mapping, which controls the color of outlines drawn around regions.
-
-
-    note that the ggbrain_layer_outline class maps onto *_fill fields
+    Map group to a region identifier and colour to its stroke colour.
   }
 }
 

@@ -4,7 +4,7 @@ test_that("named and inline expressions are computed before display interpolatio
                  thresholded = RNifti::asNifti(a * (a > 3)))
   p <- ggbrain() + images(inputs) + slices("k=1") +
     define(active := a[a > 3]) + define(squared := a^2) + define(copy := squared) +
-    geom_brain("copy") + geom_outline("inline := a^2", outline = "red")
+    geom_brain("copy") + geom_outline("inline := a^2", colour = "red")
 
   for (resolution in c(0.5, 1.5)) {
     view <- p + target_resolution(resolution, "linear")
@@ -78,7 +78,7 @@ test_that("cached definitions and unnamed inline expressions have distinct sourc
   img <- ggbrain_images$new(list(a = RNifti::asNifti(a)))
   img$add_contrasts(c(con = "a[a > 3]"))
   p <- ggbrain(images = img) + slices("k=1") +
-    geom_brain("con") + geom_brain("a + 1") + geom_outline("a > 2", outline = "red")
+    geom_brain("con") + geom_brain("a + 1") + geom_outline("a > 2", colour = "red")
   panel <- p$get_slice_data()[[1]]
   expect_equal(panel$con$value, rep(c(NA, NA, 4, 5), 3))
   expect_equal(cluster_table(p + define(clusters := cluster_voxels(con)))$voxels, 12)
@@ -223,7 +223,7 @@ test_that("inline contrast collisions warn, slice_matrix stays in sync, and disc
   p_col <- ggbrain(images = img) + slices("k=1") +
     define(pos := a[a > 10]) +
     geom_brain("pos") +
-    geom_outline("pos := a[a > 2]", outline = "red")
+    geom_outline("pos := a[a > 2]", colour = "red")
   expect_warning(render(p_col), "Inline contrast\\(s\\) overwrite existing contrast definitions: pos")
 
   # Multi-plane logical contrast keeps logical storage mode in slice_matrix when make_square = TRUE

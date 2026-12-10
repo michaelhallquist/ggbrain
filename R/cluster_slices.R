@@ -19,7 +19,7 @@
 #'   define(clusters := cluster_voxels(z, min_clust_size = 40)) +
 #'   slices(cluster_slices("clusters", n = 3, at = "peak")) +
 #'   geom_brain("z") +
-#'   geom_outline("clusters", mapping = ggplot2::aes(group = cluster_id), outline = "white")
+#'   geom_outline("clusters", mapping = ggplot2::aes(group = cluster_id), colour = "white")
 #' @importFrom utils head
 #' @export
 cluster_slices <- function(stat, n = 10, plane = "axial",

@@ -247,7 +247,7 @@ gg_outlined <- ggbrain(bg_color = "gray90", text_color = "black") +
     definition = "dan_atlas", 
     size = 1, 
     mapping = aes(group = MNI_Glasser_HCP_v1.0),
-    outline = "cyan",
+    colour = "cyan",
     remove_specks = 10
   )
 
