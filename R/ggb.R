@@ -10,8 +10,9 @@ ggb <- R6::R6Class(
     # Retrieve slices with target resolution settings, if present
     get_slices_for_render = function(img, categorical_images, layers, contrasts) {
       resolution <- self$ggb_target_resolution
+      available_sources <- union(img$get_image_names(), names(contrasts))
       opacity_images <- unique(unlist(lapply(layers, function(layer) {
-        opacity_sources(layer$mapping, img$get_image_names())
+        opacity_sources(layer$mapping, available_sources)
       }), use.names = FALSE))
       img$get_slices(
         contrasts = contrasts,
@@ -224,8 +225,7 @@ ggb <- R6::R6Class(
       }
 
       checkmate::assert_names(names(contrasts), type = "unique")
-      if (is.null(self$ggb_contrasts)) self$ggb_contrasts <- list()
-      self$ggb_contrasts[names(contrasts)] <- contrasts
+      self$ggb_contrasts <- merge_contrast_definitions(self$ggb_contrasts, contrasts, as_list = TRUE)
       return(self)
     },
 
@@ -345,14 +345,29 @@ ggb <- R6::R6Class(
       layer_sources <- layer_info$layer_sources
       inline_contrasts <- layer_info$inline_contrasts
       if (any(names(inline_contrasts) %in% names(stats))) stop("Inline contrast would replace a cluster statistic.")
-      contrasts <- as.list(img$contrasts)
-      for (batch in list(self$ggb_contrasts, inline_contrasts)) {
-        if (length(batch)) {
-          checkmate::assert_list(batch, names = "unique")
-          contrasts[names(batch)] <- batch
-        }
+      contrasts <- img$contrasts
+      if (length(self$ggb_contrasts)) {
+        checkmate::assert_list(self$ggb_contrasts, names = "unique")
+        contrasts <- merge_contrast_definitions(contrasts, self$ggb_contrasts)
       }
-      slc <- private$get_slices_for_render(img, names(stats) %||% character(), render_layers, unlist(contrasts))
+      if (length(inline_contrasts)) {
+        checkmate::assert_list(inline_contrasts, names = "unique")
+        replaced <- intersect(names(inline_contrasts), names(contrasts))
+        replaced <- replaced[vapply(replaced, function(nm) {
+          !identical(trimws(inline_contrasts[[nm]]), trimws(contrasts[[nm]]))
+        }, logical(1L))]
+        if (length(replaced)) {
+          warning(
+            "Inline contrast(s) overwrite existing contrast definitions: ",
+            paste(replaced, collapse = ", ")
+          )
+        }
+        contrasts <- merge_contrast_definitions(contrasts, inline_contrasts)
+      }
+      # This render-local clone already contributed its cached definitions above.
+      # Avoid merging their replacement history a second time in get_slices().
+      img$contrasts <- NULL
+      slc <- private$get_slices_for_render(img, names(stats) %||% character(), render_layers, contrasts)
 
       # populate source fields in layers so that the appropriate layer can be looked up from slices
       render_layers <- private$assign_layer_sources(layer_sources, render_layers)

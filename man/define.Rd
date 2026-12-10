@@ -48,6 +48,10 @@ slicing and display resampling. For example, \code{img1[img1 > mean(img1)]} uses
 the mean of the entire volume, including background zeros. Changing the
 selected slices or \code{\link[=target_resolution]{target_resolution()}} does not change this threshold.
 Interpolation can still change displayed pixel values near a boundary.
+Aesthetic expressions inside \code{mapping = aes(fill = ..., alpha = ...)} are
+evaluated after display resampling on each extracted slice, so place
+nonlinear transforms (such as \code{abs(img1)}) in \code{define()} or a layer
+\code{definition} when they should operate on native voxels.
 
 Categorical conjunctions use a constrained \code{case_when()} syntax:
 

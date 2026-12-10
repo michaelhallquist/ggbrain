@@ -78,8 +78,7 @@ get_cluster_stat <- function(stats, name) {
 resolve_cluster_stats <- function(x, img) {
   specs <- x$ggb_cluster_stats
   if (!length(specs)) return(list())
-  contrasts <- as.list(img$contrasts)
-  if (length(x$ggb_contrasts)) contrasts[names(x$ggb_contrasts)] <- x$ggb_contrasts
+  contrasts <- merge_contrast_definitions(img$contrasts, x$ggb_contrasts, as_list = TRUE) %||% list()
   images <- img$get_image_names()
   conflicts <- intersect(names(specs), c(images, names(contrasts)))
   if (length(conflicts)) stop("Statistic name already used by an image or contrast: ", paste(conflicts, collapse = ", "))
@@ -90,7 +89,7 @@ resolve_cluster_stats <- function(x, img) {
   stats <- list()
   for (nm in intersect(names(ordered), names(specs))) {
     sp <- specs[[nm]]
-    result <- compute_clusters_3d(img, sp$definition, contrasts, sp$min_clust_size, sp$nn, sp$sided)
+    result <- compute_clusters_3d(img, sp$definition, x$ggb_contrasts, sp$min_clust_size, sp$nn, sp$sided)
     info <- result$info
     info <- info[order(-info$size, info$cluster_id), , drop = FALSE]
     # Translate component IDs to the same size ranks used in reports and slices.

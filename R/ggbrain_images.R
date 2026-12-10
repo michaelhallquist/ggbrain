@@ -284,7 +284,7 @@ ggbrain_images <- R6::R6Class(
       if (missing(value)) {
         private$pvt_contrasts
       } else {
-        checkmate::assert_character(value) # probably need better validation...
+        checkmate::assert_character(value, names = "unique", null.ok = TRUE)
         private$pvt_contrasts <- value
       }
     }
@@ -364,8 +364,9 @@ ggbrain_images <- R6::R6Class(
         self$zero_tol <- new_tol
       }
 
-      # add any slice specifications from other object
+      # add any slice and contrast specifications from other object
       self$add_slices(obj$slices)
+      self$add_contrasts(obj$contrasts)
 
       # get image list (list of Niftis) of object to be added
       self$add_images(obj$get_images(drop=FALSE))
@@ -715,7 +716,7 @@ ggbrain_images <- R6::R6Class(
     add_contrasts = function(contrasts = NULL) {
       if (!is.null(contrasts)) {
         checkmate::assert_character(contrasts)
-        private$pvt_contrasts <- c(private$pvt_contrasts, contrasts)
+        private$pvt_contrasts <- merge_contrast_definitions(private$pvt_contrasts, contrasts)
       }
       return(self)
     },
@@ -757,8 +758,9 @@ ggbrain_images <- R6::R6Class(
         }
       }
 
-      if (is.null(contrasts) && !is.null(private$pvt_contrasts)) {
-          contrasts <- private$pvt_contrasts # use cached contrast settings
+      checkmate::assert_character(contrasts, names = "unique", null.ok = TRUE)
+      if (!is.null(private$pvt_contrasts)) {
+        contrasts <- merge_contrast_definitions(private$pvt_contrasts, contrasts)
       }
 
       all_img_names <- self$get_image_names()
@@ -774,13 +776,15 @@ ggbrain_images <- R6::R6Class(
       checkmate::assert_integerish(resample_interpolation, lower = 1L, upper = 6L, len = 1L)
 
       checkmate::assert_subset(categorical_images, all_img_names)
-      checkmate::assert_subset(opacity_images, all_img_names)
+      checkmate::assert_subset(opacity_images, union(all_img_names, names(contrasts)))
 
+      input_img_names <- img_names
+      overlap <- character()
       # Keep derived volumes local to this extraction. Avoid NIfTI conversion,
       # which can lose logical type, missing measurements or numeric precision.
       volumes <- private$pvt_imgs[img_names]
       labels <- private$pvt_img_labels
-      measured <- logical_masks <- character()
+      measured <- logical_masks <- discrete_contrasts <- character()
       category_levels <- list()
       if (length(contrasts)) {
         overlap <- intersect(names(contrasts), img_names)
@@ -794,12 +798,13 @@ ggbrain_images <- R6::R6Class(
           volumes[[nm]] <- values
           labels[[nm]] <- result$labels
           if (result$measured) measured <- c(measured, nm)
+          if (result$discrete) discrete_contrasts <- c(discrete_contrasts, nm)
           if (is.logical(result$values)) logical_masks <- c(logical_masks, nm)
         }
         # Release cached input arrays and lookup columns before display resampling.
         evaluate <- result <- values <- NULL
         img_names <- names(volumes)
-        categorical_images <- union(categorical_images, logical_masks)
+        categorical_images <- union(categorical_images, union(logical_masks, discrete_contrasts))
       }
       label_imgs <- intersect(img_names, names(labels))
 
@@ -822,10 +827,17 @@ ggbrain_images <- R6::R6Class(
 
       # remove blank space from matrices if requested (this must come before making the slices square)
       if (isTRUE(remove_null_space)) {
-        # find voxels in each image that are different from zero
+        # Crop using pre-contrast input images so contrasts that are nonzero in
+        # background air (e.g., case_when(..., TRUE ~ "other") or a + 1) do not defeat cropping.
+        crop_inputs <- if (length(overlap)) private$pvt_imgs[input_img_names] else NULL
         for (si in seq_along(slc)) {
           ilist <- slc[[si]]
-          img_nz <- lapply(flatten_list_once(ilist), function(img) {
+          crop_list <- if (is.null(crop_inputs)) {
+            ilist[input_img_names]
+          } else {
+            lapply(crop_inputs, slice_volume, coords[[si]]$slice_number, coords[[si]]$plane, drop = TRUE)
+          }
+          img_nz <- lapply(flatten_list_once(crop_list), function(img) {
             abs(img) > private$pvt_zero_tol
           })
 
@@ -936,7 +948,10 @@ ggbrain_images <- R6::R6Class(
 
         # for each slice and image within slice, center the matrix in the target output dims
         for (si in seq_along(slc)) {
-          slc[[si]] <- lapply(slc[[si]], function(mat) center_matrix(square_dims, mat, drop_zeros = FALSE))
+          slc[[si]] <- lapply(slc[[si]], function(mat) {
+            default_val <- if (is.logical(mat)) NA else NA_real_
+            center_matrix(square_dims, mat, default_value = default_val, drop_zeros = FALSE)
+          })
           opacity_slices[[si]] <- lapply(opacity_slices[[si]], function(mat) {
             center_matrix(square_dims, mat, drop_zeros = FALSE)
           })
@@ -1033,20 +1048,27 @@ ggbrain_images <- R6::R6Class(
               all_labs <- as.character(all_vals)
               all_df <- data.frame(value = all_vals, label = all_labs)
 
-              # replace numeric value column with labeled character column
+              # replace numeric value column with labeled character/factor column
               for (ll in label_columns) {
+                was_factor <- is.factor(lb[[ll]])
+                orig_levels <- if (was_factor) levels(lb[[ll]]) else NULL
                 # keep the non-matching rows from all_df as defaults, then bind the hand-labeled areas
                 lb_ll <- lb %>%
                   select(all_of(c("value", ll))) %>%
-                  dplyr::rename(label = !!ll)
+                  dplyr::rename(label = !!ll) %>%
+                  dplyr::mutate(label = as.character(label))
 
                 comb_df <- all_df %>%
                   dplyr::anti_join(lb_ll, by = "value") %>%
                   dplyr::bind_rows(lb_ll) %>%
                   dplyr::arrange(value)
 
-                this_img <- this_img %>%
-                  dplyr::mutate(!!ll := comb_df$label[match(value, comb_df$value)])
+                mapped_vals <- comb_df$label[match(this_img$value, comb_df$value)]
+                if (was_factor) {
+                  extra_levels <- setdiff(unique(mapped_vals[!is.na(mapped_vals)]), orig_levels)
+                  mapped_vals <- factor(mapped_vals, levels = c(orig_levels, extra_levels))
+                }
+                this_img[[ll]] <- mapped_vals
               }
 
               # preserve any non-label (e.g., numeric/logical) columns from the lookup table
