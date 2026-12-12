@@ -12,13 +12,13 @@ To install the development version from GitHub, use `remotes::install_github("mi
 
 ## Draw and save a slice montage
 
-This example uses two aligned images included with the package. The name `underlay` selects the default grayscale anatomical layer. The second layer shows the signed prediction-error map in color.
+This example uses two aligned images included with the package. The name `underlay` selects the default grayscale anatomical layer. The second layer shows the pTFCE-corrected signed prediction-error map in color.
 
 ```r
 library(ggbrain)
 
-anatomy <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
-activation <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+anatomy <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
+activation <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
 
 brain <- ggbrain(base_size = 11) +
   images(c(underlay = anatomy, activation = activation)) +
@@ -32,8 +32,27 @@ plot(figure)
 ggplot2::ggsave("brain-montage.png", plot = figure, width = 8, height = 4, dpi = 300)
 ```
 
-![Three axial slices at z = 0, 20, and 40 mm with a signed prediction-error overlay.](man/figures/README-montage.png)
+![Three axial slices with a signed prediction-error overlay and MNI slice coordinates.](man/figures/README-montage.png)
+
+The signed and absolute prediction-error maps share a 2.3 mm grid. Pair them with the anatomy and atlas whose filenames end in `_pe_grid.nii.gz`. The separate 2 mm anatomy and atlas still work together. See the [data notes](inst/extdata/prediction-error-maps.txt) for the source and preparation details.
 
 Supply images on the same voxel grid. ggbrain checks their dimensions, voxel sizes, and voxel-to-world transforms. For a 4D NIfTI file, select a single 1-based volume with `images(c(activation = path), volumes = 3)`.
+
+## Use the same clusters for a figure and table
+
+`define()` names the 3D result of `cluster_voxels()` for other plot components to use. Here the figure selects slices through the peaks of the three largest clusters, while the table includes every cluster of at least 40 voxels.
+
+```r
+analysis <- ggbrain() +
+  images(c(underlay = anatomy, z = activation)) +
+  define(regions := cluster_voxels(z[z != 0], min_clust_size = 40, nn = 1))
+
+cluster_table(analysis, stat = "regions")
+montage <- analysis +
+  slices(cluster_slices("regions", n = 3, at = "peak")) +
+  geom_brain("underlay") +
+  geom_brain("regions")
+plot(montage)
+```
 
 The package vignettes cover [slice selection and contrasts](https://michaelhallquist.github.io/ggbrain/articles/ggbrain_introduction.html), [atlas labels](https://michaelhallquist.github.io/ggbrain/articles/ggbrain_labels.html), and [plot aesthetics](https://michaelhallquist.github.io/ggbrain/articles/ggbrain_aesthetics.html). Open the installed guides with `browseVignettes("ggbrain")`.

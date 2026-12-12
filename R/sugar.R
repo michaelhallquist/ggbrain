@@ -93,7 +93,7 @@ images <- function(images = NULL, volumes = NULL, labels = NULL, filter = NULL) 
 #' Adds slices to the ggbrain plot, including additional panel aesthetics
 #' @param coordinates a character vector specifying the x, y, or z coordinates of the slices to be added.
 #'   Can also be a \code{cluster_slices_spec} object from \code{cluster_slices()}, which will
-#'   compute slice locations based on cluster centers of mass.
+#'   select locations from a named cluster statistic.
 #' @param title a title for the slice panels added to the ggplot object using `ggtitle()`
 #' @param bg_color the color used for the background of the panels. Default: \code{'gray10'} (nearly black)
 #' @param text_color the color used for text displayed on the panels. If NULL (default), the plot's
@@ -113,7 +113,7 @@ images <- function(images = NULL, volumes = NULL, labels = NULL, filter = NULL) 
 #'   multiple addition operations, as in `slices(c('x=10', 'y=15'), bg_color='white') + slices(c('x=18', 'y=22'), bg_color='black')`.
 #'
 #'   You can also pass the result of \code{cluster_slices()} to automatically select slices based on
-#'   cluster centers of mass in a thresholded image.
+#'   a cluster result named with \code{define()}.
 #' @return a `ggb` object with the relevant slices and an action of 'add_slices'
 #' @examples
 #'   t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
@@ -126,16 +126,11 @@ slices <- function(coordinates = NULL, title = NULL, bg_color = NULL, text_color
 
   if (!is.null(clip)) checkmate::assert_choice(clip, c("off", "on"))
 
-  # Handle cluster_slices_spec objects (deferred or resolved)
-  if (is_cluster_slices_spec(coordinates)) {
-    # Create a ggb object and manually add the cluster_slices_spec
-    ret <- ggb$new(action = "add_cluster_slices")
-    coordinates$panel_settings <- named_list(title, bg_color, text_color, border_color, border_size, xlab, ylab, theme_custom, clip)
-    ret$ggb_cluster_slices <- list(coordinates)
-    return(ret)
+  if (inherits(coordinates, "cluster_slices_spec")) {
+    coordinates <- list(coordinates)
+  } else {
+    checkmate::assert_character(coordinates)
   }
-
-  checkmate::assert_character(coordinates)
 
   # store as single-element list with named list inside -- title, bg_color, etc. are shared by each slice added
   slices <- lapply(coordinates, function(coordinate) {
@@ -187,11 +182,11 @@ montage <- function(plane = NULL, n = 12, min = 0.1, max = 0.9, min_coord = NULL
   return(v)
 }
 
-#' Define derived image contrasts
+#' Name a derived volume or a cluster analysis
 #' @param contrasts One or more named contrast definitions. The preferred form is
 #'   a single unquoted expression, \code{<name> := <expression>}. Character strings
 #'   using that syntax and named character vectors are retained for compatibility
-#'   and for defining multiple contrasts in one call.
+#'   and for defining several results in one call.
 #' @details
 #' `define()` names a derived image that can subsequently be used by
 #' `geom_brain()` or `geom_outline()`. A definition has two parts:
@@ -205,6 +200,16 @@ montage <- function(plane = NULL, n = 12, min = 0.1, max = 0.9, min_coord = NULL
 #' Standard arithmetic, comparison, and logical operators can be used. Bracket
 #' expressions restrict values to matching voxels, for example
 #' `define(pos := img1[img1 > 2])`.
+#'
+#' Use [cluster_voxels()] as the right-hand side to name a 3D membership image
+#' with a table of region properties. For example,
+#' `define(regions := cluster_voxels(active, nn = 1))` reads `active` from the
+#' plot's native volumes. Clustering options in an unquoted call may use R
+#' variables from the caller. In character definitions, supply literal options.
+#' Use the name with [cluster_slices()] or [cluster_table()], or refer to joined
+#' columns in another definition such as `define(large := active[regions.voxels >= 100])`.
+#' The latter defines a filtered volume. Cluster reports refer to the original
+#' membership and IDs established by `cluster_voxels()`.
 #'
 #' Named and inline contrasts are evaluated on complete aligned volumes before
 #' slicing and display resampling. For example, `img1[img1 > mean(img1)]` uses
@@ -243,13 +248,13 @@ montage <- function(plane = NULL, n = 12, min = 0.1, max = 0.9, min_coord = NULL
 #'
 #' @examples
 #'   # T1-weighted template
-#'   t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
+#'   t1 <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
 #'
 #'   # signed reward prediction error map
-#'   signed_pe <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+#'   signed_pe <- system.file("extdata", "signed_pe_unthresholded.nii.gz", package = "ggbrain")
 #'
 #'   # unsigned (absolute value) prediction error map
-#'   abspe <- system.file("extdata", "abspe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+#'   abspe <- system.file("extdata", "absolute_pe_unthresholded.nii.gz", package = "ggbrain")
 #'
 #'   # preferred unquoted syntax: symbols on the right refer to names in images()
 #'   gg_obj <- ggbrain() +
@@ -281,11 +286,12 @@ montage <- function(plane = NULL, n = 12, min = 0.1, max = 0.9, min_coord = NULL
 #'     total = "signed_pe + abspe"
 #'   ))
 #'   legacy <- define("difference := signed_pe - abspe")
-#' @return a `ggb` object with the relevant contrasts and an action of 'add_contrasts'
+#' @return A ggbrain component registering the named definitions.
 #' @export
 define <- function(contrasts = NULL) {
   captured <- substitute(contrasts)
-  if (is.call(captured) && identical(captured[[1L]], as.name(":="))) {
+  unquoted <- rlang::is_call(captured, ":=")
+  if (unquoted) {
     if (length(captured) != 3L || !is.symbol(captured[[2L]])) {
       stop("Unquoted define() syntax must use a simple name on the left side of :=")
     }
@@ -298,6 +304,29 @@ define <- function(contrasts = NULL) {
   checkmate::assert_character(contrasts)
 
   ret <- ggb$new(contrasts = contrasts, action = "add_contrasts")
+  # Reuse ordinary name/assignment parsing for both text and expression inputs.
+  # Only a complete cluster operation defines reportable connected regions.
+  for (name in names(ret$ggb_contrasts)) {
+    value <- ret$ggb_contrasts[[name]]
+    if (!grepl("cluster_voxels", value, fixed = TRUE)) next
+    # Existing contrasts can include legacy semicolon syntax. Leave their
+    # parsing to the contrast evaluator.
+    rhs <- if (unquoted) captured[[3L]] else tryCatch(rlang::parse_expr(value), error = function(e) NULL)
+    while (rlang::is_call(rhs, "(")) rhs <- rhs[[2L]]
+    if (!rlang::is_call(rhs, "cluster_voxels", ns = c("", "ggbrain"))) next
+    if (make.names(name) != name) stop("Cluster result must have a syntactically valid R name.")
+    # Capture image symbols inside the constructor. Only the unquoted API
+    # evaluates option expressions in the caller's environment.
+    rhs[[1L]] <- cluster_voxels
+    spec <- eval(rhs, envir = if (unquoted) parent.frame() else emptyenv())
+    ret$ggb_cluster_stats[[name]] <- spec
+    ret$ggb_contrasts[[name]] <- NULL
+  }
+  if (length(ret$ggb_cluster_stats)) {
+    if (!length(ret$ggb_contrasts)) ret$ggb_contrasts <- NULL
+    # A batch may contribute both contrasts and cluster specifications.
+    ret$action <- NULL
+  }
   return(ret)
 }
 
@@ -346,10 +375,10 @@ define <- function(contrasts = NULL) {
 #' @return a ggb object populated with the relevant geom_brain and the action of 'add_layers'
 #' @examples
 #'   # T1-weighted template
-#'   t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
+#'   t1 <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
 #'
 #'   # signed reward prediction error map
-#'   signed_pe <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+#'   signed_pe <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
 #'
 #'   gg_obj <- ggbrain() +
 #'     images(c(underlay = t1, overlay = signed_pe)) +
@@ -389,16 +418,18 @@ geom_brain <- function(definition = NULL, name = NULL, fill = NULL, fill_scale =
 #' @param definition a character string of the contrast or image definition used to define this layer.
 #'   Can be a simple image name (e.g., 'underlay') or a contrast string (e.g., \code{'overlay[overlay > 5]'})
 #' @param name the name of this layer, used for referencing in layer and panel modifications
-#' @param outline A character string indicating the color used to draw outlines in this layer. This is used to set
-#'   the outline color, in distinction to outline color mapping: \code{mapping=aes(outline=<variable>)}.
-#' @param outline_scale a ggplot scale_fill_* object used for mapping the fill column to the color of pixels in this layer.
-#' @param mapping the aesthetic mapping of the layer data to the display. Should be an aes() object and supports
-#'   `outline` (outline color of pixels). Default is `aes(outline=NULL)`, which uses a set outline color.
+#' @param mapping A [ggplot2::aes()] mapping for `group` and `color`. Pixels with
+#'   the same group form a region on each slice. With no explicit group, a discrete
+#'   color groups pixels by category. A continuous color requires an explicit group.
+#'   Each group must have one color value per slice. Missing groups are omitted.
+#' @param color Fixed stroke color. Defaults to cyan when color is unmapped.
+#' @param color_scale A layer-local ggplot2 color scale, such as
+#'   [ggplot2::scale_color_manual()], [scale_color_lut()], or [scale_color_bisided()].
 #' @param size the size of outlines to be drawn in pixel units. Default: 1
 #' @param limits if provided, sets the upper and lower bounds on the scale
-#' @param breaks if provided, a function to draw the breaks on the fill scale
-#' @param show_legend if TRUE, show the fill scale in the plot legend
-#' @param interpolate passes to geom_raster and controls whether the fill is interpolated over continuous space
+#' @param breaks if provided, a function to draw the breaks on the color scale
+#' @param show_legend if TRUE, show the stroke color scale in the plot legend
+#' @param interpolate retained for the common raster layer interface. Boundary pixels are drawn as tiles.
 #' @param unify_scales if TRUE, when this layer is reused across panels, unify the scales to match
 #' @param alpha a number between 0 and 1 that sets the alpha transparency of this layer. Default: 1
 #' @param blur_edge the standard deviation (sigma) of a Gaussian kernel applied to the edge of this layer to
@@ -409,134 +440,52 @@ geom_brain <- function(definition = NULL, name = NULL, fill = NULL, fill_scale =
 #'   to display. Specks are small clusters that may be distracting and contribute to a 'salt and pepper' appearance.
 #' @param trim_threads the minimum number of neighboring pixels (including diagonals) that must be present to keep a pixel.
 #' @param dil_ero the number of pixels to dilate (> 0) or erode (< 0) the outline for display purposes. Default: 0L
+#' @param colour Alternate spelling of `color`.
+#' @param colour_scale Alternate spelling of `color_scale`.
 #'
-#' @details Note that the fill_scale and limits must be specified at the time of the geom_brain creation
-#'   in order for them to be mapped properly within ggplot. Because we overlay many raster layers in a ggplot
-#'   object that all use the fill aesthetic mapping, it becomes hard to map the color scales after the layer is
-#'   created using the typical + scale_fill_* syntax, and similarly for scale limits.
+#' @details An unmapped logical image outlines its TRUE pixels. Mapping the logical
+#'   values to group or color can draw both TRUE and FALSE regions.
+#'   With a fixed color and no grouping, the boundary follows the full
+#'   nonmissing footprint. On an atlas, `aes(color = network)` traces networks,
+#'   while `aes(group = value, color = network)` preserves parcel boundaries.
 #' @return a ggb object populated with the geom_outline layer and the action of 'add_layers'
 #' @examples
 #'   # T1-weighted template
-#'   t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
+#'   t1 <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
 #'
 #'   # signed reward prediction error map
-#'   signed_pe <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+#'   signed_pe <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
 #'
 #'   gg_obj <- ggbrain() +
 #'     images(c(underlay = t1, overlay = signed_pe)) +
 #'     slices(c("x = 25%", "x = 75%")) +
 #'     geom_brain("underlay") +
-#'     geom_outline(definition="overlay[overlay > 2]", outline="cyan")
+#'     geom_outline(definition="overlay[overlay > 2]", color="cyan")
 #' @export
-geom_outline <- function(definition = NULL, name = NULL, outline = NULL, outline_scale = NULL,
-      mapping = ggplot2::aes(outline = NULL, fill=NULL), size = NULL, limits = NULL, breaks = NULL,
+geom_outline <- function(definition = NULL, mapping = ggplot2::aes(), name = NULL, color = NULL,
+      color_scale = NULL, size = NULL, limits = NULL, breaks = NULL,
       show_legend = TRUE, interpolate = FALSE, unify_scales=TRUE, alpha = 1.0,
-      blur_edge = NULL, fill_holes = NULL, remove_specks = NULL, trim_threads = NULL, dil_ero = 0L) {
+      blur_edge = NULL, fill_holes = NULL, remove_specks = NULL, trim_threads = NULL, dil_ero = 0L,
+      colour = NULL, colour_scale = NULL) {
+
+  if (!is.null(colour) && !is.null(color)) {
+    stop("Supply either colour or color, not both.", call. = FALSE)
+  }
+  if (!is.null(colour_scale) && !is.null(color_scale)) {
+    stop("Supply either colour_scale or color_scale, not both.", call. = FALSE)
+  }
+  colour <- colour %||% color
+  colour_scale <- colour_scale %||% color_scale
 
   arglist <- named_list(definition, name, limits, breaks, show_legend, interpolate, unify_scales,
-                        alpha, mapping, outline, outline_scale, size, blur_edge, fill_holes, remove_specks, trim_threads, dil_ero)
+                        alpha, mapping, colour, colour_scale, size, blur_edge, fill_holes, remove_specks, trim_threads, dil_ero)
 
   # only pass through non-NULLs so that default arguments of layer are used when no input is provided
   arglist <- arglist[!sapply(arglist, is.null)]
 
-  # this generates problems because it overrides default arguments of layer class
-  # l_obj <- ggbrain_layer_outline$new(
-  #   name, definition, limits, breaks, show_legend, interpolate, unify_scales,
-  #   alpha, mapping, outline, outline_scale, size, blur_edge, fill_holes, remove_specks, trim_threads
-  # )
-
   l_obj <- do.call(ggbrain_layer_outline$new, arglist)
 
   ggb$new(layers = l_obj, action = "add_layers")
-}
-
-#' Clusterize a contrast/image and display clusters as categorical fill
-#'
-#' @param definition a character string of the contrast or image definition to cluster (e.g., `"overlay[overlay > 3]"`)
-#' @param name the name of this layer, used for referencing in layer and panel modifications
-#' @param nclusters maximum number of clusters to retain (largest by size). Default: 10
-#' @param min_clust_size minimum cluster size in voxels. Default: 1
-#' @param nn Neighborhood connectivity for defining clusters (1 = 6-connectivity, 2 = 18, 3 = 26). Default: 3
-#' @param sided Sidedness for clustering thresholded images. \code{"bisided"} (default)
-#'   clusters positive and negative surviving voxels separately, matching AFNI's
-#'   \code{3dClusterize -bisided} behavior. \code{"two_sided"} allows all surviving voxels
-#'   to connect regardless of sign.
-#' @param fill_scale a ggplot2 discrete scale_fill_* object to use for mapping cluster ids. If NULL, an automatic palette is used.
-#' @param show_legend logical; whether to show the cluster legend. Default: TRUE
-#' @param alpha a number between 0 and 1 that sets the alpha transparency of this layer. Default: NULL (fully opaque)
-#' @param interpolate logical; passed to \code{ggplot2::geom_raster()} to control whether the fill is interpolated over continuous space. Default: FALSE
-#' @param blur_edge,fill_holes,remove_specks,trim_threads optional image refinements passed to `geom_brain()`
-#' @param cluster_info character vector indicating which fields to include in cluster labels for the legend.
-#'   Supported values: "number" (cluster index), "voxels" (voxel count), "size" (mm^3 volume). Order is respected.
-#' @details This helper clusters the given definition, adds the labeled cluster image to the plot, and draws it with a categorical fill.
-#'   It does not select slices; combine with `slices()` separately.
-#' @return a `ggb` object that adds the clusterized layer
-#' @export
-geom_brain_clusterized <- function(definition,
-  name = NULL,
-  nclusters = 10,
-  min_clust_size = 1,
-  nn = 3,
-  fill_scale = NULL,
-  show_legend = TRUE,
-  cluster_info = c("number", "voxels"),
-  alpha = NULL,
-  interpolate = FALSE,
-  blur_edge = NULL,
-  fill_holes = NULL,
-  remove_specks = NULL,
-  trim_threads = NULL,
-  sided = c("bisided", "two_sided")) {
-
-  checkmate::assert_string(definition)
-  checkmate::assert_count(nclusters, positive = TRUE)
-  checkmate::assert_count(min_clust_size, positive = TRUE)
-  checkmate::assert_choice(nn, c(1L, 2L, 3L))
-  sided <- normalize_cluster_sided(sided)
-  checkmate::assert_class(fill_scale, "Scale", null.ok = TRUE)
-  checkmate::assert_logical(show_legend, len = 1L)
-  checkmate::assert_subset(cluster_info, c("number", "voxels", "size"))
-  checkmate::assert_number(alpha, lower = 0, upper = 1, null.ok = TRUE)
-  checkmate::assert_logical(interpolate, len = 1L, any.missing = FALSE, null.ok = TRUE)
-
-  # Build a deferred cluster_slices_spec; we'll reuse compute_cluster_slices at render time
-  placeholder_def <- if (is.null(name)) "clusterized" else name
-
-  spec <- cluster_slices(
-    definition = definition,
-    nclusters = nclusters,
-    min_clust_size = min_clust_size,
-    nn = nn,
-    sided = sided,
-    outline = FALSE
-  )
-
-  # Store the fill_scale to be applied later
-  spec$cluster_fill_scale <- fill_scale
-  spec$cluster_show_legend <- show_legend
-  spec$action <- "clusterized"
-  spec$cluster_layer_name <- placeholder_def
-  spec$cluster_layer_index <- 1L
-  spec$cluster_label_fields <- cluster_info
-
-  layer_obj <- ggbrain_layer_brain$new(
-    name = placeholder_def,
-    definition = placeholder_def, # will be updated after adding cluster image
-    show_legend = show_legend,
-    alpha = alpha,
-    interpolate = interpolate,
-    blur_edge = blur_edge,
-    fill_holes = fill_holes,
-    remove_specks = remove_specks,
-    trim_threads = trim_threads,
-    mapping = ggplot2::aes(fill = value),
-    unify_scales = TRUE
-  )
-
-  obj <- ggb$new(action = "add_clusterized_layer")
-  obj$ggb_cluster_slices <- list(spec)
-  obj$ggb_layers <- list(layer_obj)
-  obj
 }
 
 #' Variant of geom_text used for plotting region labels on slices
@@ -705,17 +654,20 @@ named_list <- function(...) {
 }
 
 
-#' scale for plotting separate color gradients for positive and negative values
+#' Scales for plotting separate color gradients for positive and negative values
 #' @param name the scale name to be printed in the legend (above positive scale)
-#' @param neg_scale a scale_fill_* object used for negative values
-#' @param pos_scale a scale_fill_* object used for positive values and measured zeros
+#' @param neg_scale a continuous `scale_fill_*` (for [scale_fill_bisided()]) or `scale_color_*`
+#'   (for [scale_color_bisided()]) object used for negative values
+#' @param pos_scale a continuous `scale_fill_*` (for [scale_fill_bisided()]) or `scale_color_*`
+#'   (for [scale_color_bisided()]) object used for positive values and measured zeros
 #' @param symmetric if TRUE, the limits of the positive scale will equal the inverse limits of
 #'   the negative scale. Said differently, this makes the positive and negative scales symmetric
 #' @details Note that this will absolutely not work as a general purpose ggplot2 scale!
 #'   The positive/negative combination is achieved by adding two layers/geoms behind the
-#'   scenes with different color scale.
+#'   scenes with different color scales. Use [scale_fill_bisided()] for [geom_brain()] and
+#'   [scale_color_bisided()] for [geom_outline()].
 #' @importFrom ggplot2 waiver
-#' @return a `ggplot2` scale of type `ScaleContinuous` that includes negative and positive fill
+#' @return a `ggplot2` scale of type `ScaleContinuous` that includes negative and positive
 #'   scales internally in the `$neg_scale` and `$pos_scale` elements
 #' @export
 scale_fill_bisided <- function(
@@ -745,6 +697,43 @@ scale_fill_bisided <- function(
   class(ret) <- c("list", "ScaleContinuous", "ScaleBisided", "Scale") # ggproto and gg classes lead to errors in print method
   return(ret)
 }
+
+#' @rdname scale_fill_bisided
+#' @export
+scale_colour_bisided <- function(
+  name = ggplot2::waiver(),
+  neg_scale = ggplot2::scale_colour_distiller(palette = "Blues", direction = 1),
+  pos_scale = ggplot2::scale_colour_distiller(palette = "Reds"),
+  symmetric = TRUE) {
+
+  checkmate::assert_class(neg_scale, "ScaleContinuous")
+  if (!"colour" %in% neg_scale$aesthetics) {
+    stop("neg_scale must be a continuous ggplot2 scale_color_*() scale.", call. = FALSE)
+  }
+
+  checkmate::assert_class(pos_scale, "ScaleContinuous")
+  if (!"colour" %in% pos_scale$aesthetics) {
+    stop("pos_scale must be a continuous ggplot2 scale_color_*() scale.", call. = FALSE)
+  }
+
+  checkmate::assert_logical(symmetric, len = 1L)
+
+  ret <- list(
+    name = name,
+    neg_scale = neg_scale,
+    pos_scale = pos_scale,
+    aesthetics = "colour",
+    na.value = "transparent",
+    symmetric = symmetric
+  )
+
+  class(ret) <- c("list", "ScaleContinuous", "ScaleBisided", "Scale")
+  return(ret)
+}
+
+#' @rdname scale_fill_bisided
+#' @export
+scale_color_bisided <- scale_colour_bisided
 
 # internal function to split <name> := <value> contrast syntax into list
 contrast_split <- function(x, no_name="") {
@@ -795,10 +784,10 @@ contrast_split <- function(x, no_name="") {
 #'   consider using a high-resolution anatomical template (e.g., 1mm) as your underlay.
 #'
 #' @examples
-#'   t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
-#'   overlay <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+#'   t1 <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
+#'   overlay <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
 #'
-#'   # Display 2mm images at 1mm resolution (upsampling) using cubic interpolation
+#'   # Display 2.3 mm images at 1 mm resolution (upsampling) using cubic interpolation
 #'   gg_obj <- ggbrain() +
 #'     images(c(underlay = t1, overlay = overlay)) +
 #'     slices(c("x = 0", "z = 20")) +

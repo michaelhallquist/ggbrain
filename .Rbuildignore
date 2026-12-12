@@ -6,6 +6,7 @@ pkg_build
 ^_pkgdown\.yml$
 ^docs$
 ^pkgdown$
+^\.git$
 ^\.github$
 ^\.vscode$
 ^LICENSE\.md$
@@ -16,3 +17,5 @@ pkg_build
 ^introduction\.txt$
 (^|/)Rplots\.pdf$
 ^manuscript$
+^inst/extdata/pe_ggbrain_maps\.tar\.gz$
+^data-raw$
