@@ -302,6 +302,7 @@ ggbrain_panel <- R6::R6Class(
     #' @param base_size base font size used in ggplot theming for this panel. Default: 14.
     #' @param annotations a data.frame containing all annotations to be added to this plot. Each row is cleaned up
     #'   and passed to ggplot2::annotate()
+    #' @param label_color_scale Optional ggplot2 color scale shared by region labels across panels.
     #' @param region_labels a list of ggbrain_label objects with data for plotting region labels on this panel
     #' @param clip Controls whether panel drawing is clipped to the panel box (\code{"off"} or \code{"on"}).
     #'   Default: \code{"off"}, preventing orientation labels, repelled region labels, and out-of-bounds
@@ -312,7 +313,7 @@ ggbrain_panel <- R6::R6Class(
     initialize = function(
       layers = NULL, title = NULL, bg_color = NULL, text_color = NULL, border_color = NULL, border_size = NULL,
       xlab = NULL, ylab = NULL, theme_custom = NULL, annotations = NULL, region_labels = NULL, base_size = NULL,
-      clip = NULL, pixel_aspect = 1, base_theme = NULL
+      clip = NULL, pixel_aspect = 1, base_theme = NULL, label_color_scale = NULL
     ) {
       # convert singleton layer object into a list
       if (checkmate::test_class(layers, "ggbrain_layer")) {
@@ -404,11 +405,12 @@ ggbrain_panel <- R6::R6Class(
         private$pvt_annotations <- annotations
       }
 
+      if (!is.null(label_color_scale)) private$pvt_addl <- list(label_color_scale)
       if (!is.null(region_labels)) {
         checkmate::assert_list(region_labels)
         # populate default text color from panel (respecting British 'colour' spelling as well)
         region_labels <- lapply(region_labels, function(x) {
-          if (is.null(x$addl_args$color) && is.null(x$addl_args$colour)) {
+          if (is.null(x$mapping$colour) && is.null(x$addl_args$color) && is.null(x$addl_args$colour)) {
             x$addl_args$color <- private$pvt_text_color
           }
           return(x)

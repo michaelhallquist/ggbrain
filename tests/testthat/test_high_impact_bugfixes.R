@@ -394,7 +394,7 @@ test_that("scale break helpers, R6 bindings, label defaults, and image methods h
     images(c(atlas = atlas), labels = labs) +
     slices("z = 30") +
     geom_brain("atlas") +
-    geom_region_label("atlas", label_column = "network", colour = "yellow")
+    geom_region_label("atlas", ggplot2::aes(label = network), colour = "yellow")
   expect_no_warning(ggplot2::ggplot_build(render(g_col)[[1L]]))
 
   # filter_images validates character vector names; winsorize_images handles NAs and negative tails

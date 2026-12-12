@@ -4,12 +4,16 @@
 \alias{geom_region_text}
 \title{Variant of geom_text used for plotting region labels on slices}
 \usage{
-geom_region_text(image, label_column = "label", min_px = 1L, ...)
+geom_region_text(image, mapping = NULL, min_px = 1L, ...)
 }
 \arguments{
 \item{image}{The name of the image within the underlying ggbrain_slices object that contains the labeled data positions}
 
-\item{label_column}{The column name name for the labels to use within the slice data}
+\item{mapping}{A \code{\link[ggplot2:aes]{ggplot2::aes()}} mapping. The default uses the column named
+\code{label}. Map \code{label} and optional \code{color} to columns or expressions in the
+region table (one row per region on each slice). A fixed \code{color} belongs
+outside \code{aes()}. Mapped colors share a scale across the displayed slices.
+The earlier \code{label_column = "name"} spelling also works.}
 
 \item{min_px}{The minimum number of pixels present on a slice that will result in a text label. Default: 1}
 
@@ -20,4 +24,10 @@ a \code{ggb} object with the relevant ggbrain_label field and an action of "add_
 }
 \description{
 Variant of geom_text used for plotting region labels on slices
+}
+\examples{
+# For an atlas with parcel and network columns in its label table
+parcel_text <- geom_region_text("atlas", ggplot2::aes(label = parcel, color = network))
+parcel_boxes <- geom_region_label_repel("atlas", ggplot2::aes(label = parcel),
+                                        color = "black", fill = "white")
 }
