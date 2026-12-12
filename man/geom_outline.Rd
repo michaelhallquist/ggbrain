@@ -21,7 +21,9 @@ geom_outline(
   fill_holes = NULL,
   remove_specks = NULL,
   trim_threads = NULL,
-  dil_ero = 0L
+  dil_ero = 0L,
+  color = NULL,
+  color_scale = NULL
 )
 }
 \arguments{
@@ -38,7 +40,7 @@ Each group must have one colour value per slice. Missing groups are omitted.}
 \item{colour}{Fixed stroke colour. Defaults to cyan when colour is unmapped.}
 
 \item{colour_scale}{A layer-local ggplot2 colour scale, such as
-\code{\link[ggplot2:scale_colour_manual]{ggplot2::scale_colour_manual()}} or \code{\link[=scale_colour_lut]{scale_colour_lut()}}.}
+\code{\link[ggplot2:scale_colour_manual]{ggplot2::scale_colour_manual()}}, \code{\link[=scale_colour_lut]{scale_colour_lut()}}, or \code{\link[=scale_colour_bisided]{scale_colour_bisided()}}.}
 
 \item{size}{the size of outlines to be drawn in pixel units. Default: 1}
 
@@ -66,6 +68,10 @@ to display. Specks are small clusters that may be distracting and contribute to 
 \item{trim_threads}{the minimum number of neighboring pixels (including diagonals) that must be present to keep a pixel.}
 
 \item{dil_ero}{the number of pixels to dilate (> 0) or erode (< 0) the outline for display purposes. Default: 0L}
+
+\item{color}{Alias for \code{colour}.}
+
+\item{color_scale}{Alias for \code{colour_scale}.}
 }
 \value{
 a ggb object populated with the geom_outline layer and the action of 'add_layers'

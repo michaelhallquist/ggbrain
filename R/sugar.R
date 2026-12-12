@@ -386,7 +386,7 @@ define <- function(contrasts = NULL) {
 #'     geom_brain("underlay") +
 #'     geom_brain(definition="overlay[overlay > 1]", fill_scale=ggplot2::scale_fill_viridis_c("pos z"))
 #' @export
-geom_brain <- function(definition = NULL, name = NULL, fill = NULL, fill_scale = NULL, mapping = NULL,
+geom_brain <- function(definition = NULL, mapping = NULL, name = NULL, fill = NULL, fill_scale = NULL,
       limits = NULL, breaks = NULL, show_legend = TRUE, interpolate = FALSE, unify_scales=TRUE, alpha = NULL,
       blur_edge = NULL, fill_holes = NULL, remove_specks = NULL, trim_threads = NULL,
       alpha_cutoff = NULL, alpha_power = 2) {
@@ -424,7 +424,7 @@ geom_brain <- function(definition = NULL, name = NULL, fill = NULL, fill_scale =
 #'   Each group must have one colour value per slice. Missing groups are omitted.
 #' @param colour Fixed stroke colour. Defaults to cyan when colour is unmapped.
 #' @param colour_scale A layer-local ggplot2 colour scale, such as
-#'   [ggplot2::scale_colour_manual()] or [scale_colour_lut()].
+#'   [ggplot2::scale_colour_manual()], [scale_colour_lut()], or [scale_colour_bisided()].
 #' @param size the size of outlines to be drawn in pixel units. Default: 1
 #' @param limits if provided, sets the upper and lower bounds on the scale
 #' @param breaks if provided, a function to draw the breaks on the colour scale
@@ -440,6 +440,8 @@ geom_brain <- function(definition = NULL, name = NULL, fill = NULL, fill_scale =
 #'   to display. Specks are small clusters that may be distracting and contribute to a 'salt and pepper' appearance.
 #' @param trim_threads the minimum number of neighboring pixels (including diagonals) that must be present to keep a pixel.
 #' @param dil_ero the number of pixels to dilate (> 0) or erode (< 0) the outline for display purposes. Default: 0L
+#' @param color Alias for `colour`.
+#' @param color_scale Alias for `colour_scale`.
 #'
 #' @details With a fixed colour and no grouping, the boundary follows the full
 #'   nonmissing footprint. On an atlas, `aes(colour = network)` traces networks,
@@ -461,7 +463,17 @@ geom_brain <- function(definition = NULL, name = NULL, fill = NULL, fill_scale =
 geom_outline <- function(definition = NULL, mapping = ggplot2::aes(), name = NULL, colour = NULL,
       colour_scale = NULL, size = NULL, limits = NULL, breaks = NULL,
       show_legend = TRUE, interpolate = FALSE, unify_scales=TRUE, alpha = 1.0,
-      blur_edge = NULL, fill_holes = NULL, remove_specks = NULL, trim_threads = NULL, dil_ero = 0L) {
+      blur_edge = NULL, fill_holes = NULL, remove_specks = NULL, trim_threads = NULL, dil_ero = 0L,
+      color = NULL, color_scale = NULL) {
+
+  if (!is.null(colour) && !is.null(color)) {
+    stop("Supply either colour or color, not both.", call. = FALSE)
+  }
+  if (!is.null(colour_scale) && !is.null(color_scale)) {
+    stop("Supply either colour_scale or color_scale, not both.", call. = FALSE)
+  }
+  colour <- colour %||% color
+  colour_scale <- colour_scale %||% color_scale
 
   arglist <- named_list(definition, name, limits, breaks, show_legend, interpolate, unify_scales,
                         alpha, mapping, colour, colour_scale, size, blur_edge, fill_holes, remove_specks, trim_threads, dil_ero)
@@ -640,17 +652,20 @@ named_list <- function(...) {
 }
 
 
-#' scale for plotting separate color gradients for positive and negative values
+#' Scales for plotting separate color gradients for positive and negative values
 #' @param name the scale name to be printed in the legend (above positive scale)
-#' @param neg_scale a scale_fill_* object used for negative values
-#' @param pos_scale a scale_fill_* object used for positive values and measured zeros
+#' @param neg_scale a continuous `scale_fill_*` (for [scale_fill_bisided()]) or `scale_colour_*`
+#'   (for [scale_colour_bisided()] / [scale_color_bisided()]) object used for negative values
+#' @param pos_scale a continuous `scale_fill_*` (for [scale_fill_bisided()]) or `scale_colour_*`
+#'   (for [scale_colour_bisided()] / [scale_color_bisided()]) object used for positive values and measured zeros
 #' @param symmetric if TRUE, the limits of the positive scale will equal the inverse limits of
 #'   the negative scale. Said differently, this makes the positive and negative scales symmetric
 #' @details Note that this will absolutely not work as a general purpose ggplot2 scale!
 #'   The positive/negative combination is achieved by adding two layers/geoms behind the
-#'   scenes with different color scale.
+#'   scenes with different color scales. Use [scale_fill_bisided()] for [geom_brain()] and
+#'   [scale_colour_bisided()] (or [scale_color_bisided()]) for [geom_outline()].
 #' @importFrom ggplot2 waiver
-#' @return a `ggplot2` scale of type `ScaleContinuous` that includes negative and positive fill
+#' @return a `ggplot2` scale of type `ScaleContinuous` that includes negative and positive
 #'   scales internally in the `$neg_scale` and `$pos_scale` elements
 #' @export
 scale_fill_bisided <- function(
@@ -680,6 +695,43 @@ scale_fill_bisided <- function(
   class(ret) <- c("list", "ScaleContinuous", "ScaleBisided", "Scale") # ggproto and gg classes lead to errors in print method
   return(ret)
 }
+
+#' @rdname scale_fill_bisided
+#' @export
+scale_colour_bisided <- function(
+  name = ggplot2::waiver(),
+  neg_scale = ggplot2::scale_colour_distiller(palette = "Blues", direction = 1),
+  pos_scale = ggplot2::scale_colour_distiller(palette = "Reds"),
+  symmetric = TRUE) {
+
+  checkmate::assert_class(neg_scale, "ScaleContinuous")
+  if (!"colour" %in% neg_scale$aesthetics) {
+    stop("neg_scale must be a continuous ggplot2 scale_colour_*() scale.", call. = FALSE)
+  }
+
+  checkmate::assert_class(pos_scale, "ScaleContinuous")
+  if (!"colour" %in% pos_scale$aesthetics) {
+    stop("pos_scale must be a continuous ggplot2 scale_colour_*() scale.", call. = FALSE)
+  }
+
+  checkmate::assert_logical(symmetric, len = 1L)
+
+  ret <- list(
+    name = name,
+    neg_scale = neg_scale,
+    pos_scale = pos_scale,
+    aesthetics = "colour",
+    na.value = "transparent",
+    symmetric = symmetric
+  )
+
+  class(ret) <- c("list", "ScaleContinuous", "ScaleBisided", "Scale")
+  return(ret)
+}
+
+#' @rdname scale_fill_bisided
+#' @export
+scale_color_bisided <- scale_colour_bisided
 
 # internal function to split <name> := <value> contrast syntax into list
 contrast_split <- function(x, no_name="") {

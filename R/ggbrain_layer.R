@@ -582,7 +582,12 @@ ggbrain_layer <- R6::R6Class(
         if (isTRUE(private$pvt_categorical_fill)) {
           self$fill_scale <- ggplot2::scale_fill_brewer(palette = "Set3")
         } else {
-          self$fill_scale <- default_statistic_scale(mapped_fill_values(self, private$pvt_data))
+          vals <- if (inherits(self, "ggbrain_layer_outline") && isTRUE(private$pvt_map_fill)) {
+            outline_mapped_values(self, private$pvt_data, strict = FALSE)
+          } else {
+            mapped_fill_values(self, private$pvt_data)
+          }
+          self$fill_scale <- default_statistic_scale(vals)
         }
         if (is.null(self$show_legend)) self$show_legend <- TRUE
       }
@@ -645,7 +650,9 @@ ggbrain_layer <- R6::R6Class(
             stop("data must contain dim1, dim2, and value")
           }
 
-          if (is.logical(value$value) && !isTRUE(private$pvt_categorical_fill)) {
+          if (is.logical(value$value) && !isTRUE(private$pvt_categorical_fill) &&
+              !(inherits(self, "ggbrain_layer_outline") &&
+                (!is.null(private$pvt_mapping$colour) || !is.null(private$pvt_mapping$group)))) {
             value$value <- ifelse(!is.na(value$value) & value$value, 1, NA_real_)
           }
 

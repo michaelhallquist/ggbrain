@@ -189,4 +189,12 @@ test_that("read_lut and scale_fill_lut integrate end-to-end with ggbrain plots a
   fill_cols <- unique(stats::na.omit(built$data[[2L]]$fill))
   expect_setequal(toupper(fill_cols), c("#FF0000", "#0000FF"))
   expect_setequal(toupper(unique(built$data[[3L]]$fill)), c("#FF0000", "#0000FF"))
+
+  p_us <- ggbrain() +
+    images(list(underlay = RNifti::asNifti(underlay))) +
+    images(list(atlas = RNifti::asNifti(atlas)), labels = lut) +
+    slices("k = 1") +
+    geom_outline("atlas", ggplot2::aes(color = label), color_scale = scale_color_lut(lut), show_legend = FALSE)
+  built_us <- ggplot2::ggplot_build(render(p_us)[[1L]])
+  expect_setequal(toupper(unique(built_us$data[[1L]]$fill)), c("#FF0000", "#0000FF"))
 })

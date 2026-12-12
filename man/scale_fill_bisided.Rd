@@ -2,7 +2,9 @@
 % Please edit documentation in R/sugar.R
 \name{scale_fill_bisided}
 \alias{scale_fill_bisided}
-\title{scale for plotting separate color gradients for positive and negative values}
+\alias{scale_colour_bisided}
+\alias{scale_color_bisided}
+\title{Scales for plotting separate color gradients for positive and negative values}
 \usage{
 scale_fill_bisided(
   name = ggplot2::waiver(),
@@ -10,26 +12,43 @@ scale_fill_bisided(
   pos_scale = scale_fill_distiller(palette = "Reds"),
   symmetric = TRUE
 )
+
+scale_colour_bisided(
+  name = ggplot2::waiver(),
+  neg_scale = ggplot2::scale_colour_distiller(palette = "Blues", direction = 1),
+  pos_scale = ggplot2::scale_colour_distiller(palette = "Reds"),
+  symmetric = TRUE
+)
+
+scale_color_bisided(
+  name = ggplot2::waiver(),
+  neg_scale = ggplot2::scale_colour_distiller(palette = "Blues", direction = 1),
+  pos_scale = ggplot2::scale_colour_distiller(palette = "Reds"),
+  symmetric = TRUE
+)
 }
 \arguments{
 \item{name}{the scale name to be printed in the legend (above positive scale)}
 
-\item{neg_scale}{a scale_fill_* object used for negative values}
+\item{neg_scale}{a continuous \verb{scale_fill_*} (for \code{\link[=scale_fill_bisided]{scale_fill_bisided()}}) or \verb{scale_colour_*}
+(for \code{\link[=scale_colour_bisided]{scale_colour_bisided()}} / \code{\link[=scale_color_bisided]{scale_color_bisided()}}) object used for negative values}
 
-\item{pos_scale}{a scale_fill_* object used for positive values and measured zeros}
+\item{pos_scale}{a continuous \verb{scale_fill_*} (for \code{\link[=scale_fill_bisided]{scale_fill_bisided()}}) or \verb{scale_colour_*}
+(for \code{\link[=scale_colour_bisided]{scale_colour_bisided()}} / \code{\link[=scale_color_bisided]{scale_color_bisided()}}) object used for positive values and measured zeros}
 
 \item{symmetric}{if TRUE, the limits of the positive scale will equal the inverse limits of
 the negative scale. Said differently, this makes the positive and negative scales symmetric}
 }
 \value{
-a \code{ggplot2} scale of type \code{ScaleContinuous} that includes negative and positive fill
+a \code{ggplot2} scale of type \code{ScaleContinuous} that includes negative and positive
 scales internally in the \verb{$neg_scale} and \verb{$pos_scale} elements
 }
 \description{
-scale for plotting separate color gradients for positive and negative values
+Scales for plotting separate color gradients for positive and negative values
 }
 \details{
 Note that this will absolutely not work as a general purpose ggplot2 scale!
 The positive/negative combination is achieved by adding two layers/geoms behind the
-scenes with different color scale.
+scenes with different color scales. Use \code{\link[=scale_fill_bisided]{scale_fill_bisided()}} for \code{\link[=geom_brain]{geom_brain()}} and
+\code{\link[=scale_colour_bisided]{scale_colour_bisided()}} (or \code{\link[=scale_color_bisided]{scale_color_bisided()}}) for \code{\link[=geom_outline]{geom_outline()}}.
 }

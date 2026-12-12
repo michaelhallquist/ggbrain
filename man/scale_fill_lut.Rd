@@ -3,6 +3,7 @@
 \name{scale_fill_lut}
 \alias{scale_fill_lut}
 \alias{scale_colour_lut}
+\alias{scale_color_lut}
 \title{Build manual ggplot2 fill and colour scales from a color lookup table (LUT)}
 \usage{
 scale_fill_lut(
@@ -20,13 +21,22 @@ scale_colour_lut(
   na.value = "transparent",
   ...
 )
+
+scale_color_lut(
+  lut,
+  name = ggplot2::waiver(),
+  by = "label",
+  na.value = "transparent",
+  ...
+)
 }
 \arguments{
 \item{lut}{Either a \code{data.frame} (typically returned by \code{\link{read_lut}()})
 containing a \code{color} column and the column named in \code{by}, or a path to a LUT
 file to be parsed with \code{\link{read_lut}()}.}
 
-\item{name}{Optional scale title passed to \code{\link[ggplot2]{scale_fill_manual}()}.
+\item{name}{Optional scale title passed to \code{\link[ggplot2]{scale_fill_manual}()} or
+\code{\link[ggplot2]{scale_colour_manual}()}.
 Defaults to \code{ggplot2::waiver()}, which falls back to the layer name in \code{ggbrain}.}
 
 \item{by}{Character string naming the column in \code{lut} used as keys for the color
@@ -36,7 +46,8 @@ or any custom column name present in \code{lut}.}
 
 \item{na.value}{Color used for missing values. Defaults to \code{"transparent"}.}
 
-\item{...}{Additional arguments passed to \code{\link[ggplot2]{scale_fill_manual}()}
+\item{...}{Additional arguments passed to \code{\link[ggplot2]{scale_fill_manual}()} or
+\code{\link[ggplot2]{scale_colour_manual}()}
 (e.g., \code{breaks}, \code{labels}, \code{limits}, \code{drop}, \code{guide}).}
 }
 \value{
@@ -44,9 +55,11 @@ A discrete \code{ggplot2} fill or colour scale (\code{ScaleDiscrete}) mapping \c
 keys to LUT hex colors.
 }
 \description{
-Constructs a \code{\link[ggplot2]{scale_fill_manual}} mapping region labels or integer
-codes to the hexadecimal colors defined in a lookup table read with \code{\link{read_lut}()}.
-Use \code{\link[=scale_fill_lut]{scale_fill_lut()}} for brain raster fills and \code{\link[=scale_colour_lut]{scale_colour_lut()}} for outline strokes.
+Constructs a \code{\link[ggplot2]{scale_fill_manual}} or \code{\link[ggplot2]{scale_colour_manual}}
+mapping region labels or integer codes to the hexadecimal colors defined in a lookup table read
+with \code{\link{read_lut}()}.
+Use \code{\link[=scale_fill_lut]{scale_fill_lut()}} for brain raster fills and \code{\link[=scale_colour_lut]{scale_colour_lut()}} (or \code{\link[=scale_color_lut]{scale_color_lut()}})
+for outline strokes.
 }
 \examples{
 lut_file <- system.file("extdata", "Yeo2011_7Networks_ColorLUT.txt", package = "ggbrain")

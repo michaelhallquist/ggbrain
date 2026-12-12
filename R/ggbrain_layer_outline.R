@@ -10,6 +10,25 @@ outline_groups <- function(mapping, data) {
 
 is_discrete_colour <- function(x) is.factor(x) || is.character(x) || is.logical(x)
 
+outline_mapped_values <- function(layer, data, strict = TRUE) {
+  if (is.null(data) || !nrow(data)) return(NULL)
+  keep <- !is.na(data$value)
+  groups <- if (isTRUE(strict)) {
+    outline_groups(layer$mapping, data)
+  } else {
+    tryCatch(outline_groups(layer$mapping, data), error = function(e) NULL)
+  }
+  if (!is.null(groups)) {
+    groups <- rep_len(groups, nrow(data))
+    keep <- keep & !is.na(groups)
+  }
+  if (!any(keep)) {
+    return(mapped_fill_values(layer, data)[0L])
+  }
+  vals <- mapped_fill_values(layer, data[keep, , drop = FALSE])
+  unique(vals[!is.na(vals)])
+}
+
 # Outline strokes are painted as tiles. Adapt a private copy of the scale,
 # including the two component scales of a signed statistic.
 outline_scale_aesthetic <- function(scale, aesthetic) {
@@ -28,11 +47,8 @@ outline_scale_aesthetic <- function(scale, aesthetic) {
 #'   Note that this class is exported only for power users and rarely needs to be called directly
 #'     in typical use of the package. Instead, look at `geom_outline()`.
 #' @importFrom checkmate assert_data_frame assert_class assert_numeric assert_logical
-#' @importFrom ggplot2 scale_fill_gradient scale_fill_distiller .pt aes
 #' @importFrom Matrix sparseMatrix
 #' @importFrom imager as.cimg erode_square isoblur boundary px.circle dilate
-#' @importFrom dplyr group_by group_keys group_split
-#' @importFrom rlang as_label
 #' @return a `ggbrain_layer_outline` R6 class with fields related to a brain visual layer (relates to `geom_outline`)
 #' @export
 ggbrain_layer_outline <- R6::R6Class(
@@ -173,8 +189,16 @@ ggbrain_layer_outline <- R6::R6Class(
       if (missing(value)) return(private$pvt_fill)
       checkmate::assert_string(value)
       private$pvt_fill <- value
+      private$pvt_mapping$colour <- NULL
+      private$pvt_fill_column <- NULL
       private$pvt_has_fill <- TRUE
       if (is.null(private$pvt_size)) private$pvt_size <- 1L
+    },
+
+    #' @field color Alias for `colour`.
+    color = function(value) {
+      if (missing(value)) return(self$colour)
+      self$colour <- value
     },
 
     #' @field colour_scale A ggplot2 colour scale for the outline stroke.
@@ -182,10 +206,20 @@ ggbrain_layer_outline <- R6::R6Class(
       if (missing(value)) {
         return(outline_scale_aesthetic(private$pvt_fill_scale, "colour"))
       }
-      if (!inherits(value, "Scale") || !identical(value$aesthetics, "colour")) {
+      if (is.null(value)) {
+        private$set_scale(NULL)
+        return(invisible(NULL))
+      }
+      if (!inherits(value, "Scale") || !"colour" %in% value$aesthetics) {
         stop("colour_scale must be a ggplot2 scale_colour_*() scale.", call. = FALSE)
       }
       private$set_scale(outline_scale_aesthetic(value, "fill"))
+    },
+
+    #' @field color_scale Alias for `colour_scale`.
+    color_scale = function(value) {
+      if (missing(value)) return(self$colour_scale)
+      self$colour_scale <- value
     },
 
     #' @field size controls size of outline drawn around non-NA (valid) voxels
@@ -233,7 +267,7 @@ ggbrain_layer_outline <- R6::R6Class(
     initialize = function(name = NULL, definition = NULL, limits = NULL, breaks = NULL,
       show_legend = TRUE, interpolate = NULL, unify_scales = TRUE, alpha = NULL, mapping = ggplot2::aes(),
       colour = NULL, colour_scale = NULL, size = NULL, blur_edge=NULL, fill_holes = NULL, remove_specks = NULL,
-      trim_threads = NULL, dil_ero = NULL, data = NULL) {
+      trim_threads = NULL, dil_ero = NULL, data = NULL, color = NULL, color_scale = NULL) {
 
       # common initialization steps
       super$initialize(
@@ -242,6 +276,15 @@ ggbrain_layer_outline <- R6::R6Class(
       )
 
       # outline-specific initialization
+      if (!is.null(colour) && !is.null(color)) {
+        stop("Supply either colour or color, not both.", call. = FALSE)
+      }
+      if (!is.null(colour_scale) && !is.null(color_scale)) {
+        stop("Supply either colour_scale or color_scale, not both.", call. = FALSE)
+      }
+      colour <- colour %||% color
+      colour_scale <- colour_scale %||% color_scale
+
       if (!is.null(colour) && !is.null(mapping$colour)) {
         stop("Choose either a fixed colour or aes(colour = ...).", call. = FALSE)
       }
@@ -255,7 +298,6 @@ ggbrain_layer_outline <- R6::R6Class(
       
       # set default color of fixed outline if none provided
       if (isFALSE(private$pvt_has_fill) && is.null(self$mapping$colour)) {
-        message("No outline color or mapping set for geom_outline. Defaulting to cyan outline color.")
         self$colour <- "cyan"
       }
 

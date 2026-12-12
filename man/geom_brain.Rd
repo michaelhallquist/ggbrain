@@ -6,10 +6,10 @@
 \usage{
 geom_brain(
   definition = NULL,
+  mapping = NULL,
   name = NULL,
   fill = NULL,
   fill_scale = NULL,
-  mapping = NULL,
   limits = NULL,
   breaks = NULL,
   show_legend = TRUE,
@@ -28,19 +28,19 @@ geom_brain(
 \item{definition}{a character string of the contrast or image definition used to define this layer.
 Can be a simple image name (e.g., 'underlay') or a contrast string (e.g., \code{'overlay[overlay > 5]'})}
 
-\item{name}{the name of this layer, used for referencing in layer and panel modifications}
-
-\item{fill}{A character string indicating the color used to fill all non-NA pixels in this layer. This is used to set
-the fill color, in distinction to color mapping: \code{mapping=aes(fill=<variable>)}.}
-
-\item{fill_scale}{a ggplot scale_fill_* object used for mapping the fill column to the color of pixels in this layer.}
-
 \item{mapping}{A \code{\link[ggplot2:aes]{ggplot2::aes()}} mapping. Fill defaults to \code{value}; columns joined via
 \code{images(..., labels = ...)} can supply either categorical labels (character/factor) or
 continuous parcel-level statistics (numeric). Map \code{alpha} to a numeric expression using layer columns,
 aligned images, or named contrasts from \code{\link[=define]{define()}}. Layer columns take precedence.
 Without \code{alpha_cutoff}, mapped opacity must be between 0 and 1. Aligned images
 supply their numeric values, including zeros. Named contrasts use their computed masks.}
+
+\item{name}{the name of this layer, used for referencing in layer and panel modifications}
+
+\item{fill}{A character string indicating the color used to fill all non-NA pixels in this layer. This is used to set
+the fill color, in distinction to color mapping: \code{mapping=aes(fill=<variable>)}.}
+
+\item{fill_scale}{a ggplot scale_fill_* object used for mapping the fill column to the color of pixels in this layer.}
 
 \item{limits}{if provided, sets the upper and lower bounds on the scale}
 

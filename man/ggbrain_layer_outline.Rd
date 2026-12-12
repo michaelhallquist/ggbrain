@@ -20,7 +20,11 @@ in typical use of the package. Instead, look at \code{geom_outline()}.
 
     \item{\code{colour}}{Fixed stroke colour.}
 
+    \item{\code{color}}{Alias for \code{colour}.}
+
     \item{\code{colour_scale}}{A ggplot2 colour scale for the outline stroke.}
+
+    \item{\code{color_scale}}{Alias for \code{colour_scale}.}
 
     \item{\code{size}}{controls size of outline drawn around non-NA (valid) voxels}
 
@@ -74,7 +78,9 @@ in typical use of the package. Instead, look at \code{geom_outline()}.
   remove_specks = NULL,
   trim_threads = NULL,
   dil_ero = NULL,
-  data = NULL
+  data = NULL,
+  color = NULL,
+  color_scale = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -103,6 +109,8 @@ smooth it. This makes the layer less jagged in appearance and is akin to antiali
       \item{\code{dil_ero}}{the number of pixels to dilate (> 0) or erode (<0) the outline.}
       \item{\code{data}}{the data.frame containing image data for this layer. Must contain "dim1", "dim2",
 and "value" as columns}
+      \item{\code{color}}{Alias for \code{colour}.}
+      \item{\code{color_scale}}{Alias for \code{colour_scale}.}
     }
     \if{html}{\out{</div>}}
   }

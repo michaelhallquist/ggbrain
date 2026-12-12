@@ -68,7 +68,7 @@ plot(gg_obj)
 
 As we can see, however, the continuous values represent discrete parcels in the atlas. Thus, we may wish to use a categorical/discrete color scale to visualize things. As with base `ggplot2`, we can wrap the fill column in `factor` to force conversion to a discrete data type.
 
-Note that the numeric value of any image in a `ggbrain` object is always called `value`. And thus, for `geom_brain` and `geom_outline` objects, the default aesthetic mapping is `aes(fill=value)`.
+Note that the numeric value of any image in a `ggbrain` object is always called `value`. Thus, for `geom_brain` layers, the default aesthetic mapping is `aes(fill = value)` (whereas `geom_outline` defaults to an unmapped fixed stroke colour and accepts `aes(group = ..., colour = ...)`).
 
 ```{r fig.height=4.5, fig.width=7}
 gg_obj <- ggbrain() +
@@ -175,7 +175,7 @@ If we do not provide a color palette using the `fill_scale` argument, it default
 
 What if we wanted to use the same coloration as in the original Yeo et al. 2011 paper? These colors are provided in the `Yeo2011_7Networks_ColorLUT.txt` file from [FreeSurfer](https://surfer.nmr.mgh.harvard.edu/fswiki/CorticalParcellation_Yeo2011).
 
-`ggbrain` provides `read_lut()` to parse standard FreeSurfer, ITK-SNAP, and FSL/FSLeyes color lookup tables directly into a tidy `tibble` (`value`, `label`, `r`, `g`, `b`, `color`)—automatically dropping background `value == 0` entries by default—and `scale_fill_lut()` to turn that table into a named discrete fill or outline scale. When an atlas NIfTI uses the same integer codes as the LUT, you can pass the returned `tibble` straight to `images(..., labels = lut)` and use `scale_fill_lut(lut)`. Here, we attach the short network names used in our Schaefer lookup table (`network`) and pass `by = "network"` to `scale_fill_lut()`:
+`ggbrain` provides `read_lut()` to parse standard FreeSurfer, ITK-SNAP, and FSL/FSLeyes color lookup tables directly into a tidy `tibble` (`value`, `label`, `r`, `g`, `b`, `color`)—automatically dropping background `value == 0` entries by default—along with `scale_fill_lut()` for brain fills and `scale_colour_lut()` (or `scale_color_lut()`) for outline strokes. When an atlas NIfTI uses the same integer codes as the LUT, you can pass the returned `tibble` straight to `images(..., labels = lut)` and use `scale_fill_lut(lut)`. Here, we attach the short network names used in our Schaefer lookup table (`network`) and pass `by = "network"` to `scale_fill_lut()`:
 
 ```{r fig.height=3, fig.width=6}
 yeo_lut <- read_lut(system.file("extdata", "Yeo2011_7Networks_ColorLUT.txt", package = "ggbrain"))

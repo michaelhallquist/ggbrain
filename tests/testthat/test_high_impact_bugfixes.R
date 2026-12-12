@@ -151,6 +151,114 @@ test_that("geom_outline merges adjacent parcels sharing a group and supports fac
   expect_equal(a2, 0.5, tolerance = 1e-6)
 })
 
+test_that("geom_outline handles logical contrasts, omitted groups, colour/color aliases, and R6 resets", {
+  # Logical contrasts with mapped colour render both states cleanly
+  cont <- array(0, dim = c(8, 8, 2))
+  cont[2:4, 2:4, 1] <- 5
+  cont[5:7, 5:7, 1] <- 1
+  base_log <- ggbrain() + images(list(a = RNifti::asNifti(cont))) + slices("k = 1")
+
+  for (unify in c(TRUE, FALSE)) {
+    p_val <- render(base_log + geom_outline("a > 3", ggplot2::aes(colour = value), unify_scales = unify))
+    b_val <- ggplot2::ggplot_build(p_val[[1L]])
+    expect_false(anyNA(b_val$data[[1L]]$fill))
+    expect_length(unique(b_val$data[[1L]]$fill), 2L)
+
+    p_grp <- render(base_log + geom_outline("a > 3", ggplot2::aes(group = value, colour = value), unify_scales = unify))
+    b_grp <- ggplot2::ggplot_build(p_grp[[1L]])
+    expect_false(anyNA(b_grp$data[[1L]]$fill))
+    expect_length(unique(b_grp$data[[1L]]$fill), 2L)
+
+    p_fac <- render(base_log + geom_outline("a > 3", ggplot2::aes(colour = factor(value)), unify_scales = unify))
+    b_fac <- ggplot2::ggplot_build(p_fac[[1L]])
+    expect_false(anyNA(b_fac$data[[1L]]$fill))
+    expect_setequal(b_fac$plot$scales$get_scales("fill")$get_limits(), c("FALSE", "TRUE"))
+  }
+
+  # Omitted NA-group and NA-value pixels do not pollute unified or default scales
+  arr <- array(0, dim = c(10, 10, 2))
+  arr[2:4, 2:4, 1] <- 1
+  arr[5:7, 2:4, 1] <- 2
+  arr[2:4, 6:8, 1] <- 3
+  arr[2:4, 2:4, 2] <- 2
+  arr[6:8, 6:8, 2] <- 4
+  lb <- data.frame(
+    value = 1:4,
+    network = factor(c("HiddenNet", "NetA", "NetB", "NetC"),
+                     levels = c("HiddenNet", "NetA", "NetB", "NetC", "UnusedNet")),
+    grp = c(NA_character_, "G1", "G2", "G3"),
+    beta_hi = c(100, 2.5, 1.0, 4.0),
+    beta_neg = c(-5.0, 2.0, 3.0, 4.0),
+    stringsAsFactors = FALSE
+  )
+  base_atlas <- ggbrain() + images(list(atlas = RNifti::asNifti(arr)), labels = lb) + slices(c("k = 1", "k = 2"))
+
+  p_hi <- render(base_atlas + geom_outline("atlas", ggplot2::aes(group = grp, colour = beta_hi)))
+  expect_equal(p_hi[[1L]]$scales$get_scales("fill")$get_limits(), c(1, 4))
+
+  for (unify in c(TRUE, FALSE)) {
+    g_neg <- base_atlas + geom_outline("atlas", ggplot2::aes(group = grp, colour = beta_neg), unify_scales = unify)
+    render(g_neg)
+    ol <- g_neg$ggb_plot$.__enclos_env__$private$pvt_ggbrain_panels[[1L]]$get_layers()[[1L]]
+    expect_false(ol$bisided)
+  }
+
+  p_disc <- render(base_atlas + geom_outline("atlas", ggplot2::aes(group = grp, colour = network)))
+  expect_equal(p_disc[[1L]]$scales$get_scales("fill")$get_limits(), c("NetA", "NetB", "NetC"))
+
+  # Explicit drop = FALSE preserves unused factor levels on discrete scales
+  p_keep <- render(base_atlas + geom_outline(
+    "atlas", ggplot2::aes(group = grp, colour = network),
+    colour_scale = ggplot2::scale_colour_manual(
+      values = c(HiddenNet = "grey", NetA = "red", NetB = "blue", NetC = "green", UnusedNet = "orange"),
+      drop = FALSE
+    )
+  ))
+  expect_true("UnusedNet" %in% p_keep[[1L]]$scales$get_scales("fill")$get_limits())
+
+  # Expressions evaluated on NA background pixels do not leak "RNA" into discrete scale
+  p_expr <- render(base_atlas + geom_outline("atlas", ggplot2::aes(colour = paste0("R", value))))
+  expect_setequal(p_expr[[1L]]$scales$get_scales("fill")$get_limits(), c("R1", "R2", "R3", "R4"))
+
+  # American spelling aliases, dual-aesthetic scales, silent cyan default, and geom_brain mapping order
+  expect_silent(g_default <- base_atlas + geom_outline("atlas", ggplot2::aes(group = value)))
+  expect_identical(g_default$ggb_layers[[1L]]$colour, "cyan")
+
+  p_us <- render(base_atlas + geom_outline("atlas", ggplot2::aes(group = value), color = "magenta"))
+  expect_identical(unique(ggplot2::ggplot_build(p_us[[1L]])$data[[1L]]$fill), "magenta")
+
+  sc_us <- ggplot2::scale_color_manual(values = c(HiddenNet = "grey", NetA = "red", NetB = "blue", NetC = "green"))
+  p_us_sc <- render(base_atlas + geom_outline("atlas", ggplot2::aes(color = network), color_scale = sc_us))
+  expect_setequal(unique(ggplot2::ggplot_build(p_us_sc[[1L]])$data[[1L]]$fill), c("grey", "red", "blue"))
+
+  sc_dual <- ggplot2::scale_colour_manual(
+    values = c(HiddenNet = "grey", NetA = "red", NetB = "blue", NetC = "green"),
+    aesthetics = c("colour", "fill")
+  )
+  expect_no_error(render(base_atlas + geom_outline("atlas", ggplot2::aes(colour = network), colour_scale = sc_dual)))
+
+  expect_error(geom_outline("atlas", colour = "red", color = "blue"), "not both")
+  expect_error(geom_outline("atlas", colour_scale = sc_us, color_scale = sc_us), "not both")
+
+  # geom_brain accepts mapping as its second positional argument, matching geom_outline
+  expect_no_error(render(base_atlas + geom_brain("atlas", ggplot2::aes(fill = network))))
+
+  # R6 active bindings: switching to fixed colour clears mapping$colour, and colour_scale <- NULL resets
+  l_r6 <- ggbrain_layer_outline$new(
+    definition = "atlas",
+    mapping = ggplot2::aes(group = network, colour = grp),
+    colour_scale = sc_us
+  )
+  l_r6$colour_scale <- NULL
+  expect_null(l_r6$colour_scale)
+  l_r6$color <- "yellow"
+  expect_identical(l_r6$colour, "yellow")
+  expect_null(l_r6$mapping$colour)
+  g_r6 <- base_atlas$clone(deep = TRUE)
+  g_r6$add_layers(list(l_r6))
+  expect_identical(unique(ggplot2::ggplot_build(render(g_r6)[[1L]])$data[[1L]]$fill), "yellow")
+})
+
 test_that("chained define() contrasts and complex contrast_parser expressions work", {
   a <- RNifti::asNifti(array(1:8, dim = c(2, 2, 2)))
   b <- RNifti::asNifti(array(rep(2, 8), dim = c(2, 2, 2)))

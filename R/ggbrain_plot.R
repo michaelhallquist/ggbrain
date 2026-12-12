@@ -367,14 +367,19 @@ ggbrain_plot <- R6::R6Class(
         if (!outline && !is.numeric(source_data[[column]])) next
 
         by_slice <- lapply(slice_df$slice_data, function(slice) {
-          unique(mapped_fill_values(layer, slice[[layer$source]]))
+          if (outline) {
+            outline_mapped_values(layer, slice[[layer$source]])
+          } else {
+            unique(mapped_fill_values(layer, slice[[layer$source]]))
+          }
         })
         if (outline && is_discrete_colour(by_slice[[1L]])) {
           scale <- layer$fill_scale %||% ggplot2::scale_fill_brewer(palette = "Set3")
-          scale$drop <- FALSE
           scale$na.translate <- FALSE
           for (v in by_slice) scale$train(v)
-          scale$limits <- scale$get_limits()
+          lims <- scale$get_limits()
+          if (length(lims) > 0L) scale$limits <- lims
+          scale$drop <- FALSE
           layer$fill_scale <- scale
           next
         }
@@ -431,9 +436,10 @@ ggbrain_plot <- R6::R6Class(
             layer_data <- dplyr::left_join(layer_data, unique(alpha_data), by = c("dim1", "dim2"))
           }
 
-          # Logical outlines trace only the voxels inside the mask.
+          # Unmapped logical outlines trace only the voxels inside the mask.
           if (inherits(l_obj, "ggbrain_layer_outline") &&
-              is.logical(layer_data$value) && !isTRUE(l_obj$categorical_fill)) {
+              is.logical(layer_data$value) &&
+              is.null(l_obj$mapping$colour) && is.null(l_obj$mapping$group)) {
             layer_data$value <- ifelse(!is.na(layer_data$value) & layer_data$value, 1, NA_real_)
           }
 
