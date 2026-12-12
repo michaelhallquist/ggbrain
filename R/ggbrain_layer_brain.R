@@ -69,7 +69,7 @@ ggbrain_layer_brain <- R6::R6Class(
         private$pvt_mapping
       } else {
         checkmate::assert_class(value, "uneval")
-        if (!is.null(value$outline)) {
+        if (!is.null(value$outline) || !is.null(value$colour)) {
           stop("geom_brain() supports fill and alpha mappings. Use geom_outline() for outlines.")
         }
         mapped_alpha <- !is.null(value$alpha) || !is.null(private$alpha_cutoff)

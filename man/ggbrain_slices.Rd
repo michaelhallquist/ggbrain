@@ -3,6 +3,9 @@
 \name{ggbrain_slices}
 \alias{ggbrain_slices}
 \title{R6 class for managing slice data for ggbrain plots}
+\value{
+A \code{ggbrain_slices} R6 class object containing extracted slice data and metadata.
+}
 \description{
 R6 class for managing slice data for ggbrain plots
 }

@@ -3,6 +3,9 @@
 \name{sort_mat}
 \alias{sort_mat}
 \title{Sort Matrix by Column}
+\usage{
+sort_mat(x, col)
+}
 \arguments{
 \item{x}{A \code{matrix} to sort}
 

@@ -238,27 +238,30 @@ read_lut <- function(file, format = c("auto", "freesurfer", "itksnap", "fsl"), d
   out
 }
 
-#' Build a manual ggplot2 fill scale from a color lookup table (LUT)
+#' Build manual ggplot2 fill and color scales from a color lookup table (LUT)
 #'
-#' Constructs a \code{\link[ggplot2]{scale_fill_manual}} mapping region labels or integer
-#' codes to the hexadecimal colors defined in a lookup table read with \code{\link{read_lut}()}.
-#' Works for both \code{fill_scale} in \code{\link{geom_brain}()} and \code{outline_scale}
-#' in \code{\link{geom_outline}()}.
+#' Constructs a \code{\link[ggplot2]{scale_fill_manual}} or \code{\link[ggplot2]{scale_color_manual}}
+#' mapping region labels or integer codes to the hexadecimal colors defined in a lookup table read
+#' with \code{\link{read_lut}()}.
+#' Use [scale_fill_lut()] for brain raster fills and [scale_color_lut()]
+#' for outline strokes.
 #'
 #' @param lut Either a \code{data.frame} (typically returned by \code{\link{read_lut}()})
 #'   containing a \code{color} column and the column named in \code{by}, or a path to a LUT
 #'   file to be parsed with \code{\link{read_lut}()}.
-#' @param name Optional scale title passed to \code{\link[ggplot2]{scale_fill_manual}()}.
+#' @param name Optional scale title passed to \code{\link[ggplot2]{scale_fill_manual}()} or
+#'   \code{\link[ggplot2]{scale_color_manual}()}.
 #'   Defaults to \code{ggplot2::waiver()}, which falls back to the layer name in \code{ggbrain}.
 #' @param by Character string naming the column in \code{lut} used as keys for the color
 #'   mapping. Defaults to \code{"label"} (for \code{aes(fill = label)}); use \code{"value"}
 #'   when mapping integer atlas values directly (e.g., \code{aes(fill = factor(value))}),
 #'   or any custom column name present in \code{lut}.
 #' @param na.value Color used for missing values. Defaults to \code{"transparent"}.
-#' @param ... Additional arguments passed to \code{\link[ggplot2]{scale_fill_manual}()}
+#' @param ... Additional arguments passed to \code{\link[ggplot2]{scale_fill_manual}()} or
+#'   \code{\link[ggplot2]{scale_color_manual}()}
 #'   (e.g., \code{breaks}, \code{labels}, \code{limits}, \code{drop}, \code{guide}).
 #'
-#' @return A discrete \code{ggplot2} fill scale (\code{ScaleDiscrete}) mapping \code{by}
+#' @return A discrete \code{ggplot2} fill or color scale (\code{ScaleDiscrete}) mapping \code{by}
 #'   keys to LUT hex colors.
 #'
 #' @examples
@@ -276,6 +279,20 @@ read_lut <- function(file, format = c("auto", "freesurfer", "itksnap", "fsl"), d
 #' @importFrom stats setNames
 #' @export
 scale_fill_lut <- function(lut, name = ggplot2::waiver(), by = "label", na.value = "transparent", ...) {
+  ggplot2::scale_fill_manual(name = name, values = lut_palette(lut, by), na.value = na.value, ...)
+}
+
+#' @rdname scale_fill_lut
+#' @export
+scale_colour_lut <- function(lut, name = ggplot2::waiver(), by = "label", na.value = "transparent", ...) {
+  ggplot2::scale_colour_manual(name = name, values = lut_palette(lut, by), na.value = na.value, ...)
+}
+
+#' @rdname scale_fill_lut
+#' @export
+scale_color_lut <- scale_colour_lut
+
+lut_palette <- function(lut, by) {
   if (checkmate::test_string(lut)) {
     lut <- read_lut(lut)
   }
@@ -313,6 +330,5 @@ scale_fill_lut <- function(lut, name = ggplot2::waiver(), by = "label", na.value
     cols <- cols[keep]
   }
 
-  values <- stats::setNames(cols, keys)
-  ggplot2::scale_fill_manual(name = name, values = values, na.value = na.value, ...)
+  stats::setNames(cols, keys)
 }

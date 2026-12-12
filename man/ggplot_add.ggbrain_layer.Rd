@@ -15,6 +15,9 @@
 
 \item{...}{additional arguments, not currently used}
 }
+\value{
+A modified \code{ggplot} object with the layer added.
+}
 \description{
 S3 method to support adding ggbrain_layer objects to an existing ggplot object
 }

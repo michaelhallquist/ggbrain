@@ -14,9 +14,8 @@
 //' @details This is an internal function used by geom_outline to clean up outlines.
 //'   Uses an iterative approach with an explicit stack to avoid stack overflow on large images.
 //' @author Michael Hallquist
-
+//' @keywords internal
 // [[Rcpp::export]]
-
 void flood_fill(LogicalMatrix& im, const int x, const int y, const int& r, const int& c) {
   // Use an explicit stack to avoid call stack overflow on large images
   std::stack<std::pair<int, int>> stk;

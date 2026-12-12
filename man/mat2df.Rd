@@ -3,6 +3,9 @@
 \name{mat2df}
 \alias{mat2df}
 \title{Fast conversion of 2D mat to 3-column data.frame with dim1, dim2, value}
+\usage{
+mat2df(mat, na_zeros = FALSE)
+}
 \arguments{
 \item{mat}{A \code{matrix} to convert to data.frame}
 

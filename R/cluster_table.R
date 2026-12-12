@@ -15,7 +15,6 @@ find_cluster_peaks <- function(vox_idx, dims, values, affine_mm, subpeaks = FALS
   mags <- abs(vals)
 
   # Primary peak: largest absolute value, breaking ties by array order
-  # (matches select_cluster_voxels(..., slice_at = "peak"))
   primary_pos <- which.max(mags)
   selected <- primary_pos
 
@@ -222,15 +221,10 @@ empty_overlap_table <- function(include_source = FALSE) {
   tibble::as_tibble(cols)
 }
 
-# Internal helper: compute cluster table for a single definition/spec
-compute_cluster_table_for_spec <- function(
-  img_obj,
-  definition,
-  contrasts = NULL,
-  nclusters = Inf,
-  min_clust_size = 1L,
-  nn = 3L,
-  sided = "bisided",
+# Summarize a resolved statistic without changing membership or cluster IDs.
+summarize_clusters <- function(
+  analysis,
+  n = Inf,
   atlas_info = NULL,
   subpeaks = FALSE,
   min_peak_dist = 12,
@@ -243,40 +237,19 @@ compute_cluster_table_for_spec <- function(
   has_atlas <- !is.null(atlas_info)
   include_source <- !is.null(source_label)
 
-  evaluated <- evaluate_definition_3d(img_obj, definition, contrasts = contrasts)
-  contrast_values <- evaluated$values
-  masked_vol <- evaluated$mask
-  reference_image <- evaluated$reference_image
-
-  if (identical(sided, "bisided")) {
-    cluster_info <- find_bisided_3d_clusters(
-      masked_vol, contrast_values, min_size = min_clust_size, nn = nn,
-      return_labels = TRUE, zero_tol = img_obj$zero_tol
-    )
-  } else {
-    cluster_info <- find_3d_clusters(
-      masked_vol, min_size = min_clust_size, nn = nn, return_labels = TRUE
-    )
-    cluster_info$side <- rep("two_sided", nrow(cluster_info))
-  }
-
-  labeled_volume <- attr(cluster_info, "labeled_volume")
+  cluster_info <- analysis$info
+  labeled_volume <- analysis$labels
+  contrast_values <- analysis$values
   if (nrow(cluster_info) == 0L || is.null(labeled_volume)) {
     return(list(
       clusters = empty_cluster_table(has_atlas = has_atlas, subpeaks = subpeaks, include_source = include_source),
-      overlap = empty_overlap_table(include_source = include_source)
+      overlap = empty_overlap_table(include_source = include_source),
+      xform_code = attr(analysis$affine_mm, "code")
     ))
   }
 
-  # Sort clusters by descending size (breaking ties deterministically by cluster_id)
-  cluster_info <- cluster_info[order(-cluster_info$size, cluster_info$cluster_id), , drop = FALSE]
-  if (is.finite(nclusters) && nrow(cluster_info) > nclusters) {
-    cluster_info <- cluster_info[seq_len(as.integer(nclusters)), , drop = FALSE]
-  }
-  cluster_info$cluster_index <- seq_len(nrow(cluster_info))
-
-  nii_head <- img_obj$get_headers(img_names = reference_image, drop = TRUE)
-  affine_mm <- nifti_affine_mm(nii_head)
+  if (is.finite(n)) cluster_info <- head(cluster_info, n)
+  affine_mm <- analysis$affine_mm
   voxel_vol_mm3 <- abs(det(affine_mm[1:3, 1:3, drop = FALSE]))
 
   com_voxels <- as.matrix(cluster_info[, c("com_i", "com_j", "com_k"), drop = FALSE])
@@ -297,7 +270,7 @@ compute_cluster_table_for_spec <- function(
     vox_idx <- voxels_by_id[[ii]]
     cl_size <- as.integer(cluster_info$size[ii])
     cl_side <- as.character(cluster_info$side[ii])
-    cl_idx <- as.integer(cluster_info$cluster_index[ii])
+    cl_idx <- as.integer(cluster_info$cluster_id[ii])
 
     peaks_df <- find_cluster_peaks(
       vox_idx = vox_idx,
@@ -460,31 +433,19 @@ build_cluster_table_note <- function(specs, xform_codes, atlas = NULL, subpeaks 
 
 #' Extract a publication-ready table of 3D clusters and peaks from a ggbrain object
 #'
-#' @description Computes a tidy table of 3D connected clusters—including voxel counts, physical
+#' @description Computes a tidy table of 3D connected clusters -- including voxel counts, physical
 #'   volumes (\code{mm^3}), peak and mean statistics, peak and center-of-mass world coordinates,
 #'   hemisphere labels, optional distance-separated local sub-peaks, and optional anatomical atlas
-#'   labeling/overlap—from a `ggb` object built with [ggbrain()].
+#'   labeling/overlap -- from a `ggb` object built with [ggbrain()].
 #'
 #' @param x A `ggb` object created with [ggbrain()] (e.g., `ggbrain() + images(...) + ...`).
 #'   `cluster_table()` does not modify `x`, so plot specifications remain directly plottable with
 #'   `plot(x)` or [render()].
-#' @param definition Optional character string giving an image or contrast definition to cluster
-#'   (e.g., `"stat[abs(stat) > 3]"` or a name created with [define()]). Mutually exclusive with
-#'   `layer`. If both `definition` and `layer` are `NULL`, `cluster_table()` inherits any cluster
-#'   specifications already attached to `x` via [cluster_slices()] or [geom_brain_clusterized()].
-#' @param layer Optional name of a layer in `x` whose definition should be clustered. Mutually
-#'   exclusive with `definition`.
-#' @param nclusters Optional maximum number of clusters to retain (ranked by descending voxel count).
-#'   When inheriting from `cluster_slices()` / `geom_brain_clusterized()`, defaults to the spec's
-#'   `nclusters`; otherwise defaults to `Inf` (all surviving clusters).
-#' @param min_clust_size Optional minimum cluster size in voxels. Defaults to the inherited spec's
-#'   `min_clust_size` when available, or `1L`.
-#' @param nn Optional 3D neighborhood connectivity: `1` (6-connected faces), `2` (18-connected
-#'   faces/edges), or `3` (26-connected faces/edges/corners). Defaults to the inherited spec's `nn`
-#'   when available, or `3L`.
-#' @param sided Optional sidedness: `"bisided"` (positive and negative surviving voxels clustered
-#'   separately) or `"two_sided"`. Defaults to the inherited spec's `sided` when available, or
-#'   `"bisided"`.
+#' @param stat Name assigned by [define()] to a [cluster_voxels()] result. By default, report every
+#'   statistic once. Multiple results are distinguished by `cluster_source`.
+#' @param n Maximum number of clusters per statistic, in decreasing size order.
+#'   Defaults to all retained clusters. This limit is independent of slice and
+#'   layer selection and applies before adding sub-peaks.
 #' @param atlas Optional name of an atlas image in `x` (added via [images()]) to annotate peak
 #'   regions and cluster percent overlap.
 #' @param label_column Optional column name in the label table attached to `atlas` (e.g.,
@@ -507,16 +468,9 @@ build_cluster_table_note <- function(specs, xform_codes, atlas = NULL, subpeaks 
 #'   tibble including `pct_cluster` and `pct_parcel`). Default: `FALSE`.
 #'
 #' @details
-#' `cluster_table()` is a pure extractor on a `ggb` object, so the `+` grammar always preserves
-#' a `ggbrain` specification as a plottable object rather than morphing it into a data frame:
-#' \enumerate{
-#'   \item **From a plot specification**: pass an existing `brain` object as `cluster_table(brain)`
-#'     to extract a table inheriting any [cluster_slices()] or [geom_brain_clusterized()] settings,
-#'     guaranteed to match the rendered figure while keeping `brain` plottable via `plot(brain)`
-#'     or [render()].
-#'   \item **No-plot specification**: build a lightweight `spec <- ggbrain() + images(...) + define(...)`
-#'     object (omitting `slices()` and `geom_brain()`) and pass it to `cluster_table(spec, definition = ...)`.
-#' }
+#' Define membership with [define()] and [cluster_voxels()] before calling `cluster_table()`.
+#' No rendering, layers or slice selection are required. The `cluster_index`
+#' is the integer value of the named cluster image and matches its `cluster_id`.
 #'
 #' Hemisphere labels (`"L"`, `"R"`, `"Midline"`, and `"Bilateral"` for primary clusters with at
 #' least 25% of voxels in each hemisphere outside `midline_tol`) are inferred from NIfTI RAS+ world
@@ -532,9 +486,9 @@ build_cluster_table_note <- function(specs, xform_codes, atlas = NULL, subpeaks 
 #'   list with `clusters` and `overlap` tibbles).
 #'
 #' @examples
-#' t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
-#' pe <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
-#' atlas_file <- system.file("extdata", "Schaefer_200_7networks_2009c_2mm.nii.gz", package = "ggbrain")
+#' t1 <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
+#' pe <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
+#' atlas_file <- system.file("extdata", "Schaefer_200_7networks_2009c_pe_grid.nii.gz", package = "ggbrain")
 #' atlas_csv <- system.file("extdata", "Schaefer_200_7networks_labels.csv", package = "ggbrain")
 #' atlas_labs <- read.csv(atlas_csv)
 #' atlas_labs$value <- atlas_labs$roi_num
@@ -542,12 +496,11 @@ build_cluster_table_note <- function(specs, xform_codes, atlas = NULL, subpeaks 
 #' # 1. Build a ggbrain specification (no slices/layers required) and extract clusters
 #' spec <- ggbrain() +
 #'   images(c(underlay = t1, pe = pe, atlas = atlas_file), labels = list(atlas = atlas_labs)) +
-#'   define(active := pe[abs(pe) > 3])
+#'   define(active := pe[abs(pe) > 3]) +
+#'   define(clusters := cluster_voxels(active, min_clust_size = 40))
 #'
 #' tbl <- cluster_table(
 #'   spec,
-#'   definition = "active",
-#'   min_clust_size = 40,
 #'   atlas = "atlas",
 #'   label_column = "schaefer_region",
 #'   subpeaks = TRUE,
@@ -576,12 +529,8 @@ build_cluster_table_note <- function(specs, xform_codes, atlas = NULL, subpeaks 
 #' @export
 cluster_table <- function(
   x,
-  definition = NULL,
-  layer = NULL,
-  nclusters = NULL,
-  min_clust_size = NULL,
-  nn = NULL,
-  sided = NULL,
+  stat = NULL,
+  n = Inf,
   atlas = NULL,
   label_column = NULL,
   subpeaks = FALSE,
@@ -599,20 +548,16 @@ cluster_table <- function(
     )
   }
 
-  if (!is.null(layer) && !is.null(definition)) {
-    stop("Specify either 'layer' or 'definition', not both.")
+  checkmate::assert_string(stat, min.chars = 1L, null.ok = TRUE)
+  if (!identical(n, Inf) && !checkmate::test_count(n, positive = TRUE)) {
+    stop("n must be a positive integer or Inf.")
   }
-  checkmate::assert_string(definition, null.ok = TRUE)
-  checkmate::assert_string(layer, null.ok = TRUE)
-  if (!is.null(nclusters)) {
-    if (!is.numeric(nclusters) || length(nclusters) != 1L || is.na(nclusters) || nclusters < 1) {
-      stop("nclusters must be a positive integer or Inf.")
-    }
-    if (is.finite(nclusters)) checkmate::assert_count(nclusters, positive = TRUE)
+  if (!length(x$ggb_cluster_stats)) {
+    stop("No cluster statistic found. Use define(regions := cluster_voxels(image)) before calling cluster_table().")
   }
-  checkmate::assert_count(min_clust_size, positive = TRUE, null.ok = TRUE)
-  if (!is.null(nn)) checkmate::assert_choice(nn, c(1L, 2L, 3L))
-  if (!is.null(sided)) sided <- normalize_cluster_sided(sided)
+  if (!is.null(stat) && !stat %in% names(x$ggb_cluster_stats)) {
+    stop("Unknown cluster statistic '", stat, "'. Define it with define(regions := cluster_voxels(image)) first.")
+  }
   checkmate::assert_string(atlas, null.ok = TRUE)
   checkmate::assert_string(label_column, null.ok = TRUE)
   checkmate::assert_flag(subpeaks)
@@ -635,69 +580,26 @@ cluster_table <- function(
     do.call(img$add_labels, x$ggb_image_labels)
   }
 
+  stats <- resolve_cluster_stats(x, img)
   atlas_info <- if (!is.null(atlas)) {
     prepare_atlas_lookup(img, atlas = atlas, label_column = label_column)
   } else {
     NULL
   }
 
-  resolve_layer_def <- function(layer_name) {
-    layers <- x$ggb_layers
-    if (is.null(layers) || length(layers) == 0L) {
-      stop(glue::glue("Layer '{layer_name}' requested, but no layers have been added to the ggbrain object."))
+  requested <- stat %||% names(x$ggb_cluster_stats)
+  results <- lapply(requested, function(name) {
+    analysis <- get_cluster_stat(stats, name)
+    source_label <- if (length(requested) > 1L) name
+    if (is.null(atlas_info) && !subpeaks && midline_tol == 4) {
+      result <- analysis$report
+      if (is.finite(n)) result$clusters <- head(result$clusters, n)
+      if (!is.null(source_label)) result$clusters$cluster_source <- rep(source_label, nrow(result$clusters))
+      return(result)
     }
-    layer_names <- vapply(layers, function(l) l$name, character(1L))
-    match_idx <- which(layer_names == layer_name)
-    if (length(match_idx) == 0L) {
-      stop(glue::glue(
-        "Layer '{layer_name}' not found. Available layers: {paste(layer_names, collapse = ', ')}"
-      ))
-    }
-    layers[[match_idx[1L]]]$definition
-  }
-
-  # Build list of specs to evaluate: explicit definition/layer OR inherited from ggb_cluster_slices
-  specs_to_run <- list()
-  if (!is.null(definition) || !is.null(layer)) {
-    def_str <- if (!is.null(layer)) resolve_layer_def(layer) else definition
-    specs_to_run[[1L]] <- list(
-      definition = def_str,
-      nclusters = nclusters %||% Inf,
-      min_clust_size = min_clust_size %||% 1L,
-      nn = nn %||% 3L,
-      sided = sided %||% "bisided",
-      source_label = NULL
-    )
-  } else if (!is.null(x$ggb_cluster_slices) && length(x$ggb_cluster_slices) > 0L) {
-    multi_specs <- length(x$ggb_cluster_slices) > 1L
-    specs_to_run <- lapply(x$ggb_cluster_slices, function(sp) {
-      def_str <- if (!is.null(sp$layer)) resolve_layer_def(sp$layer) else sp$definition
-      src_lbl <- if (multi_specs) (sp$cluster_layer_name %||% sp$layer %||% sp$definition) else NULL
-      list(
-        definition = def_str,
-        nclusters = nclusters %||% sp$nclusters %||% Inf,
-        min_clust_size = min_clust_size %||% sp$min_clust_size %||% 1L,
-        nn = nn %||% sp$nn %||% 3L,
-        sided = sided %||% sp$sided %||% "bisided",
-        source_label = src_lbl
-      )
-    })
-  } else {
-    stop(
-      "No cluster specification found in the ggbrain object. ",
-      "Supply 'definition' or 'layer', or add cluster_slices() / geom_brain_clusterized() first."
-    )
-  }
-
-  results <- lapply(specs_to_run, function(sp) {
-    compute_cluster_table_for_spec(
-      img_obj = img,
-      definition = sp$definition,
-      contrasts = x$ggb_contrasts,
-      nclusters = sp$nclusters,
-      min_clust_size = sp$min_clust_size,
-      nn = sp$nn,
-      sided = sp$sided,
+    summarize_clusters(
+      analysis = analysis,
+      n = n,
       atlas_info = atlas_info,
       subpeaks = subpeaks,
       min_peak_dist = min_peak_dist,
@@ -705,7 +607,7 @@ cluster_table <- function(
       midline_tol = midline_tol,
       overlap_top_n = overlap_top_n,
       min_overlap_pct = min_overlap_pct,
-      source_label = sp$source_label
+      source_label = source_label
     )
   })
 
@@ -713,7 +615,7 @@ cluster_table <- function(
   class(clusters_tbl) <- c("ggbrain_cluster_table", setdiff(class(clusters_tbl), "ggbrain_cluster_table"))
   xform_codes <- vapply(results, function(r) as.integer(r$xform_code %||% 0L), integer(1L))
   attr(clusters_tbl, "table_note") <- build_cluster_table_note(
-    specs = specs_to_run,
+    specs = x$ggb_cluster_stats[requested],
     xform_codes = xform_codes,
     atlas = atlas,
     subpeaks = subpeaks,
@@ -836,11 +738,11 @@ build_cluster_flextable <- function(out, coords = "peak", stat_name = "Peak",
 #'   `flextable` object when `output = "flextable"`.
 #'
 #' @examples
-#' t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
-#' pe <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+#' t1 <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
+#' pe <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
 #'
 #' spec <- ggbrain() + images(c(underlay = t1, pe = pe))
-#' tbl <- cluster_table(spec, definition = "pe[abs(pe) > 3]", min_clust_size = 40, subpeaks = TRUE)
+#' tbl <- cluster_table(spec + define(clusters := cluster_voxels(pe[abs(pe) > 3], min_clust_size = 40)), subpeaks = TRUE)
 #'
 #' # Plain formatted tibble (e.g., for knitr::kable or gt)
 #' format_cluster_table(tbl, stat_name = "z", coord_digits = 0)
@@ -1026,11 +928,11 @@ format_cluster_table <- function(
 #' @return Invisibly returns the normalized path to the written file.
 #'
 #' @examples
-#' t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
-#' pe <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+#' t1 <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
+#' pe <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
 #'
 #' spec <- ggbrain() + images(c(underlay = t1, pe = pe))
-#' tbl <- cluster_table(spec, definition = "pe[abs(pe) > 3]", min_clust_size = 40)
+#' tbl <- cluster_table(spec + define(clusters := cluster_voxels(pe[abs(pe) > 3], min_clust_size = 40)))
 #'
 #' # Always available: CSV export
 #' out_csv <- tempfile(fileext = ".csv")

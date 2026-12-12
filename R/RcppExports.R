@@ -10,8 +10,7 @@
 #'
 #' @details This is an internal function used by geom_outline to clean up outlines
 #' @author Michael Hallquist
-NULL
-
+#' @keywords internal
 count_neighbors <- function(im, diagonal = TRUE) {
     .Call(`_ggbrain_count_neighbors`, im, diagonal)
 }
@@ -30,8 +29,6 @@ count_neighbors <- function(im, diagonal = TRUE) {
 #' This is a much faster version of the acast function from \code{reshape2} that works only on 2-D matrix conversions.
 #' @return The matrix form of the keyed data.frame object
 #' @keywords internal
-NULL
-
 df2mat <- function(df, replace_na = NULL) {
     .Call(`_ggbrain_df2mat`, df, replace_na)
 }
@@ -43,12 +40,11 @@ df2mat <- function(df, replace_na = NULL) {
 #' @param nedges An integer specifying how many starting points along the edge to use for
 #'   filling TRUE. The starts are northwest (1), southwest (2), southeast (3), and northeast (4).
 #'   The compute time increases with the number of starts.
-#' @return A matrix of the same size as \code{im} containing the number of neighboring pixels
+#' @return A logical matrix of the same size as \code{im} with exterior \code{FALSE} pixels flood-filled to \code{TRUE}
 #'
 #' @details This is an internal function used by geom_outline to clean up outlines
 #' @author Michael Hallquist
-NULL
-
+#' @keywords internal
 fill_from_edge <- function(im, nedges = 2L) {
     .Call(`_ggbrain_fill_from_edge`, im, nedges)
 }
@@ -56,11 +52,11 @@ fill_from_edge <- function(im, nedges = 2L) {
 #' This function finds 'threads' hanging off of the edges of blobs in an image, allowing the user to trim them
 #'
 #' @name find_threads
-#' @param im A numeric matrix representing an image, with non-zero values representing pixels to display
+#' @param img A numeric matrix representing an image, with non-zero values representing pixels to display
 #' @param min_neighbors the minimum number of neighbors a pixel must have to be retained
 #' @param maxit the maximum number of iterations to run the thread trimming algorithm. Default: 15.
 #' @param diagonal Whether to count diagonal elements as valid neighbors
-#' @return A logical matrix matrix of the same size as \code{im} containing the number of neighboring pixels
+#' @return A logical matrix of the same size as \code{img} indicating pixels identified as threads (\code{TRUE})
 #'
 #' @details This algorithm runs count_neighbors iteratively until no pixel exceeds the trimming threshold \code{min_neighbors}
 #'   or the maximum number of iterations, \code{maxit}, is reached.
@@ -70,8 +66,7 @@ fill_from_edge <- function(im, nedges = 2L) {
 #'   The algorithm computes neighbor counts once initially, then uses incremental updates when pixels are removed.
 #'   This avoids redundant full-matrix scans on each iteration, providing significant speedup for large images.
 #' @author Michael Hallquist
-NULL
-
+#' @keywords internal
 find_threads <- function(img, min_neighbors = 2L, maxit = 15L, diagonal = FALSE) {
     .Call(`_ggbrain_find_threads`, img, min_neighbors, maxit, diagonal)
 }
@@ -89,8 +84,7 @@ find_threads <- function(img, min_neighbors = 2L, maxit = 15L, diagonal = FALSE)
 #' @details This is an internal function used by geom_outline to clean up outlines.
 #'   Uses an iterative approach with an explicit stack to avoid stack overflow on large images.
 #' @author Michael Hallquist
-NULL
-
+#' @keywords internal
 flood_fill <- function(im, x, y, r, c) {
     invisible(.Call(`_ggbrain_flood_fill`, im, x, y, r, c))
 }
@@ -103,8 +97,6 @@ flood_fill <- function(im, x, y, r, c) {
 #' @return An integer representing the mode of the vector. If multiple modes are found, then the lowest-valued mode
 #'   is returned
 #' @keywords internal
-NULL
-
 integer_mode <- function(v, demote_zeros) {
     .Call(`_ggbrain_integer_mode`, v, demote_zeros)
 }
@@ -133,8 +125,6 @@ label_3d_components_cpp <- function(mask, nn = 3L, min_size = 1L, return_labels 
 #' @return A 3-column data.frame with dim1, dim2, and value
 #' @keywords internal
 #' @author Michael Hallquist
-NULL
-
 mat2df <- function(mat, na_zeros = FALSE) {
     .Call(`_ggbrain_mat2df`, mat, na_zeros)
 }
@@ -144,15 +134,13 @@ mat2df <- function(mat, na_zeros = FALSE) {
 #'
 #' @param x 0-based row index of the point whose neighbors should be found within \code{in_mat}
 #' @param y 0-based column index of the point whose neighbors should be found within \code{in_mat}
-#' @param in_mat a 2D matrix to search for neighbors of \code{pt}
+#' @param in_mat a 2D matrix to search for neighbors of (\code{x}, \code{y})
 #' @param neighbors the number of closest non-NA neighboring values to return within \code{in_mat}
-#' @param radius the radius around \code{pt} to search. Default: 8.
+#' @param radius the radius around (\code{x}, \code{y}) to search. Default: 8.
 #' @param ignore_zeros if TRUE, then zero is not a valid imputation value (since these are not data in NIfTIs)
 #'
-#' @return A vector of \code{neighbors} closest neighboring values around \code{pt}
+#' @return A vector of \code{neighbors} closest neighboring values around (\code{x}, \code{y})
 #' @keywords internal
-NULL
-
 nearest_pts <- function(x, y, in_mat, neighbors = 4L, radius = 8L, ignore_zeros = TRUE) {
     .Call(`_ggbrain_nearest_pts`, x, y, in_mat, neighbors, radius, ignore_zeros)
 }
@@ -170,8 +158,6 @@ nearest_pts <- function(x, y, in_mat, neighbors = 4L, radius = 8L, ignore_zeros 
 #'   of information (i.e., the data are integerish values already).
 #' @return A copy of the matrix with NA values imputed by their nearest neighbors
 #' @export
-NULL
-
 nn_impute <- function(in_mat, neighbors = 4L, radius = 8L, aggfun = "mean", ignore_zeros = TRUE) {
     .Call(`_ggbrain_nn_impute`, in_mat, neighbors, radius, aggfun, ignore_zeros)
 }
@@ -188,8 +174,6 @@ nn_impute <- function(in_mat, neighbors = 4L, radius = 8L, aggfun = "mean", igno
 #' Note that \code{col} should be a zero-based index of \code{x} (i.e., first column is 0).
 #' @return The matrix sorted by values in the specified column.
 #' @keywords internal
-NULL
-
 sort_mat <- function(x, col) {
     .Call(`_ggbrain_sort_mat`, x, col)
 }

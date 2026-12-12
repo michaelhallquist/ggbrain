@@ -261,13 +261,13 @@ ggbrain_plot <- R6::R6Class(
     #'   slice_data object. If NULL, all layers in the slices object will be plotted. If only
     #'   a character string is passed, then those layers will be plotted with default scales.
     #' @param slice_indices An optional subset of slice indices to display from the stored slice data
-    #' @param peak_voxels Voxel coordinates of selected cluster peaks for crosshair annotations
+    #' @param cluster_locations Function resolving a statistic and location to native voxels.
     #' @details In addition to \code{name}, the elements of a layer can include
     #'   \code{fill_scale} a ggplot2 scale object for coloring the layer. Should be a scale_fill_* object.
     #'   \code{limits} the numeric limits to use for the color scale of this layer
     #'   \code{breaks} the scale breaks to use for the color scale of this layer
     #'   \code{show_legend} if FALSE, the color scale will not appear in the legend
-    generate_plot = function(layers=NULL, slice_indices=NULL, peak_voxels=NULL) {
+    generate_plot = function(layers=NULL, slice_indices=NULL, cluster_locations=NULL) {
       possible_layer_names <- names(private$pvt_layers)
       if (is.null(layers)) {
         if (!is.null(private$pvt_layers)) {
@@ -311,7 +311,8 @@ ggbrain_plot <- R6::R6Class(
           cat_col <- attr(source_data, "categorical_fill_column")
           fill_mapping <- l_obj$mapping$fill
 
-          if (checkmate::test_string(cat_col) &&
+          if (is.null(l_obj$fill) &&
+              checkmate::test_string(cat_col) &&
               cat_col %in% names(source_data) &&
               !is.null(fill_mapping) &&
               identical(rlang::as_label(fill_mapping), "value")) {
@@ -362,11 +363,27 @@ ggbrain_plot <- R6::R6Class(
         if (!isTRUE(layer$unify_scales) || isTRUE(layer$categorical_fill) ||
             is.null(column) || !nrow(slice_df)) next
         source_data <- slice_df$slice_data[[1L]][[layer$source]]
-        if (!is.numeric(source_data[[column]])) next
+        outline <- inherits(layer, "ggbrain_layer_outline")
+        if (!outline && !is.numeric(source_data[[column]])) next
 
-        values <- unlist(lapply(slice_df$slice_data, function(slice) {
-          unique(mapped_fill_values(layer, slice[[layer$source]]))
-        }), use.names = FALSE)
+        by_slice <- lapply(slice_df$slice_data, function(slice) {
+          if (outline) {
+            outline_mapped_values(layer, slice[[layer$source]])
+          } else {
+            unique(mapped_fill_values(layer, slice[[layer$source]]))
+          }
+        })
+        if (outline && is_discrete_colour(by_slice[[1L]])) {
+          scale <- layer$fill_scale %||% ggplot2::scale_fill_brewer(palette = "Set3")
+          scale$na.translate <- FALSE
+          for (v in by_slice) scale$train(v)
+          lims <- scale$get_limits()
+          if (length(lims) > 0L) scale$limits <- lims
+          scale$drop <- FALSE
+          layer$fill_scale <- scale
+          next
+        }
+        values <- unlist(by_slice, use.names = FALSE)
         if (is.null(layer$fill_scale)) {
           if (identical(layer$definition, "underlay")) {
             layer$fill_scale <- scale_fill_gradient(low = "grey8", high = "grey92")
@@ -419,27 +436,11 @@ ggbrain_plot <- R6::R6Class(
             layer_data <- dplyr::left_join(layer_data, unique(alpha_data), by = c("dim1", "dim2"))
           }
 
-          # For outline layers, ensure logical masks drop FALSE voxels and cluster ids are categorical
-          if (inherits(l_obj, "ggbrain_layer_outline")) {
-            if (is.logical(layer_data$value) && !isTRUE(l_obj$categorical_fill)) {
-              layer_data$value <- ifelse(!is.na(layer_data$value) & layer_data$value, 1, NA_real_)
-            }
-            if (!"outline_id" %in% names(layer_data) && "value" %in% names(layer_data)) {
-              layer_data$outline_id <- layer_data$value
-            }
-            if ("outline_id" %in% names(layer_data)) {
-              limits <- NULL
-              if (!is.null(l_obj$fill_scale)) {
-                limits <- l_obj$fill_scale$limits
-                if (inherits(limits, "waiver") || is.function(limits)) limits <- NULL
-              }
-              # keep levels stable across slices using any limits from the scale if present
-              if (!is.null(limits) && length(limits) > 0L) {
-                layer_data$outline_id <- factor(layer_data$outline_id, levels = limits)
-              } else {
-                layer_data$outline_id <- factor(layer_data$outline_id)
-              }
-            }
+          # Unmapped logical outlines trace only the voxels inside the mask.
+          if (inherits(l_obj, "ggbrain_layer_outline") &&
+              is.logical(layer_data$value) &&
+              is.null(l_obj$mapping$colour) && is.null(l_obj$mapping$group)) {
+            layer_data$value <- ifelse(!is.na(layer_data$value) & layer_data$value, 1, NA_real_)
           }
 
           # unify factor levels before assigning data so refine_image() only runs once per layer
@@ -538,7 +539,12 @@ ggbrain_plot <- R6::R6Class(
                   linetype = params$linetype,
                   tol = params$tol,
                   extra = params$extra,
-                  ijk = if (identical(params$at, "cluster_peaks")) peak_voxels
+                  ijk = if (!is.null(params$stat)) {
+                    if (!is.function(cluster_locations)) {
+                      stop("Cluster crosshair annotations require resolved cluster statistics from ggbrain rendering.")
+                    }
+                    cluster_locations(params$stat, params$at)
+                  }
                 )
               }))
             }

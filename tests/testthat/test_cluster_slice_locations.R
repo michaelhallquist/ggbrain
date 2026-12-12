@@ -1,3 +1,8 @@
+crosshair_segments <- function(panel) {
+  data <- ggplot2::ggplot_build(panel)$data
+  dplyr::bind_rows(Filter(function(layer) all(c("xend", "yend") %in% names(layer)), data))
+}
+
 test_that("peak slices use signed contrast magnitude within size-ranked clusters", {
   values <- array(0, c(8, 7, 5))
   values[2:4, 2, 2] <- c(4, 8, 8)
@@ -8,23 +13,17 @@ test_that("peak slices use signed contrast magnitude within size-ranked clusters
     observed = RNifti::asNifti(values + reference),
     reference = RNifti::asNifti(reference)
   ))
-  definition <- "(observed - reference)[abs(observed - reference) > 1]"
 
-  result <- cluster_slices(img, definition = definition, nclusters = 2, min_clust_size = 2,
-                           plane = "sagittal", nn = 1, slice_at = "peak")
-  expect_identical(result$coordinates, c("i = 7", "i = 3"))
-  expect_identical(result$cluster_data$side, c("negative", "positive"))
-  expect_identical(result$cluster_data$size, c(4L, 3L))
-  expect_equal(result$cluster_data$com_i, c(5.5, 3))
-  expect_identical(result$cluster_data$slice_value, c(-7, 8))
-  expect_null(result$labeled_volume)
-  expect_null(attr(result$cluster_data, "labeled_volume"))
-
-  outlined <- cluster_slices(img, definition = definition, nclusters = 2, min_clust_size = 2,
-                             plane = "sagittal", nn = 1, slice_at = "peak", outline = TRUE)
-  selected_voxels <- as.matrix(outlined$cluster_data[, c("slice_i", "slice_j", "slice_k")])
-  expect_identical(outlined$labeled_volume[selected_voxels], c(1L, 2L))
-  expect_true(is.na(outlined$labeled_volume[8, 7, 1]))
+  p <- ggbrain(images = img) + define(clusters := cluster_voxels((observed - reference)[abs(observed - reference) > 1], min_clust_size = 2, nn = 1)) +
+    slices(cluster_slices("clusters", n = 2, plane = "sagittal", at = "peak")) +
+    geom_brain("clusters")
+  fig <- render(p)
+  expect_equal(p$ggb_plot$slices$slice_number, c(7, 3))
+  report <- cluster_table(p)
+  expect_identical(report$side, c("negative", "positive"))
+  expect_identical(report$voxels, c(4L, 3L))
+  expect_equal(report$peak_value, c(-7, 8))
+  expect_identical(report$peak_i, c(7L, 3L))
 })
 
 test_that("nearest cluster voxels are selected by physical distance", {
@@ -35,25 +34,16 @@ test_that("nearest cluster voxels are selected by physical distance", {
   RNifti::sform(volume) <- structure(diag(c(1, 1, 4, 1)), code = 2L)
   img <- ggbrain_images$new(list(map = volume))
 
-  original <- cluster_slices(img, definition = "map", nclusters = 1, plane = "sagittal", nn = 1)
-  expect_identical(original$coordinates, "x = 2")
-  legacy_spec <- cluster_slices(definition = "map", nclusters = 1, plane = "sagittal", nn = 1)
-  legacy_spec$slice_at <- NULL
-  expect_identical(resolve_cluster_slices(legacy_spec, img), original)
-
-  nearest <- cluster_slices(img, definition = "map", nclusters = 1, plane = "sagittal", nn = 1,
-                            slice_at = "nearest")
-  expect_identical(nearest$coordinates, "i = 2")
-  expect_equal(nearest$cluster_data[, c("com_i", "com_j", "com_k")],
-               data.frame(com_i = 3, com_j = 3, com_k = 3))
-  expect_identical(nearest$cluster_data[, c("slice_i", "slice_j", "slice_k", "slice_value")],
-                   data.frame(slice_i = 2L, slice_j = 3L, slice_k = 3L, slice_value = 5))
+  base <- ggbrain(images = img) + define(clusters := cluster_voxels(map, nn = 1)) + geom_brain("map")
+  for (at in c("center_of_mass", "nearest")) {
+    p <- base + slices(cluster_slices("clusters", n = 1, plane = "x", at = at)) +
+      slices("i = 4") + annotate_crosshairs(stat = "clusters", at = at)
+    fig <- render(p)
+    expect_equal(p$ggb_plot$slices$slice_number, c(if (at == "nearest") 2 else 3, 4))
+    expect_equal(nrow(crosshair_segments(fig[[1]])), 2L)
+    expect_equal(nrow(crosshair_segments(fig[[2]])), 0L)
+  }
 })
-
-crosshair_segments <- function(panel) {
-  data <- ggplot2::ggplot_build(panel)$data
-  dplyr::bind_rows(Filter(function(layer) all(c("xend", "yend") %in% names(layer)), data))
-}
 
 test_that("peak slices and crosshairs use exact voxels even on a fine grid", {
   values <- array(0, c(7, 7, 4))
@@ -70,16 +60,17 @@ test_that("peak slices and crosshairs use exact voxels even on a fine grid", {
   p <- ggbrain(images = img) +
     define(active := map[abs(map) > 1]) +
     slices(c("k = 2", "i = 2")) +
-    slices(cluster_slices(layer = "Activation", nclusters = 2, slice_at = "peak", outline = TRUE)) +
+    define(clusters := cluster_voxels(active)) +
+    slices(cluster_slices("clusters", n = 2, at = "peak")) +
     geom_brain("active", name = "Activation") +
-    annotate_crosshairs(at = "cluster_peaks", color = "gold", linewidth = 0.8,
+    annotate_crosshairs(stat = "clusters", color = "gold", linewidth = 0.8,
                         linetype = "solid", lineend = "round")
 
   expect_silent(figure <- render(p))
   expect_equal(p$ggb_plot$slices$slice_number, c(2, 2, 1))
-  report <- p$get_cluster_data()
-  expect_identical(report$slice_coord, rep("k = 1", 2))
-  expect_identical(report$slice_value, c(3, -4))
+  report <- cluster_table(p)
+  expect_equal(report$peak_k, c(1, 1))
+  expect_equal(report$peak_value, c(3, -4))
 
   expect_equal(nrow(crosshair_segments(figure[[1]])), 0L)
   expect_equal(nrow(crosshair_segments(figure[[2]])), 2L)
@@ -91,42 +82,36 @@ test_that("peak slices and crosshairs use exact voxels even on a fine grid", {
   expect_equal(crosshair_segments(render(p)[[3]]), axial)
 })
 
-test_that("peak selection respects two-sided connectivity and empty selections", {
+test_that("peak selection respects two-sided connectivity", {
   values <- array(0, c(4, 5, 4))
   values[2, 2:3, 2] <- c(5, -6)
   img <- ggbrain_images$new(list(map = RNifti::asNifti(values)))
-  result <- cluster_slices(img, definition = "map", nclusters = 1, plane = "coronal", nn = 1,
-                           sided = "two_sided", slice_at = "peak")
-  expect_identical(result$coordinates, "j = 3")
-  expect_identical(result$cluster_data$slice_value, -6)
-  expect_identical(result$cluster_data$size, 2L)
-
-  expect_warning(
-    empty <- cluster_slices(img, definition = "map[abs(map) > 10]", slice_at = "nearest"),
-    "No clusters found"
-  )
-  expect_identical(empty$coordinates, character())
-  expect_identical(empty$cluster_data$slice_value, numeric())
-  expect_error(cluster_slices(definition = "map", slice_at = "unknown"), "should be one of")
+  p <- ggbrain(images = img) + define(clusters := cluster_voxels(map, nn = 1, sided = "two_sided")) +
+    slices(cluster_slices("clusters", n = 1, plane = "coronal", at = "peak")) + geom_brain("map")
+  fig <- render(p)
+  expect_equal(p$ggb_plot$slices$slice_number, 3)
+  expect_equal(cluster_table(p)$peak_value, -6)
+  expect_equal(cluster_table(p)$voxels, 2)
 })
 
-test_that("peak crosshairs ignore nearest-voxel selections and coexist with world coordinates", {
+test_that("peak crosshairs work on nearest-voxel selections and coexist with world coordinates", {
   values <- array(0, c(5, 5, 5))
   values[2:3, 2:3, 2:3] <- 2
   img <- ggbrain_images$new(list(map = RNifti::asNifti(values)))
   p <- ggbrain(images = img) +
-    slices(cluster_slices(definition = "map", nclusters = 1, slice_at = "nearest")) +
+    define(clusters := cluster_voxels(map)) +
+    slices(cluster_slices("clusters", n = 1, at = "nearest")) +
     geom_brain("map") +
-    annotate_crosshairs(at = "cluster_peaks")
+    annotate_crosshairs(stat = "clusters")
 
   expect_silent(figure <- render(p))
-  expect_equal(nrow(crosshair_segments(figure[[1]])), 0L)
+  expect_equal(nrow(crosshair_segments(figure[[1]])), 2L)
 
   with_xyz <- p + annotate_crosshairs(data.frame(x = 2, y = 2, z = NA))
   manual <- crosshair_segments(render(with_xyz)[[1]])
-  expect_equal(nrow(manual), 2L)
-  expect_equal(manual$x[manual$x == manual$xend], 2)
-  expect_equal(manual$y[manual$y == manual$yend], 2)
-  expect_error(annotate_crosshairs(data.frame(x = 0, y = 0, z = 0), at = "cluster_peaks"),
+  expect_equal(nrow(manual), 4L)
+  expect_setequal(manual$x[manual$x == manual$xend], c(1, 2))
+  expect_setequal(manual$y[manual$y == manual$yend], c(1, 2))
+  expect_error(annotate_crosshairs(data.frame(x = 0, y = 0, z = 0), stat = "clusters"),
                "mutually exclusive")
 })

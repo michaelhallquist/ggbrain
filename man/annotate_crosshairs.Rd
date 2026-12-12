@@ -2,7 +2,7 @@
 % Please edit documentation in R/annotate_crosshairs.R
 \name{annotate_crosshairs}
 \alias{annotate_crosshairs}
-\title{Annotate crosshairs at world coordinates or cluster peaks}
+\title{Annotate crosshairs at world coordinates or cluster locations}
 \usage{
 annotate_crosshairs(
   xyz = NULL,
@@ -12,7 +12,8 @@ annotate_crosshairs(
   linetype = "dashed",
   tol = 1,
   ...,
-  at = NULL
+  at = NULL,
+  stat = NULL
 )
 }
 \arguments{
@@ -34,14 +35,16 @@ slicing axis (and as a minimum in-plane edge tolerance) when using \code{xyz}. D
 
 \item{...}{Additional arguments passed to \code{ggplot2::annotate} for the crosshair segments.}
 
-\item{at}{Set to \code{"cluster_peaks"} to mark peaks from
-\code{slices(cluster_slices(..., slice_at = "peak"))}. Supply either \code{xyz} or \code{at}.}
+\item{at}{Location for each retained cluster, independent of slice selection.
+Defaults to \code{"peak"}. See \code{\link[=cluster_slices]{cluster_slices()}} for \code{"center_of_mass"} and \code{"nearest"}.}
+
+\item{stat}{Name assigned by \code{\link[=define]{define()}} to a \code{\link[=cluster_voxels]{cluster_voxels()}} result. Supply either \code{stat} or \code{xyz}.}
 }
 \value{
 A \code{ggb} object with action "add_annotations"
 }
 \description{
-Annotate crosshairs at world coordinates or cluster peaks
+Annotate crosshairs at world coordinates or cluster locations
 }
 \details{
 Crosshairs are drawn on slices whose slicing axis (e.g., z for axial) falls within
@@ -53,19 +56,17 @@ nearest displayed voxel). In-plane coordinates outside a slice's displayed exten
 omitted rather than clamped to the slice edge. Coordinates are provided in world space
 to match the \code{slices()} API.
 
-With \code{at = "cluster_peaks"}, each peak is marked on every displayed slice
-that passes through its voxel. The slice match uses the exact voxel index.
-If several peaks lie on a slice, each gets a crosshair. When no peaks are
-selected, this annotation draws nothing.
+Each cluster location is marked on every displayed slice through its native
+voxel. Multiple clusters can contribute crosshairs to one slice.
 }
 \examples{
-\dontrun{
+t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
+
 # Show crosshairs on any axial slice at x/y = 0
-ggbrain() +
-  images(c(underlay = underlay_2mm)) +
+gg_obj <- ggbrain() +
+  images(c(underlay = t1)) +
   slices(c("z = 20", "z = 40")) +
   geom_brain("underlay") +
   annotate_crosshairs(c(x = 0, y = 0, z = NA), linewidth = 0.6)
-}
 
 }

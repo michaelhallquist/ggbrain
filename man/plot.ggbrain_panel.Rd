@@ -11,6 +11,9 @@
 
 \item{...}{additional argument passed to the plot method}
 }
+\value{
+Invisibly returns the plotted \code{ggplot} object.
+}
 \description{
 S3 method to allow for plot() syntax with ggbrain_panel objects
 }

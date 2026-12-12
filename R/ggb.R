@@ -3,218 +3,11 @@
 #'   (e.g., ggbrain_images) required to generate a brain plot
 #' @importFrom checkmate assert_class test_character
 #' @importFrom R6 R6Class
+#' @return A \code{ggb} R6 class object storing plot specifications for \code{ggbrain()}.
 #' @keywords internal
 ggb <- R6::R6Class(
   "ggb",
   private=list(
-    # Resolve any deferred cluster_slices specifications before slicing
-    resolve_cluster_specs = function(img) {
-      outline_imgs <- character(0) # track any auto-generated outline images to refresh slices later
-      render_slices <- self$ggb_slices
-      render_layers <- if (is.null(self$ggb_layers)) {
-        NULL
-      } else {
-        lapply(self$ggb_layers, function(layer) layer$clone(deep = TRUE))
-      }
-      cluster_data <- list()
-
-      if (is.null(self$ggb_cluster_slices) || length(self$ggb_cluster_slices) == 0L) {
-        return(list(
-          img = img,
-          slices = render_slices,
-          layers = render_layers,
-          cluster_data = cluster_data,
-          outline_imgs = outline_imgs
-        ))
-      }
-
-      for (spec in self$ggb_cluster_slices) {
-        cluster_result <- resolve_cluster_slices(
-          spec,
-          img,
-          render_layers,
-          contrasts = self$ggb_contrasts
-        )
-        if (length(cluster_result$coordinates) > 0 && !identical(spec$action, "clusterized")) {
-          # Convert to the list format expected by ggb_slices
-          cluster_slice_list <- lapply(cluster_result$coordinates, function(coord) {
-            c(list(coordinate = coord), spec$panel_settings)
-          })
-          render_slices <- c(render_slices, cluster_slice_list)
-        }
-        # Annotate cluster provenance and store for later retrieval
-        cluster_df <- cluster_result$cluster_data
-        is_display <- identical(spec$action, "clusterized")
-        cluster_df$type <- rep(if (is_display) "display" else "slicing", nrow(cluster_df))
-        cluster_df$cluster_source <- rep(spec$layer %||% spec$definition, nrow(cluster_df))
-        cluster_df$cluster_layer <- rep(spec$cluster_layer_name %||% NA_character_, nrow(cluster_df))
-        cluster_data <- c(cluster_data, list(cluster_df))
-
-        # Keep an empty clusterized layer transparent on any explicitly selected slices.
-        if (is_display) {
-          if (is.null(cluster_result$labeled_volume)) {
-            cluster_result$labeled_volume <- array(NA_integer_, dim = img$dim())
-          }
-          cluster_img_name <- spec$cluster_layer_name %||% "clusterized"
-          existing_imgs <- img$get_image_names()
-          counter <- 1L
-          while (cluster_img_name %in% existing_imgs) {
-            counter <- counter + 1L
-            cluster_img_name <- paste0("clusterized_", counter)
-          }
-
-          img$add_array_as_image(cluster_result$labeled_volume, name = cluster_img_name)
-
-          # Update the placeholder layer to point to the new cluster image and scale
-          if (!is.null(render_layers) && length(render_layers) > 0L) {
-            cl_idx <- spec$cluster_layer_index %||% match(spec$cluster_layer_name, names(render_layers))
-            render_layers[[cl_idx]]$name <- cluster_img_name
-            render_layers[[cl_idx]]$definition <- cluster_img_name
-            render_layers[[cl_idx]]$source <- cluster_img_name
-
-            # If user supplied a fill_scale, use it; otherwise build a discrete scale from palette
-            if (!is.null(spec$cluster_fill_scale)) {
-              render_layers[[cl_idx]]$fill_scale <- spec$cluster_fill_scale$clone()
-            } else {
-              cluster_vals <- cluster_result$labeled_volume[!is.na(cluster_result$labeled_volume)]
-              uids <- sort(unique(cluster_vals))
-              pal <- grDevices::hcl.colors(length(uids), palette = "Dark 3")
-              names(pal) <- as.character(uids)
-              render_layers[[cl_idx]]$fill_scale <- ggplot2::scale_fill_manual(
-                values = pal, limits = names(pal), na.translate = FALSE, drop = FALSE
-              )
-            }
-
-            # attach custom labels if requested and scale has no labels yet
-            if (!is.null(spec$cluster_label_fields) && length(spec$cluster_label_fields) > 0L) {
-              lab_fields <- spec$cluster_label_fields
-              scale_obj <- render_layers[[cl_idx]]$fill_scale
-              has_labels <- !is.null(scale_obj$labels) && !inherits(scale_obj$labels, "waiver")
-              if (!has_labels) {
-                hdr <- img$get_headers(img_names = cluster_result$reference_image, drop = TRUE)
-                pixdim <- as.numeric(hdr$pixdim[2:4])
-                lims <- scale_obj$limits
-                ids <- if (!is.null(lims) && !is.function(lims) && length(lims) > 0L) {
-                  as.character(lims)
-                } else {
-                  as.character(sort(unique(cluster_result$cluster_data$cluster_index)))
-                }
-                valid_ids <- intersect(ids, as.character(cluster_result$cluster_data$cluster_index))
-                label_fun <- function(id) {
-                  parts <- character(0)
-                  vox <- cluster_result$cluster_data$size[cluster_result$cluster_data$cluster_index == as.integer(id)]
-                  for (field in lab_fields) {
-                    if (identical(field, "number")) {
-                      parts <- c(parts, id)
-                    } else if (identical(field, "voxels")) {
-                      parts <- c(parts, paste0(vox, " voxels"))
-                    } else if (identical(field, "size")) {
-                      vol_mm3 <- vox * prod(pixdim)
-                      parts <- c(parts, paste0(round(vol_mm3), " mm^3"))
-                    }
-                  }
-                  if (length(parts) == 0L) return(as.character(id))
-                  if (length(parts) == 1L) return(parts)
-                  if (identical(lab_fields[1L], "number")) {
-                    paste0(parts[1L], ": ", paste(parts[-1L], collapse = ", "))
-                  } else {
-                    paste(parts, collapse = ", ")
-                  }
-                }
-                lab_vals <- vapply(valid_ids, label_fun, character(1))
-                render_layers[[cl_idx]]$fill_scale$labels <- lab_vals
-                if (is.null(render_layers[[cl_idx]]$fill_scale$limits)) {
-                  render_layers[[cl_idx]]$fill_scale$limits <- valid_ids
-                }
-              }
-            }
-
-            render_layers[[cl_idx]]$mapping <- ggplot2::aes(fill = factor(value))
-            render_layers[[cl_idx]]$show_legend <- isTRUE(spec$cluster_show_legend)
-            render_layers[[cl_idx]]$unify_scales <- FALSE
-          }
-        }
-
-        # Optionally add an outline layer derived from the identified clusters
-        if (isTRUE(spec$outline) && !is.null(cluster_result$labeled_volume)) {
-          outline_img_name <- "cluster_outline"
-          existing_imgs <- img$get_image_names()
-          counter <- 1L
-          while (outline_img_name %in% existing_imgs) {
-            counter <- counter + 1L
-            outline_img_name <- paste0("cluster_outline_", counter)
-          }
-
-          img$add_array_as_image(cluster_result$labeled_volume, name = outline_img_name)
-
-          cluster_vals <- cluster_result$labeled_volume[!is.na(cluster_result$labeled_volume)]
-          if (length(cluster_vals) == 0L) next
-          n_outline <- length(unique(cluster_vals))
-          outline_ids <- as.character(sort(unique(cluster_vals)))
-          outline_palette <- cluster_result$outline_palette
-          outline_scale_user <- spec$outline_scale
-          if (is.null(outline_scale_user)) outline_scale_user <- cluster_result$outline_scale
-
-          use_fixed_color <- !is.null(spec$outline_color) && is.null(outline_scale_user)
-          use_mapping <- !use_fixed_color && (n_outline > 1L || !is.null(outline_scale_user))
-          outline_levels <- names(outline_palette)
-          outline_map <- if (use_mapping) {
-            ggplot2::aes(outline = outline_id)
-          } else {
-            ggplot2::aes(group = outline_id)
-          }
-          outline_scale <- NULL
-          outline_color <- NULL
-
-          if (!is.null(outline_scale_user)) {
-            outline_scale <- outline_scale_user$clone()
-            if (is.null(outline_scale$limits) || inherits(outline_scale$limits, "waiver") || is.function(outline_scale$limits)) {
-              outline_scale$limits <- outline_ids
-            }
-            outline_scale$drop <- FALSE
-            if (is.null(outline_scale$na.translate)) outline_scale$na.translate <- FALSE
-          } else if (use_fixed_color) {
-            outline_color <- spec$outline_color
-          } else if (use_mapping) {
-            if (is.null(outline_palette) && n_outline > 0L) {
-              outline_palette <- grDevices::hcl.colors(n_outline, palette = "Dark 3")
-            }
-            if (!is.null(outline_palette) && length(outline_palette) > 0L) {
-              names(outline_palette) <- as.character(seq_len(length(outline_palette)))
-            }
-            outline_levels <- names(outline_palette)
-            outline_scale <- ggplot2::scale_fill_manual(values = outline_palette, limits = outline_levels, na.translate = FALSE, drop = FALSE)
-          } else if (!is.null(outline_palette) && length(outline_palette) > 0L) {
-            outline_color <- outline_palette[[1L]]
-          }
-
-          outline_imgs <- c(outline_imgs, outline_img_name)
-          show_legend_flag <- if (!is.null(spec$outline_show_legend)) spec$outline_show_legend else use_mapping
-
-          outline_layer <- ggbrain_layer_outline$new(
-            name = outline_img_name,
-            definition = outline_img_name,
-            mapping = outline_map,
-            outline = outline_color,
-            outline_scale = outline_scale,
-            size = spec$outline_size,
-            show_legend = show_legend_flag
-          )
-
-          render_layers <- c(render_layers, list(outline_layer))
-          names(render_layers) <- vapply(render_layers, function(layer) layer$name, character(1L))
-        }
-      }
-
-      list(
-        img = img,
-        slices = render_slices,
-        layers = render_layers,
-        cluster_data = cluster_data,
-        outline_imgs = outline_imgs
-      )
-    },
-
     # Retrieve slices with target resolution settings, if present
     get_slices_for_render = function(img, categorical_images, layers, contrasts) {
       resolution <- self$ggb_target_resolution
@@ -232,10 +25,9 @@ ggb <- R6::R6Class(
     },
 
     # Compute layer sources and inline contrasts from layer definitions
-    compute_layer_sources = function(layer_defs, img, cluster_layer_names, defined_contrast_names = character(0)) {
+    compute_layer_sources = function(layer_defs, img, defined_contrast_names = character(0)) {
       available_sources <- c(img$get_image_names(), defined_contrast_names)
       is_contrast <- !layer_defs %in% available_sources
-      is_contrast[layer_defs %in% cluster_layer_names] <- FALSE
       layer_sources <- rep(NA_character_, length(layer_defs))
       layer_sources[!is_contrast] <- layer_defs[!is_contrast]
 
@@ -274,11 +66,8 @@ ggb <- R6::R6Class(
     #' @field ggb_slices list slices to extract for this plot
     ggb_slices = NULL,
 
-    #' @field ggb_cluster_slices a list of cluster_slices_spec objects for deferred slice computation
-    ggb_cluster_slices = NULL,
-
-    #' @field ggb_cluster_data a list of data.frames containing cluster information from resolved cluster_slices
-    ggb_cluster_data = NULL,
+    #' @field ggb_cluster_stats Named native-volume clustering specifications.
+    ggb_cluster_stats = NULL,
 
     #' @field ggb_contrasts a character vector of contrasts to be computed as part of this plot
     ggb_contrasts = NULL,
@@ -390,36 +179,6 @@ ggb <- R6::R6Class(
 
       self$ggb_slices <- c(self$ggb_slices, slices)
       return(self)
-    },
-
-    #' @description add a cluster_slices_spec for deferred slice computation
-    #' @param spec a cluster_slices_spec object from cluster_slices()
-    add_cluster_slices = function(spec = NULL) {
-      if (is.null(spec)) return(self) # nothing to do
-
-      if (!is_cluster_slices_spec(spec)) {
-        stop("spec must be a cluster_slices_spec object from cluster_slices()")
-      }
-
-      self$ggb_cluster_slices <- c(self$ggb_cluster_slices, list(spec))
-      return(self)
-    },
-
-    #' @description retrieve cluster data from resolved cluster_slices specifications
-    #' @details This method returns the cluster information computed during rendering.
-    #'   It must be called after plot() or render() has been invoked, otherwise it returns NULL.
-    #'   The returned data.frame contains columns: cluster_id, size (in voxels), com_i, com_j, com_k
-    #'   (center of mass in voxel coordinates), com_x, com_y, com_z (center of mass in world/mm coordinates),
-    #'   and slice_coord (the slice coordinate string used for plotting).
-    #'   With `cluster_slices(slice_at = "peak")` or `cluster_slices(slice_at = "nearest")`,
-    #'   the selected voxel is reported in slice_i, slice_j, and slice_k, with its statistic in slice_value.
-    #' @return A data.frame with cluster information, or NULL if no cluster_slices were used or render() hasn't been called
-    get_cluster_data = function() {
-      if (is.null(self$ggb_cluster_data) || length(self$ggb_cluster_data) == 0L) {
-        return(NULL)
-      }
-      # Combine all cluster data into a single data.frame
-      dplyr::bind_rows(self$ggb_cluster_data)
     },
 
     #' @description add contrast definitions to the plot object
@@ -565,33 +324,28 @@ ggb <- R6::R6Class(
       img <- self$ggb_images$clone(deep = TRUE)
       if (!is.null(self$ggb_image_labels)) do.call(img$add_labels, self$ggb_image_labels)
 
-      res <- private$resolve_cluster_specs(img)
-      img <- res$img
-      render_slices <- res$slices
-      render_layers <- res$layers
-      self$ggb_cluster_data <- res$cluster_data
-      cluster_images <- setdiff(img$get_image_names(), self$ggb_images$get_image_names())
+      stats <- resolve_cluster_stats(self, img)
+      locations <- cluster_location_resolver(stats)
+      render_slices <- resolve_slices(self$ggb_slices, locations)
+      render_layers <- lapply(self$ggb_layers, function(layer) layer$clone(deep = TRUE))
 
       if (!is.null(render_slices)) {
         img$add_slices(vapply(render_slices, `[[`, character(1L), "coordinate"))
       }
 
-      if (length(self$ggb_cluster_slices) && !length(img$slices) && !length(render_slices)) {
+      if (length(self$ggb_slices) && !length(img$slices) && !length(render_slices)) {
         stop("No slices to render. Add slices() with explicit coordinates or adjust the cluster selection.")
       }
       # image/contrast definitions for each layer
       layer_defs <- trimws(vapply(render_layers, `[[`, character(1L), "definition"))
-      cluster_layer_names <- vapply(self$ggb_cluster_slices, function(s) {
-        if (!is.null(s$cluster_layer_name)) s$cluster_layer_name else NA_character_
-      }, character(1))
       layer_info <- private$compute_layer_sources(
         layer_defs,
         img,
-        cluster_layer_names,
         defined_contrast_names = union(names(img$contrasts), names(self$ggb_contrasts))
       )
       layer_sources <- layer_info$layer_sources
       inline_contrasts <- layer_info$inline_contrasts
+      if (any(names(inline_contrasts) %in% names(stats))) stop("Inline contrast would replace a cluster statistic.")
       contrasts <- img$contrasts
       if (length(self$ggb_contrasts)) {
         checkmate::assert_list(self$ggb_contrasts, names = "unique")
@@ -614,7 +368,7 @@ ggb <- R6::R6Class(
       # This render-local clone already contributed its cached definitions above.
       # Avoid merging their replacement history a second time in get_slices().
       img$contrasts <- NULL
-      slc <- private$get_slices_for_render(img, cluster_images, render_layers, contrasts)
+      slc <- private$get_slices_for_render(img, names(stats) %||% character(), render_layers, contrasts)
 
       # populate source fields in layers so that the appropriate layer can be looked up from slices
       render_layers <- private$assign_layer_sources(layer_sources, render_layers)
@@ -632,12 +386,8 @@ ggb <- R6::R6Class(
       self$ggb_plot$panel_settings <- panel_settings
       self$ggb_plot$annotations <- self$ggb_annotations # pass through annotations
       self$ggb_plot$region_labels <- self$ggb_region_labels # pass through region labels
-      peak_specs <- vapply(self$ggb_cluster_slices, function(spec) {
-        identical(spec$slice_at, "peak") && !identical(spec$action, "clusterized")
-      }, logical(1L))
-      peak_voxels <- lapply(res$cluster_data[peak_specs], `[`, c("slice_i", "slice_j", "slice_k"))
-      self$ggb_plot$generate_plot(peak_voxels = unique(dplyr::bind_rows(peak_voxels)))
-      
+      self$ggb_plot$generate_plot(cluster_locations = locations)
+
       # call the ggbrain_plot $plot method to convert to a patchwork object
       g <- self$ggb_plot$plot(guides)
 
@@ -755,8 +505,8 @@ plot.ggbrain_patchwork <- function(x, ...) {
 print.ggbrain_patchwork <- plot.ggbrain_patchwork
 
 # Prefer the ggb addition method when a ggplot2 operand also implements +.
-#' @rawNamespace if (getRversion() >= "4.3.0") S3method(chooseOpsMethod,ggb)
-chooseOpsMethod.ggb <- function(x, y, mx, my, cl, reverse) {
+#' @rawNamespace if (getRversion() >= "4.3.0") S3method(chooseOpsMethod,ggb,chooseOpsMethod_ggb)
+chooseOpsMethod_ggb <- function(x, y, mx, my, cl, reverse) {
   identical(mx, `+.ggb`)
 }
 
@@ -781,9 +531,9 @@ chooseOpsMethod.ggb <- function(x, y, mx, my, cl, reverse) {
     # nothing to do
     # actually, combine o2 with o1 to the extent possible
     if (!is.null(o2$ggb_slices)) actions <- c(actions, "add_slices")
-    if (!is.null(o2$ggb_cluster_slices)) actions <- c(actions, "add_cluster_slices")
+    if (!is.null(o2$ggb_cluster_stats)) actions <- c(actions, "add_cluster_stats")
     if (!is.null(o2$ggb_contrasts)) actions <- c(actions, "add_contrasts")
-    if (!is.null(o2$ggb_images$get_image_names())) actions <- c(actions, "add_images")
+    if (!is.null(o2$ggb_images) && length(o2$ggb_images$get_image_names())) actions <- c(actions, "add_images")
     if (!is.null(o2$ggb_layers)) actions <- c(actions, "add_layers")
     if (!is.null(o2$ggb_image_labels)) actions <- c(actions, "add_image_labels")
     if (!is.null(o2$ggb_annotations)) actions <- c(actions, "add_annotations")
@@ -799,19 +549,14 @@ chooseOpsMethod.ggb <- function(x, y, mx, my, cl, reverse) {
   oc <- o1$clone(deep = TRUE)
   oc$action <- NULL # always make sure no action is needed in combined object
   oc$ggb_plot$slices <- NULL
-  oc$ggb_cluster_data <- NULL
 
   for (aa in actions) {
     if (aa == "add_slices") {
       oc$add_slices(o2$ggb_slices)
-    } else if (aa %in% c("add_cluster_slices", "add_clusterized_layer")) {
-      for (spec in o2$ggb_cluster_slices) {
-        if (!is.null(spec$cluster_layer_index)) {
-          spec$cluster_layer_index <- length(o1$ggb_layers) + spec$cluster_layer_index
-        }
-        oc$add_cluster_slices(spec)
-      }
-      if (aa == "add_clusterized_layer") oc$add_layers(o2$ggb_layers)
+    } else if (aa == "add_cluster_stats") {
+      duplicates <- intersect(names(oc$ggb_cluster_stats), names(o2$ggb_cluster_stats))
+      if (length(duplicates)) stop("Duplicate cluster statistic: ", paste(duplicates, collapse = ", "))
+      oc$ggb_cluster_stats <- c(oc$ggb_cluster_stats, o2$ggb_cluster_stats)
     } else if (aa == "add_contrasts") {
       oc$add_contrasts(o2$ggb_contrasts)
     } else if (aa == "add_images") {

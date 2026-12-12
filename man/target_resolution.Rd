@@ -47,10 +47,10 @@ representation. For the highest quality results with functional overlays on anat
 consider using a high-resolution anatomical template (e.g., 1mm) as your underlay.
 }
 \examples{
-  t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
-  overlay <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+  t1 <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
+  overlay <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
 
-  # Display 2mm images at 1mm resolution (upsampling) using cubic interpolation
+  # Display 2.3 mm images at 1 mm resolution (upsampling) using cubic interpolation
   gg_obj <- ggbrain() +
     images(c(underlay = t1, overlay = overlay)) +
     slices(c("x = 0", "z = 20")) +

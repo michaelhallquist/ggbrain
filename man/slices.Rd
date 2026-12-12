@@ -20,7 +20,7 @@ slices(
 \arguments{
 \item{coordinates}{a character vector specifying the x, y, or z coordinates of the slices to be added.
 Can also be a \code{cluster_slices_spec} object from \code{cluster_slices()}, which will
-compute slice locations based on cluster centers of mass.}
+select locations from a named cluster statistic.}
 
 \item{title}{a title for the slice panels added to the ggplot object using \code{ggtitle()}}
 
@@ -57,7 +57,7 @@ will be reused for all slices added by this operation. Thus, if you want to cust
 multiple addition operations, as in \code{slices(c('x=10', 'y=15'), bg_color='white') + slices(c('x=18', 'y=22'), bg_color='black')}.
 
 You can also pass the result of \code{cluster_slices()} to automatically select slices based on
-cluster centers of mass in a thresholded image.
+a cluster result named with \code{define()}.
 }
 \examples{
   t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")

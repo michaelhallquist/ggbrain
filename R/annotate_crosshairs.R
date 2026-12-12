@@ -1,4 +1,4 @@
-#' Annotate crosshairs at world coordinates or cluster peaks
+#' Annotate crosshairs at world coordinates or cluster locations
 #'
 #' @param xyz A numeric matrix, data.frame, or named numeric vector with elements \code{x}, \code{y},
 #'   and \code{z} giving world-space coordinates (in mm) at which to draw crosshairs (e.g.,
@@ -11,8 +11,9 @@
 #' @param tol Tolerance (in mm) for matching a coordinate to a displayed slice along its
 #'   slicing axis (and as a minimum in-plane edge tolerance) when using `xyz`. Default: 1.
 #' @param ... Additional arguments passed to `ggplot2::annotate` for the crosshair segments.
-#' @param at Set to `"cluster_peaks"` to mark peaks from
-#'   `slices(cluster_slices(..., slice_at = "peak"))`. Supply either `xyz` or `at`.
+#' @param stat Name assigned by [define()] to a [cluster_voxels()] result. Supply either `stat` or `xyz`.
+#' @param at Location for each retained cluster, independent of slice selection.
+#'   Defaults to `"peak"`. See [cluster_slices()] for `"center_of_mass"` and `"nearest"`.
 #'
 #' @details
 #' Crosshairs are drawn on slices whose slicing axis (e.g., z for axial) falls within
@@ -24,29 +25,33 @@
 #' omitted rather than clamped to the slice edge. Coordinates are provided in world space
 #' to match the `slices()` API.
 #'
-#' With `at = "cluster_peaks"`, each peak is marked on every displayed slice
-#' that passes through its voxel. The slice match uses the exact voxel index.
-#' If several peaks lie on a slice, each gets a crosshair. When no peaks are
-#' selected, this annotation draws nothing.
+#' Each cluster location is marked on every displayed slice through its native
+#' voxel. Multiple clusters can contribute crosshairs to one slice.
 #'
 #' @examples
-#' \dontrun{
+#' t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
+#'
 #' # Show crosshairs on any axial slice at x/y = 0
-#' ggbrain() +
-#'   images(c(underlay = underlay_2mm)) +
+#' gg_obj <- ggbrain() +
+#'   images(c(underlay = t1)) +
 #'   slices(c("z = 20", "z = 40")) +
 #'   geom_brain("underlay") +
 #'   annotate_crosshairs(c(x = 0, y = 0, z = NA), linewidth = 0.6)
-#' }
 #'
 #' @return A `ggb` object with action "add_annotations"
 #' @export
 annotate_crosshairs <- function(xyz = NULL, color = NULL, linewidth = 0.4, alpha = 0.7,
-                                linetype = "dashed", tol = 1, ..., at = NULL) {
-  checkmate::assert_choice(at, "cluster_peaks", null.ok = TRUE)
+                                linetype = "dashed", tol = 1, ..., at = NULL, stat = NULL) {
+  if (!is.null(stat)) {
+    checkmate::assert_string(stat, min.chars = 1L)
+    at <- at %||% "peak"
+    checkmate::assert_choice(at, c("peak", "center_of_mass", "nearest"))
+  } else if (!is.null(at)) {
+    stop("Supply a named 'stat' when using 'at'.")
+  }
   checkmate::assert_number(tol, lower = 0, finite = TRUE)
   if (!is.null(at) && !is.null(xyz)) {
-    stop("Arguments 'xyz' and 'at' are mutually exclusive.")
+    stop("Arguments 'xyz' and 'stat' are mutually exclusive.")
   }
   if (is.null(xyz) && is.null(at)) return(ggb$new())
 
@@ -79,6 +84,7 @@ annotate_crosshairs <- function(xyz = NULL, color = NULL, linewidth = 0.4, alpha
   params <- list(
     xyz = xyz,
     at = at,
+    stat = stat,
     color = color,
     linewidth = linewidth,
     alpha = alpha,
