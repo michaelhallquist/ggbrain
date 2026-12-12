@@ -25,7 +25,7 @@ test_that("all region geoms map label expressions and preserve colors across sli
     expect_equal(fig[[1]]$labels$colour, "network")
   }
 
-  fixed <- render(base + geom_region_text("atlas", label_column = "region"))
+  fixed <- render(base + geom_region_text("atlas", ggplot2::aes(label = region)))
   expect_identical(unique(tail(ggplot2::ggplot_build(fixed[[1]])$data, 1L)[[1]]$colour), "white")
 
   fig <- render(base + geom_region_text("atlas", ggplot2::aes(label = value, color = 2 * value), min_px = 2L))
@@ -33,18 +33,25 @@ test_that("all region geoms map label expressions and preserve colors across sli
   expect_equal(fig[[2]]$scales$get_scales("colour")$get_limits(), c(2, 6))
 })
 
-test_that("default and shorthand region labels retain fixed styling", {
+test_that("default and mapped region labels retain fixed styling", {
   d <- data.frame(dim1 = 1:2, dim2 = 1:2, n = 2L, label = c("a", "b"), id = 2:3)
   build <- function(...) {
     ggplot2::ggplot_build(ggplot2::ggplot() + ggbrain_label$new(data = d, geom = "label", ...))$data[[1]]
   }
   expect_identical(build()$label, d$label)
-  expect_identical(build(mapping = "id")$label, d$id)
-  expect_identical(build(label_column = "id")$label, d$id)
+  expect_identical(build(mapping = ggplot2::aes(label = id))$label, d$id)
   mapped <- build(mapping = ggplot2::aes(color = id), fill = "beige")
   expect_identical(mapped$label, d$label)
   expect_true(all(mapped$fill == "beige"))
   expect_error(build(mapping = ggplot2::aes(color = id), color = "red"), "fixed color")
   expect_error(build(mapping = ggplot2::aes(x = id)), "Unsupported region label")
   expect_error(build(mapping = ggplot2::aes(label = absent)), "absent")
+})
+
+test_that("all region geoms reject the old label column syntax at construction", {
+  for (geom in list(geom_region_text, geom_region_label, geom_region_text_repel, geom_region_label_repel)) {
+    expect_error(geom("atlas", "region"), "aes(label = region)", fixed = TRUE)
+    expect_error(geom("atlas", label_column = "region"), "aes(label = region)", fixed = TRUE)
+    expect_error(geom("atlas", ggplot2::aes(label = id), label_column = "region"), "label_column")
+  }
 })

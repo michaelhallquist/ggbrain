@@ -494,7 +494,6 @@ geom_outline <- function(definition = NULL, mapping = ggplot2::aes(), name = NUL
 #'   `label`. Map `label` and optional `color` to columns or expressions in the
 #'   region table (one row per region on each slice). A fixed `color` belongs
 #'   outside `aes()`. Mapped colors share a scale across the displayed slices.
-#'   The earlier `label_column = "name"` spelling also works.
 #' @param min_px The minimum number of pixels present on a slice that will result in a text label. Default: 1
 #' @param ... All other parameters passed through to geom_text
 #' @return a `ggb` object with the relevant ggbrain_label field and an action of "add_region_labels"

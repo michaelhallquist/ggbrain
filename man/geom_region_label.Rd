@@ -12,8 +12,7 @@ geom_region_label(image, mapping = NULL, min_px = 1L, ...)
 \item{mapping}{A \code{\link[ggplot2:aes]{ggplot2::aes()}} mapping. The default uses the column named
 \code{label}. Map \code{label} and optional \code{color} to columns or expressions in the
 region table (one row per region on each slice). A fixed \code{color} belongs
-outside \code{aes()}. Mapped colors share a scale across the displayed slices.
-The earlier \code{label_column = "name"} spelling also works.}
+outside \code{aes()}. Mapped colors share a scale across the displayed slices.}
 
 \item{min_px}{The minimum number of pixels present on a slice that will result in a text label. Default: 1}
 

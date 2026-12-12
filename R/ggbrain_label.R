@@ -55,26 +55,15 @@ ggbrain_label <- R6::R6Class(
     #' @field mapping A ggplot2 aesthetic mapping for label text and optional text color.
     mapping = function(value) {
       if (missing(value)) return(private$pvt_mapping)
-      checkmate::assert_class(value, "uneval")
+      if (!inherits(value, "uneval")) {
+        stop("Supply a ggplot2 mapping such as aes(label = region).", call. = FALSE)
+      }
       unknown <- setdiff(names(value), c("label", "colour"))
       if (length(unknown)) stop("Unsupported region label mapping: ", paste(unknown, collapse = ", "),
                                 ". Use aes(label = ..., color = ...).", call. = FALSE)
       if (is.null(value$label)) value$label <- ggplot2::aes(label = !!rlang::sym("label"))$label
       private$pvt_aesthetics <- private$map_data(private$pvt_data, value)
       private$pvt_mapping <- value
-    },
-
-    #' @field label_column Character shorthand for a label column. An expression has no single column name.
-    label_column = function(value) {
-      if (missing(value)) {
-        expr <- rlang::get_expr(private$pvt_mapping$label)
-        if (rlang::is_symbol(expr)) return(rlang::as_string(expr))
-        return(NULL)
-      }
-      checkmate::assert_string(value)
-      mapping <- self$mapping
-      mapping$label <- ggplot2::aes(label = !!rlang::sym(value))$label
-      self$mapping <- mapping
     },
 
     #' @field mapped_colors Color values of visible labels, used to share scales across slices.
@@ -108,23 +97,17 @@ ggbrain_label <- R6::R6Class(
     #' @param geom The geom type to be plotted. One of text, label, text_repel, or label_repel.
     #' @param image A string specifying the image to which these labels pertain
     #' @param mapping A [ggplot2::aes()] mapping for label and optional color.
-    #' @param label_column the column in \code{data} that should be drawn as labels on the plot
     #' @param min_px the minimum number of pixels on a slice required to display label. Default: 1
     #' @param ... All other arguments that will be passed directly to geom_text or geom_label such as hjust, size, and color
     #' @param avoid_leader_lines Whether to check straight leader lines for obstruction when placing repelled labels.
-    initialize = function(data = NULL, geom="text", image = NULL, mapping = NULL, min_px = NULL, ..., avoid_leader_lines = FALSE, label_column = NULL) {
+    initialize = function(data = NULL, geom="text", image = NULL, mapping = NULL, min_px = NULL, ..., avoid_leader_lines = FALSE) {
       checkmate::assert_flag(avoid_leader_lines)
       private$pvt_avoid_leader_lines <- avoid_leader_lines
       self$addl_args <- list(...)
-      if (is.character(mapping)) {
-        checkmate::assert_string(mapping)
-        mapping <- ggplot2::aes(label = !!rlang::sym(mapping))
+      if ("label_column" %in% names(self$addl_args)) {
+        stop("The label_column argument was removed. Use aes(label = region).", call. = FALSE)
       }
       self$mapping <- mapping %||% ggplot2::aes()
-      if (!is.null(label_column)) {
-        if (!is.null(mapping$label)) stop("Supply either aes(label = ...) or label_column.", call. = FALSE)
-        self$label_column <- label_column
-      }
       self$data <- data
       if (!is.null(min_px)) self$min_px <- min_px
 
