@@ -510,7 +510,7 @@ plot(gg_obj)
 
 ## Show cluster identity and size
 
-`geom_brain("regions")` assigns a discrete color to each cluster. Map `cluster_label` to include the voxel count in the legend, or use it as the `label_column` of a region label layer. This example filters membership to the three largest clusters before drawing. The same filter can be reused by several layers.
+`geom_brain("regions")` assigns a discrete color to each cluster. Map `cluster_label` to include the voxel count in the legend, or print it with `geom_region_text("regions", aes(label = cluster_label, color = side))`. This example filters membership to the three largest clusters before drawing. The same filter can be reused by several layers.
 
 ```{r cluster_labels, fig.width=7, fig.height=4}
 categorical <- analysis +

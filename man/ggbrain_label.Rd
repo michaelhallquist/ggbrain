@@ -21,12 +21,14 @@ R6 class for adding labels to a ggbrain_panel
 \section{Active bindings}{
   \if{html}{\out{<div class="r6-active-bindings">}}
   \describe{
-    \item{\code{data}}{a data.frame containing labels to be printed on the panel. Must contain dim1, dim2, and label as columns.
+    \item{\code{data}}{a data.frame containing labels to be printed on the panel. Must contain dim1, dim2, n, and the columns used by the mapping.
 The dim1 and dim2 columns control where the labels will appear on the panel}
 
     \item{\code{image}}{A character string specifying the image to which these labels pertain}
 
-    \item{\code{label_column}}{A character string indicating which data.frame column should be used for drawing labels}
+    \item{\code{mapping}}{A ggplot2 aesthetic mapping for label text and optional text color.}
+
+    \item{\code{mapped_colors}}{Color values of visible labels, used to share scales across slices.}
 
     \item{\code{min_px}}{A positive integer indicating the minimum number of pixels present on slice that will generate a label}
   }
@@ -51,7 +53,7 @@ The dim1 and dim2 columns control where the labels will appear on the panel}
   data = NULL,
   geom = "text",
   image = NULL,
-  label_column = NULL,
+  mapping = NULL,
   min_px = NULL,
   ...,
   avoid_leader_lines = FALSE
@@ -61,11 +63,11 @@ The dim1 and dim2 columns control where the labels will appear on the panel}
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{data}}{a data.frame containing labels to be printed on the panel. Must contain dim1, dim2, and label as columns.
+      \item{\code{data}}{a data.frame containing labels to be printed on the panel. Must contain dim1, dim2, n, and the columns used by the mapping.
 The dim1 and dim2 columns control where the labels will appear on the panel}
-      \item{\code{geom}}{The geom type to be plotted. Must be "text" or "label", corresponding to geom_text and geom_label, respectively.}
+      \item{\code{geom}}{The geom type to be plotted. One of text, label, text_repel, or label_repel.}
       \item{\code{image}}{A string specifying the image to which these labels pertain}
-      \item{\code{label_column}}{the column in \code{data} that should be drawn as labels on the plot}
+      \item{\code{mapping}}{A \code{\link[ggplot2:aes]{ggplot2::aes()}} mapping for label and optional color.}
       \item{\code{min_px}}{the minimum number of pixels on a slice required to display label. Default: 1}
       \item{\code{...}}{All other arguments that will be passed directly to geom_text or geom_label such as hjust, size, and color}
       \item{\code{avoid_leader_lines}}{Whether to check straight leader lines for obstruction when placing repelled labels.}

@@ -36,7 +36,7 @@ test_that("filtered membership retains IDs and metadata through display resampli
     slices(c("k = 2", "k = 4")) + target_resolution(0.5, "cubic") +
     geom_brain("small", mapping = ggplot2::aes(fill = cluster_id)) +
     geom_brain("clusters", mapping = ggplot2::aes(fill = voxels)) +
-    geom_region_label_repel(image = "clusters", label_column = "cluster_id")
+    geom_region_label_repel("clusters", ggplot2::aes(label = cluster_id))
   expect_silent(fig <- render(p))
   d <- p$get_slice_data("small")[[1]]
   expect_true(is.factor(d$cluster_id))

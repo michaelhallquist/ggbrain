@@ -290,11 +290,9 @@ gg_labeled <- ggbrain(bg_color = "gray90", text_color = "black") +
     fill_holes = 20
   ) +
   geom_region_label_repel(
-    image = "dan_atlas", 
-    label_column = "short_label",
+    "dan_atlas", aes(label = short_label, color = dan_group),
     min.segment.length = 0,
     size = 3,
-    color = "black",
     seed = 42,
     box.padding = 0.5,
     label.padding = 0.15,
@@ -389,7 +387,7 @@ marked <- ggbrain() +
   slices(c("j = 59", "j = 62", "j = 64")) +
   geom_brain("underlay") +
   geom_brain("regions", mapping = aes(fill = side)) +
-  geom_region_label_repel(image = "regions", label_column = "cluster_label") +
+  geom_region_label_repel("regions", aes(label = cluster_label)) +
   annotate_crosshairs(stat = "regions", at = "peak", color = "white")
 
 plot(marked)
