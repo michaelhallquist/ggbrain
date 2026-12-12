@@ -123,7 +123,7 @@ test_that("named statistics respect connectivity, sidedness and atlas reporting"
   expect_equal(report$clusters$peak_value, -5)
   expect_equal(report$overlap$pct_cluster, 100)
   view <- p + slices("k = 2") + geom_brain("z") +
-    geom_outline("split[split.rank <= 2]", mapping = ggplot2::aes(group = cluster_id), outline = "white")
+    geom_outline("split[split.rank <= 2]", mapping = ggplot2::aes(group = cluster_id), colour = "white")
   expect_silent(fig <- render(view))
 })
 

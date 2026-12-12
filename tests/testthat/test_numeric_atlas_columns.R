@@ -139,7 +139,7 @@ test_that("contrasts and subsets can filter and compute on numeric ROI columns w
       mapping = ggplot2::aes(fill = beta),
       fill_scale = ggplot2::scale_fill_gradient2(low = "blue", mid = "white", high = "red")
     ) +
-    geom_outline("atlas[atlas.p_fdr < 0.05]", outline = "black")
+    geom_outline("atlas[atlas.p_fdr < 0.05]", colour = "black")
 
   patch_sig <- render(gg_sig)
   expect_silent_render_grob(patch_sig)
@@ -266,7 +266,7 @@ test_that("geom_outline maps numeric ROI columns cleanly across signed values", 
     images(list(atlas = setup$atlas), labels = setup$roi_stats) +
     slices(c("k = 1", "k = 2", "k = 3")) +
     geom_brain("underlay") +
-    geom_outline("atlas", mapping = ggplot2::aes(outline = beta), size = 1L)
+    geom_outline("atlas", mapping = ggplot2::aes(group = value, colour = beta), size = 1L)
 
   patch_out <- render(gg_out)
   expect_silent_render_grob(patch_out)
@@ -274,6 +274,31 @@ test_that("geom_outline maps numeric ROI columns cleanly across signed values", 
   panels <- gg_out$ggb_plot$.__enclos_env__$private$pvt_ggbrain_panels
   out_layers <- lapply(panels, function(pn) pn$get_layers()[[2L]])
   expect_true(all(vapply(out_layers, function(l) isTRUE(l$bisided), logical(1L))))
+  strokes <- out_layers[[1L]]$colour_scale
+  expect_identical(strokes$neg_scale$aesthetics, "colour")
+  expect_identical(strokes$pos_scale$aesthetics, "colour")
+  expect_no_error(geom_outline("atlas", ggplot2::aes(group = value, colour = beta), colour_scale = strokes))
+
+  custom_bisided <- scale_colour_bisided(
+    name = "ROI beta",
+    neg_scale = ggplot2::scale_colour_gradient(low = "#08306B", high = "#6BAED6"),
+    pos_scale = ggplot2::scale_colour_gradient(low = "#FC9272", high = "#99000D"),
+    symmetric = FALSE
+  )
+  gg_custom <- ggbrain() +
+    images(list(underlay = setup$underlay)) +
+    images(list(atlas = setup$atlas), labels = setup$roi_stats) +
+    slices(c("k = 1", "k = 2", "k = 3")) +
+    geom_brain("underlay") +
+    geom_outline("atlas", ggplot2::aes(group = value, colour = beta), colour_scale = custom_bisided, size = 1L)
+  expect_silent_render_grob(render(gg_custom))
+  expect_identical(custom_bisided$aesthetics, "colour")
+  expect_identical(custom_bisided$neg_scale$aesthetics, "colour")
+  expect_identical(custom_bisided$pos_scale$aesthetics, "colour")
+
+  expect_no_error(geom_outline("atlas", ggplot2::aes(group = value, color = beta),
+                               color_scale = scale_color_bisided()))
+  expect_error(scale_colour_bisided(neg_scale = ggplot2::scale_fill_gradient()), "scale_color")
 })
 
 test_that("target_resolution preserves numeric ROI columns using nearest-neighbor atlas resampling", {

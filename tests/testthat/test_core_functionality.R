@@ -7,7 +7,7 @@ test_that("basic ggbrain pipeline renders a patchwork object with expected layer
     slices("z=0") +
     geom_brain("underlay", name = "underlay", show_legend = FALSE) +
     geom_brain("overlay[overlay > 3]", name = "overlay_thr", show_legend = FALSE) +
-    geom_outline("overlay[overlay > 3]", name = "overlay_outline", outline = "cyan", size = 1L) +
+    geom_outline("overlay[overlay > 3]", name = "overlay_outline", colour = "cyan", size = 1L) +
     annotate_coordinates()
 
   patch <- ggb_obj$render(guides = "collect")
@@ -31,7 +31,7 @@ test_that("categorical labels stay unified across slices and render", {
     images(c(atlas = atlas_img), labels = list(atlas = atlas_labels)) +
     slices(c("z=20", "z=40")) +
     geom_brain(definition = "atlas", name = "atlas_fill", mapping = ggplot2::aes(fill = network), show_legend = FALSE, unify_scales = TRUE) +
-    geom_outline(definition = "atlas", name = "atlas_outline", mapping = ggplot2::aes(group = network), outline = "black", show_legend = FALSE) +
+    geom_outline(definition = "atlas", name = "atlas_outline", mapping = ggplot2::aes(group = network), colour = "black", show_legend = FALSE) +
     annotate_coordinates()
 
   patch <- ggb_obj$render(guides = "collect")

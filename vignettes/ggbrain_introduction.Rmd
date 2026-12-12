@@ -233,7 +233,7 @@ large_view <- analysis +
   geom_brain("underlay") +
   geom_brain("large") +
   geom_outline("regions[regions.voxels >= 100]",
-               mapping = aes(group = cluster_id), outline = "white")
+               mapping = aes(group = cluster_id), color = "white")
 ```
 
 Within a layer, use unprefixed columns such as `aes(fill = voxels)` or `aes(fill = side, alpha = voxels)` with `alpha_cutoff = 100`. In expressions, the prefix in `regions.voxels` identifies the source. A plot can define several cluster analyses. With no source specified, `cluster_table()` reports each once and identifies it in `cluster_source` when there are several. To compare connectivity or sidedness, name each analysis in its own `define()` call.
@@ -247,7 +247,7 @@ outlined <- analysis +
   slices(cluster_slices("regions", n = 3, at = "peak")) +
   geom_brain("underlay") +
   geom_brain("active") +
-  geom_outline("regions", mapping = aes(group = cluster_id), outline = "white")
+  geom_outline("regions", mapping = aes(group = cluster_id), color = "white")
 plot(outlined)
 ```
 
@@ -344,7 +344,7 @@ pe_alpha_plot <- ggbrain(bg_color = "white") +
   slices(c("z = 15", "z = 35")) +
   geom_brain("underlay") +
   geom_brain("z", alpha_cutoff = 3, fill_scale = scale_fill_gradient2("z")) +
-  geom_outline("z[abs(z) >= 3]", outline = "black", size = 1)
+  geom_outline("z[abs(z) >= 3]", color = "black", size = 1)
 plot(pe_alpha_plot)
 ```
 
@@ -378,7 +378,7 @@ effect_plot <- ggbrain(bg_color = "white") +
   geom_brain("effect", mapping = aes(fill = value, alpha = z), alpha_cutoff = 3, alpha_power = 2,
              fill_scale = scale_fill_gradient2("BOLD change (%)"),
              breaks = function(...) c(-0.75, -0.5, 0, 0.5, 0.75)) +
-  geom_outline("fdr[fdr > 0]", outline = "black", size = 1)
+  geom_outline("fdr[fdr > 0]", color = "black", size = 1)
 plot(effect_plot)
 ```
 
@@ -493,7 +493,7 @@ define(paste(
 
 In addition to filling in regions with colors, brain plots often benefit from being able to outline, rather than fill, regions. This is accomplished using `geom_outline()`. This geometry finds the boundaries of distinct clusters in the image/contrast and traces the boundaries with a line of some thickness (controlled by `size`).
 
-For continuous images (e.g., z-statistics), one typically *sets* the outline color using `geom_outline(outline="cyan")` or whatever color is desired. This draws the outlines for non-NA voxels in a single color. For categorical images (e.g., anatomical or functional atlases), it may be useful to map the color of the outlines to a categorical label such as network or region. This is accomplished with `geom_outline(mapping=aes(outline=roi_name))` or whatever column in the data corresponds to the categories one wishes to draw with different colors.
+For continuous images (e.g., z-statistics), one typically *sets* the outline color using `geom_outline(color="cyan")` or whatever color is desired. This draws the outlines for non-NA voxels in a single color. For categorical images (e.g., anatomical or functional atlases), it may be useful to map the color of the outlines to a categorical label such as network or region. This is accomplished with `geom_outline(mapping=aes(color=roi_name))` or whatever column in the data corresponds to the categories one wishes to draw with different colors.
 
 Here we outline voxels where the unthresholded signed reward prediction-error statistic has $|z| > 3$. This is an illustrative display cutoff.
 
@@ -502,7 +502,7 @@ gg_obj <- ggbrain() +
   slices(c("x = -2", "x=2", "y = 40", "z = 15")) +
   images(c(underlay = pe_underlay, pe = pe_unthresholded)) +
   geom_brain(definition = "underlay") +
-  geom_outline(definition = "pe[abs(pe) > 3]", size = 1, outline = "cyan")
+  geom_outline(definition = "pe[abs(pe) > 3]", size = 1, color = "cyan")
 
 plot(gg_obj)
 ```
@@ -535,7 +535,7 @@ gg_obj <- ggbrain() +
   slices(c("x = -2", "x=2", "y = 40", "z = 15")) +
   images(c(underlay = pe_underlay, pe = pe_unthresholded)) +
   geom_brain(definition="underlay") +
-  geom_outline(definition = "pe[abs(pe) > 3]", size=1, outline="cyan")
+  geom_outline(definition = "pe[abs(pe) > 3]", size=1, color="cyan")
 
 class(gg_obj)
 
@@ -544,7 +544,7 @@ gg_obj <- ggbrain() +
   slices(c("x = -2", "x=2", "y = 40", "z = 15")) +
   images(c(underlay = pe_underlay, pe = pe_unthresholded)) +
   geom_brain(definition="underlay") +
-  geom_outline(definition = "pe[abs(pe) > 3]", size=1, outline="cyan") +
+  geom_outline(definition = "pe[abs(pe) > 3]", size=1, color="cyan") +
   render()
 
 class(gg_obj)
@@ -566,7 +566,7 @@ brain_plot <- ggbrain() +
   slices(c("x = -2", "x=2", "y = 40", "z = 15")) +
   images(c(underlay = pe_underlay, pe = pe_unthresholded)) +
   geom_brain(definition="underlay") +
-  geom_outline(definition = "pe[abs(pe) > 3]", size=1, outline="cyan")
+  geom_outline(definition = "pe[abs(pe) > 3]", size=1, color="cyan")
 
 # display the rendered plot with an overall title
 render(brain_plot) + plot_annotation(title = "Overall")

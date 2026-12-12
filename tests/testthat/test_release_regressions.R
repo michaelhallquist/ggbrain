@@ -44,9 +44,9 @@ test_that("a fixed outline color keeps adjacent signed cluster boundaries", {
   vol[5:7, 2:6, 2] <- 4
   base <- ggbrain() + images(list(underlay = RNifti::asNifti(vol * 0 + 1), a = RNifti::asNifti(vol)))
   boundary <- function(color) {
-    mapping <- if (is.null(color)) ggplot2::aes(outline = cluster_id) else ggplot2::aes(group = cluster_id)
+    mapping <- if (is.null(color)) ggplot2::aes(colour = cluster_id) else ggplot2::aes(group = cluster_id)
     g <- base + define(clusters := cluster_voxels(a)) + slices(cluster_slices("clusters", n = 2)) +
-      geom_brain("underlay") + geom_outline("clusters", mapping = mapping, outline = color)
+      geom_brain("underlay") + geom_outline("clusters", mapping = mapping, colour = color)
     layers <- ggplot2::ggplot_build(render(g)[[1]])$data
     layers[[length(layers)]]
   }
@@ -135,7 +135,7 @@ test_that("contrast rewriting preserves NULL slots in calls and masked expressio
 test_that("a blurred outline retains fixed alpha when replacing layer data", {
   d <- expand.grid(dim1 = 1:6, dim2 = 1:6)
   d$value <- ifelse(d$dim1 %in% 2:5 & d$dim2 %in% 2:4, 1, NA)
-  layer <- ggbrain_layer_outline$new(definition = "a", data = d, outline = "red", alpha = .25, blur_edge = .8)
+  layer <- ggbrain_layer_outline$new(definition = "a", data = d, colour = "red", alpha = .25, blur_edge = .8)
   opacity <- function() ggplot2::ggplot_build(layer$plot())$data[[1]]$alpha
   first <- opacity()
   layer$data <- d
@@ -210,7 +210,7 @@ test_that("logical contrasts, empty panels, NA outline groups, semicolons in str
   # Empty outline/fixed-fill panel (slice 2 has no voxels > 3) renders without 'dim1' error
   g_empty_panel <- ggbrain(images = img) +
     slices(c("k=1", "k=2")) +
-    geom_outline("a[a > 3]", outline = "red")
+    geom_outline("a[a > 3]", colour = "red")
   p_empty <- render(g_empty_panel)
   expect_no_error(ggplot2::ggplot_build(p_empty[[1L]]))
   expect_no_error(ggplot2::ggplot_build(p_empty[[2L]]))
@@ -221,7 +221,7 @@ test_that("logical contrasts, empty panels, NA outline groups, semicolons in str
   g_log_out <- ggbrain(images = img) +
     slices(c("k=1", "k=2")) +
     define(active := a > 3) +
-    geom_outline("active", outline = "red")
+    geom_outline("active", colour = "red")
   d_log_out <- ggplot2::ggplot_build(render(g_log_out)[[1L]])$data[[1L]]
   d_sub_out <- ggplot2::ggplot_build(p_empty[[1L]])$data[[1L]]
   expect_equal(d_log_out[c("x", "y")], d_sub_out[c("x", "y")])
@@ -239,7 +239,7 @@ test_that("logical contrasts, empty panels, NA outline groups, semicolons in str
   g_grp <- ggbrain() +
     images(list(atlas = RNifti::asNifti(atlas_vol)), labels = partial_labs) +
     slices("k=1") +
-    geom_outline("atlas", mapping = ggplot2::aes(group = grp), outline = "cyan")
+    geom_outline("atlas", mapping = ggplot2::aes(group = grp), colour = "cyan")
   d_grp <- ggplot2::ggplot_build(render(g_grp)[[1L]])$data[[1L]]
   expect_true(all(d_grp$x <= 3 & d_grp$y <= 3))
 

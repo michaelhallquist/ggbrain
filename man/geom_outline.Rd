@@ -6,10 +6,10 @@
 \usage{
 geom_outline(
   definition = NULL,
+  mapping = ggplot2::aes(),
   name = NULL,
-  outline = NULL,
-  outline_scale = NULL,
-  mapping = ggplot2::aes(outline = NULL, fill = NULL),
+  color = NULL,
+  color_scale = NULL,
   size = NULL,
   limits = NULL,
   breaks = NULL,
@@ -21,32 +21,36 @@ geom_outline(
   fill_holes = NULL,
   remove_specks = NULL,
   trim_threads = NULL,
-  dil_ero = 0L
+  dil_ero = 0L,
+  colour = NULL,
+  colour_scale = NULL
 )
 }
 \arguments{
 \item{definition}{a character string of the contrast or image definition used to define this layer.
 Can be a simple image name (e.g., 'underlay') or a contrast string (e.g., \code{'overlay[overlay > 5]'})}
 
+\item{mapping}{A \code{\link[ggplot2:aes]{ggplot2::aes()}} mapping for \code{group} and \code{color}. Pixels with
+the same group form a region on each slice. With no explicit group, a discrete
+color groups pixels by category. A continuous color requires an explicit group.
+Each group must have one color value per slice. Missing groups are omitted.}
+
 \item{name}{the name of this layer, used for referencing in layer and panel modifications}
 
-\item{outline}{A character string indicating the color used to draw outlines in this layer. This is used to set
-the outline color, in distinction to outline color mapping: \code{mapping=aes(outline=<variable>)}.}
+\item{color}{Fixed stroke color. Defaults to cyan when color is unmapped.}
 
-\item{outline_scale}{a ggplot scale_fill_* object used for mapping the fill column to the color of pixels in this layer.}
-
-\item{mapping}{the aesthetic mapping of the layer data to the display. Should be an aes() object and supports
-\code{outline} (outline color of pixels). Default is \code{aes(outline=NULL)}, which uses a set outline color.}
+\item{color_scale}{A layer-local ggplot2 color scale, such as
+\code{\link[ggplot2:scale_color_manual]{ggplot2::scale_color_manual()}}, \code{\link[=scale_color_lut]{scale_color_lut()}}, or \code{\link[=scale_color_bisided]{scale_color_bisided()}}.}
 
 \item{size}{the size of outlines to be drawn in pixel units. Default: 1}
 
 \item{limits}{if provided, sets the upper and lower bounds on the scale}
 
-\item{breaks}{if provided, a function to draw the breaks on the fill scale}
+\item{breaks}{if provided, a function to draw the breaks on the color scale}
 
-\item{show_legend}{if TRUE, show the fill scale in the plot legend}
+\item{show_legend}{if TRUE, show the stroke color scale in the plot legend}
 
-\item{interpolate}{passes to geom_raster and controls whether the fill is interpolated over continuous space}
+\item{interpolate}{retained for the common raster layer interface. Boundary pixels are drawn as tiles.}
 
 \item{unify_scales}{if TRUE, when this layer is reused across panels, unify the scales to match}
 
@@ -64,6 +68,10 @@ to display. Specks are small clusters that may be distracting and contribute to 
 \item{trim_threads}{the minimum number of neighboring pixels (including diagonals) that must be present to keep a pixel.}
 
 \item{dil_ero}{the number of pixels to dilate (> 0) or erode (< 0) the outline for display purposes. Default: 0L}
+
+\item{colour}{Alternate spelling of \code{color}.}
+
+\item{colour_scale}{Alternate spelling of \code{color_scale}.}
 }
 \value{
 a ggb object populated with the geom_outline layer and the action of 'add_layers'
@@ -72,10 +80,11 @@ a ggb object populated with the geom_outline layer and the action of 'add_layers
 Adds an outline layer to the ggbrain plot, displaying outlines from the non-missing pixels in the specified layer definition
 }
 \details{
-Note that the fill_scale and limits must be specified at the time of the geom_brain creation
-in order for them to be mapped properly within ggplot. Because we overlay many raster layers in a ggplot
-object that all use the fill aesthetic mapping, it becomes hard to map the color scales after the layer is
-created using the typical + scale_fill_* syntax, and similarly for scale limits.
+An unmapped logical image outlines its TRUE pixels. Mapping the logical
+values to group or color can draw both TRUE and FALSE regions.
+With a fixed color and no grouping, the boundary follows the full
+nonmissing footprint. On an atlas, \code{aes(color = network)} traces networks,
+while \code{aes(group = value, color = network)} preserves parcel boundaries.
 }
 \examples{
   # T1-weighted template
@@ -88,5 +97,5 @@ created using the typical + scale_fill_* syntax, and similarly for scale limits.
     images(c(underlay = t1, overlay = signed_pe)) +
     slices(c("x = 25\%", "x = 75\%")) +
     geom_brain("underlay") +
-    geom_outline(definition="overlay[overlay > 2]", outline="cyan")
+    geom_outline(definition="overlay[overlay > 2]", color="cyan")
 }

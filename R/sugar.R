@@ -418,16 +418,18 @@ geom_brain <- function(definition = NULL, name = NULL, fill = NULL, fill_scale =
 #' @param definition a character string of the contrast or image definition used to define this layer.
 #'   Can be a simple image name (e.g., 'underlay') or a contrast string (e.g., \code{'overlay[overlay > 5]'})
 #' @param name the name of this layer, used for referencing in layer and panel modifications
-#' @param outline A character string indicating the color used to draw outlines in this layer. This is used to set
-#'   the outline color, in distinction to outline color mapping: \code{mapping=aes(outline=<variable>)}.
-#' @param outline_scale a ggplot scale_fill_* object used for mapping the fill column to the color of pixels in this layer.
-#' @param mapping the aesthetic mapping of the layer data to the display. Should be an aes() object and supports
-#'   `outline` (outline color of pixels). Default is `aes(outline=NULL)`, which uses a set outline color.
+#' @param mapping A [ggplot2::aes()] mapping for `group` and `color`. Pixels with
+#'   the same group form a region on each slice. With no explicit group, a discrete
+#'   color groups pixels by category. A continuous color requires an explicit group.
+#'   Each group must have one color value per slice. Missing groups are omitted.
+#' @param color Fixed stroke color. Defaults to cyan when color is unmapped.
+#' @param color_scale A layer-local ggplot2 color scale, such as
+#'   [ggplot2::scale_color_manual()], [scale_color_lut()], or [scale_color_bisided()].
 #' @param size the size of outlines to be drawn in pixel units. Default: 1
 #' @param limits if provided, sets the upper and lower bounds on the scale
-#' @param breaks if provided, a function to draw the breaks on the fill scale
-#' @param show_legend if TRUE, show the fill scale in the plot legend
-#' @param interpolate passes to geom_raster and controls whether the fill is interpolated over continuous space
+#' @param breaks if provided, a function to draw the breaks on the color scale
+#' @param show_legend if TRUE, show the stroke color scale in the plot legend
+#' @param interpolate retained for the common raster layer interface. Boundary pixels are drawn as tiles.
 #' @param unify_scales if TRUE, when this layer is reused across panels, unify the scales to match
 #' @param alpha a number between 0 and 1 that sets the alpha transparency of this layer. Default: 1
 #' @param blur_edge the standard deviation (sigma) of a Gaussian kernel applied to the edge of this layer to
@@ -438,11 +440,14 @@ geom_brain <- function(definition = NULL, name = NULL, fill = NULL, fill_scale =
 #'   to display. Specks are small clusters that may be distracting and contribute to a 'salt and pepper' appearance.
 #' @param trim_threads the minimum number of neighboring pixels (including diagonals) that must be present to keep a pixel.
 #' @param dil_ero the number of pixels to dilate (> 0) or erode (< 0) the outline for display purposes. Default: 0L
+#' @param colour Alternate spelling of `color`.
+#' @param colour_scale Alternate spelling of `color_scale`.
 #'
-#' @details Note that the fill_scale and limits must be specified at the time of the geom_brain creation
-#'   in order for them to be mapped properly within ggplot. Because we overlay many raster layers in a ggplot
-#'   object that all use the fill aesthetic mapping, it becomes hard to map the color scales after the layer is
-#'   created using the typical + scale_fill_* syntax, and similarly for scale limits.
+#' @details An unmapped logical image outlines its TRUE pixels. Mapping the logical
+#'   values to group or color can draw both TRUE and FALSE regions.
+#'   With a fixed color and no grouping, the boundary follows the full
+#'   nonmissing footprint. On an atlas, `aes(color = network)` traces networks,
+#'   while `aes(group = value, color = network)` preserves parcel boundaries.
 #' @return a ggb object populated with the geom_outline layer and the action of 'add_layers'
 #' @examples
 #'   # T1-weighted template
@@ -455,24 +460,28 @@ geom_brain <- function(definition = NULL, name = NULL, fill = NULL, fill_scale =
 #'     images(c(underlay = t1, overlay = signed_pe)) +
 #'     slices(c("x = 25%", "x = 75%")) +
 #'     geom_brain("underlay") +
-#'     geom_outline(definition="overlay[overlay > 2]", outline="cyan")
+#'     geom_outline(definition="overlay[overlay > 2]", color="cyan")
 #' @export
-geom_outline <- function(definition = NULL, name = NULL, outline = NULL, outline_scale = NULL,
-      mapping = ggplot2::aes(outline = NULL, fill=NULL), size = NULL, limits = NULL, breaks = NULL,
+geom_outline <- function(definition = NULL, mapping = ggplot2::aes(), name = NULL, color = NULL,
+      color_scale = NULL, size = NULL, limits = NULL, breaks = NULL,
       show_legend = TRUE, interpolate = FALSE, unify_scales=TRUE, alpha = 1.0,
-      blur_edge = NULL, fill_holes = NULL, remove_specks = NULL, trim_threads = NULL, dil_ero = 0L) {
+      blur_edge = NULL, fill_holes = NULL, remove_specks = NULL, trim_threads = NULL, dil_ero = 0L,
+      colour = NULL, colour_scale = NULL) {
+
+  if (!is.null(colour) && !is.null(color)) {
+    stop("Supply either colour or color, not both.", call. = FALSE)
+  }
+  if (!is.null(colour_scale) && !is.null(color_scale)) {
+    stop("Supply either colour_scale or color_scale, not both.", call. = FALSE)
+  }
+  colour <- colour %||% color
+  colour_scale <- colour_scale %||% color_scale
 
   arglist <- named_list(definition, name, limits, breaks, show_legend, interpolate, unify_scales,
-                        alpha, mapping, outline, outline_scale, size, blur_edge, fill_holes, remove_specks, trim_threads, dil_ero)
+                        alpha, mapping, colour, colour_scale, size, blur_edge, fill_holes, remove_specks, trim_threads, dil_ero)
 
   # only pass through non-NULLs so that default arguments of layer are used when no input is provided
   arglist <- arglist[!sapply(arglist, is.null)]
-
-  # this generates problems because it overrides default arguments of layer class
-  # l_obj <- ggbrain_layer_outline$new(
-  #   name, definition, limits, breaks, show_legend, interpolate, unify_scales,
-  #   alpha, mapping, outline, outline_scale, size, blur_edge, fill_holes, remove_specks, trim_threads
-  # )
 
   l_obj <- do.call(ggbrain_layer_outline$new, arglist)
 
@@ -645,17 +654,20 @@ named_list <- function(...) {
 }
 
 
-#' scale for plotting separate color gradients for positive and negative values
+#' Scales for plotting separate color gradients for positive and negative values
 #' @param name the scale name to be printed in the legend (above positive scale)
-#' @param neg_scale a scale_fill_* object used for negative values
-#' @param pos_scale a scale_fill_* object used for positive values and measured zeros
+#' @param neg_scale a continuous `scale_fill_*` (for [scale_fill_bisided()]) or `scale_color_*`
+#'   (for [scale_color_bisided()]) object used for negative values
+#' @param pos_scale a continuous `scale_fill_*` (for [scale_fill_bisided()]) or `scale_color_*`
+#'   (for [scale_color_bisided()]) object used for positive values and measured zeros
 #' @param symmetric if TRUE, the limits of the positive scale will equal the inverse limits of
 #'   the negative scale. Said differently, this makes the positive and negative scales symmetric
 #' @details Note that this will absolutely not work as a general purpose ggplot2 scale!
 #'   The positive/negative combination is achieved by adding two layers/geoms behind the
-#'   scenes with different color scale.
+#'   scenes with different color scales. Use [scale_fill_bisided()] for [geom_brain()] and
+#'   [scale_color_bisided()] for [geom_outline()].
 #' @importFrom ggplot2 waiver
-#' @return a `ggplot2` scale of type `ScaleContinuous` that includes negative and positive fill
+#' @return a `ggplot2` scale of type `ScaleContinuous` that includes negative and positive
 #'   scales internally in the `$neg_scale` and `$pos_scale` elements
 #' @export
 scale_fill_bisided <- function(
@@ -685,6 +697,43 @@ scale_fill_bisided <- function(
   class(ret) <- c("list", "ScaleContinuous", "ScaleBisided", "Scale") # ggproto and gg classes lead to errors in print method
   return(ret)
 }
+
+#' @rdname scale_fill_bisided
+#' @export
+scale_colour_bisided <- function(
+  name = ggplot2::waiver(),
+  neg_scale = ggplot2::scale_colour_distiller(palette = "Blues", direction = 1),
+  pos_scale = ggplot2::scale_colour_distiller(palette = "Reds"),
+  symmetric = TRUE) {
+
+  checkmate::assert_class(neg_scale, "ScaleContinuous")
+  if (!"colour" %in% neg_scale$aesthetics) {
+    stop("neg_scale must be a continuous ggplot2 scale_color_*() scale.", call. = FALSE)
+  }
+
+  checkmate::assert_class(pos_scale, "ScaleContinuous")
+  if (!"colour" %in% pos_scale$aesthetics) {
+    stop("pos_scale must be a continuous ggplot2 scale_color_*() scale.", call. = FALSE)
+  }
+
+  checkmate::assert_logical(symmetric, len = 1L)
+
+  ret <- list(
+    name = name,
+    neg_scale = neg_scale,
+    pos_scale = pos_scale,
+    aesthetics = "colour",
+    na.value = "transparent",
+    symmetric = symmetric
+  )
+
+  class(ret) <- c("list", "ScaleContinuous", "ScaleBisided", "Scale")
+  return(ret)
+}
+
+#' @rdname scale_fill_bisided
+#' @export
+scale_color_bisided <- scale_colour_bisided
 
 # internal function to split <name> := <value> contrast syntax into list
 contrast_split <- function(x, no_name="") {
