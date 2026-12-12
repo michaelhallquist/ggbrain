@@ -3,6 +3,7 @@
 #'   (e.g., ggbrain_images) required to generate a brain plot
 #' @importFrom checkmate assert_class test_character
 #' @importFrom R6 R6Class
+#' @return A \code{ggb} R6 class object storing plot specifications for \code{ggbrain()}.
 #' @keywords internal
 ggb <- R6::R6Class(
   "ggb",
@@ -504,8 +505,8 @@ plot.ggbrain_patchwork <- function(x, ...) {
 print.ggbrain_patchwork <- plot.ggbrain_patchwork
 
 # Prefer the ggb addition method when a ggplot2 operand also implements +.
-#' @rawNamespace if (getRversion() >= "4.3.0") S3method(chooseOpsMethod,ggb)
-chooseOpsMethod.ggb <- function(x, y, mx, my, cl, reverse) {
+#' @rawNamespace if (getRversion() >= "4.3.0") S3method(chooseOpsMethod,ggb,chooseOpsMethod_ggb)
+chooseOpsMethod_ggb <- function(x, y, mx, my, cl, reverse) {
   identical(mx, `+.ggb`)
 }
 

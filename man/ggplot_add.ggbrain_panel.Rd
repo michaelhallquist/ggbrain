@@ -2,12 +2,12 @@
 % Please edit documentation in R/ggbrain_panel.R
 \name{ggplot_add.ggbrain_panel}
 \alias{ggplot_add.ggbrain_panel}
-\title{S3 method to support adding ggbrain_layer objects to an existing ggplot object}
+\title{S3 method to support adding ggbrain_panel objects to an existing ggplot object}
 \usage{
 \method{ggplot_add}{ggbrain_panel}(object, plot, object_name, ...)
 }
 \arguments{
-\item{object}{the ggbrain_layer object to be added to an existing ggplot}
+\item{object}{the \code{ggbrain_panel} object to be added to an existing ggplot}
 
 \item{plot}{the ggplot object}
 
@@ -15,6 +15,9 @@
 
 \item{...}{additional arguments, not currently used}
 }
+\value{
+A modified \code{ggplot} object with the panel added.
+}
 \description{
-S3 method to support adding ggbrain_layer objects to an existing ggplot object
+S3 method to support adding ggbrain_panel objects to an existing ggplot object
 }

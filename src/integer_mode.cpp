@@ -1,4 +1,5 @@
 #include "ggbrain.h"
+// [[Rcpp::depends(RcppArmadillo)]]
 
 //' Finds the mode of an integer vector
 //' @name integer_mode
@@ -8,10 +9,7 @@
 //' @return An integer representing the mode of the vector. If multiple modes are found, then the lowest-valued mode
 //'   is returned
 //' @keywords internal
-
-// [[Rcpp::depends(RcppArmadillo)]]
 // [[Rcpp::export]]
-
 int integer_mode(arma::ivec v, bool demote_zeros) {
   if (v.n_elem == 0) {
     return NA_INTEGER;

@@ -57,6 +57,7 @@ contrast_updates <- function(cached, requested, image_names, native = character(
 #' @importFrom R6 R6Class
 #' @importFrom dplyr %>%
 #' @author Michael Hallquist
+#' @return A \code{ggbrain_slices} R6 class object containing extracted slice data and metadata.
 #' @keywords internal
 ggbrain_slices <- R6::R6Class(
   classname="ggbrain_slices",

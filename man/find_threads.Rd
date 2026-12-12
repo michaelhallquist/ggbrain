@@ -3,8 +3,11 @@
 \name{find_threads}
 \alias{find_threads}
 \title{This function finds 'threads' hanging off of the edges of blobs in an image, allowing the user to trim them}
+\usage{
+find_threads(img, min_neighbors = 2L, maxit = 15L, diagonal = FALSE)
+}
 \arguments{
-\item{im}{A numeric matrix representing an image, with non-zero values representing pixels to display}
+\item{img}{A numeric matrix representing an image, with non-zero values representing pixels to display}
 
 \item{min_neighbors}{the minimum number of neighbors a pixel must have to be retained}
 
@@ -13,7 +16,7 @@
 \item{diagonal}{Whether to count diagonal elements as valid neighbors}
 }
 \value{
-A logical matrix matrix of the same size as \code{im} containing the number of neighboring pixels
+A logical matrix of the same size as \code{img} indicating pixels identified as threads (\code{TRUE})
 }
 \description{
 This function finds 'threads' hanging off of the edges of blobs in an image, allowing the user to trim them
@@ -30,3 +33,4 @@ This avoids redundant full-matrix scans on each iteration, providing significant
 \author{
 Michael Hallquist
 }
+\keyword{internal}

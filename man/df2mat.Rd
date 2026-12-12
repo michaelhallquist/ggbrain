@@ -3,6 +3,9 @@
 \name{df2mat}
 \alias{df2mat}
 \title{Convert a 3-column data.frame (dim1, dim2, value) to a 2-D matrix}
+\usage{
+df2mat(df, replace_na = NULL)
+}
 \arguments{
 \item{df}{A \code{data.frame} representing a melted 2-D matrix, having columns dim1, dim2, and value}
 

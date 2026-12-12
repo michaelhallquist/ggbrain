@@ -647,6 +647,7 @@ render <- function(x, ...) {
 #' little helper function to create named list from objects
 #' @param ... A set of arguments to be compiled into a list
 #' @details The names of the objects will form the names of the list elements
+#' @return A named \code{list} containing the supplied arguments.
 #' @keywords internal
 named_list <- function(...) {
   vnames <- as.character(match.call())[-1]

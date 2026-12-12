@@ -1,4 +1,5 @@
 #include "ggbrain.h"
+// [[Rcpp::depends(RcppArmadillo)]]
 
 //' Imputes missing values in a 2D matrix based on the nearest non-missing neighbors in a given radius
 //' @name nn_impute
@@ -13,10 +14,7 @@
 //'   of information (i.e., the data are integerish values already).
 //' @return A copy of the matrix with NA values imputed by their nearest neighbors
 //' @export
-
-// [[Rcpp::depends(RcppArmadillo)]]
 // [[Rcpp::export]]
-
 arma::mat nn_impute(const arma::mat& in_mat, int neighbors = 4, int radius = 8, std::string aggfun = "mean", bool ignore_zeros = true) {
   if (neighbors < 1) {
     Rcpp::stop("neighbors must be at least 1");

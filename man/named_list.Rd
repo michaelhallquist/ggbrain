@@ -9,6 +9,9 @@ named_list(...)
 \arguments{
 \item{...}{A set of arguments to be compiled into a list}
 }
+\value{
+A named \code{list} containing the supplied arguments.
+}
 \description{
 little helper function to create named list from objects
 }

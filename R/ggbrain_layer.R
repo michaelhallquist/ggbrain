@@ -72,8 +72,7 @@ default_statistic_scale <- function(values) {
 #'   Note that this class is exported only for power users and rarely needs to be called directly
 #'     in typical use of the package. Instead, look at geom_brain() and geom_outline().
 #' @importFrom checkmate assert_data_frame assert_class assert_numeric assert_logical
-#' @importFrom ggplot2 scale_fill_gradient scale_fill_distiller scale_fill_brewer
-#'   .pt aes geom_raster guides guide_colorbar
+#' @importFrom ggplot2 scale_fill_gradient scale_fill_distiller scale_fill_brewer .pt aes geom_raster guides guide_colorbar
 #' @importFrom ggnewscale new_scale_fill
 #' @importFrom Matrix sparseMatrix
 #' @importFrom imager as.cimg as.pixset pixset split_connected
@@ -1082,6 +1081,7 @@ ggbrain_layer <- R6::R6Class(
 #' @param plot the ggplot object
 #' @param object_name not used, but required by ggplot_add
 #' @param ... additional arguments, not currently used
+#' @return A modified \code{ggplot} object with the layer added.
 #' @importFrom ggplot2 ggplot_add
 #' @export
 ggplot_add.ggbrain_layer <- function(object, plot, object_name, ...) {

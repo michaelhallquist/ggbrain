@@ -3,6 +3,9 @@
 \name{flood_fill}
 \alias{flood_fill}
 \title{This function flood fills a binary image with TRUE for any value of FALSE}
+\usage{
+flood_fill(im, x, y, r, c)
+}
 \arguments{
 \item{im}{A boolean matrix reference representing a binary image}
 
@@ -27,3 +30,4 @@ Uses an iterative approach with an explicit stack to avoid stack overflow on lar
 \author{
 Michael Hallquist
 }
+\keyword{internal}

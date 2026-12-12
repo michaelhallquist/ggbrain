@@ -3,6 +3,9 @@
 \name{count_neighbors}
 \alias{count_neighbors}
 \title{This function counts the number of neighboring/touching pixels in a 2D binary image}
+\usage{
+count_neighbors(im, diagonal = TRUE)
+}
 \arguments{
 \item{im}{A boolean matrix representing a binary image}
 
@@ -20,3 +23,4 @@ This is an internal function used by geom_outline to clean up outlines
 \author{
 Michael Hallquist
 }
+\keyword{internal}
