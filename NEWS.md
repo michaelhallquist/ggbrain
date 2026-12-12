@@ -1,12 +1,11 @@
 # ggbrain 1.0 (28Nov2026)
 
-* `geom_outline()` and `geom_brain()` both take `mapping` as their second argument.
-  For `geom_outline()`, use `colour` (or `color`), `aes(colour = ...)` (or `aes(color = ...)`),
-  and `colour_scale = scale_colour_*()` (or `color_scale = scale_color_*()`) in place of
+* `geom_outline()` takes a mapping as its second argument. Use `color`,
+  `aes(color = ...)` and `color_scale = scale_color_*()` in place of
   `outline`, `aes(outline = ...)` and `outline_scale = scale_fill_*()`.
-  Use `aes(group = ...)` to choose boundaries independently of stroke colour.
-  `scale_colour_lut()` / `scale_color_lut()` supply atlas colours from a lookup table,
-  and `scale_colour_bisided()` / `scale_color_bisided()` supply signed continuous outline scales.
+  An explicit `group` chooses boundaries independently of stroke color.
+  `scale_color_lut()` supplies atlas colors and `scale_color_bisided()` supports signed statistics.
+  The corresponding `colour` spellings are also accepted.
 
 * Breaking change. Use `define(regions := cluster_voxels(active))` to name connected components and their properties. Replace `geom_brain_clusterized()` with `geom_brain("regions")` or map `fill = cluster_label` for IDs and voxel counts. Use `geom_outline()` for boundaries.
 * `cluster_slices("regions", n = 3, at = "peak")` selects planes independently of layer filters and `cluster_table(x, n = 3)`. Use `cluster_table()` on a registered statistic to inspect clusters before or after rendering.

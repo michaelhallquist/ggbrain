@@ -30,11 +30,11 @@ scale_color_bisided(
 \arguments{
 \item{name}{the scale name to be printed in the legend (above positive scale)}
 
-\item{neg_scale}{a continuous \verb{scale_fill_*} (for \code{\link[=scale_fill_bisided]{scale_fill_bisided()}}) or \verb{scale_colour_*}
-(for \code{\link[=scale_colour_bisided]{scale_colour_bisided()}} / \code{\link[=scale_color_bisided]{scale_color_bisided()}}) object used for negative values}
+\item{neg_scale}{a continuous \verb{scale_fill_*} (for \code{\link[=scale_fill_bisided]{scale_fill_bisided()}}) or \verb{scale_color_*}
+(for \code{\link[=scale_color_bisided]{scale_color_bisided()}}) object used for negative values}
 
-\item{pos_scale}{a continuous \verb{scale_fill_*} (for \code{\link[=scale_fill_bisided]{scale_fill_bisided()}}) or \verb{scale_colour_*}
-(for \code{\link[=scale_colour_bisided]{scale_colour_bisided()}} / \code{\link[=scale_color_bisided]{scale_color_bisided()}}) object used for positive values and measured zeros}
+\item{pos_scale}{a continuous \verb{scale_fill_*} (for \code{\link[=scale_fill_bisided]{scale_fill_bisided()}}) or \verb{scale_color_*}
+(for \code{\link[=scale_color_bisided]{scale_color_bisided()}}) object used for positive values and measured zeros}
 
 \item{symmetric}{if TRUE, the limits of the positive scale will equal the inverse limits of
 the negative scale. Said differently, this makes the positive and negative scales symmetric}
@@ -50,5 +50,5 @@ Scales for plotting separate color gradients for positive and negative values
 Note that this will absolutely not work as a general purpose ggplot2 scale!
 The positive/negative combination is achieved by adding two layers/geoms behind the
 scenes with different color scales. Use \code{\link[=scale_fill_bisided]{scale_fill_bisided()}} for \code{\link[=geom_brain]{geom_brain()}} and
-\code{\link[=scale_colour_bisided]{scale_colour_bisided()}} (or \code{\link[=scale_color_bisided]{scale_color_bisided()}}) for \code{\link[=geom_outline]{geom_outline()}}.
+\code{\link[=scale_color_bisided]{scale_color_bisided()}} for \code{\link[=geom_outline]{geom_outline()}}.
 }

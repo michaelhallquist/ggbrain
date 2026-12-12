@@ -8,8 +8,8 @@ geom_outline(
   definition = NULL,
   mapping = ggplot2::aes(),
   name = NULL,
-  colour = NULL,
-  colour_scale = NULL,
+  color = NULL,
+  color_scale = NULL,
   size = NULL,
   limits = NULL,
   breaks = NULL,
@@ -22,33 +22,33 @@ geom_outline(
   remove_specks = NULL,
   trim_threads = NULL,
   dil_ero = 0L,
-  color = NULL,
-  color_scale = NULL
+  colour = NULL,
+  colour_scale = NULL
 )
 }
 \arguments{
 \item{definition}{a character string of the contrast or image definition used to define this layer.
 Can be a simple image name (e.g., 'underlay') or a contrast string (e.g., \code{'overlay[overlay > 5]'})}
 
-\item{mapping}{A \code{\link[ggplot2:aes]{ggplot2::aes()}} mapping for \code{group} and \code{colour}. Pixels with
+\item{mapping}{A \code{\link[ggplot2:aes]{ggplot2::aes()}} mapping for \code{group} and \code{color}. Pixels with
 the same group form a region on each slice. With no explicit group, a discrete
-colour groups pixels by category. A continuous colour requires an explicit group.
-Each group must have one colour value per slice. Missing groups are omitted.}
+color groups pixels by category. A continuous color requires an explicit group.
+Each group must have one color value per slice. Missing groups are omitted.}
 
 \item{name}{the name of this layer, used for referencing in layer and panel modifications}
 
-\item{colour}{Fixed stroke colour. Defaults to cyan when colour is unmapped.}
+\item{color}{Fixed stroke color. Defaults to cyan when color is unmapped.}
 
-\item{colour_scale}{A layer-local ggplot2 colour scale, such as
-\code{\link[ggplot2:scale_colour_manual]{ggplot2::scale_colour_manual()}}, \code{\link[=scale_colour_lut]{scale_colour_lut()}}, or \code{\link[=scale_colour_bisided]{scale_colour_bisided()}}.}
+\item{color_scale}{A layer-local ggplot2 color scale, such as
+\code{\link[ggplot2:scale_color_manual]{ggplot2::scale_color_manual()}}, \code{\link[=scale_color_lut]{scale_color_lut()}}, or \code{\link[=scale_color_bisided]{scale_color_bisided()}}.}
 
 \item{size}{the size of outlines to be drawn in pixel units. Default: 1}
 
 \item{limits}{if provided, sets the upper and lower bounds on the scale}
 
-\item{breaks}{if provided, a function to draw the breaks on the colour scale}
+\item{breaks}{if provided, a function to draw the breaks on the color scale}
 
-\item{show_legend}{if TRUE, show the stroke colour scale in the plot legend}
+\item{show_legend}{if TRUE, show the stroke color scale in the plot legend}
 
 \item{interpolate}{retained for the common raster layer interface. Boundary pixels are drawn as tiles.}
 
@@ -69,9 +69,9 @@ to display. Specks are small clusters that may be distracting and contribute to 
 
 \item{dil_ero}{the number of pixels to dilate (> 0) or erode (< 0) the outline for display purposes. Default: 0L}
 
-\item{color}{Alias for \code{colour}.}
+\item{colour}{Alternate spelling of \code{color}.}
 
-\item{color_scale}{Alias for \code{colour_scale}.}
+\item{colour_scale}{Alternate spelling of \code{color_scale}.}
 }
 \value{
 a ggb object populated with the geom_outline layer and the action of 'add_layers'
@@ -80,9 +80,11 @@ a ggb object populated with the geom_outline layer and the action of 'add_layers
 Adds an outline layer to the ggbrain plot, displaying outlines from the non-missing pixels in the specified layer definition
 }
 \details{
-With a fixed colour and no grouping, the boundary follows the full
-nonmissing footprint. On an atlas, \code{aes(colour = network)} traces networks,
-while \code{aes(group = value, colour = network)} preserves parcel boundaries.
+An unmapped logical image outlines its TRUE pixels. Mapping the logical
+values to group or color can draw both TRUE and FALSE regions.
+With a fixed color and no grouping, the boundary follows the full
+nonmissing footprint. On an atlas, \code{aes(color = network)} traces networks,
+while \code{aes(group = value, color = network)} preserves parcel boundaries.
 }
 \examples{
   # T1-weighted template
@@ -95,5 +97,5 @@ while \code{aes(group = value, colour = network)} preserves parcel boundaries.
     images(c(underlay = t1, overlay = signed_pe)) +
     slices(c("x = 25\%", "x = 75\%")) +
     geom_brain("underlay") +
-    geom_outline(definition="overlay[overlay > 2]", colour="cyan")
+    geom_outline(definition="overlay[overlay > 2]", color="cyan")
 }

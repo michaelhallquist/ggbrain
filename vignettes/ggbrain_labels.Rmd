@@ -68,7 +68,7 @@ plot(gg_obj)
 
 As we can see, however, the continuous values represent discrete parcels in the atlas. Thus, we may wish to use a categorical/discrete color scale to visualize things. As with base `ggplot2`, we can wrap the fill column in `factor` to force conversion to a discrete data type.
 
-Note that the numeric value of any image in a `ggbrain` object is always called `value`. Thus, for `geom_brain` layers, the default aesthetic mapping is `aes(fill = value)` (whereas `geom_outline` defaults to an unmapped fixed stroke colour and accepts `aes(group = ..., colour = ...)`).
+Note that the numeric value of any image in a `ggbrain` object is always called `value`. Thus, for `geom_brain` layers, the default aesthetic mapping is `aes(fill = value)` (whereas `geom_outline` defaults to an unmapped fixed stroke color and accepts `aes(group = ..., color = ...)`).
 
 ```{r fig.height=4.5, fig.width=7}
 gg_obj <- ggbrain() +
@@ -175,7 +175,7 @@ If we do not provide a color palette using the `fill_scale` argument, it default
 
 What if we wanted to use the same coloration as in the original Yeo et al. 2011 paper? These colors are provided in the `Yeo2011_7Networks_ColorLUT.txt` file from [FreeSurfer](https://surfer.nmr.mgh.harvard.edu/fswiki/CorticalParcellation_Yeo2011).
 
-`ggbrain` provides `read_lut()` to parse standard FreeSurfer, ITK-SNAP, and FSL/FSLeyes color lookup tables directly into a tidy `tibble` (`value`, `label`, `r`, `g`, `b`, `color`)—automatically dropping background `value == 0` entries by default—along with `scale_fill_lut()` for brain fills and `scale_colour_lut()` (or `scale_color_lut()`) for outline strokes. When an atlas NIfTI uses the same integer codes as the LUT, you can pass the returned `tibble` straight to `images(..., labels = lut)` and use `scale_fill_lut(lut)`. Here, we attach the short network names used in our Schaefer lookup table (`network`) and pass `by = "network"` to `scale_fill_lut()`:
+`ggbrain` provides `read_lut()` to parse standard FreeSurfer, ITK-SNAP, and FSL/FSLeyes color lookup tables directly into a tidy `tibble` (`value`, `label`, `r`, `g`, `b`, `color`)—automatically dropping background `value == 0` entries by default—along with `scale_fill_lut()` for brain fills and `scale_color_lut()` for outline strokes. When an atlas NIfTI uses the same integer codes as the LUT, you can pass the returned `tibble` straight to `images(..., labels = lut)` and use `scale_fill_lut(lut)`. Here, we attach the short network names used in our Schaefer lookup table (`network`) and pass `by = "network"` to `scale_fill_lut()`:
 
 ```{r fig.height=3, fig.width=6}
 yeo_lut <- read_lut(system.file("extdata", "Yeo2011_7Networks_ColorLUT.txt", package = "ggbrain"))
@@ -199,24 +199,24 @@ gg_obj <- gg_base +
              mapping=aes(fill=CA_ML_18_MNI), show_legend = TRUE) +
 
   geom_outline(definition = "atlas", name = "Yeo 7 Assignment",
-               mapping = aes(colour = network),
-               colour_scale = scale_colour_lut(yeo_lut, by = "network"), show_legend = TRUE)
+               mapping = aes(color = network),
+               color_scale = scale_color_lut(yeo_lut, by = "network"), show_legend = TRUE)
   
 plot(gg_obj)
 ```
 
 The outline groups adjacent parcels by network, so the shared edge between two
 parcels in the same network disappears. To retain every parcel boundary and
-use the same network colours, replace the outline layer with the following.
+use the same network colors, replace the outline layer with the following.
 
 ```{r, eval=FALSE}
-geom_outline("atlas", aes(group = value, colour = network),
-             colour_scale = scale_colour_lut(yeo_lut, by = "network"))
+geom_outline("atlas", aes(group = value, color = network),
+             color_scale = scale_color_lut(yeo_lut, by = "network"))
 ```
 
-Here `value` is the atlas parcel ID. Using `aes(group = value), colour = "white"`
-traces the same pixels in white. A continuous stroke colour also works when
-each parcel has one value, for example `aes(group = value, colour = mean_z)`.
+Here `value` is the atlas parcel ID. Using `aes(group = value), color = "white"`
+traces the same pixels in white. A continuous stroke color also works when
+each parcel has one value, for example `aes(group = value, color = mean_z)`.
 
 
 # Combining quantitative layers with labels
@@ -245,8 +245,8 @@ abspe_gg <- ggbrain(bg_color = "gray90", text_color = "black",
   geom_brain("overlay", unify_scales = FALSE,
              fill_scale = scale_fill_gradient2("Group z", low = "#20629C", mid = "#F7F3E9",
                                               high = "#9D350B", limits = c(-14, 14))) +
-  geom_outline(definition = "atlas", mapping = aes(colour = dan_group),
-               colour_scale = scale_colour_brewer("DAN", palette = "Dark2"), show_legend = TRUE, size=2) +
+  geom_outline(definition = "atlas", mapping = aes(color = dan_group),
+               color_scale = scale_color_brewer("DAN", palette = "Dark2"), show_legend = TRUE, size=2) +
   annotate_coordinates(hjust = 1, color = "black", x = "right", y = "bottom")
   
 render(abspe_gg) + plot_layout(nrow = 1, ncol = 2)
@@ -313,7 +313,7 @@ p_roi_thr <- roi_base +
     mapping = aes(fill = mean_z),
     fill_scale = scale_fill_gradient2(low = "#2166AC", mid = "#F7F7F7", high = "#B2182B", midpoint = 0)
   ) +
-  geom_outline("atlas[abs(atlas.mean_z) > 3]", colour = "gray15", size = 1) +
+  geom_outline("atlas[abs(atlas.mean_z) > 3]", color = "gray15", size = 1) +
   annotate_coordinates(placement = "caption")
 
 plot(p_roi_thr)
@@ -333,7 +333,7 @@ p_roi_alpha <- roi_base +
     alpha_cutoff = 75,
     alpha_power = 2
   ) +
-  geom_outline("atlas[abs(atlas.mean_z) > 3]", colour = "black", size = 1) +
+  geom_outline("atlas[abs(atlas.mean_z) > 3]", color = "black", size = 1) +
   annotate_coordinates(placement = "caption")
 
 plot(p_roi_alpha)

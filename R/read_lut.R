@@ -238,19 +238,19 @@ read_lut <- function(file, format = c("auto", "freesurfer", "itksnap", "fsl"), d
   out
 }
 
-#' Build manual ggplot2 fill and colour scales from a color lookup table (LUT)
+#' Build manual ggplot2 fill and color scales from a color lookup table (LUT)
 #'
-#' Constructs a \code{\link[ggplot2]{scale_fill_manual}} or \code{\link[ggplot2]{scale_colour_manual}}
+#' Constructs a \code{\link[ggplot2]{scale_fill_manual}} or \code{\link[ggplot2]{scale_color_manual}}
 #' mapping region labels or integer codes to the hexadecimal colors defined in a lookup table read
 #' with \code{\link{read_lut}()}.
-#' Use [scale_fill_lut()] for brain raster fills and [scale_colour_lut()] (or [scale_color_lut()])
+#' Use [scale_fill_lut()] for brain raster fills and [scale_color_lut()]
 #' for outline strokes.
 #'
 #' @param lut Either a \code{data.frame} (typically returned by \code{\link{read_lut}()})
 #'   containing a \code{color} column and the column named in \code{by}, or a path to a LUT
 #'   file to be parsed with \code{\link{read_lut}()}.
 #' @param name Optional scale title passed to \code{\link[ggplot2]{scale_fill_manual}()} or
-#'   \code{\link[ggplot2]{scale_colour_manual}()}.
+#'   \code{\link[ggplot2]{scale_color_manual}()}.
 #'   Defaults to \code{ggplot2::waiver()}, which falls back to the layer name in \code{ggbrain}.
 #' @param by Character string naming the column in \code{lut} used as keys for the color
 #'   mapping. Defaults to \code{"label"} (for \code{aes(fill = label)}); use \code{"value"}
@@ -258,10 +258,10 @@ read_lut <- function(file, format = c("auto", "freesurfer", "itksnap", "fsl"), d
 #'   or any custom column name present in \code{lut}.
 #' @param na.value Color used for missing values. Defaults to \code{"transparent"}.
 #' @param ... Additional arguments passed to \code{\link[ggplot2]{scale_fill_manual}()} or
-#'   \code{\link[ggplot2]{scale_colour_manual}()}
+#'   \code{\link[ggplot2]{scale_color_manual}()}
 #'   (e.g., \code{breaks}, \code{labels}, \code{limits}, \code{drop}, \code{guide}).
 #'
-#' @return A discrete \code{ggplot2} fill or colour scale (\code{ScaleDiscrete}) mapping \code{by}
+#' @return A discrete \code{ggplot2} fill or color scale (\code{ScaleDiscrete}) mapping \code{by}
 #'   keys to LUT hex colors.
 #'
 #' @examples

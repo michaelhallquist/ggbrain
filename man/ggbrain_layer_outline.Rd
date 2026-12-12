@@ -18,13 +18,13 @@ in typical use of the package. Instead, look at \code{geom_outline()}.
   \describe{
     \item{\code{mapping}}{the ggplot2 aesthetic mapping between the data columns and the display}
 
-    \item{\code{colour}}{Fixed stroke colour.}
+    \item{\code{colour}}{Alternate spelling of \code{color}.}
 
-    \item{\code{color}}{Alias for \code{colour}.}
+    \item{\code{color}}{Fixed stroke color.}
 
-    \item{\code{colour_scale}}{A ggplot2 colour scale for the outline stroke.}
+    \item{\code{colour_scale}}{Alternate spelling of \code{color_scale}.}
 
-    \item{\code{color_scale}}{Alias for \code{colour_scale}.}
+    \item{\code{color_scale}}{A ggplot2 color scale for the outline stroke.}
 
     \item{\code{size}}{controls size of outline drawn around non-NA (valid) voxels}
 
@@ -98,8 +98,8 @@ to allow layers to be defined without data in advance of the plot.}
       \item{\code{unify_scales}}{if TRUE, when this layer is reused across panels, unify the scales to match}
       \item{\code{alpha}}{a number between 0 and 1 that sets the alpha transparency of this layer. Default: 1}
       \item{\code{mapping}}{the ggplot2 aesthetic mapping between the data columns and the display}
-      \item{\code{colour}}{Fixed stroke colour.}
-      \item{\code{colour_scale}}{A ggplot2 colour scale for the outline stroke.}
+      \item{\code{colour}}{Alternate spelling of \code{color}.}
+      \item{\code{colour_scale}}{Alternate spelling of \code{color_scale}.}
       \item{\code{size}}{controls the thickness of outlines}
       \item{\code{blur_edge}}{the standard deviation (sigma) of a Gaussian kernel applied to the edge of this layer to
 smooth it. This makes the layer less jagged in appearance and is akin to antialiasing.}
@@ -109,13 +109,13 @@ smooth it. This makes the layer less jagged in appearance and is akin to antiali
       \item{\code{dil_ero}}{the number of pixels to dilate (> 0) or erode (<0) the outline.}
       \item{\code{data}}{the data.frame containing image data for this layer. Must contain "dim1", "dim2",
 and "value" as columns}
-      \item{\code{color}}{Alias for \code{colour}.}
-      \item{\code{color_scale}}{Alias for \code{colour_scale}.}
+      \item{\code{color}}{Fixed stroke color.}
+      \item{\code{color_scale}}{A ggplot2 color scale for the outline stroke.}
     }
     \if{html}{\out{</div>}}
   }
   \subsection{Details}{
-    Map group to a region identifier and colour to its stroke colour.
+    Map group to a region identifier and color to its stroke color.
   }
 }
 

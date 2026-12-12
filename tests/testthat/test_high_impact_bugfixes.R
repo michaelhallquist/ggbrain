@@ -115,13 +115,13 @@ test_that("geom_outline merges adjacent parcels sharing a group and supports fac
 
   # Two different parcel colours cannot describe a single network stroke.
   expect_error(render(base + geom_outline("atlas", ggplot2::aes(group = network, colour = parcel))),
-               "one colour per group")
+               "one color per group")
   expect_error(render(base + geom_outline("atlas", ggplot2::aes(group = network, colour = value - 1.5))),
-               "one colour per group")
+               "one color per group")
   expect_error(render(base + geom_outline("atlas", ggplot2::aes(colour = value))), "explicit aes")
   expect_error(geom_outline("atlas", ggplot2::aes(fill = network)), "Unsupported outline aesthetic")
-  expect_error(geom_outline("atlas", ggplot2::aes(colour = network), colour = "white"), "fixed colour")
-  expect_error(geom_outline("atlas", colour_scale = ggplot2::scale_fill_discrete()), "scale_colour")
+  expect_error(geom_outline("atlas", ggplot2::aes(colour = network), colour = "white"), "fixed color")
+  expect_error(geom_outline("atlas", colour_scale = ggplot2::scale_fill_discrete()), "scale_color")
 
   # Mapping colour = factor(value) renders cleanly with discrete scale
   arr2 <- array(0, dim = c(6, 6, 2))
@@ -240,8 +240,10 @@ test_that("geom_outline handles logical contrasts, omitted groups, colour/color 
   expect_error(geom_outline("atlas", colour = "red", color = "blue"), "not both")
   expect_error(geom_outline("atlas", colour_scale = sc_us, color_scale = sc_us), "not both")
 
-  # geom_brain accepts mapping as its second positional argument, matching geom_outline
-  expect_no_error(render(base_atlas + geom_brain("atlas", ggplot2::aes(fill = network))))
+  # An outline API change must preserve existing positional raster calls.
+  raster <- geom_brain("atlas", "parcel fill", "red")
+  expect_identical(raster$ggb_layers[[1L]]$name, "parcel fill")
+  expect_no_error(render(base_atlas + raster))
 
   # R6 active bindings: switching to fixed colour clears mapping$colour, and colour_scale <- NULL resets
   l_r6 <- ggbrain_layer_outline$new(
@@ -257,6 +259,20 @@ test_that("geom_outline handles logical contrasts, omitted groups, colour/color 
   g_r6 <- base_atlas$clone(deep = TRUE)
   g_r6$add_layers(list(l_r6))
   expect_identical(unique(ggplot2::ggplot_build(render(g_r6)[[1L]])$data[[1L]]$fill), "yellow")
+})
+
+test_that("outline scales and strokes use the same slice context", {
+  d <- expand.grid(dim1 = 1:6, dim2 = 1:6)
+  d$value <- ifelse(d$dim1 < 3L, 1L, 2L)
+  d$region <- ifelse(d$value == 2L, "visible", NA_character_)
+  layer <- ggbrain_layer_outline$new(definition = "atlas", data = d,
+    mapping = ggplot2::aes(group = region, color = value - mean(value)))
+  visible <- (d$value - mean(d$value))[!is.na(d$region)]
+  expect_equal(outline_mapped_values(layer, d), unique(visible))
+
+  layer$color <- "red"
+  pixels <- ggplot2::ggplot_build(layer$add_to_gg(ggplot2::ggplot()))$data[[1L]]
+  expect_identical(unique(pixels$fill), "red")
 })
 
 test_that("chained define() contrasts and complex contrast_parser expressions work", {

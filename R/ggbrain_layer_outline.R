@@ -3,7 +3,7 @@ outline_groups <- function(mapping, data) {
   if (is.null(mapping$colour)) return(NULL)
   colour <- rlang::eval_tidy(mapping$colour, data)
   if (!is_discrete_colour(colour)) {
-    stop("A continuous outline colour requires an explicit aes(group = ...) mapping.", call. = FALSE)
+    stop("A continuous outline color requires an explicit aes(group = ...) mapping.", call. = FALSE)
   }
   colour
 }
@@ -22,11 +22,10 @@ outline_mapped_values <- function(layer, data, strict = TRUE) {
     groups <- rep_len(groups, nrow(data))
     keep <- keep & !is.na(groups)
   }
-  if (!any(keep)) {
-    return(mapped_fill_values(layer, data)[0L])
-  }
-  vals <- mapped_fill_values(layer, data[keep, , drop = FALSE])
-  unique(vals[!is.na(vals)])
+  # Evaluate in the same slice context used for drawing, then select visible rows.
+  # A summary or rank in the mapping can depend on pixels outside the group.
+  vals <- rep_len(mapped_fill_values(layer, data), nrow(data))
+  unique(vals[keep & !is.na(vals)])
 }
 
 # Outline strokes are painted as tiles. Adapt a private copy of the scale,
@@ -67,7 +66,8 @@ ggbrain_layer_outline <- R6::R6Class(
     },
 
     get_plot_data = function() {
-      # Trace whole groups before the renderer splits a signed colour scale.
+      # Trace whole groups before the renderer splits a signed color scale.
+      if (isTRUE(private$pvt_map_fill) && is.null(private$pvt_fill_scale)) private$set_default_scale()
       boundary <- private$slice_to_outline(private$pvt_data, private$pvt_blur_edge, private$pvt_dil_ero)
       result <- super$get_plot_data(boundary, mapped = TRUE)
       if (isTRUE(result$bisided)) {
@@ -104,7 +104,7 @@ ggbrain_layer_outline <- R6::R6Class(
           stroke <- unique(dd$.ggbrain_colour)
           if (length(stroke) != 1L) {
             stop("Outline group '", as.character(dd$.ggbrain_group[1L]),
-                 "' has multiple colour values on this slice. Map one colour per group.", call. = FALSE)
+                 "' has multiple color values on this slice. Map one color per group.", call. = FALSE)
           }
         }
         # convert to a 0/1 matrix where 1s denote present voxels
@@ -168,55 +168,61 @@ ggbrain_layer_outline <- R6::R6Class(
   ),
   active = list(
     #' @field mapping the ggplot2 aesthetic mapping between the data columns and the display
-    #' @details Map group to a region identifier and colour to its stroke colour.
+    #' @details Map group to a region identifier and color to its stroke color.
     mapping = function(value) {
       if (missing(value)) return(private$pvt_mapping)
       checkmate::assert_class(value, "uneval")
       unknown <- setdiff(names(value), c("group", "colour"))
       if (length(unknown)) stop("Unsupported outline aesthetic: ", paste(unknown, collapse = ", "),
-                                ". Use aes(group = ..., colour = ...).", call. = FALSE)
+                                ". Use aes(group = ..., color = ...).", call. = FALSE)
       private$pvt_mapping <- value
       private$pvt_fill_column <- if (!is.null(value$colour)) ".ggbrain_colour"
       if (!is.null(value$colour)) {
         private$pvt_fill <- NULL
         private$pvt_has_fill <- TRUE
         if (is.null(private$pvt_size)) private$pvt_size <- 1L
+      } else if (is.null(private$pvt_fill)) {
+        self$color <- "cyan"
       }
+      if (!self$is_empty()) private$validate_layer()
     },
 
-    #' @field colour Fixed stroke colour.
+    #' @field colour Alternate spelling of `color`.
     colour = function(value) {
       if (missing(value)) return(private$pvt_fill)
       checkmate::assert_string(value)
       private$pvt_fill <- value
       private$pvt_mapping$colour <- NULL
+      private$pvt_map_fill <- FALSE
+      private$pvt_categorical_fill <- FALSE
       private$pvt_fill_column <- NULL
       private$pvt_has_fill <- TRUE
       if (is.null(private$pvt_size)) private$pvt_size <- 1L
     },
 
-    #' @field color Alias for `colour`.
+    #' @field color Fixed stroke color.
     color = function(value) {
       if (missing(value)) return(self$colour)
       self$colour <- value
     },
 
-    #' @field colour_scale A ggplot2 colour scale for the outline stroke.
+    #' @field colour_scale Alternate spelling of `color_scale`.
     colour_scale = function(value) {
       if (missing(value)) {
         return(outline_scale_aesthetic(private$pvt_fill_scale, "colour"))
       }
       if (is.null(value)) {
         private$set_scale(NULL)
+        private$pvt_bisided <- FALSE
         return(invisible(NULL))
       }
       if (!inherits(value, "Scale") || !"colour" %in% value$aesthetics) {
-        stop("colour_scale must be a ggplot2 scale_colour_*() scale.", call. = FALSE)
+        stop("color_scale must be a ggplot2 scale_color_*() scale.", call. = FALSE)
       }
       private$set_scale(outline_scale_aesthetic(value, "fill"))
     },
 
-    #' @field color_scale Alias for `colour_scale`.
+    #' @field color_scale A ggplot2 color scale for the outline stroke.
     color_scale = function(value) {
       if (missing(value)) return(self$colour_scale)
       self$colour_scale <- value
@@ -286,7 +292,7 @@ ggbrain_layer_outline <- R6::R6Class(
       colour_scale <- colour_scale %||% color_scale
 
       if (!is.null(colour) && !is.null(mapping$colour)) {
-        stop("Choose either a fixed colour or aes(colour = ...).", call. = FALSE)
+        stop("Choose either a fixed color or aes(color = ...).", call. = FALSE)
       }
       if (!is.null(colour)) self$colour <- colour
       if (!is.null(colour_scale)) self$colour_scale <- colour_scale

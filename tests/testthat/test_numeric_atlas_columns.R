@@ -298,7 +298,7 @@ test_that("geom_outline maps numeric ROI columns cleanly across signed values", 
 
   expect_no_error(geom_outline("atlas", ggplot2::aes(group = value, color = beta),
                                color_scale = scale_color_bisided()))
-  expect_error(scale_colour_bisided(neg_scale = ggplot2::scale_fill_gradient()), "scale_colour")
+  expect_error(scale_colour_bisided(neg_scale = ggplot2::scale_fill_gradient()), "scale_color")
 })
 
 test_that("target_resolution preserves numeric ROI columns using nearest-neighbor atlas resampling", {
