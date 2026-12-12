@@ -2,6 +2,11 @@
 
 R6 class for managing slice data for ggbrain plots
 
+## Value
+
+A `ggbrain_slices` R6 class object containing extracted slice data and
+metadata.
+
 ## Author
 
 Michael Hallquist

@@ -5,13 +5,13 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Extract a publication-ready table of 3D clusters and peaks from a ggbrain object — cluster_table"><meta name="description" content="Computes a tidy table of 3D connected clusters—including voxel counts, physical
+</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Extract a publication-ready table of 3D clusters and peaks from a ggbrain object — cluster_table"><meta name="description" content="Computes a tidy table of 3D connected clusters – including voxel counts, physical
 volumes (mm^3), peak and mean statistics, peak and center-of-mass world coordinates,
 hemisphere labels, optional distance-separated local sub-peaks, and optional anatomical atlas
-labeling/overlap—from a ggb object built with ggbrain()."><meta property="og:description" content="Computes a tidy table of 3D connected clusters—including voxel counts, physical
+labeling/overlap – from a ggb object built with ggbrain()."><meta property="og:description" content="Computes a tidy table of 3D connected clusters – including voxel counts, physical
 volumes (mm^3), peak and mean statistics, peak and center-of-mass world coordinates,
 hemisphere labels, optional distance-separated local sub-peaks, and optional anatomical atlas
-labeling/overlap—from a ggb object built with ggbrain()."></head><body>
+labeling/overlap – from a ggb object built with ggbrain()."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -52,22 +52,18 @@ labeling/overlap—from a ggb object built with ggbrain()."></head><body>
     </div>
 
     <div class="ref-description section level2">
-    <p>Computes a tidy table of 3D connected clusters—including voxel counts, physical
+    <p>Computes a tidy table of 3D connected clusters – including voxel counts, physical
 volumes (<code>mm^3</code>), peak and mean statistics, peak and center-of-mass world coordinates,
 hemisphere labels, optional distance-separated local sub-peaks, and optional anatomical atlas
-labeling/overlap—from a <code>ggb</code> object built with <code><a href="ggbrain.html">ggbrain()</a></code>.</p>
+labeling/overlap – from a <code>ggb</code> object built with <code><a href="ggbrain.html">ggbrain()</a></code>.</p>
     </div>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">cluster_table</span><span class="op">(</span></span>
 <span>  <span class="va">x</span>,</span>
-<span>  definition <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  layer <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  nclusters <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  min_clust_size <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  nn <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  sided <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  stat <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  n <span class="op">=</span> <span class="cn">Inf</span>,</span>
 <span>  atlas <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  label_column <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  subpeaks <span class="op">=</span> <span class="cn">FALSE</span>,</span>
@@ -90,39 +86,15 @@ labeling/overlap—from a <code>ggb</code> object built with <code><a href="ggbr
 <code>plot(x)</code> or <code><a href="render.html">render()</a></code>.</p></dd>
 
 
-<dt id="arg-definition">definition<a class="anchor" aria-label="anchor" href="#arg-definition"></a></dt>
-<dd><p>Optional character string giving an image or contrast definition to cluster
-(e.g., <code>"stat[abs(stat) &gt; 3]"</code> or a name created with <code><a href="define.html">define()</a></code>). Mutually exclusive with
-<code>layer</code>. If both <code>definition</code> and <code>layer</code> are <code>NULL</code>, <code>cluster_table()</code> inherits any cluster
-specifications already attached to <code>x</code> via <code><a href="cluster_slices.html">cluster_slices()</a></code> or <code><a href="geom_brain_clusterized.html">geom_brain_clusterized()</a></code>.</p></dd>
+<dt id="arg-stat">stat<a class="anchor" aria-label="anchor" href="#arg-stat"></a></dt>
+<dd><p>Name assigned by <code><a href="define.html">define()</a></code> to a <code><a href="cluster_voxels.html">cluster_voxels()</a></code> result. By default, report every
+statistic once. Multiple results are distinguished by <code>cluster_source</code>.</p></dd>
 
 
-<dt id="arg-layer">layer<a class="anchor" aria-label="anchor" href="#arg-layer"></a></dt>
-<dd><p>Optional name of a layer in <code>x</code> whose definition should be clustered. Mutually
-exclusive with <code>definition</code>.</p></dd>
-
-
-<dt id="arg-nclusters">nclusters<a class="anchor" aria-label="anchor" href="#arg-nclusters"></a></dt>
-<dd><p>Optional maximum number of clusters to retain (ranked by descending voxel count).
-When inheriting from <code><a href="cluster_slices.html">cluster_slices()</a></code> / <code><a href="geom_brain_clusterized.html">geom_brain_clusterized()</a></code>, defaults to the spec's
-<code>nclusters</code>; otherwise defaults to <code>Inf</code> (all surviving clusters).</p></dd>
-
-
-<dt id="arg-min-clust-size">min_clust_size<a class="anchor" aria-label="anchor" href="#arg-min-clust-size"></a></dt>
-<dd><p>Optional minimum cluster size in voxels. Defaults to the inherited spec's
-<code>min_clust_size</code> when available, or <code>1L</code>.</p></dd>
-
-
-<dt id="arg-nn">nn<a class="anchor" aria-label="anchor" href="#arg-nn"></a></dt>
-<dd><p>Optional 3D neighborhood connectivity: <code>1</code> (6-connected faces), <code>2</code> (18-connected
-faces/edges), or <code>3</code> (26-connected faces/edges/corners). Defaults to the inherited spec's <code>nn</code>
-when available, or <code>3L</code>.</p></dd>
-
-
-<dt id="arg-sided">sided<a class="anchor" aria-label="anchor" href="#arg-sided"></a></dt>
-<dd><p>Optional sidedness: <code>"bisided"</code> (positive and negative surviving voxels clustered
-separately) or <code>"two_sided"</code>. Defaults to the inherited spec's <code>sided</code> when available, or
-<code>"bisided"</code>.</p></dd>
+<dt id="arg-n">n<a class="anchor" aria-label="anchor" href="#arg-n"></a></dt>
+<dd><p>Maximum number of clusters per statistic, in decreasing size order.
+Defaults to all retained clusters. This limit is independent of slice and
+layer selection and applies before adding sub-peaks.</p></dd>
 
 
 <dt id="arg-atlas">atlas<a class="anchor" aria-label="anchor" href="#arg-atlas"></a></dt>
@@ -179,14 +151,10 @@ list with <code>clusters</code> and <code>overlap</code> tibbles).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p><code>cluster_table()</code> is a pure extractor on a <code>ggb</code> object, so the <code>+</code> grammar always preserves
-a <code>ggbrain</code> specification as a plottable object rather than morphing it into a data frame:</p><ol><li><p><strong>From a plot specification</strong>: pass an existing <code>brain</code> object as <code>cluster_table(brain)</code>
-to extract a table inheriting any <code><a href="cluster_slices.html">cluster_slices()</a></code> or <code><a href="geom_brain_clusterized.html">geom_brain_clusterized()</a></code> settings,
-guaranteed to match the rendered figure while keeping <code>brain</code> plottable via <code>plot(brain)</code>
-or <code><a href="render.html">render()</a></code>.</p></li>
-<li><p><strong>No-plot specification</strong>: build a lightweight <code>spec &lt;- ggbrain() + images(...) + define(...)</code>
-object (omitting <code><a href="slices.html">slices()</a></code> and <code><a href="geom_brain.html">geom_brain()</a></code>) and pass it to <code>cluster_table(spec, definition = ...)</code>.</p></li>
-</ol><p>Hemisphere labels (<code>"L"</code>, <code>"R"</code>, <code>"Midline"</code>, and <code>"Bilateral"</code> for primary clusters with at
+    <p>Define membership with <code><a href="define.html">define()</a></code> and <code><a href="cluster_voxels.html">cluster_voxels()</a></code> before calling <code>cluster_table()</code>.
+No rendering, layers or slice selection are required. The <code>cluster_index</code>
+is the integer value of the named cluster image and matches its <code>cluster_id</code>.</p>
+<p>Hemisphere labels (<code>"L"</code>, <code>"R"</code>, <code>"Midline"</code>, and <code>"Bilateral"</code> for primary clusters with at
 least 25% of voxels in each hemisphere outside <code>midline_tol</code>) are inferred from NIfTI RAS+ world
 <code>x</code> coordinates whenever the image has a valid spatial transform (<code>sform</code> or <code>qform</code> code &gt; 0);
 otherwise <code>hemisphere</code> is <code>NA</code>.</p>
@@ -198,9 +166,9 @@ clustering parameters is stored in <code>attr(tbl, "table_note")</code>.</p>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">t1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"mni_template_2009c_2mm.nii.gz"</span>, package <span class="op">=</span> <span class="st">"ggbrain"</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">pe</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"pe_ptfce_fwep_0.05_2mm.nii.gz"</span>, package <span class="op">=</span> <span class="st">"ggbrain"</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">atlas_file</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"Schaefer_200_7networks_2009c_2mm.nii.gz"</span>, package <span class="op">=</span> <span class="st">"ggbrain"</span><span class="op">)</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">t1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"mni_template_2009c_pe_grid.nii.gz"</span>, package <span class="op">=</span> <span class="st">"ggbrain"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">pe</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"signed_pe_ptfce_fwe_p05.nii.gz"</span>, package <span class="op">=</span> <span class="st">"ggbrain"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">atlas_file</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"Schaefer_200_7networks_2009c_pe_grid.nii.gz"</span>, package <span class="op">=</span> <span class="st">"ggbrain"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">atlas_csv</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"Schaefer_200_7networks_labels.csv"</span>, package <span class="op">=</span> <span class="st">"ggbrain"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">atlas_labs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span><span class="va">atlas_csv</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">atlas_labs</span><span class="op">$</span><span class="va">value</span> <span class="op">&lt;-</span> <span class="va">atlas_labs</span><span class="op">$</span><span class="va">roi_num</span></span></span>
@@ -208,12 +176,11 @@ clustering parameters is stored in <code>attr(tbl, "table_note")</code>.</p>
 <span class="r-in"><span><span class="co"># 1. Build a ggbrain specification (no slices/layers required) and extract clusters</span></span></span>
 <span class="r-in"><span><span class="va">spec</span> <span class="op">&lt;-</span> <span class="fu"><a href="ggbrain.html">ggbrain</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">t1</span>, pe <span class="op">=</span> <span class="va">pe</span>, atlas <span class="op">=</span> <span class="va">atlas_file</span><span class="op">)</span>, labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>atlas <span class="op">=</span> <span class="va">atlas_labs</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="define.html">define</a></span><span class="op">(</span><span class="va">active</span> <span class="op">:=</span> <span class="va">pe</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">pe</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">3</span><span class="op">]</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="define.html">define</a></span><span class="op">(</span><span class="va">active</span> <span class="op">:=</span> <span class="va">pe</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">pe</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">3</span><span class="op">]</span><span class="op">)</span> <span class="op">+</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="define.html">define</a></span><span class="op">(</span><span class="va">clusters</span> <span class="op">:=</span> <span class="fu"><a href="cluster_voxels.html">cluster_voxels</a></span><span class="op">(</span><span class="va">active</span>, min_clust_size <span class="op">=</span> <span class="fl">40</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">tbl</span> <span class="op">&lt;-</span> <span class="fu">cluster_table</span><span class="op">(</span></span></span>
 <span class="r-in"><span>  <span class="va">spec</span>,</span></span>
-<span class="r-in"><span>  definition <span class="op">=</span> <span class="st">"active"</span>,</span></span>
-<span class="r-in"><span>  min_clust_size <span class="op">=</span> <span class="fl">40</span>,</span></span>
 <span class="r-in"><span>  atlas <span class="op">=</span> <span class="st">"atlas"</span>,</span></span>
 <span class="r-in"><span>  label_column <span class="op">=</span> <span class="st">"schaefer_region"</span>,</span></span>
 <span class="r-in"><span>  subpeaks <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
@@ -225,15 +192,15 @@ clustering parameters is stored in <code>attr(tbl, "table_note")</code>.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 9 × 11</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Cluster Region    Hemi  Side  k     `Volume (mm^3)` `Peak x` `Peak y` `Peak z`</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>           <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> <span style="color: #949494;">"</span>1<span style="color: #949494;">"</span>     <span style="color: #949494;">"</span>9<span style="color: #949494;">"</span>       Bila… <span style="color: #949494;">"</span>pos… <span style="color: #949494;">"</span>414… <span style="color: #949494;">"</span>331952<span style="color: #949494;">"</span>        -34      -94      -6      </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> <span style="color: #949494;">"</span>1<span style="color: #949494;">"</span>     <span style="color: #949494;">"</span>9<span style="color: #949494;">"</span>       Bila… <span style="color: #949494;">"</span>pos… <span style="color: #949494;">"</span>341… <span style="color: #949494;">"</span>415661<span style="color: #949494;">"</span>        -35      -93      -7      </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> <span style="color: #949494;">""</span>      <span style="color: #949494;">"</span>  3<span style="color: #949494;">"</span>     L     <span style="color: #949494;">""</span>    <span style="color: #949494;">""</span>    <span style="color: #949494;">""</span>              -42      -70      -14     </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> <span style="color: #949494;">""</span>      <span style="color: #949494;">"</span>  Post1<span style="color: #949494;">"</span> R     <span style="color: #949494;">""</span>    <span style="color: #949494;">""</span>    <span style="color: #949494;">""</span>              42       -60      -12     </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span> <span style="color: #949494;">""</span>      <span style="color: #949494;">"</span>  Post7<span style="color: #949494;">"</span> R     <span style="color: #949494;">""</span>    <span style="color: #949494;">""</span>    <span style="color: #949494;">""</span>              34       -60      50      </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">5</span> <span style="color: #949494;">"</span>2<span style="color: #949494;">"</span>     <span style="color: #949494;">"</span>PFCl4<span style="color: #949494;">"</span>   R     <span style="color: #949494;">"</span>pos… <span style="color: #949494;">"</span>779<span style="color: #949494;">"</span> <span style="color: #949494;">"</span>6232<span style="color: #949494;">"</span>          44       34       20      </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">6</span> <span style="color: #949494;">""</span>      <span style="color: #949494;">"</span>  PFCl3<span style="color: #949494;">"</span> R     <span style="color: #949494;">""</span>    <span style="color: #949494;">""</span>    <span style="color: #949494;">""</span>              40       46       6       </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">7</span> <span style="color: #949494;">""</span>      <span style="color: #949494;">"</span>  PFCl5<span style="color: #949494;">"</span> R     <span style="color: #949494;">""</span>    <span style="color: #949494;">""</span>    <span style="color: #949494;">""</span>              38       42       34      </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">8</span> <span style="color: #949494;">"</span>3<span style="color: #949494;">"</span>     <span style="color: #949494;">"</span>PrCv1<span style="color: #949494;">"</span>   R     <span style="color: #949494;">"</span>pos… <span style="color: #949494;">"</span>667<span style="color: #949494;">"</span> <span style="color: #949494;">"</span>5336<span style="color: #949494;">"</span>          46       8        26      </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">9</span> <span style="color: #949494;">"</span>4<span style="color: #949494;">"</span>     <span style="color: #949494;">"</span>9<span style="color: #949494;">"</span>       L     <span style="color: #949494;">"</span>neg… <span style="color: #949494;">"</span>44<span style="color: #949494;">"</span>  <span style="color: #949494;">"</span>352<span style="color: #949494;">"</span>           -14      -102     16      </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> <span style="color: #949494;">""</span>      <span style="color: #949494;">"</span>  Post1<span style="color: #949494;">"</span> R     <span style="color: #949494;">""</span>    <span style="color: #949494;">""</span>    <span style="color: #949494;">""</span>              41       -61      -11     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span> <span style="color: #949494;">""</span>      <span style="color: #949494;">"</span>  15<span style="color: #949494;">"</span>    R     <span style="color: #949494;">""</span>    <span style="color: #949494;">""</span>    <span style="color: #949494;">""</span>              25       -68      39      </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">5</span> <span style="color: #949494;">"</span>2<span style="color: #949494;">"</span>     <span style="color: #949494;">"</span>FEF2<span style="color: #949494;">"</span>    R     <span style="color: #949494;">"</span>pos… <span style="color: #949494;">"</span>184<span style="color: #949494;">"</span> <span style="color: #949494;">"</span>2239<span style="color: #949494;">"</span>          29       1        65      </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">6</span> <span style="color: #949494;">""</span>      <span style="color: #949494;">"</span>  PFCm6<span style="color: #949494;">"</span> R     <span style="color: #949494;">""</span>    <span style="color: #949494;">""</span>    <span style="color: #949494;">""</span>              32       11       51      </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">7</span> <span style="color: #949494;">"</span>3<span style="color: #949494;">"</span>     <span style="color: #949494;">"</span>PFC12<span style="color: #949494;">"</span>   L     <span style="color: #949494;">"</span>pos… <span style="color: #949494;">"</span>73<span style="color: #949494;">"</span>  <span style="color: #949494;">"</span>888<span style="color: #949494;">"</span>           -26      13       60      </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">8</span> <span style="color: #949494;">""</span>      <span style="color: #949494;">"</span>  PFC9<span style="color: #949494;">"</span>  L     <span style="color: #949494;">""</span>    <span style="color: #949494;">""</span>    <span style="color: #949494;">""</span>              -19      31       55      </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">9</span> <span style="color: #949494;">"</span>4<span style="color: #949494;">"</span>     <span style="color: #949494;">"</span>9<span style="color: #949494;">"</span>       L     <span style="color: #949494;">"</span>neg… <span style="color: #949494;">"</span>60<span style="color: #949494;">"</span>  <span style="color: #949494;">"</span>730<span style="color: #949494;">"</span>           -14      -102     16      </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 2 more variables: z &lt;chr&gt;, `Atlas Overlap` &lt;chr&gt;</span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># 3. Build an APA-style booktabs flextable and export to Word (.docx)</span></span></span>

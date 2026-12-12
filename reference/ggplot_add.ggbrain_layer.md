@@ -27,3 +27,7 @@ ggplot_add(object, plot, object_name, ...)
 - ...:
 
   additional arguments, not currently used
+
+## Value
+
+A modified `ggplot` object with the layer added.

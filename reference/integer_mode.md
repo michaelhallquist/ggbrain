@@ -2,6 +2,12 @@
 
 Finds the mode of an integer vector
 
+## Usage
+
+``` r
+integer_mode(v, demote_zeros)
+```
+
 ## Arguments
 
 - v:

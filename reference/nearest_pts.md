@@ -2,6 +2,12 @@
 
 Finds the nearest non-missing neighbors of a target point in a 2D matrix
 
+## Usage
+
+``` r
+nearest_pts(x, y, in_mat, neighbors = 4L, radius = 8L, ignore_zeros = TRUE)
+```
+
 ## Arguments
 
 - x:
@@ -16,7 +22,7 @@ Finds the nearest non-missing neighbors of a target point in a 2D matrix
 
 - in_mat:
 
-  a 2D matrix to search for neighbors of `pt`
+  a 2D matrix to search for neighbors of (`x`, `y`)
 
 - neighbors:
 
@@ -25,7 +31,7 @@ Finds the nearest non-missing neighbors of a target point in a 2D matrix
 
 - radius:
 
-  the radius around `pt` to search. Default: 8.
+  the radius around (`x`, `y`) to search. Default: 8.
 
 - ignore_zeros:
 
@@ -34,4 +40,4 @@ Finds the nearest non-missing neighbors of a target point in a 2D matrix
 
 ## Value
 
-A vector of `neighbors` closest neighboring values around `pt`
+A vector of `neighbors` closest neighboring values around (`x`, `y`)

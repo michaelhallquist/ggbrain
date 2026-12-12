@@ -7,7 +7,7 @@
   the slice along the slicing axis (e.g., z = 15)
 
 - [`annotate_crosshairs()`](https://michaelhallquist.github.io/ggbrain/reference/annotate_crosshairs.md)
-  : Annotate crosshairs at world coordinates or cluster peaks
+  : Annotate crosshairs at world coordinates or cluster locations
 
 - [`annotate_orientation()`](https://michaelhallquist.github.io/ggbrain/reference/annotate_orientation.md)
   : Annotate orientation labels (L/R/A/P/S/I) on each panel using NIfTI
@@ -17,30 +17,17 @@
   : Adds custom annotations to a single panel on the ggbrain plot
 
 - [`cluster_slices()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_slices.md)
-  : Select slices through clusters in a 3D brain image
+  : Select slice locations from a named cluster statistic
 
 - [`cluster_table()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_table.md)
   : Extract a publication-ready table of 3D clusters and peaks from a
   ggbrain object
 
-- [`count_neighbors`](https://michaelhallquist.github.io/ggbrain/reference/count_neighbors.md)
-  : This function counts the number of neighboring/touching pixels in a
-  2D binary image
+- [`cluster_voxels()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_voxels.md)
+  : Define connected regions on the native voxel grid
 
 - [`define()`](https://michaelhallquist.github.io/ggbrain/reference/define.md)
-  : Define derived image contrasts
-
-- [`fill_from_edge`](https://michaelhallquist.github.io/ggbrain/reference/fill_from_edge.md)
-  : This function finds holes by flood filling TRUE into a 2D binary
-  image, starting from the edge
-
-- [`find_threads`](https://michaelhallquist.github.io/ggbrain/reference/find_threads.md)
-  : This function finds 'threads' hanging off of the edges of blobs in
-  an image, allowing the user to trim them
-
-- [`flood_fill`](https://michaelhallquist.github.io/ggbrain/reference/flood_fill.md)
-  : This function flood fills a binary image with TRUE for any value of
-  FALSE
+  : Name a derived volume or a cluster analysis
 
 - [`format_cluster_table()`](https://michaelhallquist.github.io/ggbrain/reference/format_cluster_table.md)
   : Format a cluster table for publication
@@ -48,9 +35,6 @@
 - [`geom_brain()`](https://michaelhallquist.github.io/ggbrain/reference/geom_brain.md)
   : Adds a raster layer to the ggbrain plot, displaying pixels from the
   specified layer definition
-
-- [`geom_brain_clusterized()`](https://michaelhallquist.github.io/ggbrain/reference/geom_brain_clusterized.md)
-  : Clusterize a contrast/image and display clusters as categorical fill
 
 - [`geom_outline()`](https://michaelhallquist.github.io/ggbrain/reference/geom_outline.md)
   : Adds an outline layer to the ggbrain plot, displaying outlines from
@@ -102,7 +86,7 @@
   ggplot object
 
 - [`ggplot_add(`*`<ggbrain_panel>`*`)`](https://michaelhallquist.github.io/ggbrain/reference/ggplot_add.ggbrain_panel.md)
-  : S3 method to support adding ggbrain_layer objects to an existing
+  : S3 method to support adding ggbrain_panel objects to an existing
   ggplot object
 
 - [`images()`](https://michaelhallquist.github.io/ggbrain/reference/images.md)
@@ -116,7 +100,7 @@
   : Convenience function to add many slices in a montage along one of
   the 3D planes
 
-- [`nn_impute`](https://michaelhallquist.github.io/ggbrain/reference/nn_impute.md)
+- [`nn_impute()`](https://michaelhallquist.github.io/ggbrain/reference/nn_impute.md)
   : Imputes missing values in a 2D matrix based on the nearest
   non-missing neighbors in a given radius
 
@@ -160,11 +144,16 @@
   : Save a publication cluster table to Word (.docx), HTML, or CSV
 
 - [`scale_fill_bisided()`](https://michaelhallquist.github.io/ggbrain/reference/scale_fill_bisided.md)
-  : scale for plotting separate color gradients for positive and
+  [`scale_colour_bisided()`](https://michaelhallquist.github.io/ggbrain/reference/scale_fill_bisided.md)
+  [`scale_color_bisided()`](https://michaelhallquist.github.io/ggbrain/reference/scale_fill_bisided.md)
+  : Scales for plotting separate color gradients for positive and
   negative values
 
 - [`scale_fill_lut()`](https://michaelhallquist.github.io/ggbrain/reference/scale_fill_lut.md)
-  : Build a manual ggplot2 fill scale from a color lookup table (LUT)
+  [`scale_colour_lut()`](https://michaelhallquist.github.io/ggbrain/reference/scale_fill_lut.md)
+  [`scale_color_lut()`](https://michaelhallquist.github.io/ggbrain/reference/scale_fill_lut.md)
+  : Build manual ggplot2 fill and color scales from a color lookup table
+  (LUT)
 
 - [`slices()`](https://michaelhallquist.github.io/ggbrain/reference/slices.md)
   : Adds slices to the ggbrain plot, including additional panel

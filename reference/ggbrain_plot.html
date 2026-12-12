@@ -176,7 +176,7 @@ specifies the settings for that layer. Example: <code>list(list(name='hello', fi
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ggbrain_plot</span><span class="op">$</span><span class="fu">generate_plot</span><span class="op">(</span></span>
 <span>  layers <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  slice_indices <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  peak_voxels <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  cluster_locations <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments-2">Arguments<a class="anchor" aria-label="anchor" href="#arguments-2"></a></h4>
@@ -191,8 +191,8 @@ a character string is passed, then those layers will be plotted with default sca
       <dt><code>slice_indices</code></dt>
 <dd><p>An optional subset of slice indices to display from the stored slice data</p></dd>
 
-      <dt><code>peak_voxels</code></dt>
-<dd><p>Voxel coordinates of selected cluster peaks for crosshair annotations</p></dd>
+      <dt><code>cluster_locations</code></dt>
+<dd><p>Function resolving a statistic and location to native voxels.</p></dd>
 
 
 </dl><p></p></div>

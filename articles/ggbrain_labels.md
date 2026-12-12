@@ -53,8 +53,10 @@ scale to visualize things. As with base `ggplot2`, we can wrap the fill
 column in `factor` to force conversion to a discrete data type.
 
 Note that the numeric value of any image in a `ggbrain` object is always
-called `value`. And thus, for `geom_brain` and `geom_outline` objects,
-the default aesthetic mapping is `aes(fill=value)`.
+called `value`. Thus, for `geom_brain` layers, the default aesthetic
+mapping is `aes(fill = value)` (whereas `geom_outline` defaults to an
+unmapped fixed stroke color and accepts
+`aes(group = ..., color = ...)`).
 
 ``` r
 
@@ -250,13 +252,15 @@ al. 2011 paper? These colors are provided in the
 to parse standard FreeSurfer, ITK-SNAP, and FSL/FSLeyes color lookup
 tables directly into a tidy `tibble` (`value`, `label`, `r`, `g`, `b`,
 `color`)—automatically dropping background `value == 0` entries by
-default—and
+default—along with
 [`scale_fill_lut()`](https://michaelhallquist.github.io/ggbrain/reference/scale_fill_lut.md)
-to turn that table into a named discrete fill or outline scale. When an
-atlas NIfTI uses the same integer codes as the LUT, you can pass the
-returned `tibble` straight to `images(..., labels = lut)` and use
-`scale_fill_lut(lut)`. Here, we attach the short network names used in
-our Schaefer lookup table (`network`) and pass `by = "network"` to
+for brain fills and
+[`scale_color_lut()`](https://michaelhallquist.github.io/ggbrain/reference/scale_fill_lut.md)
+for outline strokes. When an atlas NIfTI uses the same integer codes as
+the LUT, you can pass the returned `tibble` straight to
+`images(..., labels = lut)` and use `scale_fill_lut(lut)`. Here, we
+attach the short network names used in our Schaefer lookup table
+(`network`) and pass `by = "network"` to
 [`scale_fill_lut()`](https://michaelhallquist.github.io/ggbrain/reference/scale_fill_lut.md):
 
 ``` r
@@ -304,16 +308,29 @@ gg_obj <- gg_base +
              mapping=aes(fill=CA_ML_18_MNI), show_legend = TRUE) +
 
   geom_outline(definition = "atlas", name = "Yeo 7 Assignment",
-               mapping = aes(outline = network), 
-               outline_scale = scale_fill_lut(yeo_lut, by = "network"), show_legend = TRUE)
+               mapping = aes(color = network),
+               color_scale = scale_color_lut(yeo_lut, by = "network"), show_legend = TRUE)
   
 plot(gg_obj)
 ```
 
 ![](ggbrain_labels_files/figure-html/unnamed-chunk-12-1.png)
 
-This admittedly a busy figure! But you get the idea of how to combine
-outlines and fills for these categorical images.
+The outline groups adjacent parcels by network, so the shared edge
+between two parcels in the same network disappears. To retain every
+parcel boundary and use the same network colors, replace the outline
+layer with the following.
+
+``` r
+
+geom_outline("atlas", aes(group = value, color = network),
+             color_scale = scale_color_lut(yeo_lut, by = "network"))
+```
+
+Here `value` is the atlas parcel ID. Using
+`aes(group = value), color = "white"` traces the same pixels in white. A
+continuous stroke color also works when each parcel has one value, for
+example `aes(group = value, color = mean_z)`.
 
 ## Combining quantitative layers with labels
 
@@ -322,10 +339,11 @@ contextualize a pattern of activity from a voxelwise analysis in terms
 of its overlap with atlas parcels/regions. This can be achieved by
 combining a quantitative layer in ggbrain with a categorical one. Here,
 we plot the pattern of activity associated with absolute prediction
-errors from a study of reinforcement learning and overlay major regions
-of the Dorsal Attention Network, namely posterior parietal cortex (PPC),
-premotor (including frontal eye fields), and middle temporal visual area
-(MT+).
+errors from [Hallquist et
+al. (2024)](https://doi.org/10.1126/sciadv.adj2219) and overlay major
+regions of the Dorsal Attention Network, namely posterior parietal
+cortex (PPC), premotor (including frontal eye fields), and middle
+temporal visual area (MT+).
 
 ``` r
 
@@ -342,14 +360,15 @@ dan_labels <- schaefer200_atlas_labels %>%
 
 abspe_gg <- ggbrain(bg_color = "gray90", text_color = "black", 
                     base_size = 16, title = "Absolute reward prediction error\n(feedback phase)") +
-  images(c(underlay = underlay_file, overlay=abspe_overlay_3mm)) +
-  images(c(atlas = schaefer200_atlas_file), labels=dan_labels) +
-  slices(c("x = -42", "z = 49")) +
+  images(c(underlay = pe_underlay, overlay = abspe_corrected)) +
+  images(c(atlas = pe_atlas), labels = dan_labels) +
+  slices(c("x = -42", "z = 48.5")) +
   geom_brain(definition = "underlay") +
-  geom_brain(definition = "overlay", fill_scale = scale_fill_gradient("z", low="#006837", high="#d9f0a3"), 
-             breaks = range_breaks()) +
-  geom_outline(definition = "atlas", mapping = aes(outline = dan_group), 
-               outline_scale = scale_fill_brewer("DAN", palette = "Dark2"), show_legend = TRUE, size=2) +
+  geom_brain("overlay", unify_scales = FALSE,
+             fill_scale = scale_fill_gradient2("Group z", low = "#20629C", mid = "#F7F3E9",
+                                              high = "#9D350B", limits = c(-14, 14))) +
+  geom_outline(definition = "atlas", mapping = aes(color = dan_group),
+               color_scale = scale_color_brewer("DAN", palette = "Dark2"), show_legend = TRUE, size=2) +
   annotate_coordinates(hjust = 1, color = "black", x = "right", y = "bottom")
   
 render(abspe_gg) + plot_layout(nrow = 1, ncol = 2)
@@ -368,19 +387,19 @@ through the `labels` argument of
 [`images()`](https://michaelhallquist.github.io/ggbrain/reference/images.md)
 and map them onto volumetric slices with `aes(fill = <column>)`.
 
-To illustrate, we summarize the packaged feedback-onset statistical map
-(`feedback_onset_2mm.nii.gz`) within each of the 200 Schaefer parcels to
-produce two numeric parcel-level variables: the parcel mean
+To illustrate, we summarize the original unthresholded signed reward
+prediction-error map within the 200 Schaefer parcels on the same 2.3 mm
+grid to produce two numeric parcel-level variables: the parcel mean
 *z*-statistic (`mean_z`) and the percentage of voxels in the parcel
 exceeding `|z| > 2` (`pct_gt2`).
 
 ``` r
 
-feedback_img <- readNifti(system.file("extdata", "feedback_onset_2mm.nii.gz", package = "ggbrain"))
+signed_pe_img <- readNifti(system.file("extdata", "signed_pe_unthresholded.nii.gz", package = "ggbrain"))
 
 parcel_stats <- data.frame(
-  value = as.integer(schaefer_img),
-  z = as.numeric(feedback_img)
+  value = as.integer(readNifti(pe_atlas)),
+  z = as.numeric(signed_pe_img)
 ) %>%
   filter(value > 0) %>%
   group_by(value) %>%
@@ -394,13 +413,11 @@ schaefer_with_stats <- schaefer200_atlas_labels %>%
   left_join(parcel_stats, by = "value")
 ```
 
-These summaries use every voxel inside each parcel. In the packaged map,
-10,485 voxels across 94 parcels have an exact zero. Each zero
-contributes to the denominator of both summaries and counts below the
-`|z| > 2` cutoff. For example, parcel 5 has 239 zeros among its 554
-voxels. Its mean is 2.24 using all voxels and 3.93 using only nonzero
-voxels. That choice changes whether parcel 5 appears in the thresholded
-figure below.
+These summaries use every voxel inside each parcel. Zeros contribute to
+both denominators and count below the `|z| > 2` cutoff. For example,
+parcel 5 contains 262 zeros among its 379 voxels. Its mean is 1.57
+across the parcel and 5.10 among its nonzero voxels. The two summaries
+answer different questions and can select different parcels for display.
 
 For your own data, use the analysis mask to identify measured voxels,
 including those with a measured *z* of zero. With a binary `mask_img` on
@@ -423,8 +440,8 @@ columns (with no text label columns) are also supported.
 ``` r
 
 roi_base <- ggbrain(bg_color = "gray95", text_color = "black", base_size = 12) +
-  images(c(underlay = underlay_file)) +
-  images(c(atlas = schaefer200_atlas_file), labels = schaefer_with_stats) +
+  images(c(underlay = pe_underlay)) +
+  images(c(atlas = pe_atlas), labels = schaefer_with_stats) +
   slices(c("x = -36", "z = 12", "z = 44")) +
   geom_brain("underlay")
 
@@ -461,7 +478,7 @@ p_roi_thr <- roi_base +
     mapping = aes(fill = mean_z),
     fill_scale = scale_fill_gradient2(low = "#2166AC", mid = "#F7F7F7", high = "#B2182B", midpoint = 0)
   ) +
-  geom_outline("atlas[abs(atlas.mean_z) > 3]", outline = "gray15", size = 1) +
+  geom_outline("atlas[abs(atlas.mean_z) > 3]", color = "gray15", size = 1) +
   annotate_coordinates(placement = "caption")
 
 plot(p_roi_thr)
@@ -489,7 +506,7 @@ p_roi_alpha <- roi_base +
     alpha_cutoff = 75,
     alpha_power = 2
   ) +
-  geom_outline("atlas[abs(atlas.mean_z) > 3]", outline = "black", size = 1) +
+  geom_outline("atlas[abs(atlas.mean_z) > 3]", color = "black", size = 1) +
   annotate_coordinates(placement = "caption")
 
 plot(p_roi_alpha)
@@ -518,13 +535,14 @@ ann <- abspe_gg +
 plot(ann)
 ```
 
-![](ggbrain_labels_files/figure-html/unnamed-chunk-13-1.png)
+![](ggbrain_labels_files/figure-html/unnamed-chunk-14-1.png)
 
 If numbers are provided for the x and y positions, these specify that
 the annotation should be placed at those coordinates in the pixel/voxel
 matrix. This may not be especially intuitive since we often don’t think
-about things in the matrix (aka “ijk” space) of the NIfTI. Here, our
-NIfTIs have dimensions: 97, 115, 97.
+about things in the matrix (aka “ijk” space) of the NIfTI. The source
+images in this example have dimensions of 83 × 99 × 83 voxels on the 2.3
+mm grid.
 
 Alternatively, we can use the shorthand of “left” and “right” for x
 coordinates and “top” and “bottom” for y coordinates. The shorthand of
@@ -539,7 +557,7 @@ ann <- abspe_gg +
 plot(ann)
 ```
 
-![](ggbrain_labels_files/figure-html/unnamed-chunk-14-1.png)
+![](ggbrain_labels_files/figure-html/unnamed-chunk-15-1.png)
 
 Finally, we can use quantiles/percentiles along each axis to position
 things in relative space.
@@ -553,7 +571,7 @@ ann <- abspe_gg +
 plot(ann)
 ```
 
-![](ggbrain_labels_files/figure-html/unnamed-chunk-15-1.png)
+![](ggbrain_labels_files/figure-html/unnamed-chunk-16-1.png)
 
 As with `annotate` in ggplot2, the `annotate_slice` function can also be
 used to add other geometric shapes such as rectangles or points. For
@@ -567,7 +585,7 @@ ann <- abspe_gg +
 plot(ann)
 ```
 
-![](ggbrain_labels_files/figure-html/unnamed-chunk-16-1.png)
+![](ggbrain_labels_files/figure-html/unnamed-chunk-17-1.png)
 
 ## Adding labels systematically
 
@@ -602,7 +620,7 @@ ann <- abspe_gg +
 plot(ann)
 ```
 
-![](ggbrain_labels_files/figure-html/unnamed-chunk-17-1.png)
+![](ggbrain_labels_files/figure-html/unnamed-chunk-18-1.png)
 
 That’s clearly too busy! And those region labels are pretty long. We
 might instead use the automated labels alongside domain knowledge to
@@ -629,7 +647,7 @@ ann <- abspe_gg +
 plot(ann)
 ```
 
-![](ggbrain_labels_files/figure-html/unnamed-chunk-19-1.png)
+![](ggbrain_labels_files/figure-html/unnamed-chunk-20-1.png)
 
 ### When a label hides another region’s leader line
 

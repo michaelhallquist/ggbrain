@@ -3,6 +3,12 @@
 This function flood fills a binary image with TRUE for any value of
 FALSE
 
+## Usage
+
+``` r
+flood_fill(im, x, y, r, c)
+```
+
 ## Arguments
 
 - im:

@@ -14,7 +14,7 @@ ggplot_add(object, plot, object_name, ...)
 
 - object:
 
-  the ggbrain_layer object to be added to an existing ggplot
+  the `ggbrain_label` object to be added to an existing ggplot
 
 - plot:
 
@@ -27,3 +27,7 @@ ggplot_add(object, plot, object_name, ...)
 - ...:
 
   additional arguments, not currently used
+
+## Value
+
+A modified `ggplot` object with the label layer added.

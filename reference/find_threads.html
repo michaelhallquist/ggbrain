@@ -49,12 +49,16 @@
     <p>This function finds 'threads' hanging off of the edges of blobs in an image, allowing the user to trim them</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">find_threads</span><span class="op">(</span><span class="va">img</span>, min_neighbors <span class="op">=</span> <span class="fl">2L</span>, maxit <span class="op">=</span> <span class="fl">15L</span>, diagonal <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
+    </div>
 
     <div class="section level2">
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
 
 
-<dl><dt id="arg-im">im<a class="anchor" aria-label="anchor" href="#arg-im"></a></dt>
+<dl><dt id="arg-img">img<a class="anchor" aria-label="anchor" href="#arg-img"></a></dt>
 <dd><p>A numeric matrix representing an image, with non-zero values representing pixels to display</p></dd>
 
 
@@ -72,7 +76,7 @@
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A logical matrix matrix of the same size as <code>im</code> containing the number of neighboring pixels</p>
+    <p>A logical matrix of the same size as <code>img</code> indicating pixels identified as threads (<code>TRUE</code>)</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

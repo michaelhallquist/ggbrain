@@ -15,14 +15,10 @@ The package includes several images for demonstration purposes:
 # MNI 2009c anatomical underlay
 underlay_2mm <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
 
-# Parametric modulator: entropy change following feedback in learning task
-echange_overlay_2mm <- system.file("extdata", "echange_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
-
-# Signed reward prediction error following feedback 
-pe_overlay_2mm <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
-
-# Absolute reward prediction error
-abspe_overlay_2mm <- system.file("extdata", "abspe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+# Anatomy and pTFCE-corrected PE maps on the original 2.3 mm grid
+pe_underlay <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
+pe_corrected <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
+abspe_corrected <- system.file("extdata", "absolute_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
 
 # Schaefer 200-parcel atlas of cortex
 schaefer200_atlas_2mm <- system.file("extdata", "Schaefer_200_7networks_2009c_2mm.nii.gz", package = "ggbrain")
@@ -55,7 +51,7 @@ pixels in size from each slice on the rendered image.
 ``` r
 
 base_plot <- ggbrain(bg_color = "gray80", text_color = "black") +
-  images(c(underlay = underlay_2mm, overlay = pe_overlay_2mm)) +
+  images(c(underlay = pe_underlay, overlay = pe_corrected)) +
   slices(c("z = 4", "z = 20")) +
   geom_brain(definition = "underlay")
 
@@ -163,12 +159,12 @@ mapping:
 ``` r
 
 gg_viridis <- ggbrain(bg_color = "gray80", text_color = "black") +
-  images(c(underlay = underlay_2mm, overlay = echange_overlay_2mm)) +
+  images(c(underlay = pe_underlay, overlay = abspe_corrected)) +
   slices(c("x = 0", "y = 0", "z = 30")) +
   geom_brain(definition = "underlay") +
   geom_brain(
-    definition = "overlay", 
-    fill_scale = scale_fill_viridis_c("Entropy\nChange", option = "magma"),
+    definition = "overlay[overlay > 0]",
+    fill_scale = scale_fill_viridis_c("Absolute PE z", option = "magma"),
     remove_specks = 15
   )
 
@@ -179,15 +175,17 @@ plot(gg_viridis)
 
 ### Bisided color scales
 
-For maps with both positive and negative values (e.g., signed prediction
-errors), use
+Both prediction-error maps from [Hallquist et
+al. (2024)](https://doi.org/10.1126/sciadv.adj2219) can have positive
+and negative group *z* statistics. The sign reflects the direction of
+the BOLD association. Use
 [`scale_fill_bisided()`](https://michaelhallquist.github.io/ggbrain/reference/scale_fill_bisided.md)
-to create separate color scales:
+to style the two tails of the signed map.
 
 ``` r
 
 gg_bisided <- ggbrain(bg_color = "gray80", text_color = "black") +
-  images(c(underlay = underlay_2mm, overlay = pe_overlay_2mm)) +
+  images(c(underlay = pe_underlay, overlay = pe_corrected)) +
   slices(c("x = 0", "y = 0", "z = 30")) +
   geom_brain(definition = "underlay") +
   geom_brain(
@@ -285,7 +283,7 @@ gg_outlined <- ggbrain(bg_color = "gray90", text_color = "black") +
     definition = "dan_atlas", 
     size = 1, 
     mapping = aes(group = MNI_Glasser_HCP_v1.0),
-    outline = "cyan",
+    color = "cyan",
     remove_specks = 10
   )
 
@@ -371,7 +369,7 @@ bottom when you use `y = "top"` or `y = "bottom"`.
 ``` r
 
 gg_coords <- ggbrain(bg_color = "gray90", text_color = "black") +
-  images(c(underlay = underlay_2mm, overlay = pe_overlay_2mm)) +
+  images(c(underlay = pe_underlay, overlay = pe_corrected)) +
   slices(c("x = 0", "y = 0", "z = 30")) +
   geom_brain(definition = "underlay") +
   geom_brain(
@@ -395,7 +393,7 @@ to add neurological orientation labels (L/R, A/P, S/I):
 ``` r
 
 gg_orient <- ggbrain(bg_color = "gray90", text_color = "black") +
-  images(c(underlay = underlay_2mm, overlay = pe_overlay_2mm)) +
+  images(c(underlay = pe_underlay, overlay = pe_corrected)) +
   slices(c("x = 0", "y = 0", "z = 30")) +
   geom_brain(definition = "underlay") +
   geom_brain(
@@ -423,7 +421,7 @@ coordinate must match a slice along the slicing axis (default: 1 mm).
 ``` r
 
 gg_cross <- ggbrain(bg_color = "gray90", text_color = "black") +
-  images(c(underlay = underlay_2mm, overlay = pe_overlay_2mm)) +
+  images(c(underlay = pe_underlay, overlay = pe_corrected)) +
   slices(c("z = 20", "z = 40")) +
   geom_brain(definition = "underlay") +
   geom_brain(
@@ -438,27 +436,48 @@ plot(gg_cross)
 
 ![](ggbrain_aesthetics_files/figure-html/crosshair_annotations-1.png)
 
-To mark the peak voxels from `cluster_slices(slice_at = "peak")`, add
-`annotate_crosshairs(at = "cluster_peaks")`. Each peak is marked on
-every displayed slice through that voxel. Multiple peaks can share a
-slice.
+Select slices and mark locations independently. The selector below uses
+the two largest clusters. Crosshairs mark every retained peak on the
+displayed slices, including any smaller clusters whose peaks share those
+planes. Both functions accept `at = "peak"`, `"center_of_mass"` or
+`"nearest"`. The selector defaults to the center of mass and crosshairs
+default to the peak.
 
 ``` r
 
 gg_peaks <- ggbrain() +
-  images(c(underlay = underlay_2mm, overlay = pe_overlay_2mm)) +
-  slices(cluster_slices(
-    definition = "overlay[abs(overlay) > 3]",
-    nclusters = 2, min_clust_size = 40, slice_at = "peak"
-  )) +
+  images(c(underlay = pe_underlay, overlay = pe_corrected)) +
+  define(regions := cluster_voxels(overlay[overlay != 0], min_clust_size = 40)) +
+  slices(cluster_slices("regions", n = 2, at = "peak")) +
   geom_brain("underlay") +
-  geom_brain("overlay[abs(overlay) > 3]") +
-  annotate_crosshairs(at = "cluster_peaks", color = "white", linewidth = 0.6)
+  geom_brain("overlay") +
+  annotate_crosshairs(stat = "regions", at = "peak", color = "white", linewidth = 0.6)
 
 plot(gg_peaks)
 ```
 
 ![](ggbrain_aesthetics_files/figure-html/peak_crosshairs-1.png)
+
+To mark peaks on manually chosen slices, use a named statistic. Here the
+coronal planes are fixed. Each crosshair appears only where a plane
+passes through a retained peak. The same named result supplies the
+cluster labels.
+
+``` r
+
+marked <- ggbrain() +
+  images(c(underlay = pe_underlay, z = pe_corrected)) +
+  define(regions := cluster_voxels(z[z != 0], nn = 1, min_clust_size = 40)) +
+  slices(c("j = 59", "j = 62", "j = 64")) +
+  geom_brain("underlay") +
+  geom_brain("regions", mapping = aes(fill = side)) +
+  geom_region_label_repel(image = "regions", label_column = "cluster_label") +
+  annotate_crosshairs(stat = "regions", at = "peak", color = "white")
+
+plot(marked)
+```
+
+![](ggbrain_aesthetics_files/figure-html/named_peak_crosshairs-1.png)
 
 ## Creating reusable plot components
 
@@ -494,14 +513,14 @@ operators to arrange them.
 
 # Create two different brain plots
 gg_axial <- ggbrain(bg_color = "gray90", text_color = "black", title = "Axial View") +
-  images(c(underlay = underlay_2mm, overlay = pe_overlay_2mm)) +
+  images(c(underlay = pe_underlay, overlay = pe_corrected)) +
   slices(c("z = 20", "z = 40")) +
   geom_brain(definition = "underlay") +
   geom_brain(definition = "overlay", fill_scale = scale_fill_bisided(), remove_specks = 20) +
   render()
 
 gg_sagittal <- ggbrain(bg_color = "gray90", text_color = "black", title = "Sagittal View") +
-  images(c(underlay = underlay_2mm, overlay = pe_overlay_2mm)) +
+  images(c(underlay = pe_underlay, overlay = pe_corrected)) +
   slices(c("x = -40", "x = 40")) +
   geom_brain(definition = "underlay") +
   geom_brain(definition = "overlay", fill_scale = scale_fill_bisided(), remove_specks = 20) +
@@ -524,40 +543,34 @@ combined
 
 ### Advanced layout with shared legend
 
-When combining multiple plots with similar color scales, you can extract
-and share a common legend:
+Fix the scale limits across panels so a given color always represents
+the same group *z* statistic. Here, matched axial slices show where the
+study’s corrected signed and absolute prediction-error maps differ
+spatially. At the ventral slice, the absolute map shows a negative BOLD
+association in right posterior cortex.
 
 ``` r
 
-# Create plots without legends
-p1 <- ggbrain(bg_color = "gray90", text_color = "black", title = "Entropy Change") +
-  images(c(underlay = underlay_2mm, overlay = echange_overlay_2mm)) +
-  slices(c("x = 0", "z = 20")) +
-  geom_brain(definition = "underlay") +
-  geom_brain(definition = "overlay", 
-             fill_scale = scale_fill_viridis_c("z-stat"), 
-             remove_specks = 15) +
-  render()
+pe_scale <- scale_fill_gradient2("Group z", low = "#20629C", mid = "#F7F3E9",
+                                 high = "#9D350B", limits = c(-14, 14))
 
-p2 <- ggbrain(bg_color = "gray90", text_color = "black", title = "Prediction Error") +
-  images(c(underlay = underlay_2mm, overlay = abspe_overlay_2mm)) +
-  slices(c("x = 0", "z = 20")) +
-  geom_brain(definition = "underlay") +
-  geom_brain(definition = "overlay", 
-             fill_scale = scale_fill_viridis_c("z-stat"), 
-             remove_specks = 15) +
-  render()
+pe_panel <- function(overlay) {
+  ggbrain(bg_color = "white", text_color = "black") +
+    images(c(underlay = pe_underlay, overlay = overlay)) +
+    slices(c("z = -6.7", "z = 48.5")) +
+    geom_brain("underlay", unify_scales = FALSE) +
+    geom_brain("overlay", fill_scale = pe_scale, unify_scales = FALSE) +
+    annotate_coordinates(placement = "panel", x = "middle", y = "bottom", hjust = 0.5, size = 3) +
+    annotate_orientation(show = c("L", "R"), size = 2.8) +
+    render()
+}
 
-# Combine with collected legends and tags
-final_plot <- (p1 | p2) +
-  plot_layout(guides = "collect") +
-  plot_annotation(
-    title = "Learning-Related Brain Activation",
-    tag_levels = "A",
-    theme = theme(plot.title = element_text(hjust = 0.5, size = 18, face = "bold"))
-  )
-
-final_plot
+signed <- pe_panel(pe_corrected)
+absolute <- pe_panel(abspe_corrected)
+wrap_plots(signed[[1]] + labs(title = "Signed PE"),
+           absolute[[1]] + labs(title = "Absolute PE"),
+           signed[[2]], absolute[[2]], ncol = 2, guides = "collect") &
+  theme(legend.position = "bottom", plot.title = element_text(hjust = 0.5))
 ```
 
 ![](ggbrain_aesthetics_files/figure-html/advanced_patchwork-1.png)
@@ -634,22 +647,22 @@ to upsample your display for smoother, higher-resolution figures:
 
 ``` r
 
-# Without upsampling (native 2mm resolution)
+# Without upsampling (native 2.3 mm resolution)
 p1 <- ggbrain(bg_color = "gray90", text_color = "black") +
-  images(c(underlay = underlay_2mm, overlay = pe_overlay_2mm)) +
+  images(c(underlay = pe_underlay, overlay = pe_corrected)) +
   slices(c("z = 30")) +
   geom_brain(definition = "underlay") +
-  geom_brain(definition = "overlay", fill_scale = scale_fill_bisided(), remove_specks = 15) +
-  render() + plot_annotation(title = "Native 2mm resolution")
+  geom_brain(definition = "overlay", fill_scale = scale_fill_bisided()) +
+  render() + plot_annotation(title = "Native 2.3 mm resolution")
 
-# With upsampling to 1mm
+# With upsampling to 1 mm
 p2 <- ggbrain(bg_color = "gray90", text_color = "black") +
-  images(c(underlay = underlay_2mm, overlay = pe_overlay_2mm)) +
+  images(c(underlay = pe_underlay, overlay = pe_corrected)) +
   slices(c("z = 30")) +
   target_resolution(1.0, interpolation = "cubic") +
   geom_brain(definition = "underlay") +
-  geom_brain(definition = "overlay", fill_scale = scale_fill_bisided(), remove_specks = 15) +
-  render() + plot_annotation(title = "Upsampled to 1mm with cubic interpolation")
+  geom_brain(definition = "overlay", fill_scale = scale_fill_bisided()) +
+  render() + plot_annotation(title = "Upsampled to 1 mm with cubic interpolation")
 
 p1 | p2
 ```

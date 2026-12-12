@@ -113,27 +113,26 @@ A `tibble` (class `ggbrain_formatted_cluster_table`) when
 ## Examples
 
 ``` r
-t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
-pe <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+t1 <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
+pe <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
 
 spec <- ggbrain() + images(c(underlay = t1, pe = pe))
-tbl <- cluster_table(spec, definition = "pe[abs(pe) > 3]", min_clust_size = 40, subpeaks = TRUE)
+tbl <- cluster_table(spec + define(clusters := cluster_voxels(pe[abs(pe) > 3], min_clust_size = 40)), subpeaks = TRUE)
 
 # Plain formatted tibble (e.g., for knitr::kable or gt)
 format_cluster_table(tbl, stat_name = "z", coord_digits = 0)
-#> # A tibble: 10 × 9
-#>    Cluster Hemi     Side  k     `Volume (mm^3)` `Peak x` `Peak y` `Peak z` z    
-#>    <chr>   <chr>    <chr> <chr> <chr>           <chr>    <chr>    <chr>    <chr>
-#>  1 "1"     Bilater… "pos… "414… "331952"        -34      -94      -6       12.99
-#>  2 ""      L        ""    ""    ""              -42      -82      -4       12.75
-#>  3 ""      L        ""    ""    ""              -42      -70      -14      12.64
-#>  4 ""      R        ""    ""    ""              42       -60      -12      12.32
-#>  5 "2"     R        "pos… "779" "6232"          44       34       20       7.06 
-#>  6 ""      R        ""    ""    ""              40       46       6        6.39 
-#>  7 ""      R        ""    ""    ""              34       40       24       6.22 
-#>  8 ""      R        ""    ""    ""              36       42       38       5.41 
-#>  9 "3"     R        "pos… "667" "5336"          46       8        26       9.54 
-#> 10 "4"     L        "neg… "44"  "352"           -14      -102     16       -6.20
+#> # A tibble: 9 × 9
+#>   Cluster Hemi      Side  k     `Volume (mm^3)` `Peak x` `Peak y` `Peak z` z    
+#>   <chr>   <chr>     <chr> <chr> <chr>           <chr>    <chr>    <chr>    <chr>
+#> 1 "1"     Bilateral "pos… "341… "415661"        -35      -93      -7       13.28
+#> 2 ""      L         ""    ""    ""              -42      -81      -4       12.77
+#> 3 ""      L         ""    ""    ""              -42      -70      -14      12.74
+#> 4 ""      R         ""    ""    ""              41       -61      -11      12.44
+#> 5 "2"     R         "pos… "184" "2239"          29       1        65       5.86 
+#> 6 ""      R         ""    ""    ""              32       11       51       5.45 
+#> 7 "3"     L         "pos… "73"  "888"           -26      13       60       5.56 
+#> 8 ""      L         ""    ""    ""              -19      31       55       5.47 
+#> 9 "4"     L         "neg… "60"  "730"           -14      -102     16       -6.26
 
 # APA-style booktabs flextable (optional flextable package)
 if (requireNamespace("flextable", quietly = TRUE)) {

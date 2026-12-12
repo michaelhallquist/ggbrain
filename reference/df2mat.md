@@ -2,6 +2,12 @@
 
 Convert a 3-column data.frame (dim1, dim2, value) to a 2-D matrix
 
+## Usage
+
+``` r
+df2mat(df, replace_na = NULL)
+```
+
 ## Arguments
 
 - df:

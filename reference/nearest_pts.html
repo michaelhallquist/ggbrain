@@ -49,6 +49,10 @@
     <p>Finds the nearest non-missing neighbors of a target point in a 2D matrix</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">nearest_pts</span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, <span class="va">in_mat</span>, neighbors <span class="op">=</span> <span class="fl">4L</span>, radius <span class="op">=</span> <span class="fl">8L</span>, ignore_zeros <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+    </div>
 
     <div class="section level2">
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
@@ -63,7 +67,7 @@
 
 
 <dt id="arg-in-mat">in_mat<a class="anchor" aria-label="anchor" href="#arg-in-mat"></a></dt>
-<dd><p>a 2D matrix to search for neighbors of <code>pt</code></p></dd>
+<dd><p>a 2D matrix to search for neighbors of (<code>x</code>, <code>y</code>)</p></dd>
 
 
 <dt id="arg-neighbors">neighbors<a class="anchor" aria-label="anchor" href="#arg-neighbors"></a></dt>
@@ -71,7 +75,7 @@
 
 
 <dt id="arg-radius">radius<a class="anchor" aria-label="anchor" href="#arg-radius"></a></dt>
-<dd><p>the radius around <code>pt</code> to search. Default: 8.</p></dd>
+<dd><p>the radius around (<code>x</code>, <code>y</code>) to search. Default: 8.</p></dd>
 
 
 <dt id="arg-ignore-zeros">ignore_zeros<a class="anchor" aria-label="anchor" href="#arg-ignore-zeros"></a></dt>
@@ -80,7 +84,7 @@
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A vector of <code>neighbors</code> closest neighboring values around <code>pt</code></p>
+    <p>A vector of <code>neighbors</code> closest neighboring values around (<code>x</code>, <code>y</code>)</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -3,6 +3,12 @@
 Sorts a given matrix by a specific column while retain the elements in
 each row.
 
+## Usage
+
+``` r
+sort_mat(x, col)
+```
+
 ## Arguments
 
 - x:

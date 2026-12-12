@@ -3,6 +3,11 @@
 this object becomes a simple storage class that contains all relevant
 objects (e.g., ggbrain_images) required to generate a brain plot
 
+## Value
+
+A `ggb` R6 class object storing plot specifications for
+[`ggbrain()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain.md).
+
 ## Public fields
 
 - `ggb_images`:
@@ -17,14 +22,9 @@ objects (e.g., ggbrain_images) required to generate a brain plot
 
   list slices to extract for this plot
 
-- `ggb_cluster_slices`:
+- `ggb_cluster_stats`:
 
-  a list of cluster_slices_spec objects for deferred slice computation
-
-- `ggb_cluster_data`:
-
-  a list of data.frames containing cluster information from resolved
-  cluster_slices
+  Named native-volume clustering specifications.
 
 - `ggb_contrasts`:
 
@@ -70,10 +70,6 @@ objects (e.g., ggbrain_images) required to generate a brain plot
 - [`ggb$add_layers()`](#method-ggb-add_layers)
 
 - [`ggb$add_slices()`](#method-ggb-add_slices)
-
-- [`ggb$add_cluster_slices()`](#method-ggb-add_cluster_slices)
-
-- [`ggb$get_cluster_data()`](#method-ggb-get_cluster_data)
 
 - [`ggb$add_contrasts()`](#method-ggb-add_contrasts)
 
@@ -200,49 +196,6 @@ add slices to the existing vector of slices
 - `slices`:
 
   a character vector of slices to be appended to the existing slices
-
-------------------------------------------------------------------------
-
-### `ggb$add_cluster_slices()`
-
-add a cluster_slices_spec for deferred slice computation
-
-#### Usage
-
-    ggb$add_cluster_slices(spec = NULL)
-
-#### Arguments
-
-- `spec`:
-
-  a cluster_slices_spec object from cluster_slices()
-
-------------------------------------------------------------------------
-
-### `ggb$get_cluster_data()`
-
-retrieve cluster data from resolved cluster_slices specifications
-
-#### Usage
-
-    ggb$get_cluster_data()
-
-#### Details
-
-This method returns the cluster information computed during rendering.
-It must be called after plot() or render() has been invoked, otherwise
-it returns NULL. The returned data.frame contains columns: cluster_id,
-size (in voxels), com_i, com_j, com_k (center of mass in voxel
-coordinates), com_x, com_y, com_z (center of mass in world/mm
-coordinates), and slice_coord (the slice coordinate string used for
-plotting). With `cluster_slices(slice_at = "peak")` or
-`cluster_slices(slice_at = "nearest")`, the selected voxel is reported
-in slice_i, slice_j, and slice_k, with its statistic in slice_value.
-
-#### Returns
-
-A data.frame with cluster information, or NULL if no cluster_slices were
-used or render() hasn't been called
 
 ------------------------------------------------------------------------
 

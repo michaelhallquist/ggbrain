@@ -3,6 +3,12 @@
 This function finds holes by flood filling TRUE into a 2D binary image,
 starting from the edge
 
+## Usage
+
+``` r
+fill_from_edge(im, nedges = 2L)
+```
+
 ## Arguments
 
 - im:
@@ -18,8 +24,8 @@ starting from the edge
 
 ## Value
 
-A matrix of the same size as `im` containing the number of neighboring
-pixels
+A logical matrix of the same size as `im` with exterior `FALSE` pixels
+flood-filled to `TRUE`
 
 ## Details
 

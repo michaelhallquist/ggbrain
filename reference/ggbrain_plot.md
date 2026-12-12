@@ -146,7 +146,7 @@ generate the plot
     ggbrain_plot$generate_plot(
       layers = NULL,
       slice_indices = NULL,
-      peak_voxels = NULL
+      cluster_locations = NULL
     )
 
 #### Arguments
@@ -167,9 +167,9 @@ generate the plot
   An optional subset of slice indices to display from the stored slice
   data
 
-- `peak_voxels`:
+- `cluster_locations`:
 
-  Voxel coordinates of selected cluster peaks for crosshair annotations
+  Function resolving a statistic and location to native voxels.
 
 #### Details
 

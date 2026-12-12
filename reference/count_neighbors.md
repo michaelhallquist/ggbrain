@@ -3,6 +3,12 @@
 This function counts the number of neighboring/touching pixels in a 2D
 binary image
 
+## Usage
+
+``` r
+count_neighbors(im, diagonal = TRUE)
+```
+
 ## Arguments
 
 - im:

@@ -1,10 +1,10 @@
 # Extract a publication-ready table of 3D clusters and peaks from a ggbrain object
 
-Computes a tidy table of 3D connected clusters—including voxel counts,
+Computes a tidy table of 3D connected clusters – including voxel counts,
 physical volumes (`mm^3`), peak and mean statistics, peak and
 center-of-mass world coordinates, hemisphere labels, optional
 distance-separated local sub-peaks, and optional anatomical atlas
-labeling/overlap—from a `ggb` object built with
+labeling/overlap – from a `ggb` object built with
 [`ggbrain()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain.md).
 
 ## Usage
@@ -12,12 +12,8 @@ labeling/overlap—from a `ggb` object built with
 ``` r
 cluster_table(
   x,
-  definition = NULL,
-  layer = NULL,
-  nclusters = NULL,
-  min_clust_size = NULL,
-  nn = NULL,
-  sided = NULL,
+  stat = NULL,
+  n = Inf,
   atlas = NULL,
   label_column = NULL,
   subpeaks = FALSE,
@@ -41,49 +37,20 @@ cluster_table(
   `plot(x)` or
   [`render()`](https://michaelhallquist.github.io/ggbrain/reference/render.md).
 
-- definition:
+- stat:
 
-  Optional character string giving an image or contrast definition to
-  cluster (e.g., `"stat[abs(stat) > 3]"` or a name created with
-  [`define()`](https://michaelhallquist.github.io/ggbrain/reference/define.md)).
-  Mutually exclusive with `layer`. If both `definition` and `layer` are
-  `NULL`, `cluster_table()` inherits any cluster specifications already
-  attached to `x` via
-  [`cluster_slices()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_slices.md)
-  or
-  [`geom_brain_clusterized()`](https://michaelhallquist.github.io/ggbrain/reference/geom_brain_clusterized.md).
+  Name assigned by
+  [`define()`](https://michaelhallquist.github.io/ggbrain/reference/define.md)
+  to a
+  [`cluster_voxels()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_voxels.md)
+  result. By default, report every statistic once. Multiple results are
+  distinguished by `cluster_source`.
 
-- layer:
+- n:
 
-  Optional name of a layer in `x` whose definition should be clustered.
-  Mutually exclusive with `definition`.
-
-- nclusters:
-
-  Optional maximum number of clusters to retain (ranked by descending
-  voxel count). When inheriting from
-  [`cluster_slices()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_slices.md)
-  /
-  [`geom_brain_clusterized()`](https://michaelhallquist.github.io/ggbrain/reference/geom_brain_clusterized.md),
-  defaults to the spec's `nclusters`; otherwise defaults to `Inf` (all
-  surviving clusters).
-
-- min_clust_size:
-
-  Optional minimum cluster size in voxels. Defaults to the inherited
-  spec's `min_clust_size` when available, or `1L`.
-
-- nn:
-
-  Optional 3D neighborhood connectivity: `1` (6-connected faces), `2`
-  (18-connected faces/edges), or `3` (26-connected faces/edges/corners).
-  Defaults to the inherited spec's `nn` when available, or `3L`.
-
-- sided:
-
-  Optional sidedness: `"bisided"` (positive and negative surviving
-  voxels clustered separately) or `"two_sided"`. Defaults to the
-  inherited spec's `sided` when available, or `"bisided"`.
+  Maximum number of clusters per statistic, in decreasing size order.
+  Defaults to all retained clusters. This limit is independent of slice
+  and layer selection and applies before adding sub-peaks.
 
 - atlas:
 
@@ -142,25 +109,13 @@ tibbles).
 
 ## Details
 
-`cluster_table()` is a pure extractor on a `ggb` object, so the `+`
-grammar always preserves a `ggbrain` specification as a plottable object
-rather than morphing it into a data frame:
-
-1.  **From a plot specification**: pass an existing `brain` object as
-    `cluster_table(brain)` to extract a table inheriting any
-    [`cluster_slices()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_slices.md)
-    or
-    [`geom_brain_clusterized()`](https://michaelhallquist.github.io/ggbrain/reference/geom_brain_clusterized.md)
-    settings, guaranteed to match the rendered figure while keeping
-    `brain` plottable via `plot(brain)` or
-    [`render()`](https://michaelhallquist.github.io/ggbrain/reference/render.md).
-
-2.  **No-plot specification**: build a lightweight
-    `spec <- ggbrain() + images(...) + define(...)` object (omitting
-    [`slices()`](https://michaelhallquist.github.io/ggbrain/reference/slices.md)
-    and
-    [`geom_brain()`](https://michaelhallquist.github.io/ggbrain/reference/geom_brain.md))
-    and pass it to `cluster_table(spec, definition = ...)`.
+Define membership with
+[`define()`](https://michaelhallquist.github.io/ggbrain/reference/define.md)
+and
+[`cluster_voxels()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_voxels.md)
+before calling `cluster_table()`. No rendering, layers or slice
+selection are required. The `cluster_index` is the integer value of the
+named cluster image and matches its `cluster_id`.
 
 Hemisphere labels (`"L"`, `"R"`, `"Midline"`, and `"Bilateral"` for
 primary clusters with at least 25% of voxels in each hemisphere outside
@@ -180,9 +135,9 @@ is stored in `attr(tbl, "table_note")`.
 ## Examples
 
 ``` r
-t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
-pe <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
-atlas_file <- system.file("extdata", "Schaefer_200_7networks_2009c_2mm.nii.gz", package = "ggbrain")
+t1 <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
+pe <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
+atlas_file <- system.file("extdata", "Schaefer_200_7networks_2009c_pe_grid.nii.gz", package = "ggbrain")
 atlas_csv <- system.file("extdata", "Schaefer_200_7networks_labels.csv", package = "ggbrain")
 atlas_labs <- read.csv(atlas_csv)
 atlas_labs$value <- atlas_labs$roi_num
@@ -190,12 +145,11 @@ atlas_labs$value <- atlas_labs$roi_num
 # 1. Build a ggbrain specification (no slices/layers required) and extract clusters
 spec <- ggbrain() +
   images(c(underlay = t1, pe = pe, atlas = atlas_file), labels = list(atlas = atlas_labs)) +
-  define(active := pe[abs(pe) > 3])
+  define(active := pe[abs(pe) > 3]) +
+  define(clusters := cluster_voxels(active, min_clust_size = 40))
 
 tbl <- cluster_table(
   spec,
-  definition = "active",
-  min_clust_size = 40,
   atlas = "atlas",
   label_column = "schaefer_region",
   subpeaks = TRUE,
@@ -207,15 +161,15 @@ format_cluster_table(tbl, stat_name = "z", coord_digits = 0)
 #> # A tibble: 9 × 11
 #>   Cluster Region    Hemi  Side  k     `Volume (mm^3)` `Peak x` `Peak y` `Peak z`
 #>   <chr>   <chr>     <chr> <chr> <chr> <chr>           <chr>    <chr>    <chr>   
-#> 1 "1"     "9"       Bila… "pos… "414… "331952"        -34      -94      -6      
+#> 1 "1"     "9"       Bila… "pos… "341… "415661"        -35      -93      -7      
 #> 2 ""      "  3"     L     ""    ""    ""              -42      -70      -14     
-#> 3 ""      "  Post1" R     ""    ""    ""              42       -60      -12     
-#> 4 ""      "  Post7" R     ""    ""    ""              34       -60      50      
-#> 5 "2"     "PFCl4"   R     "pos… "779" "6232"          44       34       20      
-#> 6 ""      "  PFCl3" R     ""    ""    ""              40       46       6       
-#> 7 ""      "  PFCl5" R     ""    ""    ""              38       42       34      
-#> 8 "3"     "PrCv1"   R     "pos… "667" "5336"          46       8        26      
-#> 9 "4"     "9"       L     "neg… "44"  "352"           -14      -102     16      
+#> 3 ""      "  Post1" R     ""    ""    ""              41       -61      -11     
+#> 4 ""      "  15"    R     ""    ""    ""              25       -68      39      
+#> 5 "2"     "FEF2"    R     "pos… "184" "2239"          29       1        65      
+#> 6 ""      "  PFCm6" R     ""    ""    ""              32       11       51      
+#> 7 "3"     "PFC12"   L     "pos… "73"  "888"           -26      13       60      
+#> 8 ""      "  PFC9"  L     ""    ""    ""              -19      31       55      
+#> 9 "4"     "9"       L     "neg… "60"  "730"           -14      -102     16      
 #> # ℹ 2 more variables: z <chr>, `Atlas Overlap` <chr>
 
 # 3. Build an APA-style booktabs flextable and export to Word (.docx)

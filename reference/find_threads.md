@@ -3,9 +3,15 @@
 This function finds 'threads' hanging off of the edges of blobs in an
 image, allowing the user to trim them
 
+## Usage
+
+``` r
+find_threads(img, min_neighbors = 2L, maxit = 15L, diagonal = FALSE)
+```
+
 ## Arguments
 
-- im:
+- img:
 
   A numeric matrix representing an image, with non-zero values
   representing pixels to display
@@ -25,8 +31,8 @@ image, allowing the user to trim them
 
 ## Value
 
-A logical matrix matrix of the same size as `im` containing the number
-of neighboring pixels
+A logical matrix of the same size as `img` indicating pixels identified
+as threads (`TRUE`)
 
 ## Details
 

@@ -1,6 +1,6 @@
-# Annotate crosshairs at world coordinates or cluster peaks
+# Annotate crosshairs at world coordinates or cluster locations
 
-Annotate crosshairs at world coordinates or cluster peaks
+Annotate crosshairs at world coordinates or cluster locations
 
 ## Usage
 
@@ -13,7 +13,8 @@ annotate_crosshairs(
   linetype = "dashed",
   tol = 1,
   ...,
-  at = NULL
+  at = NULL,
+  stat = NULL
 )
 ```
 
@@ -59,9 +60,18 @@ annotate_crosshairs(
 
 - at:
 
-  Set to `"cluster_peaks"` to mark peaks from
-  `slices(cluster_slices(..., slice_at = "peak"))`. Supply either `xyz`
-  or `at`.
+  Location for each retained cluster, independent of slice selection.
+  Defaults to `"peak"`. See
+  [`cluster_slices()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_slices.md)
+  for `"center_of_mass"` and `"nearest"`.
+
+- stat:
+
+  Name assigned by
+  [`define()`](https://michaelhallquist.github.io/ggbrain/reference/define.md)
+  to a
+  [`cluster_voxels()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_voxels.md)
+  result. Supply either `stat` or `xyz`.
 
 ## Value
 
@@ -81,20 +91,18 @@ the slice edge. Coordinates are provided in world space to match the
 [`slices()`](https://michaelhallquist.github.io/ggbrain/reference/slices.md)
 API.
 
-With `at = "cluster_peaks"`, each peak is marked on every displayed
-slice that passes through its voxel. The slice match uses the exact
-voxel index. If several peaks lie on a slice, each gets a crosshair.
-When no peaks are selected, this annotation draws nothing.
+Each cluster location is marked on every displayed slice through its
+native voxel. Multiple clusters can contribute crosshairs to one slice.
 
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
+t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
+
 # Show crosshairs on any axial slice at x/y = 0
-ggbrain() +
-  images(c(underlay = underlay_2mm)) +
+gg_obj <- ggbrain() +
+  images(c(underlay = t1)) +
   slices(c("z = 20", "z = 40")) +
   geom_brain("underlay") +
   annotate_crosshairs(c(x = 0, y = 0, z = NA), linewidth = 0.6)
-} # }
 ```

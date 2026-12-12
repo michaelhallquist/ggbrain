@@ -1,6 +1,6 @@
-# Define derived image contrasts
+# Name a derived volume or a cluster analysis
 
-Define derived image contrasts
+Name a derived volume or a cluster analysis
 
 ## Usage
 
@@ -15,12 +15,11 @@ define(contrasts = NULL)
   One or more named contrast definitions. The preferred form is a single
   unquoted expression, `<name> := <expression>`. Character strings using
   that syntax and named character vectors are retained for compatibility
-  and for defining multiple contrasts in one call.
+  and for defining several results in one call.
 
 ## Value
 
-a `ggb` object with the relevant contrasts and an action of
-'add_contrasts'
+A ggbrain component registering the named definitions.
 
 ## Details
 
@@ -43,6 +42,23 @@ includes images named `img1` and `img2`, use
 Standard arithmetic, comparison, and logical operators can be used.
 Bracket expressions restrict values to matching voxels, for example
 `define(pos := img1[img1 > 2])`.
+
+Use
+[`cluster_voxels()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_voxels.md)
+as the right-hand side to name a 3D membership image with a table of
+region properties. For example,
+`define(regions := cluster_voxels(active, nn = 1))` reads `active` from
+the plot's native volumes. Clustering options in an unquoted call may
+use R variables from the caller. In character definitions, supply
+literal options. Use the name with
+[`cluster_slices()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_slices.md)
+or
+[`cluster_table()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_table.md),
+or refer to joined columns in another definition such as
+`define(large := active[regions.voxels >= 100])`. The latter defines a
+filtered volume. Cluster reports refer to the original membership and
+IDs established by
+[`cluster_voxels()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_voxels.md).
 
 Named and inline contrasts are evaluated on complete aligned volumes
 before slicing and display resampling. For example,
@@ -84,13 +100,13 @@ multiple layers.
 
 ``` r
   # T1-weighted template
-  t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
+  t1 <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
 
   # signed reward prediction error map
-  signed_pe <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+  signed_pe <- system.file("extdata", "signed_pe_unthresholded.nii.gz", package = "ggbrain")
 
   # unsigned (absolute value) prediction error map
-  abspe <- system.file("extdata", "abspe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+  abspe <- system.file("extdata", "absolute_pe_unthresholded.nii.gz", package = "ggbrain")
 
   # preferred unquoted syntax: symbols on the right refer to names in images()
   gg_obj <- ggbrain() +

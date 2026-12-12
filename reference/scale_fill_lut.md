@@ -1,19 +1,35 @@
-# Build a manual ggplot2 fill scale from a color lookup table (LUT)
+# Build manual ggplot2 fill and color scales from a color lookup table (LUT)
 
 Constructs a
 [`scale_fill_manual`](https://ggplot2.tidyverse.org/reference/scale_manual.html)
+or
+[`scale_color_manual`](https://ggplot2.tidyverse.org/reference/scale_manual.html)
 mapping region labels or integer codes to the hexadecimal colors defined
 in a lookup table read with
 [`read_lut()`](https://michaelhallquist.github.io/ggbrain/reference/read_lut.md).
-Works for both `fill_scale` in
-[`geom_brain()`](https://michaelhallquist.github.io/ggbrain/reference/geom_brain.md)
-and `outline_scale` in
-[`geom_outline()`](https://michaelhallquist.github.io/ggbrain/reference/geom_outline.md).
+Use `scale_fill_lut()` for brain raster fills and `scale_color_lut()`
+for outline strokes.
 
 ## Usage
 
 ``` r
 scale_fill_lut(
+  lut,
+  name = ggplot2::waiver(),
+  by = "label",
+  na.value = "transparent",
+  ...
+)
+
+scale_colour_lut(
+  lut,
+  name = ggplot2::waiver(),
+  by = "label",
+  na.value = "transparent",
+  ...
+)
+
+scale_color_lut(
   lut,
   name = ggplot2::waiver(),
   by = "label",
@@ -35,7 +51,9 @@ scale_fill_lut(
 - name:
 
   Optional scale title passed to
-  [`scale_fill_manual()`](https://ggplot2.tidyverse.org/reference/scale_manual.html).
+  [`scale_fill_manual()`](https://ggplot2.tidyverse.org/reference/scale_manual.html)
+  or
+  [`scale_color_manual()`](https://ggplot2.tidyverse.org/reference/scale_manual.html).
   Defaults to
   [`ggplot2::waiver()`](https://ggplot2.tidyverse.org/reference/waiver.html),
   which falls back to the layer name in `ggbrain`.
@@ -56,12 +74,14 @@ scale_fill_lut(
 
   Additional arguments passed to
   [`scale_fill_manual()`](https://ggplot2.tidyverse.org/reference/scale_manual.html)
+  or
+  [`scale_color_manual()`](https://ggplot2.tidyverse.org/reference/scale_manual.html)
   (e.g., `breaks`, `labels`, `limits`, `drop`, `guide`).
 
 ## Value
 
-A discrete `ggplot2` fill scale (`ScaleDiscrete`) mapping `by` keys to
-LUT hex colors.
+A discrete `ggplot2` fill or color scale (`ScaleDiscrete`) mapping `by`
+keys to LUT hex colors.
 
 ## See also
 

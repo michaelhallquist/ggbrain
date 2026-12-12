@@ -2,6 +2,12 @@
 
 Converts a 2D numeric matrix into a 3-column data.frame
 
+## Usage
+
+``` r
+mat2df(mat, na_zeros = FALSE)
+```
+
 ## Arguments
 
 - mat:

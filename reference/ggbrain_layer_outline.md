@@ -20,14 +20,21 @@ layer (relates to `geom_outline`)
 
   the ggplot2 aesthetic mapping between the data columns and the display
 
-- `outline`:
+- `colour`:
 
-  controls color of outline draw around non-NA (valid) voxels
+  Alternate spelling of `color`.
 
-- `outline_scale`:
+- `color`:
 
-  a scale_fill\_\* object containing the ggplot2 outline color scale for
-  this layer
+  Fixed stroke color.
+
+- `colour_scale`:
+
+  Alternate spelling of `color_scale`.
+
+- `color_scale`:
+
+  A ggplot2 color scale for the outline stroke.
 
 - `size`:
 
@@ -76,16 +83,18 @@ create a new ggbrain_layer object
       interpolate = NULL,
       unify_scales = TRUE,
       alpha = NULL,
-      mapping = ggplot2::aes(outline = NULL, fill = NULL),
-      outline = NULL,
-      outline_scale = NULL,
+      mapping = ggplot2::aes(),
+      colour = NULL,
+      colour_scale = NULL,
       size = NULL,
       blur_edge = NULL,
       fill_holes = NULL,
       remove_specks = NULL,
       trim_threads = NULL,
       dil_ero = NULL,
-      data = NULL
+      data = NULL,
+      color = NULL,
+      color_scale = NULL
     )
 
 #### Arguments
@@ -131,23 +140,15 @@ create a new ggbrain_layer object
 
 - `mapping`:
 
-  the aesthetic mapping of the layer data to the display. Should be an
-  aes() object and supports `outline` (color of outline around
-  clusters). Default is `aes(outline=value)`, which maps the numeric
-  value of the layer data to the outline color of the squares at around
-  spatial regions. For labeled data, you might use
-  `aes(fill=<label_col_name>)`.
+  the ggplot2 aesthetic mapping between the data columns and the display
 
-- `outline`:
+- `colour`:
 
-  A character string indicating the color used to outline all non-NA
-  pixels in this layer. This is used in distinction to
-  `mapping=aes(outline=<variable>)`.
+  Alternate spelling of `color`.
 
-- `outline_scale`:
+- `colour_scale`:
 
-  a ggplot scale object used for mapping the value column as the outline
-  color for the layer.
+  Alternate spelling of `color_scale`.
 
 - `size`:
 
@@ -183,13 +184,17 @@ create a new ggbrain_layer object
   the data.frame containing image data for this layer. Must contain
   "dim1", "dim2", and "value" as columns
 
+- `color`:
+
+  Fixed stroke color.
+
+- `color_scale`:
+
+  A ggplot2 color scale for the outline stroke.
+
 #### Details
 
-To set mapping, you must provide a ggplot2 aes() object. A
-geom_outline() layer requires an `outline` aesthetic mapping, which
-controls the color of outlines drawn around regions.
-
-note that the ggbrain_layer_outline class maps onto \*\_fill fields
+Map group to a region identifier and color to its stroke color.
 
 ------------------------------------------------------------------------
 

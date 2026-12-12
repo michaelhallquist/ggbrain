@@ -1,6 +1,6 @@
-# S3 method to support adding ggbrain_layer objects to an existing ggplot object
+# S3 method to support adding ggbrain_panel objects to an existing ggplot object
 
-S3 method to support adding ggbrain_layer objects to an existing ggplot
+S3 method to support adding ggbrain_panel objects to an existing ggplot
 object
 
 ## Usage
@@ -14,7 +14,7 @@ ggplot_add(object, plot, object_name, ...)
 
 - object:
 
-  the ggbrain_layer object to be added to an existing ggplot
+  the `ggbrain_panel` object to be added to an existing ggplot
 
 - plot:
 
@@ -27,3 +27,7 @@ ggplot_add(object, plot, object_name, ...)
 - ...:
 
   additional arguments, not currently used
+
+## Value
+
+A modified `ggplot` object with the panel added.

@@ -67,12 +67,20 @@ in typical use of the package. Instead, look at <code><a href="geom_outline.html
 <dd><p>the ggplot2 aesthetic mapping between the data columns and the display</p></dd>
 
 
-    <dt><code>outline</code></dt>
-<dd><p>controls color of outline draw around non-NA (valid) voxels</p></dd>
+    <dt><code>colour</code></dt>
+<dd><p>Alternate spelling of <code>color</code>.</p></dd>
 
 
-    <dt><code>outline_scale</code></dt>
-<dd><p>a scale_fill_* object containing the ggplot2 outline color scale for this layer</p></dd>
+    <dt><code>color</code></dt>
+<dd><p>Fixed stroke color.</p></dd>
+
+
+    <dt><code>colour_scale</code></dt>
+<dd><p>Alternate spelling of <code>color_scale</code>.</p></dd>
+
+
+    <dt><code>color_scale</code></dt>
+<dd><p>A ggplot2 color scale for the outline stroke.</p></dd>
 
 
     <dt><code>size</code></dt>
@@ -115,16 +123,18 @@ in typical use of the package. Instead, look at <code><a href="geom_outline.html
 <span>  interpolate <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  unify_scales <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  alpha <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  mapping <span class="op">=</span> <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>outline <span class="op">=</span> <span class="cn">NULL</span>, fill <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span>,</span>
-<span>  outline <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  outline_scale <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  mapping <span class="op">=</span> <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  colour <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  colour_scale <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  size <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  blur_edge <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  fill_holes <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  remove_specks <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  trim_threads <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  dil_ero <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  data <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  data <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  color <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  color_scale <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h4>
@@ -155,16 +165,13 @@ to allow layers to be defined without data in advance of the plot.</p></dd>
 <dd><p>a number between 0 and 1 that sets the alpha transparency of this layer. Default: 1</p></dd>
 
       <dt><code>mapping</code></dt>
-<dd><p>the aesthetic mapping of the layer data to the display. Should be an aes() object and supports
-<code>outline</code> (color of outline around clusters). Default is <code>aes(outline=value)</code>, which maps the numeric value of the layer data
-to the outline color of the squares at around spatial regions. For labeled data, you might use <code>aes(fill=&lt;label_col_name&gt;)</code>.</p></dd>
+<dd><p>the ggplot2 aesthetic mapping between the data columns and the display</p></dd>
 
-      <dt><code>outline</code></dt>
-<dd><p>A character string indicating the color used to outline all non-NA pixels in this layer. This is used in
-distinction to <code>mapping=aes(outline=&lt;variable&gt;)</code>.</p></dd>
+      <dt><code>colour</code></dt>
+<dd><p>Alternate spelling of <code>color</code>.</p></dd>
 
-      <dt><code>outline_scale</code></dt>
-<dd><p>a ggplot scale object used for mapping the value column as the outline color for the layer.</p></dd>
+      <dt><code>colour_scale</code></dt>
+<dd><p>Alternate spelling of <code>color_scale</code>.</p></dd>
 
       <dt><code>size</code></dt>
 <dd><p>controls the thickness of outlines</p></dd>
@@ -189,14 +196,17 @@ smooth it. This makes the layer less jagged in appearance and is akin to antiali
 <dd><p>the data.frame containing image data for this layer. Must contain "dim1", "dim2",
 and "value" as columns</p></dd>
 
+      <dt><code>color</code></dt>
+<dd><p>Fixed stroke color.</p></dd>
+
+      <dt><code>color_scale</code></dt>
+<dd><p>A ggplot2 color scale for the outline stroke.</p></dd>
+
 
 </dl><p></p></div>
 </div><p></p><div class="section">
 <h4 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h4>
-<p>To set mapping, you must provide a ggplot2 aes() object. A geom_outline() layer requires
-an <code>outline</code> aesthetic mapping, which controls the color of outlines drawn around regions.</p>
-
-<p>note that the ggbrain_layer_outline class maps onto *_fill fields</p>
+<p>Map group to a region identifier and color to its stroke color.</p>
 </div>
 
 </div>

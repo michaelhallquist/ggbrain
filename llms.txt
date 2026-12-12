@@ -19,14 +19,14 @@ To install the development version from GitHub, use
 
 This example uses two aligned images included with the package. The name
 `underlay` selects the default grayscale anatomical layer. The second
-layer shows the signed prediction-error map in color.
+layer shows the pTFCE-corrected signed prediction-error map in color.
 
 ``` r
 
 library(ggbrain)
 
-anatomy <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
-activation <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+anatomy <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
+activation <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
 
 brain <- ggbrain(base_size = 11) +
   images(c(underlay = anatomy, activation = activation)) +
@@ -40,16 +40,46 @@ plot(figure)
 ggplot2::ggsave("brain-montage.png", plot = figure, width = 8, height = 4, dpi = 300)
 ```
 
-![Three axial slices at z = 0, 20, and 40 mm with a signed
-prediction-error overlay.](reference/figures/README-montage.png)
+![Three axial slices with a signed prediction-error overlay and MNI
+slice coordinates.](reference/figures/README-montage.png)
 
-Three axial slices at z = 0, 20, and 40 mm with a signed
-prediction-error overlay.
+Three axial slices with a signed prediction-error overlay and MNI slice
+coordinates.
+
+The signed and absolute prediction-error maps share a 2.3 mm grid. Pair
+them with the anatomy and atlas whose filenames end in
+`_pe_grid.nii.gz`. The separate 2 mm anatomy and atlas still work
+together. See the [data
+notes](https://michaelhallquist.github.io/ggbrain/inst/extdata/prediction-error-maps.txt)
+for the source and preparation details.
 
 Supply images on the same voxel grid. ggbrain checks their dimensions,
 voxel sizes, and voxel-to-world transforms. For a 4D NIfTI file, select
 a single 1-based volume with
 `images(c(activation = path), volumes = 3)`.
+
+## Use the same clusters for a figure and table
+
+[`define()`](https://michaelhallquist.github.io/ggbrain/reference/define.md)
+names the 3D result of
+[`cluster_voxels()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_voxels.md)
+for other plot components to use. Here the figure selects slices through
+the peaks of the three largest clusters, while the table includes every
+cluster of at least 40 voxels.
+
+``` r
+
+analysis <- ggbrain() +
+  images(c(underlay = anatomy, z = activation)) +
+  define(regions := cluster_voxels(z[z != 0], min_clust_size = 40, nn = 1))
+
+cluster_table(analysis, stat = "regions")
+montage <- analysis +
+  slices(cluster_slices("regions", n = 3, at = "peak")) +
+  geom_brain("underlay") +
+  geom_brain("regions")
+plot(montage)
+```
 
 The package vignettes cover [slice selection and
 contrasts](https://michaelhallquist.github.io/ggbrain/articles/ggbrain_introduction.html),
@@ -68,7 +98,7 @@ Open the installed guides with `browseVignettes("ggbrain")`.
   the slice along the slicing axis (e.g., z = 15)
 
 - [`annotate_crosshairs()`](https://michaelhallquist.github.io/ggbrain/reference/annotate_crosshairs.md)
-  : Annotate crosshairs at world coordinates or cluster peaks
+  : Annotate crosshairs at world coordinates or cluster locations
 
 - [`annotate_orientation()`](https://michaelhallquist.github.io/ggbrain/reference/annotate_orientation.md)
   : Annotate orientation labels (L/R/A/P/S/I) on each panel using NIfTI
@@ -78,30 +108,17 @@ Open the installed guides with `browseVignettes("ggbrain")`.
   : Adds custom annotations to a single panel on the ggbrain plot
 
 - [`cluster_slices()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_slices.md)
-  : Select slices through clusters in a 3D brain image
+  : Select slice locations from a named cluster statistic
 
 - [`cluster_table()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_table.md)
   : Extract a publication-ready table of 3D clusters and peaks from a
   ggbrain object
 
-- [`count_neighbors`](https://michaelhallquist.github.io/ggbrain/reference/count_neighbors.md)
-  : This function counts the number of neighboring/touching pixels in a
-  2D binary image
+- [`cluster_voxels()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_voxels.md)
+  : Define connected regions on the native voxel grid
 
 - [`define()`](https://michaelhallquist.github.io/ggbrain/reference/define.md)
-  : Define derived image contrasts
-
-- [`fill_from_edge`](https://michaelhallquist.github.io/ggbrain/reference/fill_from_edge.md)
-  : This function finds holes by flood filling TRUE into a 2D binary
-  image, starting from the edge
-
-- [`find_threads`](https://michaelhallquist.github.io/ggbrain/reference/find_threads.md)
-  : This function finds 'threads' hanging off of the edges of blobs in
-  an image, allowing the user to trim them
-
-- [`flood_fill`](https://michaelhallquist.github.io/ggbrain/reference/flood_fill.md)
-  : This function flood fills a binary image with TRUE for any value of
-  FALSE
+  : Name a derived volume or a cluster analysis
 
 - [`format_cluster_table()`](https://michaelhallquist.github.io/ggbrain/reference/format_cluster_table.md)
   : Format a cluster table for publication
@@ -109,9 +126,6 @@ Open the installed guides with `browseVignettes("ggbrain")`.
 - [`geom_brain()`](https://michaelhallquist.github.io/ggbrain/reference/geom_brain.md)
   : Adds a raster layer to the ggbrain plot, displaying pixels from the
   specified layer definition
-
-- [`geom_brain_clusterized()`](https://michaelhallquist.github.io/ggbrain/reference/geom_brain_clusterized.md)
-  : Clusterize a contrast/image and display clusters as categorical fill
 
 - [`geom_outline()`](https://michaelhallquist.github.io/ggbrain/reference/geom_outline.md)
   : Adds an outline layer to the ggbrain plot, displaying outlines from
@@ -163,7 +177,7 @@ Open the installed guides with `browseVignettes("ggbrain")`.
   ggplot object
 
 - [`ggplot_add(`*`<ggbrain_panel>`*`)`](https://michaelhallquist.github.io/ggbrain/reference/ggplot_add.ggbrain_panel.md)
-  : S3 method to support adding ggbrain_layer objects to an existing
+  : S3 method to support adding ggbrain_panel objects to an existing
   ggplot object
 
 - [`images()`](https://michaelhallquist.github.io/ggbrain/reference/images.md)
@@ -177,7 +191,7 @@ Open the installed guides with `browseVignettes("ggbrain")`.
   : Convenience function to add many slices in a montage along one of
   the 3D planes
 
-- [`nn_impute`](https://michaelhallquist.github.io/ggbrain/reference/nn_impute.md)
+- [`nn_impute()`](https://michaelhallquist.github.io/ggbrain/reference/nn_impute.md)
   : Imputes missing values in a 2D matrix based on the nearest
   non-missing neighbors in a given radius
 
@@ -221,11 +235,16 @@ Open the installed guides with `browseVignettes("ggbrain")`.
   : Save a publication cluster table to Word (.docx), HTML, or CSV
 
 - [`scale_fill_bisided()`](https://michaelhallquist.github.io/ggbrain/reference/scale_fill_bisided.md)
-  : scale for plotting separate color gradients for positive and
+  [`scale_colour_bisided()`](https://michaelhallquist.github.io/ggbrain/reference/scale_fill_bisided.md)
+  [`scale_color_bisided()`](https://michaelhallquist.github.io/ggbrain/reference/scale_fill_bisided.md)
+  : Scales for plotting separate color gradients for positive and
   negative values
 
 - [`scale_fill_lut()`](https://michaelhallquist.github.io/ggbrain/reference/scale_fill_lut.md)
-  : Build a manual ggplot2 fill scale from a color lookup table (LUT)
+  [`scale_colour_lut()`](https://michaelhallquist.github.io/ggbrain/reference/scale_fill_lut.md)
+  [`scale_color_lut()`](https://michaelhallquist.github.io/ggbrain/reference/scale_fill_lut.md)
+  : Build manual ggplot2 fill and color scales from a color lookup table
+  (LUT)
 
 - [`slices()`](https://michaelhallquist.github.io/ggbrain/reference/slices.md)
   : Adds slices to the ggbrain plot, including additional panel

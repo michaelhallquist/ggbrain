@@ -26,7 +26,7 @@ slices(
   a character vector specifying the x, y, or z coordinates of the slices
   to be added. Can also be a `cluster_slices_spec` object from
   [`cluster_slices()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_slices.md),
-  which will compute slice locations based on cluster centers of mass.
+  which will select locations from a named cluster statistic.
 
 - title:
 
@@ -88,8 +88,8 @@ or groups of slices, use multiple addition operations, as in
 
 You can also pass the result of
 [`cluster_slices()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_slices.md)
-to automatically select slices based on cluster centers of mass in a
-thresholded image.
+to automatically select slices based on a cluster result named with
+[`define()`](https://michaelhallquist.github.io/ggbrain/reference/define.md).
 
 ## Examples
 

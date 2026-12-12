@@ -18,3 +18,7 @@ plot(x, ...)
 - ...:
 
   additional argument passed to the plot method
+
+## Value
+
+Invisibly returns the plotted `ggplot` object.

@@ -28,6 +28,11 @@ contrast_parser(expr, data = NULL, default_val = NA_real_)
   subsetting or because it is exactly zero. In general, leave this as
   `NA_real_` unless you know what you're doing.
 
+## Value
+
+A `data.frame` with columns `dim1`, `dim2`, and evaluated `value` (plus
+a factor `label` column for categorical conjunctions).
+
 ## Details
 
 Categorical conjunctions can be written using

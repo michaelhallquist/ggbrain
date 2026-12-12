@@ -8,10 +8,10 @@ non-missing pixels in the specified layer definition
 ``` r
 geom_outline(
   definition = NULL,
+  mapping = ggplot2::aes(),
   name = NULL,
-  outline = NULL,
-  outline_scale = NULL,
-  mapping = ggplot2::aes(outline = NULL, fill = NULL),
+  color = NULL,
+  color_scale = NULL,
   size = NULL,
   limits = NULL,
   breaks = NULL,
@@ -23,7 +23,9 @@ geom_outline(
   fill_holes = NULL,
   remove_specks = NULL,
   trim_threads = NULL,
-  dil_ero = 0L
+  dil_ero = 0L,
+  colour = NULL,
+  colour_scale = NULL
 )
 ```
 
@@ -35,27 +37,31 @@ geom_outline(
   this layer. Can be a simple image name (e.g., 'underlay') or a
   contrast string (e.g., `'overlay[overlay > 5]'`)
 
+- mapping:
+
+  A [`ggplot2::aes()`](https://ggplot2.tidyverse.org/reference/aes.html)
+  mapping for `group` and `color`. Pixels with the same group form a
+  region on each slice. With no explicit group, a discrete color groups
+  pixels by category. A continuous color requires an explicit group.
+  Each group must have one color value per slice. Missing groups are
+  omitted.
+
 - name:
 
   the name of this layer, used for referencing in layer and panel
   modifications
 
-- outline:
+- color:
 
-  A character string indicating the color used to draw outlines in this
-  layer. This is used to set the outline color, in distinction to
-  outline color mapping: `mapping=aes(outline=<variable>)`.
+  Fixed stroke color. Defaults to cyan when color is unmapped.
 
-- outline_scale:
+- color_scale:
 
-  a ggplot scale_fill\_\* object used for mapping the fill column to the
-  color of pixels in this layer.
-
-- mapping:
-
-  the aesthetic mapping of the layer data to the display. Should be an
-  aes() object and supports `outline` (outline color of pixels). Default
-  is `aes(outline=NULL)`, which uses a set outline color.
+  A layer-local ggplot2 color scale, such as
+  [`ggplot2::scale_color_manual()`](https://ggplot2.tidyverse.org/reference/scale_manual.html),
+  [`scale_color_lut()`](https://michaelhallquist.github.io/ggbrain/reference/scale_fill_lut.md),
+  or
+  [`scale_color_bisided()`](https://michaelhallquist.github.io/ggbrain/reference/scale_fill_bisided.md).
 
 - size:
 
@@ -67,16 +73,16 @@ geom_outline(
 
 - breaks:
 
-  if provided, a function to draw the breaks on the fill scale
+  if provided, a function to draw the breaks on the color scale
 
 - show_legend:
 
-  if TRUE, show the fill scale in the plot legend
+  if TRUE, show the stroke color scale in the plot legend
 
 - interpolate:
 
-  passes to geom_raster and controls whether the fill is interpolated
-  over continuous space
+  retained for the common raster layer interface. Boundary pixels are
+  drawn as tiles.
 
 - unify_scales:
 
@@ -117,6 +123,14 @@ geom_outline(
   the number of pixels to dilate (\> 0) or erode (\< 0) the outline for
   display purposes. Default: 0L
 
+- colour:
+
+  Alternate spelling of `color`.
+
+- colour_scale:
+
+  Alternate spelling of `color_scale`.
+
 ## Value
 
 a ggb object populated with the geom_outline layer and the action of
@@ -124,25 +138,24 @@ a ggb object populated with the geom_outline layer and the action of
 
 ## Details
 
-Note that the fill_scale and limits must be specified at the time of the
-geom_brain creation in order for them to be mapped properly within
-ggplot. Because we overlay many raster layers in a ggplot object that
-all use the fill aesthetic mapping, it becomes hard to map the color
-scales after the layer is created using the typical + scale_fill\_\*
-syntax, and similarly for scale limits.
+An unmapped logical image outlines its TRUE pixels. Mapping the logical
+values to group or color can draw both TRUE and FALSE regions. With a
+fixed color and no grouping, the boundary follows the full nonmissing
+footprint. On an atlas, `aes(color = network)` traces networks, while
+`aes(group = value, color = network)` preserves parcel boundaries.
 
 ## Examples
 
 ``` r
   # T1-weighted template
-  t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
+  t1 <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
 
   # signed reward prediction error map
-  signed_pe <- system.file("extdata", "pe_ptfce_fwep_0.05_2mm.nii.gz", package = "ggbrain")
+  signed_pe <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
 
   gg_obj <- ggbrain() +
     images(c(underlay = t1, overlay = signed_pe)) +
     slices(c("x = 25%", "x = 75%")) +
     geom_brain("underlay") +
-    geom_outline(definition="overlay[overlay > 2]", outline="cyan")
+    geom_outline(definition="overlay[overlay > 2]", color="cyan")
 ```

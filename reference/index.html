@@ -65,7 +65,7 @@
           <code><a href="annotate_crosshairs.html">annotate_crosshairs()</a></code>
 
         </dt>
-        <dd>Annotate crosshairs at world coordinates or cluster peaks</dd>
+        <dd>Annotate crosshairs at world coordinates or cluster locations</dd>
 
         <dt>
 
@@ -86,7 +86,7 @@
           <code><a href="cluster_slices.html">cluster_slices()</a></code>
 
         </dt>
-        <dd>Select slices through clusters in a 3D brain image</dd>
+        <dd>Select slice locations from a named cluster statistic</dd>
 
         <dt>
 
@@ -97,38 +97,17 @@
 
         <dt>
 
-          <code><a href="count_neighbors.html">count_neighbors</a></code>
+          <code><a href="cluster_voxels.html">cluster_voxels()</a></code>
 
         </dt>
-        <dd>This function counts the number of neighboring/touching pixels in a 2D binary image</dd>
+        <dd>Define connected regions on the native voxel grid</dd>
 
         <dt>
 
           <code><a href="define.html">define()</a></code>
 
         </dt>
-        <dd>Define derived image contrasts</dd>
-
-        <dt>
-
-          <code><a href="fill_from_edge.html">fill_from_edge</a></code>
-
-        </dt>
-        <dd>This function finds holes by flood filling TRUE into a 2D binary image, starting from the edge</dd>
-
-        <dt>
-
-          <code><a href="find_threads.html">find_threads</a></code>
-
-        </dt>
-        <dd>This function finds 'threads' hanging off of the edges of blobs in an image, allowing the user to trim them</dd>
-
-        <dt>
-
-          <code><a href="flood_fill.html">flood_fill</a></code>
-
-        </dt>
-        <dd>This function flood fills a binary image with TRUE for any value of FALSE</dd>
+        <dd>Name a derived volume or a cluster analysis</dd>
 
         <dt>
 
@@ -143,13 +122,6 @@
 
         </dt>
         <dd>Adds a raster layer to the ggbrain plot, displaying pixels from the specified layer definition</dd>
-
-        <dt>
-
-          <code><a href="geom_brain_clusterized.html">geom_brain_clusterized()</a></code>
-
-        </dt>
-        <dd>Clusterize a contrast/image and display clusters as categorical fill</dd>
 
         <dt>
 
@@ -261,7 +233,7 @@
           <code><a href="ggplot_add.ggbrain_panel.html">ggplot_add(<i>&lt;ggbrain_panel&gt;</i>)</a></code>
 
         </dt>
-        <dd>S3 method to support adding ggbrain_layer objects to an existing ggplot object</dd>
+        <dd>S3 method to support adding ggbrain_panel objects to an existing ggplot object</dd>
 
         <dt>
 
@@ -286,7 +258,7 @@
 
         <dt>
 
-          <code><a href="nn_impute.html">nn_impute</a></code>
+          <code><a href="nn_impute.html">nn_impute()</a></code>
 
         </dt>
         <dd>Imputes missing values in a 2D matrix based on the nearest non-missing neighbors in a given radius</dd>
@@ -370,17 +342,17 @@
 
         <dt>
 
-          <code><a href="scale_fill_bisided.html">scale_fill_bisided()</a></code>
+          <code><a href="scale_fill_bisided.html">scale_fill_bisided()</a></code> <code><a href="scale_fill_bisided.html">scale_colour_bisided()</a></code> <code><a href="scale_fill_bisided.html">scale_color_bisided()</a></code>
 
         </dt>
-        <dd>scale for plotting separate color gradients for positive and negative values</dd>
+        <dd>Scales for plotting separate color gradients for positive and negative values</dd>
 
         <dt>
 
-          <code><a href="scale_fill_lut.html">scale_fill_lut()</a></code>
+          <code><a href="scale_fill_lut.html">scale_fill_lut()</a></code> <code><a href="scale_fill_lut.html">scale_colour_lut()</a></code> <code><a href="scale_fill_lut.html">scale_color_lut()</a></code>
 
         </dt>
-        <dd>Build a manual ggplot2 fill scale from a color lookup table (LUT)</dd>
+        <dd>Build manual ggplot2 fill and color scales from a color lookup table (LUT)</dd>
 
         <dt>
 

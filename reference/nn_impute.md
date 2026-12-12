@@ -3,6 +3,18 @@
 Imputes missing values in a 2D matrix based on the nearest non-missing
 neighbors in a given radius
 
+## Usage
+
+``` r
+nn_impute(
+  in_mat,
+  neighbors = 4L,
+  radius = 8L,
+  aggfun = "mean",
+  ignore_zeros = TRUE
+)
+```
+
 ## Arguments
 
 - in_mat:
