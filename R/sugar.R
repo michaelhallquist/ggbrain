@@ -490,25 +490,31 @@ geom_outline <- function(definition = NULL, mapping = ggplot2::aes(), name = NUL
 
 #' Variant of geom_text used for plotting region labels on slices
 #' @param image The name of the image within the underlying ggbrain_slices object that contains the labeled data positions
-#' @param label_column The column name name for the labels to use within the slice data
+#' @param mapping A [ggplot2::aes()] mapping. The default uses the column named
+#'   `label`. Map `label` and optional `color` to columns or expressions in the
+#'   region table (one row per region on each slice). A fixed `color` belongs
+#'   outside `aes()`. Mapped colors share a scale across the displayed slices.
 #' @param min_px The minimum number of pixels present on a slice that will result in a text label. Default: 1
 #' @param ... All other parameters passed through to geom_text
 #' @return a `ggb` object with the relevant ggbrain_label field and an action of "add_region_labels"
+#' @examples
+#' # For an atlas with parcel and network columns in its label table
+#' parcel_text <- geom_region_text("atlas", ggplot2::aes(label = parcel, color = network))
+#' parcel_boxes <- geom_region_label_repel("atlas", ggplot2::aes(label = parcel),
+#'                                         color = "black", fill = "white")
 #' @export
-geom_region_text <- function(image, label_column = "label", min_px=1L, ...) {
-  l_obj <- ggbrain_label$new(geom = "text", image = image, label_column = label_column, min_px=min_px, ...)
+geom_region_text <- function(image, mapping = NULL, min_px=1L, ...) {
+  l_obj <- ggbrain_label$new(geom = "text", image = image, mapping = mapping, min_px=min_px, ...)
   ggb$new(region_labels = l_obj, action = "add_region_labels")
 }
 
 #' Variant of geom_label used for plotting region labels on slices
-#' @param image The name of the image within the underlying ggbrain_slices object that contains the labeled data positions
-#' @param label_column The column name name for the labels to use within the slice data
-#' @param min_px The minimum number of pixels present on a slice that will result in a text label. Default: 1
+#' @inheritParams geom_region_text
 #' @param ... All other parameters passed through to geom_label
 #' @return a `ggb` object with the relevant ggbrain_label field and an action of "add_region_labels"
 #' @export
-geom_region_label <- function(image, label_column = "label", min_px=1L, ...) {
-  l_obj <- ggbrain_label$new(geom = "label", image = image, label_column = label_column, min_px=min_px, ...)
+geom_region_label <- function(image, mapping = NULL, min_px=1L, ...) {
+  l_obj <- ggbrain_label$new(geom = "label", image = image, mapping = mapping, min_px=min_px, ...)
   ggb$new(region_labels = l_obj, action = "add_region_labels")
 }
 
@@ -523,14 +529,12 @@ geom_region_label <- function(image, label_column = "label", min_px=1L, ...) {
 #' @param avoid_leader_lines Set to `TRUE` to try nearby positions when another
 #'   label in the layer covers a straight leader line. This may lengthen leaders.
 #'   Check the result at the intended export size. Defaults to `FALSE`.
-#' @param image The name of the image within the underlying ggbrain_slices object that contains the labeled data positions
-#' @param label_column The column name name for the labels to use within the slice data
-#' @param min_px The minimum number of pixels present on a slice that will result in a text label. Default: 1
+#' @inheritParams geom_region_text
 #' @param ... All other parameters passed through to geom_text_repel
 #' @return a `ggb` object with the relevant ggbrain_label field and an action of "add_region_labels"
 #' @export
-geom_region_text_repel <- function(image, label_column = "label", min_px=1L, ..., avoid_leader_lines = FALSE) {
-  l_obj <- ggbrain_label$new(geom = "text_repel", image = image, label_column = label_column, min_px=min_px,
+geom_region_text_repel <- function(image, mapping = NULL, min_px=1L, ..., avoid_leader_lines = FALSE) {
+  l_obj <- ggbrain_label$new(geom = "text_repel", image = image, mapping = mapping, min_px=min_px,
                              ..., avoid_leader_lines = avoid_leader_lines)
   ggb$new(region_labels = l_obj, action = "add_region_labels")
 }
@@ -538,14 +542,11 @@ geom_region_text_repel <- function(image, label_column = "label", min_px=1L, ...
 #' Place repelled boxed labels beside labeled regions on a slice
 #' @inherit geom_region_text_repel details
 #' @inheritParams geom_region_text_repel
-#' @param image The name of the image within the underlying ggbrain_slices object that contains the labeled data positions
-#' @param label_column The column name name for the labels to use within the slice data
-#' @param min_px The minimum number of pixels present on a slice that will result in a text label. Default: 1
 #' @param ... All other parameters passed through to geom_label_repel
 #' @return a `ggb` object with the relevant ggbrain_label field and an action of "add_region_labels"
 #' @export
-geom_region_label_repel <- function(image, label_column = "label", min_px=1L, ..., avoid_leader_lines = FALSE) {
-  l_obj <- ggbrain_label$new(geom = "label_repel", image = image, label_column = label_column, min_px=min_px,
+geom_region_label_repel <- function(image, mapping = NULL, min_px=1L, ..., avoid_leader_lines = FALSE) {
+  l_obj <- ggbrain_label$new(geom = "label_repel", image = image, mapping = mapping, min_px=min_px,
                              ..., avoid_leader_lines = avoid_leader_lines)
   ggb$new(region_labels = l_obj, action = "add_region_labels")
 }

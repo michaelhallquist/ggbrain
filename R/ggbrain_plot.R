@@ -411,6 +411,20 @@ ggbrain_plot <- R6::R6Class(
       base_themes <- lapply(theme_sizes, ggplot2::theme_void)
       theme_indices <- match(base_sizes, theme_sizes)
 
+      # Resolve the region mappings once on each slice. All panels in a montage
+      # use the same color for a given category or numeric value.
+      labels_by_slice <- if (length(private$pvt_region_labels)) {
+        lapply(seq_len(nrow(slice_df)), function(i) {
+          lapply(private$pvt_region_labels, function(spec) {
+            label <- spec$clone(deep = TRUE)
+            label$data <- slice_df$slice_labels[[i]][[label$image]]
+            label$region_map <- slice_df$slice_matrix[[i]][[label$image]]
+            label
+          })
+        })
+      }
+      label_scale <- shared_region_color_scale(labels_by_slice)
+
       # generate a list of panel objects that combine layers and slice data
       private$pvt_ggbrain_panels <- lapply(seq_len(nrow(slice_df)), function(i) {
         # match slice data with layers
@@ -490,17 +504,6 @@ ggbrain_plot <- R6::R6Class(
 
           return(l_obj)
         })
-
-        if (!is.null(private$pvt_region_labels)) {
-          slc_labels <- lapply(private$pvt_region_labels, function(ll) {
-            ll <- ll$clone(deep = TRUE)
-            ll$data <- slice_df$slice_labels[[i]][[ll$image]]
-            ll$region_map <- slice_df$slice_matrix[[i]][[ll$image]]
-            return(ll)
-          })
-        } else {
-          slc_labels <- NULL
-        }
 
         unify_scales <- sapply(layers, "[[", "unify_scales")
 
@@ -601,7 +604,8 @@ ggbrain_plot <- R6::R6Class(
           ylab = pan_i$ylab,
           theme_custom = pan_i$theme_custom,
           annotations = if (length(annotations)) annotations else NULL,
-          region_labels = slc_labels,
+          region_labels = labels_by_slice[[i]],
+          label_color_scale = label_scale,
           base_size = base_sizes[[i]],
           base_theme = base_themes[[theme_indices[[i]]]],
           clip = pan_i$clip,

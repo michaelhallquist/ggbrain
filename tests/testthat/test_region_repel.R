@@ -8,7 +8,7 @@ test_that("both repel geoms place labels off ROIs on the displayed slice", {
   imgs$add_labels(atlas = data.frame(value = 1:3, name = factor(c("Upper", "Lower", "Small"))))
   base <- ggbrain(images = imgs) + slices(c("k=1", "k=2")) + geom_brain("underlay")
   for (geom in list(geom_region_text_repel, geom_region_label_repel)) {
-    fig <- render(base + geom("atlas", label_column = "name", min_px = 2L, seed = 42))
+    fig <- render(base + geom("atlas", ggplot2::aes(label = name), min_px = 2L, seed = 42))
     labels <- tail(ggplot2::ggplot_build(fig[[1]])$data, 1)[[1]]
     expect_equal(as.character(labels$label), c("Upper", "Lower"))
     expect_equal(atlas[, , 1][cbind(round(labels$x_orig), round(labels$y_orig))], 1:2)

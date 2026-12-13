@@ -4,12 +4,15 @@
 \alias{geom_region_label}
 \title{Variant of geom_label used for plotting region labels on slices}
 \usage{
-geom_region_label(image, label_column = "label", min_px = 1L, ...)
+geom_region_label(image, mapping = NULL, min_px = 1L, ...)
 }
 \arguments{
 \item{image}{The name of the image within the underlying ggbrain_slices object that contains the labeled data positions}
 
-\item{label_column}{The column name name for the labels to use within the slice data}
+\item{mapping}{A \code{\link[ggplot2:aes]{ggplot2::aes()}} mapping. The default uses the column named
+\code{label}. Map \code{label} and optional \code{color} to columns or expressions in the
+region table (one row per region on each slice). A fixed \code{color} belongs
+outside \code{aes()}. Mapped colors share a scale across the displayed slices.}
 
 \item{min_px}{The minimum number of pixels present on a slice that will result in a text label. Default: 1}
 

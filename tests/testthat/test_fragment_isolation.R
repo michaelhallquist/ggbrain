@@ -37,7 +37,7 @@ test_that("rendering does not write slice data into region label specifications"
   atlas_labels <- read.csv(system.file("extdata", "Schaefer_200_7networks_labels.csv", package = "ggbrain"))
   atlas_labels$value <- atlas_labels$roi_num
 
-  fragment <- geom_region_text("atlas", label_column = "network", min_px = 1L)
+  fragment <- geom_region_text("atlas", ggplot2::aes(label = network), min_px = 1L)
   plot_obj <- ggbrain() +
     images(c(atlas = atlas_img), labels = list(atlas = atlas_labels)) +
     slices(c("z=20", "z=40")) +
