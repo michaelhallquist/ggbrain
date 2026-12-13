@@ -395,7 +395,9 @@ For example, we may want to add region labels to several regions on the plot. To
 All four functions take an image name followed by `aes()`. For example,
 `aes(label = custom_label, color = dan_group)` prints each parcel's custom name
 in the color of its group. Parcels with the same name or color keep separate
-positions. To give every label the same color, set `color = "black"` outside
+positions. Missing and empty labels are omitted. Only regions with visible
+labels that meet `min_px` contribute to the shared text color scale.
+To give every label the same color, set `color = "black"` outside
 `aes()`. For a boxed label, `fill = "white"` sets its background.
 
 The `text` versus `label` distinction matches ggplot2, such that "label" annotations have a rectangle behind them while "text" annotations do not.
@@ -422,11 +424,16 @@ knitr::kable(
 )
 ```
 
-```{r fig.height=4, fig.width=7}
-ann <- abspe_gg +
-  geom_region_label("atlas", aes(label = custom_label, color = dan_group), size = 3)
+The outlines use the Dark2 palette for all three groups. Apply the same palette
+and group order to the label text across panels with patchwork's `&` operator.
+The outline legend already identifies the groups.
 
-plot(ann)
+```{r fig.height=4, fig.width=7, message=FALSE}
+ann <- abspe_gg +
+  geom_region_label("atlas", aes(label = custom_label, color = dan_group), size = 3,
+                    show.legend = FALSE)
+
+render(ann) & scale_color_brewer(palette = "Dark2", limits = c("MT+", "PPC", "Premotor"))
 ```
 
 ## When a label hides another region's leader line

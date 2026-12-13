@@ -410,7 +410,13 @@ ggbrain_panel <- R6::R6Class(
         checkmate::assert_list(region_labels)
         # populate default text color from panel (respecting British 'colour' spelling as well)
         region_labels <- lapply(region_labels, function(x) {
-          if (is.null(x$mapping$colour) && is.null(x$addl_args$color) && is.null(x$addl_args$colour)) {
+          # Complete keys let patchwork collect a single legend even when
+          # individual slices contain different subsets of the categories.
+          if (!is.null(x$mapping$colour)) {
+            if (!is.null(label_color_scale) && is.null(x$addl_args$show.legend)) {
+              x$addl_args$show.legend <- c(colour = TRUE)
+            }
+          } else if (is.null(x$addl_args$color) && is.null(x$addl_args$colour)) {
             x$addl_args$color <- private$pvt_text_color
           }
           return(x)

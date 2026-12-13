@@ -262,10 +262,14 @@ Both `geom_region_label_repel()` and `geom_region_text_repel()` look for nearby 
 
 If a straight leader passes behind another label, try `avoid_leader_lines = TRUE`. Compare the two layouts at your intended export size, since moving a label can lengthen its leader or crowd a smaller panel.
  
+Here the parcels already have colors in `dan_colors`. Mapping `color = I(label_color)`
+uses those same hex colors for the text, so the parcel legend serves both layers.
+
 ```{r region_labels, fig.width=8, fig.height=5, message=FALSE, warning=FALSE}
 # Add custom short labels for display
 dan_labels_short <- dan_labels %>%
   mutate(
+    label_color = dan_colors[as.character(dan_group)],
     short_label = sub("Anterior", "Ant.", MNI_Glasser_HCP_v1.0),
     short_label = sub("Posterior", "Post.", short_label),
     short_label = sub("Superior", "Sup.", short_label),
@@ -290,7 +294,7 @@ gg_labeled <- ggbrain(bg_color = "gray90", text_color = "black") +
     fill_holes = 20
   ) +
   geom_region_label_repel(
-    "dan_atlas", aes(label = short_label, color = dan_group),
+    "dan_atlas", aes(label = short_label, color = I(label_color)),
     min.segment.length = 0,
     size = 3,
     seed = 42,

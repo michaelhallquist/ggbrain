@@ -16,16 +16,27 @@ ggbrain_label <- R6::R6Class(
     pvt_avoid_leader_lines = FALSE,
     pvt_mapping = NULL,
     pvt_aesthetics = NULL,
-
     pvt_min_px = 1L, # minimum number of pixels on a slice required to display a label
 
     map_data = function(df, mapping) {
       if (is.null(df) || is.null(mapping)) return(NULL)
+      labels <- rlang::eval_tidy(mapping$label, df)
+      if (is.null(labels)) stop("The label mapping must return a value for each region.", call. = FALSE)
+      colors <- NULL
+      if (!is.null(mapping$colour)) {
+        colors <- rlang::eval_tidy(mapping$colour, df)
+        if (is.null(colors)) stop("The color mapping must return a value for each region.", call. = FALSE)
+      }
       tibble::tibble(
-        label = rlang::eval_tidy(mapping$label, df),
-        color = if (!is.null(mapping$colour)) rlang::eval_tidy(mapping$colour, df),
+        label = labels,
+        color = colors,
+        has_label = !is.na(label) & nzchar(as.character(label)),
         .rows = nrow(df)
       )
+    },
+
+    visible_rows = function() {
+      which(private$pvt_aesthetics$has_label & private$pvt_data$n >= self$min_px)
     }
   ),
   active = list(
@@ -61,6 +72,9 @@ ggbrain_label <- R6::R6Class(
       unknown <- setdiff(names(value), c("label", "colour"))
       if (length(unknown)) stop("Unsupported region label mapping: ", paste(unknown, collapse = ", "),
                                 ". Use aes(label = ..., color = ...).", call. = FALSE)
+      if (!is.null(value$colour) && (!is.null(self$addl_args$color) || !is.null(self$addl_args$colour))) {
+        stop("Supply either a fixed color or aes(color = ...).", call. = FALSE)
+      }
       if (is.null(value$label)) value$label <- ggplot2::aes(label = !!rlang::sym("label"))$label
       private$pvt_aesthetics <- private$map_data(private$pvt_data, value)
       private$pvt_mapping <- value
@@ -70,8 +84,7 @@ ggbrain_label <- R6::R6Class(
     mapped_colors = function() {
       mapped <- private$pvt_aesthetics
       if (is.null(mapped[["color"]]) || inherits(mapped$color, "AsIs")) return(NULL)
-      keep <- private$pvt_data$n >= self$min_px & !is.na(mapped$label) & nzchar(as.character(mapped$label))
-      mapped[keep, "color", drop = FALSE]
+      mapped$color[private$visible_rows()]
     },
 
     #' @field min_px A positive integer indicating the minimum number of pixels present on slice that will generate a label
@@ -124,26 +137,24 @@ ggbrain_label <- R6::R6Class(
       if (is.null(private$pvt_data)) return(base_gg)
       checkmate::assert_class(base_gg, "gg")
 
-      df <- private$pvt_data
+      rows <- private$visible_rows()
+      if (!length(rows)) return(base_gg)
+      df <- private$pvt_data[rows, , drop = FALSE]
       mapped <- private$pvt_aesthetics
-      df$.ggbrain_label <- mapped$label
+      df$.ggbrain_label <- mapped$label[rows]
       args <- self$addl_args
       mapping <- ggplot2::aes(x = !!rlang::sym("dim1"), y = !!rlang::sym("dim2"),
                               label = !!rlang::sym(".ggbrain_label"))
       if (!is.null(self$mapping$colour)) {
-        if (!is.null(args$color) || !is.null(args$colour)) {
-          stop("Supply either a fixed color or aes(color = ...).", call. = FALSE)
-        }
-        df$.ggbrain_color <- mapped$color
+        df$.ggbrain_color <- mapped$color[rows]
         mapping$colour <- ggplot2::aes(color = !!rlang::sym(".ggbrain_color"))$colour
       }
-      df <- df[df$n >= self$min_px, , drop = FALSE]
       args$na.rm <- TRUE
       if (private$pvt_geom %in% c("text_repel", "label_repel") &&
-          is.matrix(self$region_map) && "value" %in% names(df) && nrow(df) &&
+          is.matrix(self$region_map) && "value" %in% names(df) &&
           !any(c("position", "nudge_x", "nudge_y", "stat") %in% names(args))) {
-        labels <- mapped$label
-        values <- private$pvt_data$value[!is.na(labels) & nzchar(as.character(labels))]
+        # Even small named regions are obstacles for the repelled text.
+        values <- private$pvt_data$value[mapped$has_label]
         placement <- region_repel_positions(df, ".ggbrain_label", self$region_map, values, args,
                                             private$pvt_avoid_leader_lines)
         args$nudge_x <- placement$x - placement$anchor_x
@@ -165,18 +176,36 @@ ggbrain_label <- R6::R6Class(
 # common limits using only regions that contribute visible text.
 shared_region_color_scale <- function(labels_by_slice) {
   if (length(labels_by_slice) < 2L) return(NULL)
-  colors <- dplyr::bind_rows(lapply(labels_by_slice, function(labels) {
-    dplyr::bind_rows(lapply(labels, function(label) label$mapped_colors))
-  }))[["color"]]
+  labels <- unlist(labels_by_slice, recursive = FALSE, use.names = FALSE)
+  colors <- Filter(length, lapply(labels, function(label) label$mapped_colors))
   if (!length(colors)) return(NULL)
-  if (is_discrete_colour(colors)) {
-    limits <- if (is.factor(colors)) levels(droplevels(colors)) else sort(unique(as.character(colors)))
-  } else {
-    colors <- colors[is.finite(colors)]
-    if (!length(colors)) return(NULL)
-    limits <- range(colors)
+
+  discrete <- vapply(colors, is_discrete_colour, logical(1))
+  if (all(discrete)) {
+    scale <- if (any(vapply(colors, is.ordered, logical(1)))) {
+      ggplot2::scale_color_ordinal()
+    } else {
+      ggplot2::scale_color_discrete()
+    }
+    # Combine factor levels before dropping unused levels. A category seen
+    # only on a later slice can still come first in the atlas ordering.
+    if (all(vapply(colors, is.factor, logical(1)))) {
+      scale$train(unlist(colors, use.names = FALSE))
+    } else {
+      for (values in colors) scale$train(values)
+    }
+    scale$limits <- scale$get_limits()
+    return(scale)
   }
-  if (length(limits)) ggplot2::lims(colour = limits)
+
+  # An ifelse() expression can yield only untyped NA on an entire slice.
+  untyped_na <- function(x) is.logical(x) && all(is.na(x))
+  if (!all(vapply(colors[discrete], untyped_na, logical(1)))) {
+    stop("Region labels sharing a color scale must all use discrete or all use continuous values.", call. = FALSE)
+  }
+  values <- do.call(c, colors[!discrete])
+  values <- values[is.finite(values)]
+  if (length(values)) ggplot2::lims(colour = range(values))
 }
 
 #' S3 method to support adding ggbrain_label objects to an existing ggplot object
