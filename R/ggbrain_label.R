@@ -15,6 +15,8 @@ ggbrain_label <- R6::R6Class(
     pvt_geom = NULL,
     pvt_avoid_leader_lines = FALSE,
     pvt_mapping = NULL,
+    pvt_color_scale = NULL,
+    pvt_show_legend = NULL,
     pvt_aesthetics = NULL,
     pvt_min_px = 1L, # minimum number of pixels on a slice required to display a label
 
@@ -26,6 +28,9 @@ ggbrain_label <- R6::R6Class(
       if (!is.null(mapping$colour)) {
         colors <- rlang::eval_tidy(mapping$colour, df)
         if (is.null(colors)) stop("The color mapping must return a value for each region.", call. = FALSE)
+        if (!is.null(private$pvt_color_scale) && inherits(colors, "AsIs")) {
+          stop("Use either literal colors in I() or color_scale, not both.", call. = FALSE)
+        }
       }
       tibble::tibble(
         label = labels,
@@ -75,9 +80,42 @@ ggbrain_label <- R6::R6Class(
       if (!is.null(value$colour) && (!is.null(self$addl_args$color) || !is.null(self$addl_args$colour))) {
         stop("Supply either a fixed color or aes(color = ...).", call. = FALSE)
       }
+      if (is.null(value$colour) && !is.null(private$pvt_color_scale)) {
+        stop("color_scale requires a mapping in aes(color = ...).", call. = FALSE)
+      }
       if (is.null(value$label)) value$label <- ggplot2::aes(label = !!rlang::sym("label"))$label
       private$pvt_aesthetics <- private$map_data(private$pvt_data, value)
       private$pvt_mapping <- value
+    },
+
+    #' @field color_scale Optional ggplot2 color scale for this layer.
+    color_scale = function(value) {
+      if (missing(value)) return(private$pvt_color_scale)
+      if (!is.null(value)) {
+        if (is.null(private$pvt_mapping$colour)) {
+          stop("color_scale requires a mapping in aes(color = ...).", call. = FALSE)
+        }
+        if (!inherits(value, "Scale") || !identical(value$aesthetics, "colour") ||
+            inherits(value, "ScaleBisided")) {
+          stop("color_scale must be a ggplot2 scale_color_*() scale for text. For signed values use scale_color_gradient2().",
+               call. = FALSE)
+        }
+        if (inherits(private$pvt_aesthetics$color, "AsIs")) {
+          stop("Use either literal colors in I() or color_scale, not both.", call. = FALSE)
+        }
+        value <- value$clone()
+      }
+      private$pvt_color_scale <- value
+    },
+
+    #' @field show_legend Whether the layer contributes to the text color legend.
+    show_legend = function(value) {
+      if (missing(value)) return(private$pvt_show_legend)
+      checkmate::assert_flag(value, null.ok = TRUE, .var.name = "show_legend")
+      if (!is.null(value) && !is.null(self$addl_args$show.legend)) {
+        stop("Supply only one of show_legend and show.legend.", call. = FALSE)
+      }
+      private$pvt_show_legend <- value
     },
 
     #' @field mapped_colors Color values of visible labels, used to share scales across slices.
@@ -113,7 +151,10 @@ ggbrain_label <- R6::R6Class(
     #' @param min_px the minimum number of pixels on a slice required to display label. Default: 1
     #' @param ... All other arguments that will be passed directly to geom_text or geom_label such as hjust, size, and color
     #' @param avoid_leader_lines Whether to check straight leader lines for obstruction when placing repelled labels.
-    initialize = function(data = NULL, geom="text", image = NULL, mapping = NULL, min_px = NULL, ..., avoid_leader_lines = FALSE) {
+    #' @param color_scale A ggplot2 color scale for mapped text colors.
+    #' @param show_legend Whether to include mapped colors in the legend. Defaults to automatic.
+    initialize = function(data = NULL, geom = "text", image = NULL, mapping = NULL, min_px = NULL, ...,
+                          avoid_leader_lines = FALSE, color_scale = NULL, show_legend = NULL) {
       checkmate::assert_flag(avoid_leader_lines)
       private$pvt_avoid_leader_lines <- avoid_leader_lines
       self$addl_args <- list(...)
@@ -121,6 +162,8 @@ ggbrain_label <- R6::R6Class(
         stop("The label_column argument was removed. Use aes(label = region).", call. = FALSE)
       }
       self$mapping <- mapping %||% ggplot2::aes()
+      self$color_scale <- color_scale
+      self$show_legend <- show_legend
       self$data <- data
       if (!is.null(min_px)) self$min_px <- min_px
 
@@ -146,6 +189,16 @@ ggbrain_label <- R6::R6Class(
       mapping <- ggplot2::aes(x = !!rlang::sym("dim1"), y = !!rlang::sym("dim2"),
                               label = !!rlang::sym(".ggbrain_label"))
       if (!is.null(self$mapping$colour)) {
+        # Complete the color key on every slice. A single TRUE also opts in
+        # to unrelated guides, including other layers' fill and color scales.
+        if (is.null(args$show.legend)) {
+          args$show.legend <- if (isFALSE(self$show_legend)) FALSE else c(colour = TRUE, fill = FALSE)
+        }
+        if (!is.null(self$color_scale)) {
+          scale <- self$color_scale$clone()
+          if (isFALSE(args$show.legend)) scale$guide <- "none"
+          base_gg <- base_gg + scale
+        }
         df$.ggbrain_color <- mapped$color[rows]
         mapping$colour <- ggplot2::aes(color = !!rlang::sym(".ggbrain_color"))$colour
       }
@@ -172,40 +225,65 @@ ggbrain_label <- R6::R6Class(
   )
 )
 
-# Patchwork assembles independently built ggplots. Give their label colors
-# common limits using only regions that contribute visible text.
+# Train on visible regions across the requested slices. Explicit scales belong
+# to one layer. Layers using ggplot2 defaults share a common color domain.
 shared_region_color_scale <- function(labels_by_slice) {
-  if (length(labels_by_slice) < 2L) return(NULL)
-  labels <- unlist(labels_by_slice, recursive = FALSE, use.names = FALSE)
-  colors <- Filter(length, lapply(labels, function(label) label$mapped_colors))
-  if (!length(colors)) return(NULL)
+  if (!length(labels_by_slice)) return(NULL)
+  custom <- vapply(labels_by_slice[[1L]], function(label) !is.null(label$color_scale), logical(1))
+  # Only the per-render copies receive resolved limits. Keep the original
+  # layer specifications reusable for other slice selections.
+  for (i in which(custom)) {
+    layers <- lapply(labels_by_slice, "[[", i)
+    trained <- train_region_color_scale(layers, layers[[1L]]$color_scale)
+    if (!is.null(trained)) {
+      for (layer in layers) layer$color_scale <- trained
+    }
+  }
+  if (length(labels_by_slice) < 2L && !any(custom)) return(NULL)
+  defaults <- lapply(labels_by_slice, "[", !custom)
+  train_region_color_scale(unlist(defaults, recursive = FALSE, use.names = FALSE))
+}
 
+train_region_color_scale <- function(layers, scale = NULL) {
+  colors <- Filter(length, lapply(layers, function(label) label$mapped_colors))
+  if (!length(colors)) return(NULL)
+  # ifelse() can return logical NA on a slice of an otherwise numeric mapping.
+  typed <- Filter(Negate(is_untyped_na), colors)
+  if (length(typed)) colors <- typed
   discrete <- vapply(colors, is_discrete_colour, logical(1))
-  if (all(discrete)) {
+  if (is.null(scale)) {
+    if (any(discrete) && !all(discrete)) {
+      stop("Region labels sharing a color scale must all use discrete or all use continuous values.", call. = FALSE)
+    }
+    if (!any(discrete)) {
+      values <- do.call(c, colors)
+      values <- values[is.finite(values)]
+      if (length(values)) return(ggplot2::lims(colour = range(values)))
+      return(NULL)
+    }
     scale <- if (any(vapply(colors, is.ordered, logical(1)))) {
       ggplot2::scale_color_ordinal()
     } else {
       ggplot2::scale_color_discrete()
     }
-    # Combine factor levels before dropping unused levels. A category seen
-    # only on a later slice can still come first in the atlas ordering.
-    if (all(vapply(colors, is.factor, logical(1)))) {
-      scale$train(unlist(colors, use.names = FALSE))
-    } else {
-      for (values in colors) scale$train(values)
+  } else {
+    scale <- scale$clone()
+    if (length(typed) && any(discrete != scale$is_discrete())) {
+      stop("Mapped region colors and color_scale must both be discrete or both be continuous.", call. = FALSE)
     }
-    scale$limits <- scale$get_limits()
-    return(scale)
   }
 
-  # An ifelse() expression can yield only untyped NA on an entire slice.
-  untyped_na <- function(x) is.logical(x) && all(is.na(x))
-  if (!all(vapply(colors[discrete], untyped_na, logical(1)))) {
-    stop("Region labels sharing a color scale must all use discrete or all use continuous values.", call. = FALSE)
+  # Combine factor levels before dropping unused levels, even when a category
+  # first appears on a later slice. Delegate limits and transforms to ggplot2.
+  if (all(vapply(colors, is.factor, logical(1)))) {
+    colors <- list(unlist(colors, use.names = FALSE))
   }
-  values <- do.call(c, colors[!discrete])
-  values <- values[is.finite(values)]
-  if (length(values)) ggplot2::lims(colour = range(values))
+  for (values in colors) {
+    if (!scale$is_discrete() && is_untyped_na(values)) values <- as.numeric(values)
+    scale$train(scale$transform(values))
+  }
+  if (!is.null(scale$range$range)) scale$limits <- scale$get_limits()
+  scale
 }
 
 #' S3 method to support adding ggbrain_label objects to an existing ggplot object

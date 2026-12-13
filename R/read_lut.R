@@ -244,7 +244,7 @@ read_lut <- function(file, format = c("auto", "freesurfer", "itksnap", "fsl"), d
 #' mapping region labels or integer codes to the hexadecimal colors defined in a lookup table read
 #' with \code{\link{read_lut}()}.
 #' Use [scale_fill_lut()] for brain raster fills and [scale_color_lut()]
-#' for outline strokes.
+#' for outline strokes and region text.
 #'
 #' @param lut Either a \code{data.frame} (typically returned by \code{\link{read_lut}()})
 #'   containing a \code{color} column and the column named in \code{by}, or a path to a LUT

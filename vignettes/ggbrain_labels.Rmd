@@ -234,6 +234,7 @@ dan_labels <- schaefer200_atlas_labels %>%
     )
   )
 
+dan_scale <- scale_color_brewer("DAN", palette = "Dark2", limits = c("MT+", "PPC", "Premotor"))
 abspe_gg <- ggbrain(bg_color = "gray90", text_color = "black", 
                     base_size = 16, title = "Absolute reward prediction error\n(feedback phase)") +
   images(c(underlay = pe_underlay, overlay = abspe_corrected)) +
@@ -244,7 +245,7 @@ abspe_gg <- ggbrain(bg_color = "gray90", text_color = "black",
              fill_scale = scale_fill_gradient2("Group z", low = "#20629C", mid = "#F7F3E9",
                                               high = "#9D350B", limits = c(-14, 14))) +
   geom_outline(definition = "atlas", mapping = aes(color = dan_group),
-               color_scale = scale_color_brewer("DAN", palette = "Dark2"), show_legend = TRUE, size=2) +
+               color_scale = dan_scale, show_legend = TRUE, size = 2) +
   annotate_coordinates(hjust = 1, color = "black", x = "right", y = "bottom")
   
 render(abspe_gg) + plot_layout(nrow = 1, ncol = 2)
@@ -443,17 +444,41 @@ knitr::kable(
 )
 ```
 
-The outlines use the Dark2 palette for all three groups. Apply the same palette
-and group order to the label text across panels with patchwork's `&` operator.
-The outline legend already identifies the groups.
+Reuse the outline scale `dan_scale` for the text. Its explicit group order
+keeps colors aligned even when a group has no visible text. The outline
+legend already identifies the groups, so hide the label legend.
 
 ```{r fig.height=4, fig.width=7, message=FALSE}
 ann <- abspe_gg +
-  geom_region_label("atlas", aes(label = custom_label, color = dan_group), size = 3,
-                    show.legend = FALSE)
+  geom_region_label("atlas", aes(label = custom_label, color = dan_group),
+                    color_scale = dan_scale, show_legend = FALSE, size = 3)
 
-render(ann) & scale_color_brewer(palette = "Dark2", limits = c("MT+", "PPC", "Premotor"))
+render(ann)
 ```
+
+## Comparing numeric values across slices
+
+Use a continuous color scale to show a parcel statistic in the text. Here the
+number identifies the parcel and its color shows the mean *z* statistic. A
+parcel with the same value gets the same color on every slice, even if one
+slice contains only positive values. Set explicit `limits` on the scale when
+you also want to compare separate figures.
+
+```{r numeric_label_colors, fig.height=3.5, fig.width=8}
+numeric_labels <- roi_base +
+  geom_region_label(
+    "atlas", aes(label = value, color = mean_z), min_px = 60, size = 3,
+    color_scale = scale_color_gradient2(
+      "Mean z", low = "#2166AC", mid = "gray35", high = "#B2182B", midpoint = 0
+    )
+  )
+plot(numeric_labels)
+```
+
+All four region geoms accept `color_scale` and `show_legend`. An explicit
+scale belongs to its layer. Layers without one share the default text scale.
+If your table already contains literal colors, use `aes(color = I(hex))`
+without a scale.
 
 ## When a label hides another region's leader line
 

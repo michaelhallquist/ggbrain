@@ -4,7 +4,14 @@
 \alias{geom_region_label}
 \title{Variant of geom_label used for plotting region labels on slices}
 \usage{
-geom_region_label(image, mapping = NULL, min_px = 1L, ...)
+geom_region_label(
+  image,
+  mapping = NULL,
+  min_px = 1L,
+  ...,
+  color_scale = NULL,
+  show_legend = NULL
+)
 }
 \arguments{
 \item{image}{The name of the image within the underlying ggbrain_slices object that contains the labeled data positions}
@@ -17,6 +24,17 @@ outside \code{aes()}. Mapped colors share a scale across the displayed slices.}
 \item{min_px}{The minimum number of pixels present on a slice that will result in a text label. Default: 1}
 
 \item{...}{All other parameters passed through to geom_label}
+
+\item{color_scale}{A ggplot2 color scale for this layer's \code{aes(color = ...)},
+such as \code{\link[ggplot2:scale_color_manual]{ggplot2::scale_color_manual()}}, \code{\link[ggplot2:scale_color_gradient2]{ggplot2::scale_color_gradient2()}},
+or \code{\link[=scale_color_lut]{scale_color_lut()}}. The same scale applies across displayed slices.
+Only nonempty labels meeting \code{min_px} contribute to automatic limits.
+Layers without an explicit scale share the default text color scale.
+For literal colors use \code{aes(color = I(hex))} without a scale.}
+
+\item{show_legend}{Whether this layer contributes to the color legend.
+By default mapped colors contribute a key. Use \code{FALSE} to hide it without
+changing the colors or the legends of other layers.}
 }
 \value{
 a \code{ggb} object with the relevant ggbrain_label field and an action of "add_region_labels"
