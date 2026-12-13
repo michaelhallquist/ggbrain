@@ -2,6 +2,19 @@
 
 ## ggbrain 1.0 (28Nov2026)
 
+- Breaking change.
+  [`geom_brain()`](https://michaelhallquist.github.io/ggbrain/reference/geom_brain.md)
+  takes `mapping` second. Pass layer names with `name =`. Use
+  expressions such as `geom_brain("atlas", aes(fill = beta / se))` to
+  combine columns, aligned images, or contrasts on each displayed slice.
+  Only `fill` and `alpha` can be mapped, and setting and mapping the
+  same aesthetic (or supplying both fixed `fill` and `fill_scale`) now
+  raises an error. Literal colors via `aes(fill = I(...))`, discrete
+  `limits`, expression-based default legend titles, and cross-image
+  mappings in
+  [`geom_outline()`](https://michaelhallquist.github.io/ggbrain/reference/geom_outline.md)
+  are also supported.
+
 - Breaking change. Region text and boxed labels, including both repelled
   variants, accept `aes(label = ..., color = ...)` as their second
   argument. Label and color expressions use one row per region on each

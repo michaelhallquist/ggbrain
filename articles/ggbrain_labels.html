@@ -124,8 +124,8 @@ defaults to an unmapped fixed stroke color and accepts
 <span>  <span class="fu"><a href="../reference/images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">underlay_file</span>, atlas <span class="op">=</span> <span class="va">schaefer200_atlas_file</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/slices.html">slices</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"z = 30"</span>, <span class="st">"z=40"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span>definition <span class="op">=</span> <span class="st">"underlay"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span>definition <span class="op">=</span> <span class="st">"atlas"</span>, name <span class="op">=</span> <span class="st">"Parcel number"</span>, </span>
-<span>             mapping <span class="op">=</span> <span class="fu">aes</span><span class="op">(</span>fill <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">value</span><span class="op">)</span><span class="op">)</span>, fill_scale <span class="op">=</span> <span class="fu">scale_fill_hue</span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"atlas"</span>, <span class="fu">aes</span><span class="op">(</span>fill <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">value</span><span class="op">)</span><span class="op">)</span>, name <span class="op">=</span> <span class="st">"Parcel number"</span>,</span>
+<span>             fill_scale <span class="op">=</span> <span class="fu">scale_fill_hue</span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">gg_obj</span><span class="op">)</span></span></code></pre></div>
 <p><img src="ggbrain_labels_files/figure-html/unnamed-chunk-3-1.png" class="r-plt" alt="" width="672"></p>
@@ -139,8 +139,8 @@ first 20.</p>
 <span>  <span class="fu"><a href="../reference/images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">underlay_file</span>, atlas <span class="op">=</span> <span class="va">schaefer200_atlas_file</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/slices.html">slices</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"z = 30"</span>, <span class="st">"z=40"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span>definition <span class="op">=</span> <span class="st">"underlay"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span>definition <span class="op">=</span> <span class="st">"atlas[atlas &lt; 20]"</span>, name <span class="op">=</span> <span class="st">"Parcel number"</span>, </span>
-<span>             mapping <span class="op">=</span> <span class="fu">aes</span><span class="op">(</span>fill <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">value</span><span class="op">)</span><span class="op">)</span>, fill_scale <span class="op">=</span> <span class="fu">scale_fill_hue</span><span class="op">(</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"atlas[atlas &lt; 20]"</span>, <span class="fu">aes</span><span class="op">(</span>fill <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">value</span><span class="op">)</span><span class="op">)</span>, name <span class="op">=</span> <span class="st">"Parcel number"</span>,</span>
+<span>             fill_scale <span class="op">=</span> <span class="fu">scale_fill_hue</span><span class="op">(</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/render.html">render</a></span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">gg_obj</span><span class="op">)</span></span></code></pre></div>
@@ -265,16 +265,10 @@ function.</p>
 <span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span>definition <span class="op">=</span> <span class="st">"underlay"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">gg_obj</span> <span class="op">&lt;-</span> <span class="va">gg_base</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span>definition <span class="op">=</span> <span class="st">"atlas[atlas &lt; 20]"</span>, name <span class="op">=</span> <span class="st">"Parcel number"</span>, </span>
-<span>             mapping <span class="op">=</span> <span class="fu">aes</span><span class="op">(</span>fill <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">value</span><span class="op">)</span><span class="op">)</span>, fill_scale <span class="op">=</span> <span class="fu">scale_fill_hue</span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"atlas[atlas &lt; 20]"</span>, <span class="fu">aes</span><span class="op">(</span>fill <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">value</span><span class="op">)</span><span class="op">)</span>, name <span class="op">=</span> <span class="st">"Parcel number"</span>,</span>
+<span>             fill_scale <span class="op">=</span> <span class="fu">scale_fill_hue</span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">gg_obj</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## Warning in melt.data.table(ll_df, measure.vars = label_columns, variable.name =</span></span>
-<span><span class="co">## ".label_col", : 'measure.vars' [hemi, network, MNI_Glasser_HCP_v1.0,</span></span>
-<span><span class="co">## Brainnetome_1.0, ...] are not all of the same type. By order of hierarchy, the</span></span>
-<span><span class="co">## molten data value column will be of type 'character'. All measure variables not</span></span>
-<span><span class="co">## of type 'character' will be coerced too. Check DETAILS in ?melt.data.table for</span></span>
-<span><span class="co">## more on coercion.</span></span></code></pre>
 <p><img src="ggbrain_labels_files/figure-html/unnamed-chunk-7-1.png" class="r-plt" alt="" width="576"></p>
 <p>Notice that I have broken up the addition of images to the object
 into two <code>images</code> steps. This allows for an unambiguous
@@ -286,10 +280,10 @@ because we have mapped the fill to the numeric value, not another column
 in the labels file.</p>
 <p>How about we use the labels from the Eickhoff-Zilles macro labels
 from N27?</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gg_obj</span> <span class="op">&lt;-</span> <span class="va">gg_base</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span>definition <span class="op">=</span> <span class="st">"atlas[atlas &lt; 20]"</span>, name <span class="op">=</span> <span class="st">"Eickhoff-Zilles Label"</span>, </span>
-<span>             mapping <span class="op">=</span> <span class="fu">aes</span><span class="op">(</span>fill <span class="op">=</span> <span class="va">CA_ML_18_MNI</span><span class="op">)</span>, fill_scale <span class="op">=</span> <span class="fu">scale_fill_hue</span><span class="op">(</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"atlas[atlas &lt; 20]"</span>, <span class="fu">aes</span><span class="op">(</span>fill <span class="op">=</span> <span class="va">CA_ML_18_MNI</span><span class="op">)</span>, name <span class="op">=</span> <span class="st">"Eickhoff-Zilles Label"</span>,</span>
+<span>             fill_scale <span class="op">=</span> <span class="fu">scale_fill_hue</span><span class="op">(</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/render.html">render</a></span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">gg_obj</span><span class="op">)</span></span></code></pre></div>
@@ -297,7 +291,7 @@ from N27?</p>
 <p>Notice how we went from four colors (one per number) in the previous
 plot to three labels here. Why did this happen? The labels for the four
 regions were not unique in the lookup atlas.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">schaefer200_atlas_labels</span> <span class="op">%&gt;%</span> <span class="fu"><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">value</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">12</span>, <span class="fl">13</span>, <span class="fl">14</span>, <span class="fl">18</span><span class="op">)</span><span class="op">)</span> <span class="op">%&gt;%</span> <span class="fu">select</span><span class="op">(</span><span class="va">value</span>, <span class="va">CA_ML_18_MNI</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##   value                  CA_ML_18_MNI</span></span>
 <span><span class="co">## 1    12                   Left Cuneus</span></span>
@@ -310,10 +304,9 @@ this is often an explicit goal. For example, what if we want to see the
 Yeo 7 networks assignments for the nodes on these two slices?</p>
 <p>(Note that I’m removing the filter <code>atlas &lt; 20</code> here to
 let all of the parcels on these slices get to play.)</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gg_obj</span> <span class="op">&lt;-</span> <span class="va">gg_base</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span>definition <span class="op">=</span> <span class="st">"atlas"</span>, name <span class="op">=</span> <span class="st">"Yeo 7 Assignment"</span>, </span>
-<span>             mapping <span class="op">=</span> <span class="fu">aes</span><span class="op">(</span>fill <span class="op">=</span> <span class="va">network</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"atlas"</span>, <span class="fu">aes</span><span class="op">(</span>fill <span class="op">=</span> <span class="va">network</span><span class="op">)</span>, name <span class="op">=</span> <span class="st">"Yeo 7 Assignment"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">gg_obj</span><span class="op">)</span></span></code></pre></div>
 <p><img src="ggbrain_labels_files/figure-html/unnamed-chunk-10-1.png" class="r-plt" alt="" width="576"></p>
@@ -337,7 +330,7 @@ and use <code>scale_fill_lut(lut)</code>. Here, we attach the short
 network names used in our Schaefer lookup table (<code>network</code>)
 and pass <code>by = "network"</code> to
 <code><a href="../reference/scale_fill_lut.html">scale_fill_lut()</a></code>:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">yeo_lut</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read_lut.html">read_lut</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"Yeo2011_7Networks_ColorLUT.txt"</span>, package <span class="op">=</span> <span class="st">"ggbrain"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">yeo_lut</span><span class="op">$</span><span class="va">network</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Vis"</span>, <span class="st">"SomMot"</span>, <span class="st">"DorsAttn"</span>, <span class="st">"SalVentAttn"</span>, <span class="st">"Limbic"</span>, <span class="st">"Cont"</span>, <span class="st">"Default"</span><span class="op">)</span></span>
 <span><span class="va">yeo_lut</span></span></code></pre></div>
@@ -351,10 +344,10 @@ and pass <code>by = "network"</code> to
 <span><span class="co">## <span style="color: #BCBCBC;">5</span>     5 7Networks_5   220   248   164 #DCF8A4 Limbic     </span></span>
 <span><span class="co">## <span style="color: #BCBCBC;">6</span>     6 7Networks_6   230   148    34 #E69422 Cont       </span></span>
 <span><span class="co">## <span style="color: #BCBCBC;">7</span>     7 7Networks_7   205    62    78 #CD3E4E Default</span></span></code></pre>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gg_obj</span> <span class="op">&lt;-</span> <span class="va">gg_base</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span>definition <span class="op">=</span> <span class="st">"atlas"</span>, name <span class="op">=</span> <span class="st">"Yeo 7 Assignment"</span>, </span>
-<span>             mapping <span class="op">=</span> <span class="fu">aes</span><span class="op">(</span>fill <span class="op">=</span> <span class="va">network</span><span class="op">)</span>, fill_scale <span class="op">=</span> <span class="fu"><a href="../reference/scale_fill_lut.html">scale_fill_lut</a></span><span class="op">(</span><span class="va">yeo_lut</span>, by <span class="op">=</span> <span class="st">"network"</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"atlas"</span>, <span class="fu">aes</span><span class="op">(</span>fill <span class="op">=</span> <span class="va">network</span><span class="op">)</span>, name <span class="op">=</span> <span class="st">"Yeo 7 Assignment"</span>,</span>
+<span>             fill_scale <span class="op">=</span> <span class="fu"><a href="../reference/scale_fill_lut.html">scale_fill_lut</a></span><span class="op">(</span><span class="va">yeo_lut</span>, by <span class="op">=</span> <span class="st">"network"</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">gg_obj</span><span class="op">)</span></span></code></pre></div>
 <p><img src="ggbrain_labels_files/figure-html/unnamed-chunk-11-1.png" class="r-plt" alt="" width="576"></p>
@@ -368,13 +361,12 @@ are nested within networks, we might want to outline the networks with a
 certain color while having separate colors for regions. This can be
 achieved by adding a <code>geom_outline</code> layer for networks
 alongside a <code>geom_brain</code> layer for regions.</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gg_obj</span> <span class="op">&lt;-</span> <span class="va">gg_base</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span>definition <span class="op">=</span> <span class="st">"DAN Region := atlas[atlas.network == 'DorsAttn']"</span>, </span>
-<span>             mapping<span class="op">=</span><span class="fu">aes</span><span class="op">(</span>fill<span class="op">=</span><span class="va">CA_ML_18_MNI</span><span class="op">)</span>, show_legend <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"DAN Region := atlas[atlas.network == 'DorsAttn']"</span>,</span>
+<span>             <span class="fu">aes</span><span class="op">(</span>fill <span class="op">=</span> <span class="va">CA_ML_18_MNI</span><span class="op">)</span>, show_legend <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">+</span></span>
 <span></span>
-<span>  <span class="fu"><a href="../reference/geom_outline.html">geom_outline</a></span><span class="op">(</span>definition <span class="op">=</span> <span class="st">"atlas"</span>, name <span class="op">=</span> <span class="st">"Yeo 7 Assignment"</span>,</span>
-<span>               mapping <span class="op">=</span> <span class="fu">aes</span><span class="op">(</span>color <span class="op">=</span> <span class="va">network</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="../reference/geom_outline.html">geom_outline</a></span><span class="op">(</span><span class="st">"atlas"</span>, <span class="fu">aes</span><span class="op">(</span>color <span class="op">=</span> <span class="va">network</span><span class="op">)</span>, name <span class="op">=</span> <span class="st">"Yeo 7 Assignment"</span>,</span>
 <span>               color_scale <span class="op">=</span> <span class="fu"><a href="../reference/scale_fill_lut.html">scale_color_lut</a></span><span class="op">(</span><span class="va">yeo_lut</span>, by <span class="op">=</span> <span class="st">"network"</span><span class="op">)</span>, show_legend <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span>  </span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">gg_obj</span><span class="op">)</span></span></code></pre></div>
@@ -383,7 +375,7 @@ alongside a <code>geom_brain</code> layer for regions.</p>
 between two parcels in the same network disappears. To retain every
 parcel boundary and use the same network colors, replace the outline
 layer with the following.</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/geom_outline.html">geom_outline</a></span><span class="op">(</span><span class="st">"atlas"</span>, <span class="fu">aes</span><span class="op">(</span>group <span class="op">=</span> <span class="va">value</span>, color <span class="op">=</span> <span class="va">network</span><span class="op">)</span>,</span>
 <span>             color_scale <span class="op">=</span> <span class="fu"><a href="../reference/scale_fill_lut.html">scale_color_lut</a></span><span class="op">(</span><span class="va">yeo_lut</span>, by <span class="op">=</span> <span class="st">"network"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>Here <code>value</code> is the atlas parcel ID. Using
@@ -403,7 +395,7 @@ errors from <a href="https://doi.org/10.1126/sciadv.adj2219" class="external-lin
 et al. (2024)</a> and overlay major regions of the Dorsal Attention
 Network, namely posterior parietal cortex (PPC), premotor (including
 frontal eye fields), and middle temporal visual area (MT+).</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># first, divide relevant DAN parcels into groups</span></span>
 <span><span class="va">dan_labels</span> <span class="op">&lt;-</span> <span class="va">schaefer200_atlas_labels</span> <span class="op">%&gt;%</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">network</span><span class="op">==</span><span class="st">"DorsAttn"</span><span class="op">)</span> <span class="op">%&gt;%</span></span>
@@ -448,7 +440,7 @@ grid to produce two numeric parcel-level variables: the parcel mean
 <em>z</em>-statistic (<code>mean_z</code>) and the percentage of voxels
 in the parcel exceeding <code>|z| &gt; 2</code>
 (<code>pct_gt2</code>).</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">signed_pe_img</span> <span class="op">&lt;-</span> <span class="fu">readNifti</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"signed_pe_unthresholded.nii.gz"</span>, package <span class="op">=</span> <span class="st">"ggbrain"</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">parcel_stats</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
@@ -490,7 +482,7 @@ when the mapped column contains both signs) from that column rather than
 from the integer parcel IDs in <code>value</code>. Lookup tables
 containing only <code>value</code> and numeric columns (with no text
 label columns) are also supported.</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">roi_base</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ggbrain.html">ggbrain</a></span><span class="op">(</span>bg_color <span class="op">=</span> <span class="st">"gray95"</span>, text_color <span class="op">=</span> <span class="st">"black"</span>, base_size <span class="op">=</span> <span class="fl">12</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">pe_underlay</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>atlas <span class="op">=</span> <span class="va">pe_atlas</span><span class="op">)</span>, labels <span class="op">=</span> <span class="va">schaefer_with_stats</span><span class="op">)</span> <span class="op">+</span></span>
@@ -498,11 +490,35 @@ label columns) are also supported.</p>
 <span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"underlay"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">p_roi_bisided</span> <span class="op">&lt;-</span> <span class="va">roi_base</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"atlas"</span>, name <span class="op">=</span> <span class="st">"Mean z"</span>, mapping <span class="op">=</span> <span class="fu">aes</span><span class="op">(</span>fill <span class="op">=</span> <span class="va">mean_z</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"atlas"</span>, <span class="fu">aes</span><span class="op">(</span>fill <span class="op">=</span> <span class="va">mean_z</span><span class="op">)</span>, name <span class="op">=</span> <span class="st">"Mean z"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/annotate_coordinates.html">annotate_coordinates</a></span><span class="op">(</span>placement <span class="op">=</span> <span class="st">"caption"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">p_roi_bisided</span><span class="op">)</span></span></code></pre></div>
 <p><img src="ggbrain_labels_files/figure-html/parcel_stats_bisided-1.png" class="r-plt" alt="" width="768"></p>
+</div>
+<div class="section level3">
+<h3 id="combine-parcel-columns-in-a-fill-mapping">Combine parcel columns in a fill mapping<a class="anchor" aria-label="anchor" href="#combine-parcel-columns-in-a-fill-mapping"></a>
+</h3>
+<p>To show direction only in parcels where at least 25% of voxels exceed
+<code>|z| = 2</code>, combine both lookup columns in <code>aes()</code>.
+Returning <code>NA</code> hides the other parcels. The scale uses the
+resulting categories across all three slices. Changing
+<code>min_percent</code> affects this layer alone. Use
+<code><a href="../reference/define.html">define()</a></code> when a selection should also affect a native-space
+calculation such as cluster membership.</p>
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">min_percent</span> <span class="op">&lt;-</span> <span class="fl">25</span></span>
+<span><span class="va">direction</span> <span class="op">&lt;-</span> <span class="va">roi_base</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span></span>
+<span>    <span class="st">"atlas"</span>,</span>
+<span>    <span class="fu">aes</span><span class="op">(</span>fill <span class="op">=</span> <span class="fu">case_when</span><span class="op">(</span></span>
+<span>      <span class="va">pct_gt2</span> <span class="op">&gt;=</span> <span class="va">min_percent</span> <span class="op">&amp;</span> <span class="va">mean_z</span> <span class="op">&gt;</span> <span class="fl">0</span> <span class="op">~</span> <span class="st">"Positive"</span>,</span>
+<span>      <span class="va">pct_gt2</span> <span class="op">&gt;=</span> <span class="va">min_percent</span> <span class="op">&amp;</span> <span class="va">mean_z</span> <span class="op">&lt;</span> <span class="fl">0</span> <span class="op">~</span> <span class="st">"Negative"</span></span>
+<span>    <span class="op">)</span><span class="op">)</span>,</span>
+<span>    fill_scale <span class="op">=</span> <span class="fu">scale_fill_manual</span><span class="op">(</span><span class="st">"Mean z"</span>, values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>Negative <span class="op">=</span> <span class="st">"#2166AC"</span>, Positive <span class="op">=</span> <span class="st">"#B2182B"</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">direction</span><span class="op">)</span></span></code></pre></div>
+<p><img src="ggbrain_labels_files/figure-html/parcel_direction-1.png" class="r-plt" alt="" width="768"></p>
 </div>
 <div class="section level3">
 <h3 id="thresholding-and-outlining-parcels-using-numeric-table-columns">Thresholding and outlining parcels using numeric table columns<a class="anchor" aria-label="anchor" href="#thresholding-and-outlining-parcels-using-numeric-table-columns"></a>
@@ -523,8 +539,8 @@ is visible.</p>
 <code class="sourceCode R"><span><span class="va">p_roi_thr</span> <span class="op">&lt;-</span> <span class="va">roi_base</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span></span>
 <span>    <span class="st">"atlas[abs(atlas.mean_z) &gt; 3]"</span>,</span>
+<span>    <span class="fu">aes</span><span class="op">(</span>fill <span class="op">=</span> <span class="va">mean_z</span><span class="op">)</span>,</span>
 <span>    name <span class="op">=</span> <span class="st">"Mean z\n(|mean z| &gt; 3)"</span>,</span>
-<span>    mapping <span class="op">=</span> <span class="fu">aes</span><span class="op">(</span>fill <span class="op">=</span> <span class="va">mean_z</span><span class="op">)</span>,</span>
 <span>    fill_scale <span class="op">=</span> <span class="fu">scale_fill_gradient2</span><span class="op">(</span>low <span class="op">=</span> <span class="st">"#2166AC"</span>, mid <span class="op">=</span> <span class="st">"#F7F7F7"</span>, high <span class="op">=</span> <span class="st">"#B2182B"</span>, midpoint <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/geom_outline.html">geom_outline</a></span><span class="op">(</span><span class="st">"atlas[abs(atlas.mean_z) &gt; 3]"</span>, color <span class="op">=</span> <span class="st">"gray15"</span>, size <span class="op">=</span> <span class="fl">1</span><span class="op">)</span> <span class="op">+</span></span>
@@ -546,9 +562,8 @@ criterion.</p>
 <div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p_roi_alpha</span> <span class="op">&lt;-</span> <span class="va">roi_base</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span></span>
-<span>    <span class="st">"atlas"</span>,</span>
+<span>    <span class="st">"atlas"</span>, <span class="fu">aes</span><span class="op">(</span>fill <span class="op">=</span> <span class="va">mean_z</span>, alpha <span class="op">=</span> <span class="va">pct_gt2</span><span class="op">)</span>,</span>
 <span>    name <span class="op">=</span> <span class="st">"Mean z"</span>,</span>
-<span>    mapping <span class="op">=</span> <span class="fu">aes</span><span class="op">(</span>fill <span class="op">=</span> <span class="va">mean_z</span>, alpha <span class="op">=</span> <span class="va">pct_gt2</span><span class="op">)</span>,</span>
 <span>    fill_scale <span class="op">=</span> <span class="fu">scale_fill_gradient2</span><span class="op">(</span>low <span class="op">=</span> <span class="st">"#2166AC"</span>, mid <span class="op">=</span> <span class="st">"#F7F7F7"</span>, high <span class="op">=</span> <span class="st">"#B2182B"</span>, midpoint <span class="op">=</span> <span class="fl">0</span><span class="op">)</span>,</span>
 <span>    alpha_cutoff <span class="op">=</span> <span class="fl">75</span>,</span>
 <span>    alpha_power <span class="op">=</span> <span class="fl">2</span></span>
@@ -723,7 +738,7 @@ for labels that obscure a straight leader. The same option works with
 <span>  <span class="fu"><a href="../reference/slices.html">slices</a></span><span class="op">(</span><span class="st">"x = -30"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"underlay"</span>, fill_scale <span class="op">=</span> <span class="fu">scale_fill_gradient</span><span class="op">(</span>low <span class="op">=</span> <span class="st">"grey25"</span>, high <span class="op">=</span> <span class="st">"grey90"</span><span class="op">)</span>,</span>
 <span>             show_legend <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"atlas"</span>, mapping <span class="op">=</span> <span class="fu">aes</span><span class="op">(</span>fill <span class="op">=</span> <span class="va">label</span><span class="op">)</span>, show_legend <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"atlas"</span>, <span class="fu">aes</span><span class="op">(</span>fill <span class="op">=</span> <span class="va">label</span><span class="op">)</span>, show_legend <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">labeled_slice</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">avoid_leader_lines</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">figure</span> <span class="op">&lt;-</span> <span class="va">dan_slice</span> <span class="op">+</span></span>

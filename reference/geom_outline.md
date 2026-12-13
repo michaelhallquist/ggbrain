@@ -44,7 +44,9 @@ geom_outline(
   region on each slice. With no explicit group, a discrete color groups
   pixels by category. A continuous color requires an explicit group.
   Each group must have one color value per slice. Missing groups are
-  omitted.
+  omitted. Both mappings can use layer columns, aligned images, or named
+  contrasts. The default legend title uses the explicit layer name or
+  the color expression.
 
 - name:
 
@@ -69,7 +71,8 @@ geom_outline(
 
 - limits:
 
-  if provided, sets the upper and lower bounds on the scale
+  Numeric bounds for a continuous scale or category names in the desired
+  order for a discrete scale.
 
 - breaks:
 

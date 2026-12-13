@@ -87,7 +87,9 @@ Can be a simple image name (e.g., 'underlay') or a contrast string (e.g., <code>
 <dd><p>A <code><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">ggplot2::aes()</a></code> mapping for <code>group</code> and <code>color</code>. Pixels with
 the same group form a region on each slice. With no explicit group, a discrete
 color groups pixels by category. A continuous color requires an explicit group.
-Each group must have one color value per slice. Missing groups are omitted.</p></dd>
+Each group must have one color value per slice. Missing groups are omitted.
+Both mappings can use layer columns, aligned images, or named contrasts.
+The default legend title uses the explicit layer name or the color expression.</p></dd>
 
 
 <dt id="arg-name">name<a class="anchor" aria-label="anchor" href="#arg-name"></a></dt>
@@ -108,7 +110,8 @@ Each group must have one color value per slice. Missing groups are omitted.</p><
 
 
 <dt id="arg-limits">limits<a class="anchor" aria-label="anchor" href="#arg-limits"></a></dt>
-<dd><p>if provided, sets the upper and lower bounds on the scale</p></dd>
+<dd><p>Numeric bounds for a continuous scale or category names in the
+desired order for a discrete scale.</p></dd>
 
 
 <dt id="arg-breaks">breaks<a class="anchor" aria-label="anchor" href="#arg-breaks"></a></dt>

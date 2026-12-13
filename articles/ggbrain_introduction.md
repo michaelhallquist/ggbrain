@@ -124,8 +124,8 @@ absolute value first, both voxels have magnitude 4, so the midpoint is
 also 4. With this order, changing the display resolution can smooth a
 boundary without changing which native voxels pass a threshold or
 contribute to a cluster report. Expressions inside
-`mapping = aes(fill = ..., alpha = ...)` still run at the draw stage
-after resampling, so put nonlinear transforms such as `abs(pe)` in
+`aes(fill = ..., alpha = ...)` still run at the draw stage after
+resampling, so put nonlinear transforms such as `abs(pe)` in
 [`define()`](https://michaelhallquist.github.io/ggbrain/reference/define.md)
 or the layer `definition` when you want them evaluated on native voxels.
 
@@ -350,7 +350,7 @@ report[c("cluster_index", "side", "voxels", "peak_value")]
 peak_view <- analysis +
   slices(cluster_slices("regions", n = 3, at = "peak")) +
   geom_brain("underlay") +
-  geom_brain("regions", mapping = aes(fill = cluster_id)) +
+  geom_brain("regions", aes(fill = cluster_id)) +
   annotate_crosshairs(stat = "regions", at = "peak")
 ```
 
@@ -412,51 +412,38 @@ plot(outlined)
 
 ### Add brain overlay layers
 
-Now that we have defined the images to read and the slices to render, we
-need to map the numeric values in the slices to the points on the plot.
-This is achieved by
-[`geom_brain()`](https://michaelhallquist.github.io/ggbrain/reference/geom_brain.md),
-which is essentially an extension of `geom_raster()` from `ggplot2`. The
-numeric values in the slices fill squares on the plot, essentially
-forming ‘pixels’.
-
-As with standard `ggplot2` objects, the fill color of these pixels is
-determined by a `scale_fill_*` scale, allowing you to have fine control
-over the coloration.
-
-Extending `geom_raster()`, the
+The first argument to
 [`geom_brain()`](https://michaelhallquist.github.io/ggbrain/reference/geom_brain.md)
-layer supports the following standards:
+selects an image or contrast. The second takes an `aes()` mapping, just
+as it does for outlines and region labels. Use `name =` to name a layer.
+By default, `geom_brain("overlay")` maps the displayed values to fill
+color.
 
-- `interpolate`: if TRUE, `geom_raster` smooths the layer, rather than
-  rendering discrete squares.
-- `alpha`: A number between 0 and 1 controlling the alpha transparency
-  of the layer
-- `show_legend`: If TRUE (default), a legend mapping the numeric values
-  to a color scale is included in the panel
-- `fill`: A color to be used to fill all non-NA pixels. In ggplot2
-  terms, this is ‘setting’ the color of all pixels, as opposed to
-  ‘mapping’ the color to the numeric value via a scale.
-- `mapping`: The aesthetic mapping between the data and the raster
-  layer. In general, the default of `aes(fill=value)` should be retained
-  for parametric layers (i.e., where the color of pixels should map to a
-  continuous scale). But as detailed in a subsequent section, the fill
-  can mapped to label columns in a categorical image (e.g., atlas).
+- `geom_brain("overlay", aes(fill = abs(value)), name = "Magnitude")`
+  colors pixels by their displayed magnitude.
+- `geom_brain("overlay", aes(alpha = confidence), fill = "navy")` draws
+  a single color with varying opacity when `confidence` ranges from 0 to
+  1.
+- `geom_brain("atlas", aes(fill = beta / se), alpha = 0.7)` combines two
+  columns from an atlas lookup table and gives every parcel the same
+  opacity.
 
-Relative to standard ggplot2 conventions, the use of
-[`geom_brain()`](https://michaelhallquist.github.io/ggbrain/reference/geom_brain.md)
-requires that you specify details about the fill color scale when the
-layer is added. This results from the fact that `ggbrain` objects re-use
-the ‘fill’ geometry when layers are overlaid. For example, if you have
-an anatomical underlay with a grayscale fill and a statistical overlay
-with a color fill, each layer needs to have its own fill scale (with a
-`scale_fill_*` object). This is achieved internally using the
-`ggnewscale` package.
+For a logical contrast such as `define(mask := z > 3)`,
+`geom_brain("mask")` draws only the pixels above the threshold. Use
+`geom_brain("mask", aes(fill = value))` to give both `TRUE` and `FALSE`
+their own colors. For a categorical contrast, omitting the mapping
+selects the category labels and explicitly mapping `value` selects the
+numeric codes.
 
-The ‘take-home message’ is that you need to specify fill scale
-information as part of the
-[`geom_brain()`](https://michaelhallquist.github.io/ggbrain/reference/geom_brain.md)
-call. Here are the key arguments:
+Map each aesthetic inside `aes()` or set it outside. Supplying both
+forms for the same aesthetic raises an error. Use
+[`geom_outline()`](https://michaelhallquist.github.io/ggbrain/reference/geom_outline.md)
+for stroke color. Set `interpolate = TRUE` to smooth the raster when
+drawing it and `show_legend = FALSE` to hide the layer’s keys.
+
+Each raster layer has its own fill scale. This lets you combine a
+grayscale underlay with a colored statistical map. Set the scale options
+on the layer that uses them.
 
 - `limits`: a two-element vector that if provided, sets the upper and
   lower bounds on the scale
@@ -644,7 +631,7 @@ can also supply the alpha mapping.
 
 effect_plot <- ggbrain(bg_color = "white") +
   images(maps) + slices("k = 4") +
-  geom_brain("effect", mapping = aes(fill = value, alpha = z), alpha_cutoff = 3, alpha_power = 2,
+  geom_brain("effect", aes(fill = value, alpha = z), alpha_cutoff = 3, alpha_power = 2,
              fill_scale = scale_fill_gradient2("BOLD change (%)"),
              breaks = function(...) c(-0.75, -0.5, 0, 0.5, 0.75)) +
   geom_outline("fdr[fdr > 0]", color = "black", size = 1)
@@ -851,7 +838,7 @@ categorical <- analysis +
   define(top3 := regions[regions.rank <= 3]) +
   slices(cluster_slices("regions", n = 3, at = "peak")) +
   geom_brain("underlay") +
-  geom_brain("top3", mapping = aes(fill = cluster_label), name = "PE clusters")
+  geom_brain("top3", aes(fill = cluster_label), name = "PE clusters")
 plot(categorical)
 ```
 

@@ -94,7 +94,7 @@ slicing and display resampling. For example, <code>img1[img1 &gt; mean(img1)]</c
 the mean of the entire volume, including background zeros. Changing the
 selected slices or <code><a href="target_resolution.html">target_resolution()</a></code> does not change this threshold.
 Interpolation can still change displayed pixel values near a boundary.
-Aesthetic expressions inside <code>mapping = aes(fill = ..., alpha = ...)</code> are
+Aesthetic expressions inside <code>aes(fill = ..., alpha = ...)</code> are
 evaluated after display resampling on each extracted slice, so place
 nonlinear transforms (such as <code>abs(img1)</code>) in <code>define()</code> or a layer
 <code>definition</code> when they should operate on native voxels.</p>

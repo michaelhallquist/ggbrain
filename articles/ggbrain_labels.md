@@ -64,8 +64,8 @@ gg_obj <- ggbrain() +
   images(c(underlay = underlay_file, atlas = schaefer200_atlas_file)) +
   slices(c("z = 30", "z=40")) +
   geom_brain(definition = "underlay") +
-  geom_brain(definition = "atlas", name = "Parcel number", 
-             mapping = aes(fill = factor(value)), fill_scale = scale_fill_hue())
+  geom_brain("atlas", aes(fill = factor(value)), name = "Parcel number",
+             fill_scale = scale_fill_hue())
 
 plot(gg_obj)
 ```
@@ -85,8 +85,8 @@ gg_obj <- ggbrain() +
   images(c(underlay = underlay_file, atlas = schaefer200_atlas_file)) +
   slices(c("z = 30", "z=40")) +
   geom_brain(definition = "underlay") +
-  geom_brain(definition = "atlas[atlas < 20]", name = "Parcel number", 
-             mapping = aes(fill = factor(value)), fill_scale = scale_fill_hue()) +
+  geom_brain("atlas[atlas < 20]", aes(fill = factor(value)), name = "Parcel number",
+             fill_scale = scale_fill_hue()) +
   render()
 
 plot(gg_obj)
@@ -164,18 +164,11 @@ gg_base <- ggbrain() +
   geom_brain(definition = "underlay")
 
 gg_obj <- gg_base +
-  geom_brain(definition = "atlas[atlas < 20]", name = "Parcel number", 
-             mapping = aes(fill = factor(value)), fill_scale = scale_fill_hue())
+  geom_brain("atlas[atlas < 20]", aes(fill = factor(value)), name = "Parcel number",
+             fill_scale = scale_fill_hue())
 
 plot(gg_obj)
 ```
-
-    ## Warning in melt.data.table(ll_df, measure.vars = label_columns, variable.name =
-    ## ".label_col", : 'measure.vars' [hemi, network, MNI_Glasser_HCP_v1.0,
-    ## Brainnetome_1.0, ...] are not all of the same type. By order of hierarchy, the
-    ## molten data value column will be of type 'character'. All measure variables not
-    ## of type 'character' will be coerced too. Check DETAILS in ?melt.data.table for
-    ## more on coercion.
 
 ![](ggbrain_labels_files/figure-html/unnamed-chunk-7-1.png)
 
@@ -194,8 +187,8 @@ N27?
 ``` r
 
 gg_obj <- gg_base +
-  geom_brain(definition = "atlas[atlas < 20]", name = "Eickhoff-Zilles Label", 
-             mapping = aes(fill = CA_ML_18_MNI), fill_scale = scale_fill_hue()) +
+  geom_brain("atlas[atlas < 20]", aes(fill = CA_ML_18_MNI), name = "Eickhoff-Zilles Label",
+             fill_scale = scale_fill_hue()) +
   render()
 
 plot(gg_obj)
@@ -229,8 +222,7 @@ parcels on these slices get to play.)
 ``` r
 
 gg_obj <- gg_base +
-  geom_brain(definition = "atlas", name = "Yeo 7 Assignment", 
-             mapping = aes(fill = network))
+  geom_brain("atlas", aes(fill = network), name = "Yeo 7 Assignment")
 
 plot(gg_obj)
 ```
@@ -284,8 +276,8 @@ yeo_lut
 ``` r
 
 gg_obj <- gg_base +
-  geom_brain(definition = "atlas", name = "Yeo 7 Assignment", 
-             mapping = aes(fill = network), fill_scale = scale_fill_lut(yeo_lut, by = "network"))
+  geom_brain("atlas", aes(fill = network), name = "Yeo 7 Assignment",
+             fill_scale = scale_fill_lut(yeo_lut, by = "network"))
 
 plot(gg_obj)
 ```
@@ -304,11 +296,10 @@ achieved by adding a `geom_outline` layer for networks alongside a
 ``` r
 
 gg_obj <- gg_base +
-  geom_brain(definition = "DAN Region := atlas[atlas.network == 'DorsAttn']", 
-             mapping=aes(fill=CA_ML_18_MNI), show_legend = TRUE) +
+  geom_brain("DAN Region := atlas[atlas.network == 'DorsAttn']",
+             aes(fill = CA_ML_18_MNI), show_legend = TRUE) +
 
-  geom_outline(definition = "atlas", name = "Yeo 7 Assignment",
-               mapping = aes(color = network),
+  geom_outline("atlas", aes(color = network), name = "Yeo 7 Assignment",
                color_scale = scale_color_lut(yeo_lut, by = "network"), show_legend = TRUE)
   
 plot(gg_obj)
@@ -446,13 +437,40 @@ roi_base <- ggbrain(bg_color = "gray95", text_color = "black", base_size = 12) +
   geom_brain("underlay")
 
 p_roi_bisided <- roi_base +
-  geom_brain("atlas", name = "Mean z", mapping = aes(fill = mean_z)) +
+  geom_brain("atlas", aes(fill = mean_z), name = "Mean z") +
   annotate_coordinates(placement = "caption")
 
 plot(p_roi_bisided)
 ```
 
 ![](ggbrain_labels_files/figure-html/parcel_stats_bisided-1.png)
+
+### Combine parcel columns in a fill mapping
+
+To show direction only in parcels where at least 25% of voxels exceed
+`|z| = 2`, combine both lookup columns in `aes()`. Returning `NA` hides
+the other parcels. The scale uses the resulting categories across all
+three slices. Changing `min_percent` affects this layer alone. Use
+[`define()`](https://michaelhallquist.github.io/ggbrain/reference/define.md)
+when a selection should also affect a native-space calculation such as
+cluster membership.
+
+``` r
+
+min_percent <- 25
+direction <- roi_base +
+  geom_brain(
+    "atlas",
+    aes(fill = case_when(
+      pct_gt2 >= min_percent & mean_z > 0 ~ "Positive",
+      pct_gt2 >= min_percent & mean_z < 0 ~ "Negative"
+    )),
+    fill_scale = scale_fill_manual("Mean z", values = c(Negative = "#2166AC", Positive = "#B2182B"))
+  )
+plot(direction)
+```
+
+![](ggbrain_labels_files/figure-html/parcel_direction-1.png)
 
 ### Thresholding and outlining parcels using numeric table columns
 
@@ -474,8 +492,8 @@ selected area. Elsewhere, only the anatomical underlay is visible.
 p_roi_thr <- roi_base +
   geom_brain(
     "atlas[abs(atlas.mean_z) > 3]",
+    aes(fill = mean_z),
     name = "Mean z\n(|mean z| > 3)",
-    mapping = aes(fill = mean_z),
     fill_scale = scale_fill_gradient2(low = "#2166AC", mid = "#F7F7F7", high = "#B2182B", midpoint = 0)
   ) +
   geom_outline("atlas[abs(atlas.mean_z) > 3]", color = "gray15", size = 1) +
@@ -499,9 +517,8 @@ parcels meeting a stricter criterion.
 
 p_roi_alpha <- roi_base +
   geom_brain(
-    "atlas",
+    "atlas", aes(fill = mean_z, alpha = pct_gt2),
     name = "Mean z",
-    mapping = aes(fill = mean_z, alpha = pct_gt2),
     fill_scale = scale_fill_gradient2(low = "#2166AC", mid = "#F7F7F7", high = "#B2182B", midpoint = 0),
     alpha_cutoff = 75,
     alpha_power = 2
@@ -683,7 +700,7 @@ dan_slice <- ggbrain(bg_color = "white", text_color = "black") +
   slices("x = -30") +
   geom_brain("underlay", fill_scale = scale_fill_gradient(low = "grey25", high = "grey90"),
              show_legend = FALSE) +
-  geom_brain("atlas", mapping = aes(fill = label), show_legend = FALSE)
+  geom_brain("atlas", aes(fill = label), show_legend = FALSE)
 
 labeled_slice <- function(avoid_leader_lines) {
   figure <- dan_slice +

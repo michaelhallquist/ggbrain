@@ -19,9 +19,19 @@ layer (relates to `geom_brain`)
 - `fill`:
 
   controls color of the filled in pixels for non-NA (valid) voxels. Note
-  that this **sets** the fill color, while the
-  `mapping=aes(fill=<value>)` would **map** the fill to a column in the
-  data, consistent with ggplot2 logic.
+  that this **sets** the fill color, while `aes(fill = <value>)`
+  **maps** the fill to a column in the data, consistent with ggplot2
+  logic.
+
+- `default_fill`:
+
+  read-only logical indicating whether the fill mapping was filled in by
+  default
+
+- `identity_fill`:
+
+  read-only logical indicating whether fill maps literal AsIs colors via
+  [`I()`](https://rdrr.io/r/base/AsIs.html)
 
 - `mapping`:
 
@@ -32,6 +42,8 @@ layer (relates to `geom_brain`)
 ### Public methods
 
 - [`ggbrain_layer_brain$new()`](#method-ggbrain_layer_brain-initialize)
+
+- [`ggbrain_layer_brain$set_fill_levels()`](#method-ggbrain_layer_brain-set_fill_levels)
 
 - [`ggbrain_layer_brain$add_to_gg()`](#method-ggbrain_layer_brain-add_to_gg)
 
@@ -66,7 +78,7 @@ create a new ggbrain_layer object
       interpolate = NULL,
       unify_scales = TRUE,
       alpha = NULL,
-      mapping = ggplot2::aes(fill = value),
+      mapping = NULL,
       fill = NULL,
       fill_scale = NULL,
       blur_edge = NULL,
@@ -131,7 +143,7 @@ create a new ggbrain_layer object
 
   A character string indicating the color used to fill all non-NA pixels
   in this layer. This is used in distinction to
-  `mapping=aes(fill=<variable>)`.
+  `aes(fill = <variable>)`.
 
 - `fill_scale`:
 
@@ -140,9 +152,9 @@ create a new ggbrain_layer object
 
 - `blur_edge`:
 
-  the standard deviation (sigma) of a Gaussian kernel applied to the
-  edge of this layer to smooth it. This makes the layer less jagged in
-  appearance and is akin to antialiasing.
+  retained for the common raster layer interface. Edge blurring is
+  applied only by
+  [`geom_outline()`](https://michaelhallquist.github.io/ggbrain/reference/geom_outline.md).
 
 - `fill_holes`:
 
@@ -177,9 +189,27 @@ create a new ggbrain_layer object
 
 #### Details
 
-To set mapping, you must provide a ggplot2 aes() object. A geom_brain()
-layer requires a `fill` aesthetic mapping, which controls the fill color
-of regions.
+Map `fill` and `alpha` to expressions evaluated on the displayed pixels
+of each slice.
+
+------------------------------------------------------------------------
+
+### `ggbrain_layer_brain$set_fill_levels()`
+
+Align a discrete fill with the levels used by other panels without
+repeating image cleanup.
+
+#### Usage
+
+    ggbrain_layer_brain$set_fill_levels(levels)
+
+#### Arguments
+
+- `levels`:
+
+  The ordered category names for the displayed slices. Use `NULL` for
+  numeric mappings that returned only untyped missing values on this
+  slice.
 
 ------------------------------------------------------------------------
 

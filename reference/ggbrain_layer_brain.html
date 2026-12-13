@@ -65,8 +65,16 @@ in typical use of the package. Instead, look at <code><a href="geom_brain.html">
     <h2 id="active-bindings">Active bindings<a class="anchor" aria-label="anchor" href="#active-bindings"></a></h2>
     <p></p><div class="r6-active-bindings"><dl><dt><code>fill</code></dt>
 <dd><p>controls color of the filled in pixels for non-NA (valid) voxels. Note that this
-<strong>sets</strong> the fill color, while the <code>mapping=aes(fill=&lt;value&gt;)</code> would <strong>map</strong> the fill to a column
+<strong>sets</strong> the fill color, while <code>aes(fill = &lt;value&gt;)</code> <strong>maps</strong> the fill to a column
 in the data, consistent with ggplot2 logic.</p></dd>
+
+
+    <dt><code>default_fill</code></dt>
+<dd><p>read-only logical indicating whether the fill mapping was filled in by default</p></dd>
+
+
+    <dt><code>identity_fill</code></dt>
+<dd><p>read-only logical indicating whether fill maps literal AsIs colors via <code><a href="https://rdrr.io/r/base/AsIs.html" class="external-link">I()</a></code></p></dd>
 
 
     <dt><code>mapping</code></dt>
@@ -81,6 +89,7 @@ in the data, consistent with ggplot2 logic.</p></dd>
 <div class="section">
 <h3 id="public-methods">Public methods<a class="anchor" aria-label="anchor" href="#public-methods"></a></h3>
 <p></p><ul><li><p><a href="#method-ggbrain_layer_brain-initialize"><code>ggbrain_layer_brain$new()</code></a></p></li>
+<li><p><a href="#method-ggbrain_layer_brain-set_fill_levels"><code>ggbrain_layer_brain$set_fill_levels()</code></a></p></li>
 <li><p><a href="#method-ggbrain_layer_brain-add_to_gg"><code>ggbrain_layer_brain$add_to_gg()</code></a></p></li>
 <li><p><a href="#method-ggbrain_layer_brain-clone"><code>ggbrain_layer_brain$clone()</code></a></p></li>
 </ul></div><p><details><summary>Inherited methods</summary><ul><li><span class="pkg-link" data-pkg="ggbrain" data-topic="ggbrain_layer" data-id="get_data"><a href="ggbrain_layer.html#method-get_data"><code>ggbrain_layer$get_data()</code></a></span></li>
@@ -105,7 +114,7 @@ in the data, consistent with ggplot2 logic.</p></dd>
 <span>  interpolate <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  unify_scales <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  alpha <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  mapping <span class="op">=</span> <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="va">value</span><span class="op">)</span>,</span>
+<span>  mapping <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  fill <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  fill_scale <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  blur_edge <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -150,15 +159,14 @@ See <code><a href="geom_brain.html">geom_brain()</a></code> for mapping columns,
 
       <dt><code>fill</code></dt>
 <dd><p>A character string indicating the color used to fill all non-NA pixels in this layer. This is used in
-distinction to <code>mapping=aes(fill=&lt;variable&gt;)</code>.</p></dd>
+distinction to <code>aes(fill = &lt;variable&gt;)</code>.</p></dd>
 
       <dt><code>fill_scale</code></dt>
 <dd><p>a ggplot scale object used for mapping the value column as the fill color for the
 layer.</p></dd>
 
       <dt><code>blur_edge</code></dt>
-<dd><p>the standard deviation (sigma) of a Gaussian kernel applied to the edge of this layer to
-smooth it. This makes the layer less jagged in appearance and is akin to antialiasing.</p></dd>
+<dd><p>retained for the common raster layer interface. Edge blurring is applied only by <code><a href="geom_outline.html">geom_outline()</a></code>.</p></dd>
 
       <dt><code>fill_holes</code></dt>
 <dd><p>the size of holes (in pixels) inside clusters to be filled by nearest neighbor imputation prior to display</p></dd>
@@ -184,8 +192,24 @@ The default is 2 (quadratic). See <code><a href="geom_brain.html">geom_brain()</
 </dl><p></p></div>
 </div><p></p><div class="section">
 <h4 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h4>
-<p>To set mapping, you must provide a ggplot2 aes() object. A geom_brain() layer requires
-a <code>fill</code> aesthetic mapping, which controls the fill color of regions.</p>
+<p>Map <code>fill</code> and <code>alpha</code> to expressions evaluated on the displayed pixels of each slice.</p>
+</div>
+
+</div>
+
+<p></p><hr><a id="method-ggbrain_layer_brain-set_fill_levels"></a><div class="section">
+<h3 id="ggbrain-layer-brain-set-fill-levels-"><code>ggbrain_layer_brain$set_fill_levels()</code><a class="anchor" aria-label="anchor" href="#ggbrain-layer-brain-set-fill-levels-"></a></h3>
+<p>Align a discrete fill with the levels used by other panels without repeating image cleanup.</p><div class="section">
+<h4 id="usage-1">Usage<a class="anchor" aria-label="anchor" href="#usage-1"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ggbrain_layer_brain</span><span class="op">$</span><span class="fu">set_fill_levels</span><span class="op">(</span><span class="va">levels</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div><p></p><div class="section">
+<h4 id="arguments-1">Arguments<a class="anchor" aria-label="anchor" href="#arguments-1"></a></h4>
+<p></p><div class="arguments"><dl><dt><code>levels</code></dt>
+<dd><p>The ordered category names for the displayed slices. Use <code>NULL</code> for numeric
+mappings that returned only untyped missing values on this slice.</p></dd>
+
+
+</dl><p></p></div>
 </div>
 
 </div>
@@ -193,10 +217,10 @@ a <code>fill</code> aesthetic mapping, which controls the fill color of regions.
 <p></p><hr><a id="method-ggbrain_layer_brain-add_to_gg"></a><div class="section">
 <h3 id="ggbrain-layer-brain-add-to-gg-"><code>ggbrain_layer_brain$add_to_gg()</code><a class="anchor" aria-label="anchor" href="#ggbrain-layer-brain-add-to-gg-"></a></h3>
 <p>Draw the fill and its layer-specific opacity key.</p><div class="section">
-<h4 id="usage-1">Usage<a class="anchor" aria-label="anchor" href="#usage-1"></a></h4>
+<h4 id="usage-2">Usage<a class="anchor" aria-label="anchor" href="#usage-2"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ggbrain_layer_brain</span><span class="op">$</span><span class="fu">add_to_gg</span><span class="op">(</span><span class="va">base_gg</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-1">Arguments<a class="anchor" aria-label="anchor" href="#arguments-1"></a></h4>
+<h4 id="arguments-2">Arguments<a class="anchor" aria-label="anchor" href="#arguments-2"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>base_gg</code></dt>
 <dd><p>The ggplot to which the layer is added.</p></dd>
 
@@ -209,10 +233,10 @@ a <code>fill</code> aesthetic mapping, which controls the fill color of regions.
 <p></p><hr><a id="method-ggbrain_layer_brain-clone"></a><div class="section">
 <h3 id="ggbrain-layer-brain-clone-"><code>ggbrain_layer_brain$clone()</code><a class="anchor" aria-label="anchor" href="#ggbrain-layer-brain-clone-"></a></h3>
 <p>The objects of this class are cloneable with this method.</p><div class="section">
-<h4 id="usage-2">Usage<a class="anchor" aria-label="anchor" href="#usage-2"></a></h4>
+<h4 id="usage-3">Usage<a class="anchor" aria-label="anchor" href="#usage-3"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ggbrain_layer_brain</span><span class="op">$</span><span class="fu">clone</span><span class="op">(</span>deep <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-2">Arguments<a class="anchor" aria-label="anchor" href="#arguments-2"></a></h4>
+<h4 id="arguments-3">Arguments<a class="anchor" aria-label="anchor" href="#arguments-3"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>deep</code></dt>
 <dd><p>Whether to make a deep clone.</p></dd>
 

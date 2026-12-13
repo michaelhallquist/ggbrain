@@ -8,10 +8,10 @@ specified layer definition
 ``` r
 geom_brain(
   definition = NULL,
+  mapping = NULL,
   name = NULL,
   fill = NULL,
   fill_scale = NULL,
-  mapping = NULL,
   limits = NULL,
   breaks = NULL,
   show_legend = TRUE,
@@ -35,38 +35,53 @@ geom_brain(
   this layer. Can be a simple image name (e.g., 'underlay') or a
   contrast string (e.g., `'overlay[overlay > 5]'`)
 
+- mapping:
+
+  A [`ggplot2::aes()`](https://ggplot2.tidyverse.org/reference/aes.html)
+  mapping for `fill` and `alpha`. Each expression runs on the displayed
+  pixels of one slice and returns one value per pixel or a single value
+  to repeat. Use `value`, columns joined with
+  `images(..., labels = ...)`, aligned images, named contrasts, or
+  variables and functions from the calling environment. Layer columns
+  take precedence over image names. Aligned images retain measured zeros
+  and named contrasts retain their masks. Fill defaults to `value` or
+  the category labels of a categorical contrast. A logical mask displays
+  only its true pixels by default. Explicitly mapping
+  `aes(fill = value)` shows both logical values or the numeric codes of
+  a categorical contrast. Numeric results use a continuous scale.
+  Character, logical and factor results use a discrete scale. Wrap
+  literal colors in [`I()`](https://rdrr.io/r/base/AsIs.html) (for
+  example, `aes(fill = I(color))`) to use an identity scale. Missing
+  source pixels remain transparent. Mapped alpha must be numeric and
+  between 0 and 1 unless you set `alpha_cutoff`. Set a constant color or
+  opacity outside `aes()`. Each aesthetic can be either mapped or fixed.
+  Use
+  [`geom_outline()`](https://michaelhallquist.github.io/ggbrain/reference/geom_outline.md)
+  to map stroke color.
+
 - name:
 
   the name of this layer, used for referencing in layer and panel
-  modifications
+  modifications and as the default fill legend title when supplied.
+  Otherwise the fill legend defaults to the mapped expression or layer
+  definition.
 
 - fill:
 
   A character string indicating the color used to fill all non-NA pixels
   in this layer. This is used to set the fill color, in distinction to
-  color mapping: `mapping=aes(fill=<variable>)`.
+  color mapping via `aes(fill = <variable>)`.
 
 - fill_scale:
 
   a ggplot scale_fill\_\* object used for mapping the fill column to the
-  color of pixels in this layer.
-
-- mapping:
-
-  A [`ggplot2::aes()`](https://ggplot2.tidyverse.org/reference/aes.html)
-  mapping. Fill defaults to `value`; columns joined via
-  `images(..., labels = ...)` can supply either categorical labels
-  (character/factor) or continuous parcel-level statistics (numeric).
-  Map `alpha` to a numeric expression using layer columns, aligned
-  images, or named contrasts from
-  [`define()`](https://michaelhallquist.github.io/ggbrain/reference/define.md).
-  Layer columns take precedence. Without `alpha_cutoff`, mapped opacity
-  must be between 0 and 1. Aligned images supply their numeric values,
-  including zeros. Named contrasts use their computed masks.
+  color of pixels in this layer. Cannot be combined with a fixed `fill`.
 
 - limits:
 
-  if provided, sets the upper and lower bounds on the scale
+  if provided, sets the scale limits: a 2-element numeric vector
+  (allowing `NA` for automatic bounds) for continuous scales, or a
+  character vector of category names for discrete scales
 
 - breaks:
 
@@ -89,14 +104,15 @@ geom_brain(
 
 - alpha:
 
-  a number between 0 and 1 that sets the alpha transparency of this
-  layer. Default: 1
+  an optional number between 0 and 1 that sets a fixed alpha
+  transparency for this layer. Defaults to `NULL` (fully opaque). Cannot
+  be combined with `aes(alpha = ...)` or `alpha_cutoff`.
 
 - blur_edge:
 
-  the standard deviation (sigma) of a Gaussian kernel applied to the
-  edge of this layer to smooth it. This makes the layer less jagged in
-  appearance and is akin to antialiasing.
+  retained for the common raster layer interface. Edge blurring is
+  applied only by
+  [`geom_outline()`](https://michaelhallquist.github.io/ggbrain/reference/geom_outline.md).
 
 - fill_holes:
 
@@ -120,11 +136,11 @@ geom_brain(
 
   Positive statistic magnitude at which the layer is fully opaque.
   Opacity is `pmin(1, abs(statistic) / alpha_cutoff)^alpha_power` on
-  every slice. The statistic defaults to the layer's mapped numeric fill
-  column (typically `value`) after image cleanup. Use `aes(alpha = z)`
-  to supply a separate statistic. Missing values are transparent. The
-  opacity key shows statistic magnitudes and is displayed when
-  `show_legend = TRUE`.
+  every slice. The statistic defaults to the evaluated numeric fill
+  after image cleanup, or `value` for fixed or categorical fills. Use
+  `aes(alpha = z)` to supply a separate statistic. Missing values are
+  transparent. The opacity key shows statistic magnitudes and is
+  displayed when `show_legend = TRUE`.
 
 - alpha_power:
 
@@ -141,6 +157,14 @@ a ggb object populated with the relevant geom_brain and the action of
 
 ## Details
 
+Use
+[`define()`](https://michaelhallquist.github.io/ggbrain/reference/define.md)
+for calculations on the native 3D grid before interpolation. Use `aes()`
+for display mappings after resampling. For example,
+`geom_brain("atlas", aes(fill = beta / se))` maps the ratio of two
+joined columns. The resulting values determine the scale limits and the
+split between positive and negative colors across the displayed slices.
+
 Note that the fill_scale and limits must be specified at the time of the
 geom_brain creation in order for them to be mapped properly within
 ggplot. Because we overlay many raster layers in a ggplot object that
@@ -151,6 +175,10 @@ syntax, and similarly for scale limits.
 ## Examples
 
 ``` r
+  # For an atlas with beta, se and confidence columns in its lookup table
+  estimates <- geom_brain("atlas", ggplot2::aes(fill = beta / se), name = "Estimate / SE")
+  mask <- geom_brain("atlas", ggplot2::aes(alpha = confidence), fill = "navy")
+
   # T1-weighted template
   t1 <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
 

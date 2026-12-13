@@ -217,8 +217,9 @@ set the limits for this layer's scale
 
 - `limits`:
 
-  a 2-element numeric vector setting the lower and upper limits on the
-  layer's scale
+  a 2-element numeric vector setting the lower and upper limits on a
+  continuous scale, or a character vector of category names for a
+  discrete scale
 
 - `transformed`:
 

@@ -170,8 +170,8 @@ absolute value first, both voxels have magnitude 4, so the midpoint is
 also 4. With this order, changing the display resolution can smooth a
 boundary without changing which native voxels pass a threshold or
 contribute to a cluster report. Expressions inside
-<code>mapping = aes(fill = ..., alpha = ...)</code> still run at the
-draw stage after resampling, so put nonlinear transforms such as
+<code>aes(fill = ..., alpha = ...)</code> still run at the draw stage
+after resampling, so put nonlinear transforms such as
 <code>abs(pe)</code> in <code><a href="../reference/define.html">define()</a></code> or the layer
 <code>definition</code> when you want them evaluated on native
 voxels.</p>
@@ -370,7 +370,7 @@ give every surviving voxel the same value.</p>
 <code class="sourceCode R"><span><span class="va">peak_view</span> <span class="op">&lt;-</span> <span class="va">analysis</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/slices.html">slices</a></span><span class="op">(</span><span class="fu"><a href="../reference/cluster_slices.html">cluster_slices</a></span><span class="op">(</span><span class="st">"regions"</span>, n <span class="op">=</span> <span class="fl">3</span>, at <span class="op">=</span> <span class="st">"peak"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"underlay"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"regions"</span>, mapping <span class="op">=</span> <span class="fu">aes</span><span class="op">(</span>fill <span class="op">=</span> <span class="va">cluster_id</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"regions"</span>, <span class="fu">aes</span><span class="op">(</span>fill <span class="op">=</span> <span class="va">cluster_id</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/annotate_crosshairs.html">annotate_crosshairs</a></span><span class="op">(</span>stat <span class="op">=</span> <span class="st">"regions"</span>, at <span class="op">=</span> <span class="st">"peak"</span><span class="op">)</span></span></code></pre></div>
 <p>This analysis finds five clusters. The three largest determine which
 slices to show. All five remain eligible to appear on those slices and
@@ -424,51 +424,38 @@ visible on them.</p>
 <div class="section level3">
 <h3 id="add-brain-overlay-layers">Add brain overlay layers<a class="anchor" aria-label="anchor" href="#add-brain-overlay-layers"></a>
 </h3>
-<p>Now that we have defined the images to read and the slices to render,
-we need to map the numeric values in the slices to the points on the
-plot. This is achieved by <code><a href="../reference/geom_brain.html">geom_brain()</a></code>, which is
-essentially an extension of <code>geom_raster()</code> from
-<code>ggplot2</code>. The numeric values in the slices fill squares on
-the plot, essentially forming ‘pixels’.</p>
-<p>As with standard <code>ggplot2</code> objects, the fill color of
-these pixels is determined by a <code>scale_fill_*</code> scale,
-allowing you to have fine control over the coloration.</p>
-<p>Extending <code>geom_raster()</code>, the <code><a href="../reference/geom_brain.html">geom_brain()</a></code>
-layer supports the following standards:</p>
+<p>The first argument to <code><a href="../reference/geom_brain.html">geom_brain()</a></code> selects an image or
+contrast. The second takes an <code>aes()</code> mapping, just as it
+does for outlines and region labels. Use <code>name =</code> to name a
+layer. By default, <code>geom_brain("overlay")</code> maps the displayed
+values to fill color.</p>
 <ul>
 <li>
-<code>interpolate</code>: if TRUE, <code>geom_raster</code> smooths
-the layer, rather than rendering discrete squares.</li>
+<code>geom_brain("overlay", aes(fill = abs(value)), name = "Magnitude")</code>
+colors pixels by their displayed magnitude.</li>
 <li>
-<code>alpha</code>: A number between 0 and 1 controlling the alpha
-transparency of the layer</li>
+<code>geom_brain("overlay", aes(alpha = confidence), fill = "navy")</code>
+draws a single color with varying opacity when <code>confidence</code>
+ranges from 0 to 1.</li>
 <li>
-<code>show_legend</code>: If TRUE (default), a legend mapping the
-numeric values to a color scale is included in the panel</li>
-<li>
-<code>fill</code>: A color to be used to fill all non-NA pixels. In
-ggplot2 terms, this is ‘setting’ the color of all pixels, as opposed to
-‘mapping’ the color to the numeric value via a scale.</li>
-<li>
-<code>mapping</code>: The aesthetic mapping between the data and the
-raster layer. In general, the default of <code>aes(fill=value)</code>
-should be retained for parametric layers (i.e., where the color of
-pixels should map to a continuous scale). But as detailed in a
-subsequent section, the fill can mapped to label columns in a
-categorical image (e.g., atlas).</li>
+<code>geom_brain("atlas", aes(fill = beta / se), alpha = 0.7)</code>
+combines two columns from an atlas lookup table and gives every parcel
+the same opacity.</li>
 </ul>
-<p>Relative to standard ggplot2 conventions, the use of
-<code><a href="../reference/geom_brain.html">geom_brain()</a></code> requires that you specify details about the
-fill color scale when the layer is added. This results from the fact
-that <code>ggbrain</code> objects re-use the ‘fill’ geometry when layers
-are overlaid. For example, if you have an anatomical underlay with a
-grayscale fill and a statistical overlay with a color fill, each layer
-needs to have its own fill scale (with a <code>scale_fill_*</code>
-object). This is achieved internally using the <code>ggnewscale</code>
-package.</p>
-<p>The ‘take-home message’ is that you need to specify fill scale
-information as part of the <code><a href="../reference/geom_brain.html">geom_brain()</a></code> call. Here are the
-key arguments:</p>
+<p>For a logical contrast such as <code>define(mask := z &gt; 3)</code>,
+<code>geom_brain("mask")</code> draws only the pixels above the
+threshold. Use <code>geom_brain("mask", aes(fill = value))</code> to
+give both <code>TRUE</code> and <code>FALSE</code> their own colors. For
+a categorical contrast, omitting the mapping selects the category labels
+and explicitly mapping <code>value</code> selects the numeric codes.</p>
+<p>Map each aesthetic inside <code>aes()</code> or set it outside.
+Supplying both forms for the same aesthetic raises an error. Use
+<code><a href="../reference/geom_outline.html">geom_outline()</a></code> for stroke color. Set
+<code>interpolate = TRUE</code> to smooth the raster when drawing it and
+<code>show_legend = FALSE</code> to hide the layer’s keys.</p>
+<p>Each raster layer has its own fill scale. This lets you combine a
+grayscale underlay with a colored statistical map. Set the scale options
+on the layer that uses them.</p>
 <ul>
 <li>
 <code>limits</code>: a two-element vector that if provided, sets the
@@ -624,7 +611,7 @@ alpha mapping.</p>
 <div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">effect_plot</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ggbrain.html">ggbrain</a></span><span class="op">(</span>bg_color <span class="op">=</span> <span class="st">"white"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/images.html">images</a></span><span class="op">(</span><span class="va">maps</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="../reference/slices.html">slices</a></span><span class="op">(</span><span class="st">"k = 4"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"effect"</span>, mapping <span class="op">=</span> <span class="fu">aes</span><span class="op">(</span>fill <span class="op">=</span> <span class="va">value</span>, alpha <span class="op">=</span> <span class="va">z</span><span class="op">)</span>, alpha_cutoff <span class="op">=</span> <span class="fl">3</span>, alpha_power <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"effect"</span>, <span class="fu">aes</span><span class="op">(</span>fill <span class="op">=</span> <span class="va">value</span>, alpha <span class="op">=</span> <span class="va">z</span><span class="op">)</span>, alpha_cutoff <span class="op">=</span> <span class="fl">3</span>, alpha_power <span class="op">=</span> <span class="fl">2</span>,</span>
 <span>             fill_scale <span class="op">=</span> <span class="fu">scale_fill_gradient2</span><span class="op">(</span><span class="st">"BOLD change (%)"</span><span class="op">)</span>,</span>
 <span>             breaks <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">...</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">0.75</span>, <span class="op">-</span><span class="fl">0.5</span>, <span class="fl">0</span>, <span class="fl">0.5</span>, <span class="fl">0.75</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/geom_outline.html">geom_outline</a></span><span class="op">(</span><span class="st">"fdr[fdr &gt; 0]"</span>, color <span class="op">=</span> <span class="st">"black"</span>, size <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
@@ -808,7 +795,7 @@ drawing. The same filter can be reused by several layers.</p>
 <span>  <span class="fu"><a href="../reference/define.html">define</a></span><span class="op">(</span><span class="va">top3</span> <span class="op">:=</span> <span class="va">regions</span><span class="op">[</span><span class="va">regions.rank</span> <span class="op">&lt;=</span> <span class="fl">3</span><span class="op">]</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/slices.html">slices</a></span><span class="op">(</span><span class="fu"><a href="../reference/cluster_slices.html">cluster_slices</a></span><span class="op">(</span><span class="st">"regions"</span>, n <span class="op">=</span> <span class="fl">3</span>, at <span class="op">=</span> <span class="st">"peak"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"underlay"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"top3"</span>, mapping <span class="op">=</span> <span class="fu">aes</span><span class="op">(</span>fill <span class="op">=</span> <span class="va">cluster_label</span><span class="op">)</span>, name <span class="op">=</span> <span class="st">"PE clusters"</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"top3"</span>, <span class="fu">aes</span><span class="op">(</span>fill <span class="op">=</span> <span class="va">cluster_label</span><span class="op">)</span>, name <span class="op">=</span> <span class="st">"PE clusters"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">categorical</span><span class="op">)</span></span></code></pre></div>
 <p><img src="ggbrain_introduction_files/figure-html/cluster_labels-1.png" class="r-plt" alt="" width="672"></p>
 </div>

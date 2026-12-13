@@ -67,9 +67,9 @@ background zeros. Changing the selected slices or
 [`target_resolution()`](https://michaelhallquist.github.io/ggbrain/reference/target_resolution.md)
 does not change this threshold. Interpolation can still change displayed
 pixel values near a boundary. Aesthetic expressions inside
-`mapping = aes(fill = ..., alpha = ...)` are evaluated after display
-resampling on each extracted slice, so place nonlinear transforms (such
-as `abs(img1)`) in `define()` or a layer `definition` when they should
+`aes(fill = ..., alpha = ...)` are evaluated after display resampling on
+each extracted slice, so place nonlinear transforms (such as
+`abs(img1)`) in `define()` or a layer `definition` when they should
 operate on native voxels.
 
 Categorical conjunctions use a constrained `case_when()` syntax:
