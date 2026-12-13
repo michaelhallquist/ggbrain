@@ -450,10 +450,13 @@ legend already identifies the groups, so hide the label legend.
 
 ```{r fig.height=4, fig.width=7, message=FALSE}
 ann <- abspe_gg +
-  geom_region_label("atlas", aes(label = custom_label, color = dan_group),
-                    color_scale = dan_scale, show_legend = FALSE, size = 3)
+  geom_region_label_repel(
+    "atlas", aes(label = custom_label, color = dan_group),
+    color_scale = dan_scale, show_legend = FALSE,
+    fill = "white", size = 3, seed = 42, min.segment.length = 0
+  )
 
-render(ann)
+plot(ann)
 ```
 
 ## Comparing numeric values across slices
@@ -466,8 +469,9 @@ you also want to compare separate figures.
 
 ```{r numeric_label_colors, fig.height=3.5, fig.width=8}
 numeric_labels <- roi_base +
-  geom_region_label(
-    "atlas", aes(label = value, color = mean_z), min_px = 60, size = 3,
+  geom_region_label_repel(
+    "atlas", aes(label = value, color = mean_z), min_px = 60,
+    fill = "white", size = 3, seed = 42, min.segment.length = 0,
     color_scale = scale_color_gradient2(
       "Mean z", low = "#2166AC", mid = "gray35", high = "#B2182B", midpoint = 0
     )
