@@ -339,15 +339,21 @@ define <- function(contrasts = NULL) {
 #' @param fill A character string indicating the color used to fill all non-NA pixels in this layer. This is used to set
 #'   the fill color, in distinction to color mapping: \code{mapping=aes(fill=<variable>)}.
 #' @param fill_scale a ggplot scale_fill_* object used for mapping the fill column to the color of pixels in this layer.
-#' @param mapping A [ggplot2::aes()] mapping. Fill defaults to `value`; columns joined via
-#'   `images(..., labels = ...)` can supply either categorical labels (character/factor) or
-#'   continuous parcel-level statistics (numeric). Map `alpha` to a numeric expression using layer columns,
-#'   aligned images, or named contrasts from [define()]. Layer columns take precedence.
-#'   Without `alpha_cutoff`, mapped opacity must be between 0 and 1. Aligned images
-#'   supply their numeric values, including zeros. Named contrasts use their computed masks.
+#' @param mapping A [ggplot2::aes()] mapping for `fill` and `alpha`. Each expression
+#'   runs on the displayed pixels of one slice and returns one value per pixel
+#'   or a single value to repeat. Use `value`, columns joined with `images(..., labels = ...)`,
+#'   aligned images, named contrasts, or variables and functions from the calling
+#'   environment. Layer columns take precedence over image names. Aligned images
+#'   retain measured zeros and named contrasts retain their masks.
+#'   Fill defaults to `value` or the category labels of a categorical contrast.
+#'   Numeric results use a continuous scale. Character, logical and factor results
+#'   use a discrete scale. Missing source pixels remain transparent.
+#'   Mapped alpha must be numeric and between 0 and 1 unless you set `alpha_cutoff`.
+#'   Set a constant color or opacity outside `aes()`. Each aesthetic can be
+#'   either mapped or fixed. Use [geom_outline()] to map stroke color.
 #' @param alpha_cutoff Positive statistic magnitude at which the layer is fully opaque.
 #'   Opacity is `pmin(1, abs(statistic) / alpha_cutoff)^alpha_power` on every slice.
-#'   The statistic defaults to the layer's mapped numeric fill column (typically `value`) after image cleanup.
+#'   The statistic defaults to the evaluated numeric fill after image cleanup, or `value` for fixed or categorical fills.
 #'   Use `aes(alpha = z)` to supply a separate statistic. Missing values are transparent. The opacity key
 #'   shows statistic magnitudes and is displayed when `show_legend = TRUE`.
 #' @param alpha_power Positive, finite exponent for the fade below `alpha_cutoff`.
@@ -368,12 +374,22 @@ define <- function(contrasts = NULL) {
 #'   to display. Specks are small clusters that may be distracting and contribute to a 'salt and pepper' appearance.
 #' @param trim_threads the minimum number of neighboring pixels (including diagonals) that must be present to keep a pixel.
 #'
-#' @details Note that the fill_scale and limits must be specified at the time of the geom_brain creation
+#' @details Use [define()] for calculations on the native 3D grid before
+#'   interpolation. Use `aes()` for display mappings after resampling. For example,
+#'   `geom_brain("atlas", aes(fill = beta / se))` maps the ratio of two joined
+#'   columns. The resulting values determine the scale limits and the split
+#'   between positive and negative colors across the displayed slices.
+#'
+#'   Note that the fill_scale and limits must be specified at the time of the geom_brain creation
 #'   in order for them to be mapped properly within ggplot. Because we overlay many raster layers in a ggplot
 #'   object that all use the fill aesthetic mapping, it becomes hard to map the color scales after the layer is
 #'   created using the typical + scale_fill_* syntax, and similarly for scale limits.
 #' @return a ggb object populated with the relevant geom_brain and the action of 'add_layers'
 #' @examples
+#'   # For an atlas with beta, se and confidence columns in its lookup table
+#'   estimates <- geom_brain("atlas", ggplot2::aes(fill = beta / se), name = "Estimate / SE")
+#'   mask <- geom_brain("atlas", ggplot2::aes(alpha = confidence), fill = "navy")
+#'
 #'   # T1-weighted template
 #'   t1 <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
 #'
@@ -386,30 +402,20 @@ define <- function(contrasts = NULL) {
 #'     geom_brain("underlay") +
 #'     geom_brain(definition="overlay[overlay > 1]", fill_scale=ggplot2::scale_fill_viridis_c("pos z"))
 #' @export
-geom_brain <- function(definition = NULL, name = NULL, fill = NULL, fill_scale = NULL, mapping = NULL,
-      limits = NULL, breaks = NULL, show_legend = TRUE, interpolate = FALSE, unify_scales=TRUE, alpha = NULL,
+geom_brain <- function(definition = NULL, mapping = NULL, name = NULL, fill = NULL, fill_scale = NULL,
+      limits = NULL, breaks = NULL, show_legend = TRUE, interpolate = FALSE, unify_scales = TRUE, alpha = NULL,
       blur_edge = NULL, fill_holes = NULL, remove_specks = NULL, trim_threads = NULL,
       alpha_cutoff = NULL, alpha_power = 2) {
+  if (identical(definition, "underlay") && missing(show_legend)) show_legend <- FALSE
 
-  # if this is the underlay layer and the user did not specify whether they want to show the legend, default to FALSE
-  if (!is.null(definition) && is.character(definition) && definition == "underlay" && missing(show_legend)) show_legend <- FALSE
-
-  arglist <- named_list(definition, name, limits, breaks, show_legend, interpolate, unify_scales,
-                  alpha, mapping, fill, fill_scale, blur_edge, fill_holes, remove_specks, trim_threads,
-                  alpha_cutoff, alpha_power)
-
-  # only pass through non-NULLs so that default arguments of layer are used when no input is provided
-  arglist <- arglist[!sapply(arglist, is.null)]
-
-  # this generates problems because it overrides default arguments of layer class
-  # l_obj <- ggbrain_layer_brain$new(
-  #   name, definition, limits, breaks, show_legend, interpolate, unify_scales,
-  #   alpha, mapping, fill, fill_scale, blur_edge, fill_holes, remove_specks, trim_threads
-  # )
-
-  l_obj <- do.call(ggbrain_layer_brain$new, arglist)
-
-  ggb$new(layers = l_obj, action="add_layers")
+  layer <- ggbrain_layer_brain$new(
+    definition = definition, mapping = mapping, name = name, fill = fill, fill_scale = fill_scale,
+    limits = limits, breaks = breaks, show_legend = show_legend, interpolate = interpolate,
+    unify_scales = unify_scales, alpha = alpha, blur_edge = blur_edge, fill_holes = fill_holes,
+    remove_specks = remove_specks, trim_threads = trim_threads, alpha_cutoff = alpha_cutoff,
+    alpha_power = alpha_power
+  )
+  ggb$new(layers = layer, action = "add_layers")
 }
 
 

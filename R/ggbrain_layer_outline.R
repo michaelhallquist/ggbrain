@@ -69,7 +69,7 @@ ggbrain_layer_outline <- R6::R6Class(
       # Trace whole groups before the renderer splits a signed color scale.
       if (isTRUE(private$pvt_map_fill) && is.null(private$pvt_fill_scale)) private$set_default_scale()
       boundary <- private$slice_to_outline(private$pvt_data, private$pvt_blur_edge, private$pvt_dil_ero)
-      result <- super$get_plot_data(boundary, mapped = TRUE)
+      result <- super$get_plot_data(boundary)
       if (isTRUE(result$bisided)) {
         # A panel can contain only one sign even when the shared scale spans both.
         result$df_neg <- result$df_neg[!is.na(result$df_neg[[result$vcol]]), , drop = FALSE]

@@ -42,7 +42,7 @@ infer_text_color_from_bg <- function(bg_color, light = "gray90", dark = "gray10"
 
 
 # Find possible image sources, including dynamically indexed .data references.
-opacity_sources <- function(mapping, sources) {
-  variables <- all.vars(mapping$alpha)
+pixel_sources <- function(mapping, sources) {
+  variables <- union(all.vars(mapping$fill), all.vars(mapping$alpha))
   if (".data" %in% variables) sources else intersect(variables, sources)
 }

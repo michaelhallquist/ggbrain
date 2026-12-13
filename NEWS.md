@@ -1,5 +1,10 @@
 # ggbrain 1.0 (28Nov2026)
 
+* Breaking change. `geom_brain()` takes `mapping` second. Pass layer names
+  with `name =`. Use expressions such as `geom_brain("atlas", aes(fill = beta / se))`
+  to combine columns on each displayed slice. Only `fill` and `alpha` can be
+  mapped, and setting and mapping the same aesthetic now raises an error.
+
 * Breaking change. Region text and boxed labels, including both repelled variants, accept
   `aes(label = ..., color = ...)` as their second argument. Label and color
   expressions use one row per region on each slice. A fixed text color can

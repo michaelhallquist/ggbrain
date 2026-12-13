@@ -240,8 +240,8 @@ test_that("geom_outline handles logical contrasts, omitted groups, colour/color 
   expect_error(geom_outline("atlas", colour = "red", color = "blue"), "not both")
   expect_error(geom_outline("atlas", colour_scale = sc_us, color_scale = sc_us), "not both")
 
-  # An outline API change must preserve existing positional raster calls.
-  raster <- geom_brain("atlas", "parcel fill", "red")
+  # Raster mappings occupy the second position, just as they do for outlines.
+  raster <- geom_brain("atlas", ggplot2::aes(fill = network), name = "parcel fill")
   expect_identical(raster$ggb_layers[[1L]]$name, "parcel fill")
   expect_no_error(render(base_atlas + raster))
 

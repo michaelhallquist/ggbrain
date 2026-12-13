@@ -293,10 +293,32 @@ roi_base <- ggbrain(bg_color = "gray95", text_color = "black", base_size = 12) +
   geom_brain("underlay")
 
 p_roi_bisided <- roi_base +
-  geom_brain("atlas", name = "Mean z", mapping = aes(fill = mean_z)) +
+  geom_brain("atlas", aes(fill = mean_z), name = "Mean z") +
   annotate_coordinates(placement = "caption")
 
 plot(p_roi_bisided)
+```
+
+## Combine parcel columns in a fill mapping
+
+To show direction only in parcels where at least 25% of voxels exceed
+`|z| = 2`, combine both lookup columns in `aes()`. Returning `NA` hides the
+other parcels. The scale uses the resulting categories across all three slices.
+Changing `min_percent` affects this layer alone. Use `define()` when a selection
+should also affect a native-space calculation such as cluster membership.
+
+```{r parcel_direction, fig.height=3.5, fig.width=8}
+min_percent <- 25
+direction <- roi_base +
+  geom_brain(
+    "atlas",
+    aes(fill = case_when(
+      pct_gt2 >= min_percent & mean_z > 0 ~ "Positive",
+      pct_gt2 >= min_percent & mean_z < 0 ~ "Negative"
+    )),
+    fill_scale = scale_fill_manual("Mean z", values = c(Negative = "#2166AC", Positive = "#B2182B"))
+  )
+plot(direction)
 ```
 
 ## Thresholding and outlining parcels using numeric table columns
@@ -326,9 +348,8 @@ Numeric ROI columns can also drive voxelwise opacity via `aes(alpha = ...)` and 
 ```{r parcel_stats_opacity, fig.height=3.5, fig.width=8}
 p_roi_alpha <- roi_base +
   geom_brain(
-    "atlas",
+    "atlas", aes(fill = mean_z, alpha = pct_gt2),
     name = "Mean z",
-    mapping = aes(fill = mean_z, alpha = pct_gt2),
     fill_scale = scale_fill_gradient2(low = "#2166AC", mid = "#F7F7F7", high = "#B2182B", midpoint = 0),
     alpha_cutoff = 75,
     alpha_power = 2

@@ -28,6 +28,7 @@ in the data, consistent with ggplot2 logic.}
 \subsection{Public methods}{
   \itemize{
     \item \href{#method-ggbrain_layer_brain-initialize}{\code{ggbrain_layer_brain$new()}}
+    \item \href{#method-ggbrain_layer_brain-set_fill_levels}{\code{ggbrain_layer_brain$set_fill_levels()}}
     \item \href{#method-ggbrain_layer_brain-add_to_gg}{\code{ggbrain_layer_brain$add_to_gg()}}
     \item \href{#method-ggbrain_layer_brain-clone}{\code{ggbrain_layer_brain$clone()}}
   }
@@ -61,7 +62,7 @@ in the data, consistent with ggplot2 logic.}
   interpolate = NULL,
   unify_scales = TRUE,
   alpha = NULL,
-  mapping = ggplot2::aes(fill = value),
+  mapping = NULL,
   fill = NULL,
   fill_scale = NULL,
   blur_edge = NULL,
@@ -107,8 +108,27 @@ The default is 2 (quadratic). See \code{\link[=geom_brain]{geom_brain()}} for th
     \if{html}{\out{</div>}}
   }
   \subsection{Details}{
-    To set mapping, you must provide a ggplot2 aes() object. A geom_brain() layer requires
-a \code{fill} aesthetic mapping, which controls the fill color of regions.
+    Map \code{fill} and \code{alpha} to expressions evaluated on the displayed pixels of each slice.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-ggbrain_layer_brain-set_fill_levels"></a>}}
+\if{latex}{\out{\hypertarget{method-ggbrain_layer_brain-set_fill_levels}{}}}
+\subsection{\code{ggbrain_layer_brain$set_fill_levels()}}{
+  Align a discrete fill with the levels used by other panels without repeating image cleanup.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ggbrain_layer_brain$set_fill_levels(levels)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{levels}}{The ordered category names for the displayed slices. Use \code{NULL} for numeric
+mappings that returned only untyped missing values on this slice.}
+    }
+    \if{html}{\out{</div>}}
   }
 }
 

@@ -94,8 +94,8 @@ ggbrain_layer <- R6::R6Class(
     pvt_data = NULL, # the data.frame containing values for this layer
     pvt_mapping = NULL, # how to map the data columns to the display
 
-    pvt_fill_expr = "{new_val}", # expression for aes(fill=) that modifies pvt_fill_column, such as aes(fill=factor(value))
     pvt_fill_column = NULL, # the column within pvt_data containing the values to be mapped to the fill aesthetic in geom_raster
+    pvt_default_scale = FALSE,
     pvt_fill_scale = NULL, # a ggplot2 scale_fill* object for the layer fill
     pvt_limits = NULL, # user-supplied data-space limits to apply to fill_scale
     pvt_breaks = NULL, # user-supplied breaks to apply to fill_scale
@@ -200,6 +200,9 @@ ggbrain_layer <- R6::R6Class(
 
     # modify layer data to remove specks, fill holes, and trim threads
     refine_image = function() {
+      if (!private$pvt_fill_holes && !private$pvt_trim_threads && !private$pvt_remove_specks) {
+        return(invisible(NULL))
+      }
       d <- private$pvt_data
       label_columns <- attr(d, "label_columns")
       table_columns <- attr(d, "table_columns")
@@ -273,7 +276,8 @@ ggbrain_layer <- R6::R6Class(
         groups <- if (inherits(self, "ggbrain_layer_outline")) {
           outline_groups(private$pvt_mapping, d)
         } else if (private$pvt_categorical_fill) {
-          d[[private$pvt_fill_column]]
+          # Imputed parcels need their group's computed label before speck removal.
+          if (private$pvt_fill_holes > 0L) private$map_fill(d, private$pvt_mapping$fill) else d[[private$pvt_fill_column]]
         }
         to_process <- dmat
         if (!is.null(groups)) {
@@ -294,6 +298,7 @@ ggbrain_layer <- R6::R6Class(
       # refresh dataset and all_na flag with refined values
       private$pvt_data <- d
       private$pvt_all_na <- all(is.na(d$value))
+      if (inherits(self, "ggbrain_layer_brain")) private$validate_layer()
     },
 
     # helper function for adding a mapped geom_raster to an existing ggplot
@@ -332,20 +337,12 @@ ggbrain_layer <- R6::R6Class(
           gg <- gg + ggnewscale::new_scale_fill()
         }
 
-        # evaluate fill expression and pass forward to aes as character
-        fill_expr <- if (private$pvt_categorical_fill) {
-          sub("{new_val}", new_val, private$pvt_fill_expr, fixed = TRUE)
-        } else {
-          new_val
-        }
-
         raster_args$data <- df
-        fill_quo <- rlang::parse_expr(fill_expr)
         alpha_quo <- if (!is.null(private$pvt_alpha_column)) rlang::sym(private$pvt_alpha_column) else NULL
         mapping_args <- list(
           x = rlang::sym("dim1"),
           y = rlang::sym("dim2"),
-          fill = fill_quo
+          fill = rlang::sym(new_val)
         )
         if (!is.null(alpha_quo)) mapping_args$alpha <- alpha_quo
         raster_args$mapping <- do.call(ggplot2::aes, mapping_args)
@@ -387,7 +384,7 @@ ggbrain_layer <- R6::R6Class(
 
     # general private method for returning data to plot on slice
     # will be overloaded by subclasses for specific purposes
-    get_plot_data = function(plot_data = private$pvt_data, mapped = FALSE) {
+    get_plot_data = function(plot_data = private$pvt_data) {
 
       if (isFALSE(private$pvt_has_fill)) {
         return(NULL) # no fill data
@@ -397,10 +394,6 @@ ggbrain_layer <- R6::R6Class(
         vcol <- private$pvt_fill_column # which column in the dataset has the value to map onto the raster
       } else {
         vcol <- "value" # we have a fill layer, but it is not mapped -- this occurs for outline layers built from continuous images
-      }
-
-      if (!mapped && isTRUE(private$pvt_map_fill) && !private$pvt_categorical_fill) {
-        plot_data[[vcol]] <- mapped_fill_values(self, plot_data)
       }
 
       # Handle bisided situation
@@ -446,6 +439,7 @@ ggbrain_layer <- R6::R6Class(
     },
 
     set_scale = function(value) {
+      private$pvt_default_scale <- FALSE
       if (is.null(value)) {
         private$pvt_fill_scale <- NULL # reset
       } else if (checkmate::test_class(value, "Scale")) {
@@ -570,12 +564,12 @@ ggbrain_layer <- R6::R6Class(
     # private method to set default fill scale when not provided
     set_default_scale = function() {
       # don't set default if no data exist or if an existing scale is present
-      if (!is.null(private$pvt_fill_scale) || is.null(private$pvt_data)) {
+      if ((!private$pvt_default_scale && !is.null(private$pvt_fill_scale)) || is.null(private$pvt_data)) {
         return(invisible(NULL)) # don't modify extant scale
       }
 
       # detect appropriate default scale
-      if (private$pvt_definition == "underlay") {
+      if (private$pvt_definition == "underlay" && !private$pvt_categorical_fill) {
         self$fill_scale <- scale_fill_gradient(low = "grey8", high = "grey92")
       } else {
         if (isTRUE(private$pvt_categorical_fill)) {
@@ -584,12 +578,13 @@ ggbrain_layer <- R6::R6Class(
           vals <- if (inherits(self, "ggbrain_layer_outline") && isTRUE(private$pvt_map_fill)) {
             outline_mapped_values(self, private$pvt_data, strict = FALSE)
           } else {
-            mapped_fill_values(self, private$pvt_data)
+            private$pvt_data[[private$pvt_fill_column %||% "value"]]
           }
           self$fill_scale <- default_statistic_scale(vals)
         }
         if (is.null(self$show_legend)) self$show_legend <- TRUE
       }
+      private$pvt_default_scale <- TRUE
       return(invisible(NULL))
     }
   ),
@@ -665,9 +660,9 @@ ggbrain_layer <- R6::R6Class(
           private$pvt_data <- value
           private$pvt_is_empty <- FALSE # always make is_empty FALSE when we have data
           private$validate_layer() # always validate the layer based on the data (identifies the form of fill mapping)
-          private$set_default_scale() # add default scale, if needed, after modifying data
           private$refine_image() # trim threads, remove specks, fill holes
           private$update_voxel_alpha()
+          private$set_default_scale()
         }
       }
     },
@@ -726,6 +721,9 @@ ggbrain_layer <- R6::R6Class(
         return(private$pvt_alpha)
       } else {
         checkmate::assert_number(value, lower = 0, upper = 1)
+        if (inherits(self, "ggbrain_layer_brain") && !is.null(private$pvt_alpha_column)) {
+          stop("Choose fixed alpha or voxelwise opacity.", call. = FALSE)
+        }
         private$pvt_alpha <- value
       }
     },

@@ -6,10 +6,10 @@
 \usage{
 geom_brain(
   definition = NULL,
+  mapping = NULL,
   name = NULL,
   fill = NULL,
   fill_scale = NULL,
-  mapping = NULL,
   limits = NULL,
   breaks = NULL,
   show_legend = TRUE,
@@ -28,19 +28,25 @@ geom_brain(
 \item{definition}{a character string of the contrast or image definition used to define this layer.
 Can be a simple image name (e.g., 'underlay') or a contrast string (e.g., \code{'overlay[overlay > 5]'})}
 
+\item{mapping}{A \code{\link[ggplot2:aes]{ggplot2::aes()}} mapping for \code{fill} and \code{alpha}. Each expression
+runs on the displayed pixels of one slice and returns one value per pixel
+or a single value to repeat. Use \code{value}, columns joined with \code{images(..., labels = ...)},
+aligned images, named contrasts, or variables and functions from the calling
+environment. Layer columns take precedence over image names. Aligned images
+retain measured zeros and named contrasts retain their masks.
+Fill defaults to \code{value} or the category labels of a categorical contrast.
+Numeric results use a continuous scale. Character, logical and factor results
+use a discrete scale. Missing source pixels remain transparent.
+Mapped alpha must be numeric and between 0 and 1 unless you set \code{alpha_cutoff}.
+Set a constant color or opacity outside \code{aes()}. Each aesthetic can be
+either mapped or fixed. Use \code{\link[=geom_outline]{geom_outline()}} to map stroke color.}
+
 \item{name}{the name of this layer, used for referencing in layer and panel modifications}
 
 \item{fill}{A character string indicating the color used to fill all non-NA pixels in this layer. This is used to set
 the fill color, in distinction to color mapping: \code{mapping=aes(fill=<variable>)}.}
 
 \item{fill_scale}{a ggplot scale_fill_* object used for mapping the fill column to the color of pixels in this layer.}
-
-\item{mapping}{A \code{\link[ggplot2:aes]{ggplot2::aes()}} mapping. Fill defaults to \code{value}; columns joined via
-\code{images(..., labels = ...)} can supply either categorical labels (character/factor) or
-continuous parcel-level statistics (numeric). Map \code{alpha} to a numeric expression using layer columns,
-aligned images, or named contrasts from \code{\link[=define]{define()}}. Layer columns take precedence.
-Without \code{alpha_cutoff}, mapped opacity must be between 0 and 1. Aligned images
-supply their numeric values, including zeros. Named contrasts use their computed masks.}
 
 \item{limits}{if provided, sets the upper and lower bounds on the scale}
 
@@ -67,7 +73,7 @@ to display. Specks are small clusters that may be distracting and contribute to 
 
 \item{alpha_cutoff}{Positive statistic magnitude at which the layer is fully opaque.
 Opacity is \code{pmin(1, abs(statistic) / alpha_cutoff)^alpha_power} on every slice.
-The statistic defaults to the layer's mapped numeric fill column (typically \code{value}) after image cleanup.
+The statistic defaults to the evaluated numeric fill after image cleanup, or \code{value} for fixed or categorical fills.
 Use \code{aes(alpha = z)} to supply a separate statistic. Missing values are transparent. The opacity key
 shows statistic magnitudes and is displayed when \code{show_legend = TRUE}.}
 
@@ -83,12 +89,22 @@ a ggb object populated with the relevant geom_brain and the action of 'add_layer
 Adds a raster layer to the ggbrain plot, displaying pixels from the specified layer definition
 }
 \details{
+Use \code{\link[=define]{define()}} for calculations on the native 3D grid before
+interpolation. Use \code{aes()} for display mappings after resampling. For example,
+\code{geom_brain("atlas", aes(fill = beta / se))} maps the ratio of two joined
+columns. The resulting values determine the scale limits and the split
+between positive and negative colors across the displayed slices.
+
 Note that the fill_scale and limits must be specified at the time of the geom_brain creation
 in order for them to be mapped properly within ggplot. Because we overlay many raster layers in a ggplot
 object that all use the fill aesthetic mapping, it becomes hard to map the color scales after the layer is
 created using the typical + scale_fill_* syntax, and similarly for scale limits.
 }
 \examples{
+  # For an atlas with beta, se and confidence columns in its lookup table
+  estimates <- geom_brain("atlas", ggplot2::aes(fill = beta / se), name = "Estimate / SE")
+  mask <- geom_brain("atlas", ggplot2::aes(alpha = confidence), fill = "navy")
+
   # T1-weighted template
   t1 <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
 
