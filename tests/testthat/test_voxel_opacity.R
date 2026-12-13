@@ -166,7 +166,10 @@ test_that("remapping numeric fill updates cutoff opacity and its legend together
   expect_equal(ggplot2::ggplot_build(plot)$data[[1L]]$alpha, rep(0.5, 4))
   layer$mapping <- ggplot2::aes(fill = t_stat)
   plot <- layer$add_to_gg(ggplot2::ggplot())
-  expect_equal(ggplot2::ggplot_build(plot)$data[[1L]]$alpha, c(1, 0.25, 0, 0))
+  built <- ggplot2::ggplot_build(plot)$data
+  expect_true(layer$bisided)
+  expect_equal(built[[1L]]$alpha, c(1, 0, 0, 0))
+  expect_equal(built[[2L]]$alpha, c(0, 0.25, 0, 0))
   expect_identical(plot$scales$get_scales("alpha")$name, "|t_stat| (power 1)")
 })
 

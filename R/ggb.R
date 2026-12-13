@@ -13,7 +13,7 @@ ggb <- R6::R6Class(
       resolution <- self$ggb_target_resolution
       available_sources <- union(img$get_image_names(), names(contrasts))
       opacity_images <- unique(unlist(lapply(layers, function(layer) {
-        opacity_sources(layer$mapping, available_sources)
+        pixel_sources(layer$mapping, available_sources)
       }), use.names = FALSE))
       img$get_slices(
         contrasts = contrasts,

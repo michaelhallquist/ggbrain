@@ -215,7 +215,7 @@ test_that("unified scales default to bisided when any slice has mixed signs", {
   expect_true(all(vapply(overlay_layers, function(l) isTRUE(l$bisided), logical(1))))
 })
 
-test_that("inline factor mapping materializes label column before unify scales", {
+test_that("inline factor mapping preserves source values and rejects unknown columns", {
   arr <- array(rep(c(1:4), length.out = 27), dim = c(3, 3, 3))
   tf <- tempfile(fileext = ".nii.gz")
   on.exit(unlink(tf), add = TRUE)
@@ -224,7 +224,7 @@ test_that("inline factor mapping materializes label column before unify scales",
   gg_obj <- ggbrain() +
     images(c(test = tf)) +
     slices(c("k=1", "k=2")) +
-    geom_brain(definition = "test", mapping = ggplot2::aes(fill = factor(label_col)), unify_scales = TRUE, show_legend = FALSE)
+    geom_brain("test", ggplot2::aes(fill = factor(value)), unify_scales = TRUE, show_legend = FALSE)
 
   gg_obj$render()
 
@@ -234,7 +234,8 @@ test_that("inline factor mapping materializes label column before unify scales",
     Filter(function(x) identical(x$source, "test"), ply)[[1L]]$data
   })
 
-  # The synthetic factor mapping should materialize label_col (copied from value) as factor; value remains numeric
-  expect_true(all(vapply(layer_data, function(df) is.factor(df$label_col), logical(1))))
+  expect_true(all(vapply(layer_data, function(df) is.factor(df$.ggbrain_fill), logical(1))))
+  bad <- gg_obj + geom_brain("test", ggplot2::aes(fill = factor(label_col)))
+  expect_error(render(bad), "label_col")
   expect_true(all(vapply(layer_data, function(df) is.numeric(df$value), logical(1))))
 })

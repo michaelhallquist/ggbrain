@@ -129,7 +129,8 @@ and "value" as columns}
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{limits}}{a 2-element numeric vector setting the lower and upper limits on the layer's scale}
+      \item{\code{limits}}{a 2-element numeric vector setting the lower and upper limits on a continuous scale,
+or a character vector of category names for a discrete scale}
       \item{\code{transformed}}{logical; if TRUE, \code{limits} are already in transformed scale space. Default: FALSE.}
     }
     \if{html}{\out{</div>}}

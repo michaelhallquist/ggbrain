@@ -953,7 +953,8 @@ ggbrain_images <- R6::R6Class(
             center_matrix(square_dims, mat, default_value = default_val, drop_zeros = FALSE)
           })
           opacity_slices[[si]] <- lapply(opacity_slices[[si]], function(mat) {
-            center_matrix(square_dims, mat, drop_zeros = FALSE)
+            default_val <- if (is.logical(mat)) NA else NA_real_
+            center_matrix(square_dims, mat, default_value = default_val, drop_zeros = FALSE)
           })
 
           slice_maps[[si]]$row_idx <- pad_to_square(slice_maps[[si]]$row_idx, square_dims[1])

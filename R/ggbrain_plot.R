@@ -103,7 +103,11 @@ ggbrain_plot <- R6::R6Class(
       l_names <- vapply(layer_objs, function(x) x$name, character(1L))
       if (any(duplicated(l_names))) {
         l_names <- make.unique(l_names)
-        for (ii in seq_along(layer_objs)) layer_objs[[ii]]$name <- l_names[ii]
+        for (ii in seq_along(layer_objs)) {
+          if (!identical(layer_objs[[ii]]$name, l_names[ii])) {
+            layer_objs[[ii]]$.__enclos_env__$private$pvt_name <- l_names[ii]
+          }
+        }
       }
       names(layer_objs) <- l_names
       layer_objs
@@ -309,16 +313,15 @@ ggbrain_plot <- R6::R6Class(
           l_obj <- layers[[li]]
           source_data <- first_slice[[l_obj$source]]
           cat_col <- attr(source_data, "categorical_fill_column")
-          fill_mapping <- l_obj$mapping$fill
 
           if (is.null(l_obj$fill) &&
+              isTRUE(l_obj$default_fill) &&
               checkmate::test_string(cat_col) &&
-              cat_col %in% names(source_data) &&
-              !is.null(fill_mapping) &&
-              identical(rlang::as_label(fill_mapping), "value")) {
+              cat_col %in% names(source_data)) {
             mapping <- l_obj$mapping
             mapping$fill <- ggplot2::aes(fill = !!rlang::sym(cat_col))$fill
             l_obj$mapping <- mapping
+            l_obj$.__enclos_env__$private$pvt_default_fill <- TRUE
           }
         }
       }
@@ -341,65 +344,104 @@ ggbrain_plot <- R6::R6Class(
       # get a list of the same length as the slice data that contains annotations for each slice
       all_annotations <- private$compiled_annotations()
 
-      # handle inline specification of categorical fill layers by passing through additional labels columns to get_uvals
-      f_cat <- sapply(layers, "[[", "categorical_fill")
-      if (any(f_cat)) {
-        ll <- list()
-        f_cols <- sapply(layers, "[[", "fill_column")
-        f_src <- sapply(layers, "[[", "source")
-        for (pos in which(f_cat)) ll[[f_src[pos]]] <- union(ll[[f_src[pos]]], unname(f_cols[pos]))
-      } else {
-        ll <- NULL
-      }
+      # Prepare each layer once. Train scales on exactly the pixels that will
+      # be drawn, including expression results and any spatial cleanup.
+      layers_by_slice <- lapply(seq_len(nrow(slice_df)), function(i) {
+        comb_data <- slice_df$slice_data[[i]][layer_sources] # subset to only relevant data
 
-      # lookup ranges of each layer and unique values of labels
-      private$pvt_slices$ensure_label_columns(ll)
-      img_uvals <- private$pvt_slices$get_uvals(slice_indices, add_labels = ll)
+        lapply(seq_along(layers), function(j) {
+          l_obj <- layers[[j]]$clone(deep = TRUE)
+          layer_data <- comb_data[[j]]
 
-      # Train once per layer on the mapped values of the selected slices.
-      # Split signs in statistic units, then transform each scale's limits.
-      for (layer in layers) {
-        column <- layer$fill_column
-        if (!isTRUE(layer$unify_scales) || isTRUE(layer$categorical_fill) ||
-            is.null(column) || !nrow(slice_df)) next
-        source_data <- slice_df$slice_data[[1L]][[layer$source]]
-        outline <- inherits(layer, "ggbrain_layer_outline")
-        if (!outline && !is.numeric(source_data[[column]])) next
-
-        by_slice <- lapply(slice_df$slice_data, function(slice) {
-          if (outline) {
-            outline_mapped_values(layer, slice[[layer$source]])
-          } else {
-            unique(mapped_fill_values(layer, slice[[layer$source]]))
+          # Fill and opacity can use unplotted images and named contrasts on the same display grid.
+          slice_images <- slice_df$slice_data[[i]]
+          sources <- pixel_sources(l_obj$mapping, names(slice_images))
+          for (src in setdiff(sources, names(layer_data))) {
+            image_data <- slice_images[[src]]
+            pixels <- image_data[c("dim1", "dim2", "value")]
+            raw_values <- attr(image_data, "opacity_values")
+            if (!is.null(raw_values)) {
+              pixels$value <- raw_values[cbind(pixels$dim1, pixels$dim2)]
+            }
+            names(pixels)[3L] <- src
+            layer_data <- dplyr::left_join(layer_data, unique(pixels), by = c("dim1", "dim2"))
           }
+
+          # Unmapped logical outlines trace only the voxels inside the mask.
+          if (inherits(l_obj, "ggbrain_layer_outline") &&
+              is.logical(layer_data$value) &&
+              is.null(l_obj$mapping$colour) && is.null(l_obj$mapping$group)) {
+            layer_data$value <- ifelse(!is.na(layer_data$value) & layer_data$value, 1, NA_real_)
+          }
+
+          l_obj$data <- layer_data
+          if (isTRUE(l_obj$categorical_fill)) l_obj$fill_scale$na.translate <- FALSE
+          l_obj
         })
-        if (outline && is_discrete_colour(by_slice[[1L]])) {
+      })
+
+      for (j in seq_along(layers)) {
+        layer <- layers[[j]]
+        if (!isTRUE(layer$unify_scales) || !length(layers_by_slice)) next
+        panels <- lapply(layers_by_slice, "[[", j)
+        if (is.null(panels[[1L]]$fill_column)) next
+        outline <- inherits(layer, "ggbrain_layer_outline")
+        if (!outline && any(vapply(panels, function(p) isTRUE(p$identity_fill), logical(1)))) next
+        by_slice <- lapply(panels, function(panel) {
+          if (outline) return(outline_mapped_values(panel, panel$data))
+          unique(panel$data[[panel$fill_column]])
+        })
+
+        # An empty first slice cannot determine the scale type for a montage.
+        discrete <- all(vapply(panels, function(panel) panel$categorical_fill, logical(1)))
+        if (!outline && discrete) {
+          declared <- attr(slice_df$slice_data[[1L]][[layer$source]], "categorical_fill_levels")
+          if (is.null(declared) || !identical(panels[[1L]]$fill_column, "label")) {
+            declared <- shared_fill_levels(by_slice)
+          }
+          for (panel in panels) panel$set_fill_levels(declared)
+          next
+        }
+        if (outline && discrete) {
           scale <- layer$fill_scale %||% ggplot2::scale_fill_brewer(palette = "Set3")
           scale$na.translate <- FALSE
           for (v in by_slice) scale$train(v)
           lims <- scale$get_limits()
           if (length(lims) > 0L) scale$limits <- lims
           scale$drop <- FALSE
-          layer$fill_scale <- scale
+          for (panel in panels) panel$fill_scale <- scale
           next
+        }
+
+        # ifelse() can return logical NA for an entire numeric slice.
+        if (!outline) {
+          for (panel in panels) {
+            if (panel$categorical_fill) panel$set_fill_levels(NULL)
+          }
         }
         values <- unlist(by_slice, use.names = FALSE)
         if (is.null(layer$fill_scale)) {
-          if (identical(layer$definition, "underlay")) {
-            layer$fill_scale <- scale_fill_gradient(low = "grey8", high = "grey92")
+          layer$fill_scale <- if (identical(layer$definition, "underlay")) {
+            scale_fill_gradient(low = "grey8", high = "grey92")
           } else {
-            layer$fill_scale <- default_statistic_scale(values)
+            default_statistic_scale(values)
           }
         }
         scale <- layer$fill_scale
         if (isTRUE(layer$bisided)) {
           pos <- resolved_fill_limits(scale$pos_scale, values[which(values >= 0)])
           neg <- resolved_fill_limits(scale$neg_scale, values[which(values < 0)])
-          if (!is.null(pos)) layer$set_pos_limits(pos)
-          if (!is.null(neg)) layer$set_neg_limits(neg)
+          for (panel in panels) {
+            panel$fill_scale <- scale
+            if (!is.null(pos)) panel$set_pos_limits(pos)
+            if (!is.null(neg)) panel$set_neg_limits(neg)
+          }
         } else {
           limits <- resolved_fill_limits(scale, values)
-          if (!is.null(limits)) layer$set_limits(limits, transformed = TRUE)
+          for (panel in panels) {
+            panel$fill_scale <- scale
+            if (!is.null(limits)) panel$set_limits(limits, transformed = TRUE)
+          }
         }
       }
 
@@ -427,86 +469,7 @@ ggbrain_plot <- R6::R6Class(
 
       # generate a list of panel objects that combine layers and slice data
       private$pvt_ggbrain_panels <- lapply(seq_len(nrow(slice_df)), function(i) {
-        # match slice data with layers
-
-        comb_data <- slice_df$slice_data[[i]][layer_sources] # subset to only relevant data
-
-        # list of layers
-        slc_layers <- lapply(seq_along(layers), function(j) {
-          l_obj <- layers[[j]]$clone(deep = TRUE)
-          layer_data <- comb_data[[j]]
-
-          # Opacity can use unplotted images and named contrasts on the same display grid.
-          slice_images <- slice_df$slice_data[[i]]
-          alpha_vars <- opacity_sources(l_obj$mapping, names(slice_images))
-          for (src in setdiff(alpha_vars, names(layer_data))) {
-            image_data <- slice_images[[src]]
-            alpha_data <- image_data[c("dim1", "dim2", "value")]
-            raw_values <- attr(image_data, "opacity_values")
-            if (!is.null(raw_values)) {
-              alpha_data$value <- raw_values[cbind(alpha_data$dim1, alpha_data$dim2)]
-            }
-            names(alpha_data)[3L] <- src
-            layer_data <- dplyr::left_join(layer_data, unique(alpha_data), by = c("dim1", "dim2"))
-          }
-
-          # Unmapped logical outlines trace only the voxels inside the mask.
-          if (inherits(l_obj, "ggbrain_layer_outline") &&
-              is.logical(layer_data$value) &&
-              is.null(l_obj$mapping$colour) && is.null(l_obj$mapping$group)) {
-            layer_data$value <- ifelse(!is.na(layer_data$value) & layer_data$value, 1, NA_real_)
-          }
-
-          # unify factor levels before assigning data so refine_image() only runs once per layer
-          if (isTRUE(l_obj$unify_scales)) {
-            f_col <- l_obj$fill_column
-            is_cat <- isTRUE(l_obj$categorical_fill) ||
-              (!is.null(f_col) && f_col %in% names(layer_data) &&
-                inherits(layer_data[[f_col]], c("character", "factor", "ordered", "logical")))
-
-            if (isTRUE(is_cat) && !is.null(f_col)) {
-              declared_levels <- attr(layer_data, "categorical_fill_levels")
-              if (!is.null(declared_levels)) {
-                f_levels <- declared_levels
-              } else if (nrow(img_uvals) > 0 && all(c("layer", ".label_col", "uvals") %in% names(img_uvals))) {
-                f_levels <- img_uvals %>%
-                  dplyr::filter(layer == !!l_obj$source & .label_col == !!f_col) %>%
-                  dplyr::pull(uvals)
-              } else {
-                f_levels <- character(0)
-              }
-
-              if (!f_col %in% names(layer_data)) {
-                if ("value" %in% names(layer_data)) {
-                  layer_data[[f_col]] <- layer_data$value
-                } else {
-                  # create empty factor of correct length to avoid length mismatch errors
-                  layer_data[[f_col]] <- rep(NA_character_, nrow(layer_data))
-                }
-              }
-
-              # For now, don't attempt to unify ordered types since this will mangle the order.
-              # This should work as expected because levels are preserved for labeled data.
-              # I think this may only be essential for inline factor coding in aes and that it may only be a problem because we factor() the
-              # label column in $validate_layer(), rather than setting the factor at the overall image level prior to slicing.
-              if (length(f_levels) > 0L && !is.ordered(layer_data[[f_col]])) {
-                layer_data[[f_col]] <- factor(layer_data[[f_col]], levels = f_levels)
-              }
-            }
-          }
-
-          l_obj$data <- layer_data # set slice-specific data (this will also set properties such as whether fill layer is categorical)
-          if (isTRUE(l_obj$categorical_fill)) l_obj$fill_scale$na.translate <- FALSE # don't park "NA" in legend for empty tiles
-
-          if (isTRUE(l_obj$unify_scales) && isTRUE(l_obj$categorical_fill)) {
-            l_obj$fill_scale$drop <- FALSE
-          }
-
-          return(l_obj)
-        })
-
-        unify_scales <- sapply(layers, "[[", "unify_scales")
-
+        slc_layers <- layers_by_slice[[i]]
         # panel settings i
         pan_i <- panel_settings[[i]]
 
