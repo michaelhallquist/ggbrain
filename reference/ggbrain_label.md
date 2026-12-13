@@ -24,17 +24,20 @@ labels
 - `data`:
 
   a data.frame containing labels to be printed on the panel. Must
-  contain dim1, dim2, and label as columns. The dim1 and dim2 columns
-  control where the labels will appear on the panel
+  contain dim1, dim2, n, and the columns used by the mapping. The dim1
+  and dim2 columns control where the labels will appear on the panel
 
 - `image`:
 
   A character string specifying the image to which these labels pertain
 
-- `label_column`:
+- `mapping`:
 
-  A character string indicating which data.frame column should be used
-  for drawing labels
+  A ggplot2 aesthetic mapping for label text and optional text color.
+
+- `mapped_colors`:
+
+  Color values of visible labels, used to share scales across slices.
 
 - `min_px`:
 
@@ -63,7 +66,7 @@ create a new ggbrain_label object
       data = NULL,
       geom = "text",
       image = NULL,
-      label_column = NULL,
+      mapping = NULL,
       min_px = NULL,
       ...,
       avoid_leader_lines = FALSE
@@ -74,21 +77,22 @@ create a new ggbrain_label object
 - `data`:
 
   a data.frame containing labels to be printed on the panel. Must
-  contain dim1, dim2, and label as columns. The dim1 and dim2 columns
-  control where the labels will appear on the panel
+  contain dim1, dim2, n, and the columns used by the mapping. The dim1
+  and dim2 columns control where the labels will appear on the panel
 
 - `geom`:
 
-  The geom type to be plotted. Must be "text" or "label", corresponding
-  to geom_text and geom_label, respectively.
+  The geom type to be plotted. One of text, label, text_repel, or
+  label_repel.
 
 - `image`:
 
   A string specifying the image to which these labels pertain
 
-- `label_column`:
+- `mapping`:
 
-  the column in `data` that should be drawn as labels on the plot
+  A [`ggplot2::aes()`](https://ggplot2.tidyverse.org/reference/aes.html)
+  mapping for label and optional color.
 
 - `min_px`:
 

@@ -311,11 +311,16 @@ If a straight leader passes behind another label, try
 export size, since moving a label can lengthen its leader or crowd a
 smaller panel.
 
+Here the parcels already have colors in `dan_colors`. Mapping
+`color = I(label_color)` uses those same hex colors for the text, so the
+parcel legend serves both layers.
+
 ``` r
 
 # Add custom short labels for display
 dan_labels_short <- dan_labels %>%
   mutate(
+    label_color = dan_colors[as.character(dan_group)],
     short_label = sub("Anterior", "Ant.", MNI_Glasser_HCP_v1.0),
     short_label = sub("Posterior", "Post.", short_label),
     short_label = sub("Superior", "Sup.", short_label),
@@ -340,11 +345,9 @@ gg_labeled <- ggbrain(bg_color = "gray90", text_color = "black") +
     fill_holes = 20
   ) +
   geom_region_label_repel(
-    image = "dan_atlas", 
-    label_column = "short_label",
+    "dan_atlas", aes(label = short_label, color = I(label_color)),
     min.segment.length = 0,
     size = 3,
-    color = "black",
     seed = 42,
     box.padding = 0.5,
     label.padding = 0.15,
@@ -471,7 +474,7 @@ marked <- ggbrain() +
   slices(c("j = 59", "j = 62", "j = 64")) +
   geom_brain("underlay") +
   geom_brain("regions", mapping = aes(fill = side)) +
-  geom_region_label_repel(image = "regions", label_column = "cluster_label") +
+  geom_region_label_repel("regions", aes(label = cluster_label)) +
   annotate_crosshairs(stat = "regions", at = "peak", color = "white")
 
 plot(marked)

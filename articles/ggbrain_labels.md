@@ -598,6 +598,15 @@ plot. To do this, `ggbrain` provides `geom_region_text`,
 `geom_region_text_repel`, `geom_region_label`, and
 `geom_region_label_repel`.
 
+All four functions take an image name followed by `aes()`. For example,
+`aes(label = custom_label, color = dan_group)` prints each parcel’s
+custom name in the color of its group. Parcels with the same name or
+color keep separate positions. Missing and empty labels are omitted.
+Only regions with visible labels that meet `min_px` contribute to the
+shared text color scale. To give every label the same color, set
+`color = "black"` outside `aes()`. For a boxed label, `fill = "white"`
+sets its background.
+
 The `text` versus `label` distinction matches ggplot2, such that “label”
 annotations have a rectangle behind them while “text” annotations do
 not.
@@ -615,7 +624,7 @@ data.frame. Let’s use the MNI_Glasser_HCP_v1.0 labels.
 ``` r
 
 ann <- abspe_gg +
-  geom_region_label(image = "atlas", label_column = "MNI_Glasser_HCP_v1.0", size = 3, color = "black")
+  geom_region_label("atlas", aes(label = MNI_Glasser_HCP_v1.0), size = 3, color = "black")
 
 plot(ann)
 ```
@@ -639,12 +648,17 @@ visualization than the long labels.
 | L_Area_2                        | AIPa         |
 | L_Area_2                        | pAIPa        |
 
+The outlines use the Dark2 palette for all three groups. Apply the same
+palette and group order to the label text across panels with patchwork’s
+`&` operator. The outline legend already identifies the groups.
+
 ``` r
 
 ann <- abspe_gg +
-  geom_region_label(image = "atlas", label_column = "custom_label", size = 3, color = "black")
+  geom_region_label("atlas", aes(label = custom_label, color = dan_group), size = 3,
+                    show.legend = FALSE)
 
-plot(ann)
+render(ann) & scale_color_brewer(palette = "Dark2", limits = c("MT+", "PPC", "Premotor"))
 ```
 
 ![](ggbrain_labels_files/figure-html/unnamed-chunk-20-1.png)

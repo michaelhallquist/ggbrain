@@ -64,7 +64,8 @@ create a new ggbrain_panel object
       base_size = NULL,
       clip = NULL,
       pixel_aspect = 1,
-      base_theme = NULL
+      base_theme = NULL,
+      label_color_scale = NULL
     )
 
 #### Arguments
@@ -139,6 +140,10 @@ create a new ggbrain_panel object
 
   Optional base theme shared by panels with the same font size. Defaults
   to `theme_void(base_size = base_size)`.
+
+- `label_color_scale`:
+
+  Optional ggplot2 color scale shared by region labels across panels.
 
 ------------------------------------------------------------------------
 

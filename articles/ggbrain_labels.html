@@ -626,6 +626,15 @@ the plot. To do this, <code>ggbrain</code> provides
 <code>geom_region_text</code>, <code>geom_region_text_repel</code>,
 <code>geom_region_label</code>, and
 <code>geom_region_label_repel</code>.</p>
+<p>All four functions take an image name followed by <code>aes()</code>.
+For example, <code>aes(label = custom_label, color = dan_group)</code>
+prints each parcel’s custom name in the color of its group. Parcels with
+the same name or color keep separate positions. Missing and empty labels
+are omitted. Only regions with visible labels that meet
+<code>min_px</code> contribute to the shared text color scale. To give
+every label the same color, set <code>color = "black"</code> outside
+<code>aes()</code>. For a boxed label, <code>fill = "white"</code> sets
+its background.</p>
 <p>The <code>text</code> versus <code>label</code> distinction matches
 ggplot2, such that “label” annotations have a rectangle behind them
 while “text” annotations do not.</p>
@@ -640,7 +649,7 @@ Premotor. These labels already exist in our
 MNI_Glasser_HCP_v1.0 labels.</p>
 <div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ann</span> <span class="op">&lt;-</span> <span class="va">abspe_gg</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/geom_region_label.html">geom_region_label</a></span><span class="op">(</span>image <span class="op">=</span> <span class="st">"atlas"</span>, label_column <span class="op">=</span> <span class="st">"MNI_Glasser_HCP_v1.0"</span>, size <span class="op">=</span> <span class="fl">3</span>, color <span class="op">=</span> <span class="st">"black"</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/geom_region_label.html">geom_region_label</a></span><span class="op">(</span><span class="st">"atlas"</span>, <span class="fu">aes</span><span class="op">(</span>label <span class="op">=</span> <span class="va">MNI_Glasser_HCP_v1.0</span><span class="op">)</span>, size <span class="op">=</span> <span class="fl">3</span>, color <span class="op">=</span> <span class="st">"black"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">ann</span><span class="op">)</span></span></code></pre></div>
 <p><img src="ggbrain_labels_files/figure-html/unnamed-chunk-18-1.png" class="r-plt" alt="" width="672"></p>
@@ -683,11 +692,16 @@ visualization than the long labels.</p>
 </tr>
 </tbody>
 </table>
+<p>The outlines use the Dark2 palette for all three groups. Apply the
+same palette and group order to the label text across panels with
+patchwork’s <code>&amp;</code> operator. The outline legend already
+identifies the groups.</p>
 <div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ann</span> <span class="op">&lt;-</span> <span class="va">abspe_gg</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/geom_region_label.html">geom_region_label</a></span><span class="op">(</span>image <span class="op">=</span> <span class="st">"atlas"</span>, label_column <span class="op">=</span> <span class="st">"custom_label"</span>, size <span class="op">=</span> <span class="fl">3</span>, color <span class="op">=</span> <span class="st">"black"</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/geom_region_label.html">geom_region_label</a></span><span class="op">(</span><span class="st">"atlas"</span>, <span class="fu">aes</span><span class="op">(</span>label <span class="op">=</span> <span class="va">custom_label</span>, color <span class="op">=</span> <span class="va">dan_group</span><span class="op">)</span>, size <span class="op">=</span> <span class="fl">3</span>,</span>
+<span>                    show.legend <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">ann</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="../reference/render.html">render</a></span><span class="op">(</span><span class="va">ann</span><span class="op">)</span> <span class="op">&amp;</span> <span class="fu">scale_color_brewer</span><span class="op">(</span>palette <span class="op">=</span> <span class="st">"Dark2"</span>, limits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"MT+"</span>, <span class="st">"PPC"</span>, <span class="st">"Premotor"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><img src="ggbrain_labels_files/figure-html/unnamed-chunk-20-1.png" class="r-plt" alt="" width="672"></p>
 <div class="section level3">
 <h3 id="when-a-label-hides-another-regions-leader-line">When a label hides another region’s leader line<a class="anchor" aria-label="anchor" href="#when-a-label-hides-another-regions-leader-line"></a>

@@ -799,9 +799,10 @@ prediction-error statistic has <span class="math inline">\(|z| &gt;
 </h3>
 <p><code>geom_brain("regions")</code> assigns a discrete color to each
 cluster. Map <code>cluster_label</code> to include the voxel count in
-the legend, or use it as the <code>label_column</code> of a region label
-layer. This example filters membership to the three largest clusters
-before drawing. The same filter can be reused by several layers.</p>
+the legend, or print it with
+<code>geom_region_text("regions", aes(label = cluster_label, color = side))</code>.
+This example filters membership to the three largest clusters before
+drawing. The same filter can be reused by several layers.</p>
 <div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">categorical</span> <span class="op">&lt;-</span> <span class="va">analysis</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/define.html">define</a></span><span class="op">(</span><span class="va">top3</span> <span class="op">:=</span> <span class="va">regions</span><span class="op">[</span><span class="va">regions.rank</span> <span class="op">&lt;=</span> <span class="fl">3</span><span class="op">]</span><span class="op">)</span> <span class="op">+</span></span>

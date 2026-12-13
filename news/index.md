@@ -2,6 +2,13 @@
 
 ## ggbrain 1.0 (28Nov2026)
 
+- Breaking change. Region text and boxed labels, including both repelled
+  variants, accept `aes(label = ..., color = ...)` as their second
+  argument. Label and color expressions use one row per region on each
+  slice. A fixed text color can still be set outside `aes()`. Replace
+  `label_column = "region"` or a positional `"region"` with
+  `aes(label = region)`. Omitting the mapping uses the `label` column.
+
 - [`geom_outline()`](https://michaelhallquist.github.io/ggbrain/reference/geom_outline.md)
   takes a mapping as its second argument. Use `color`,
   `aes(color = ...)` and `color_scale = scale_color_*()` in place of

@@ -7,7 +7,7 @@ Place repelled text beside labeled regions on a slice
 ``` r
 geom_region_text_repel(
   image,
-  label_column = "label",
+  mapping = NULL,
   min_px = 1L,
   ...,
   avoid_leader_lines = FALSE
@@ -21,9 +21,13 @@ geom_region_text_repel(
   The name of the image within the underlying ggbrain_slices object that
   contains the labeled data positions
 
-- label_column:
+- mapping:
 
-  The column name name for the labels to use within the slice data
+  A [`ggplot2::aes()`](https://ggplot2.tidyverse.org/reference/aes.html)
+  mapping. The default uses the column named `label`. Map `label` and
+  optional `color` to columns or expressions in the region table (one
+  row per region on each slice). A fixed `color` belongs outside
+  `aes()`. Mapped colors share a scale across the displayed slices.
 
 - min_px:
 
