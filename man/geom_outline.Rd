@@ -33,7 +33,9 @@ Can be a simple image name (e.g., 'underlay') or a contrast string (e.g., \code{
 \item{mapping}{A \code{\link[ggplot2:aes]{ggplot2::aes()}} mapping for \code{group} and \code{color}. Pixels with
 the same group form a region on each slice. With no explicit group, a discrete
 color groups pixels by category. A continuous color requires an explicit group.
-Each group must have one color value per slice. Missing groups are omitted.}
+Each group must have one color value per slice. Missing groups are omitted.
+Both mappings can use layer columns, aligned images, or named contrasts.
+The default legend title uses the explicit layer name or the color expression.}
 
 \item{name}{the name of this layer, used for referencing in layer and panel modifications}
 
@@ -44,7 +46,8 @@ Each group must have one color value per slice. Missing groups are omitted.}
 
 \item{size}{the size of outlines to be drawn in pixel units. Default: 1}
 
-\item{limits}{if provided, sets the upper and lower bounds on the scale}
+\item{limits}{Numeric bounds for a continuous scale or category names in the
+desired order for a discrete scale.}
 
 \item{breaks}{if provided, a function to draw the breaks on the color scale}
 

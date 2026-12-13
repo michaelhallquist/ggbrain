@@ -313,7 +313,6 @@ ggbrain_plot <- R6::R6Class(
           l_obj <- layers[[li]]
           source_data <- first_slice[[l_obj$source]]
           cat_col <- attr(source_data, "categorical_fill_column")
-          fill_mapping <- l_obj$mapping$fill
 
           if (is.null(l_obj$fill) &&
               isTRUE(l_obj$default_fill) &&
@@ -393,9 +392,9 @@ ggbrain_plot <- R6::R6Class(
           unique(panel$data[[panel$fill_column]])
         })
 
-        all_discrete <- !outline && all(vapply(by_slice, is_discrete_colour, logical(1)))
-        all_untyped_na <- all(vapply(by_slice, is_untyped_na, logical(1)))
-        if (all_discrete && !(all_untyped_na && inherits(layer$fill_scale, "ScaleContinuous"))) {
+        # An empty first slice cannot determine the scale type for a montage.
+        discrete <- all(vapply(panels, function(panel) panel$categorical_fill, logical(1)))
+        if (!outline && discrete) {
           declared <- attr(slice_df$slice_data[[1L]][[layer$source]], "categorical_fill_levels")
           if (is.null(declared) || !identical(panels[[1L]]$fill_column, "label")) {
             declared <- shared_fill_levels(by_slice)
@@ -403,7 +402,7 @@ ggbrain_plot <- R6::R6Class(
           for (panel in panels) panel$set_fill_levels(declared)
           next
         }
-        if (outline && is_discrete_colour(by_slice[[1L]])) {
+        if (outline && discrete) {
           scale <- layer$fill_scale %||% ggplot2::scale_fill_brewer(palette = "Set3")
           scale$na.translate <- FALSE
           for (v in by_slice) scale$train(v)

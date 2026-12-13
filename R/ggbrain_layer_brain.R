@@ -2,6 +2,8 @@ is_untyped_na <- function(x) is.logical(x) && all(is.na(x))
 
 # Preserve explicit factor order, including levels absent from a slice.
 shared_fill_levels <- function(values) {
+  values <- Filter(Negate(is_untyped_na), values)
+  if (!length(values)) return(character())
   if (all(vapply(values, is.factor, logical(1)))) {
     return(levels(unlist(values, use.names = FALSE)))
   }
@@ -40,13 +42,17 @@ ggbrain_layer_brain <- R6::R6Class(
       }
       if (length(values) != nrow(data)) values <- rep(values, nrow(data))
       if (anyNA(data$value) && !identical(values, data$value)) values[is.na(data$value)] <- NA
+      values <- private$resolve_missing(values)
       if (is_asis) values <- I(values)
+      discrete <- is_asis || is_discrete_colour(values)
+      private$check_limit_type(private$pvt_limits, discrete)
+      if (!private$pvt_default_scale && !is.null(private$pvt_fill_scale) &&
+          discrete != inherits(private$pvt_fill_scale, "ScaleDiscrete")) {
+        stop("Mapped fill and fill_scale must both be continuous or both be discrete.", call. = FALSE)
+      }
       values
     },
     store_fill = function(values) {
-      if (is_untyped_na(values) && inherits(private$pvt_fill_scale, "ScaleContinuous")) {
-        values <- as.numeric(values)
-      }
       is_asis <- inherits(values, "AsIs")
       expr <- rlang::get_expr(private$pvt_mapping$fill)
       column <- if (rlang::is_symbol(expr)) rlang::as_string(expr)
@@ -165,6 +171,7 @@ ggbrain_layer_brain <- R6::R6Class(
       }
       private$pvt_mapping <- value
       private$pvt_default_fill <- default_fill
+      private$refresh_scale_name()
       private$pvt_alpha_column <- if (mapped_alpha) ".ggbrain_alpha"
       if (!self$is_empty()) {
         private$store_fill(fill)

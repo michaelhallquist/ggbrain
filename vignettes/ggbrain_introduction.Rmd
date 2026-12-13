@@ -262,6 +262,12 @@ displayed values to fill color.
 -   `geom_brain("overlay", aes(alpha = confidence), fill = "navy")` draws a single color with varying opacity when `confidence` ranges from 0 to 1.
 -   `geom_brain("atlas", aes(fill = beta / se), alpha = 0.7)` combines two columns from an atlas lookup table and gives every parcel the same opacity.
 
+For a logical contrast such as `define(mask := z > 3)`, `geom_brain("mask")`
+draws only the pixels above the threshold. Use `geom_brain("mask", aes(fill = value))`
+to give both `TRUE` and `FALSE` their own colors. For a categorical contrast,
+omitting the mapping selects the category labels and explicitly mapping
+`value` selects the numeric codes.
+
 Map each aesthetic inside `aes()` or set it outside. Supplying both forms for
 the same aesthetic raises an error. Use `geom_outline()` for stroke color.
 Set `interpolate = TRUE` to smooth the raster when drawing it and

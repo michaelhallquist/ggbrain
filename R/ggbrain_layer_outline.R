@@ -59,7 +59,7 @@ ggbrain_layer_outline <- R6::R6Class(
 
     validate_layer = function() {
       if (!is.null(private$pvt_mapping$colour)) {
-        private$pvt_data$.ggbrain_colour <- mapped_fill_values(self, private$pvt_data)
+        private$pvt_data$.ggbrain_colour <- private$resolve_missing(mapped_fill_values(self, private$pvt_data))
         private$pvt_categorical_fill <- is_discrete_colour(private$pvt_data$.ggbrain_colour)
       }
       super$validate_layer()
@@ -176,6 +176,7 @@ ggbrain_layer_outline <- R6::R6Class(
       if (length(unknown)) stop("Unsupported outline aesthetic: ", paste(unknown, collapse = ", "),
                                 ". Use aes(group = ..., color = ...).", call. = FALSE)
       private$pvt_mapping <- value
+      private$refresh_scale_name()
       private$pvt_fill_column <- if (!is.null(value$colour)) ".ggbrain_colour"
       if (!is.null(value$colour)) {
         private$pvt_fill <- NULL
@@ -295,9 +296,8 @@ ggbrain_layer_outline <- R6::R6Class(
         stop("Choose either a fixed color or aes(color = ...).", call. = FALSE)
       }
       if (!is.null(colour)) self$colour <- colour
+      if (!is.null(mapping)) self$mapping <- mapping
       if (!is.null(colour_scale)) self$colour_scale <- colour_scale
-
-      if (!is.null(mapping)) self$mapping <- mapping # aesthetic mapping
       if (!is.null(size)) self$size <- size
       
       if (!is.null(dil_ero)) self$dil_ero <- dil_ero

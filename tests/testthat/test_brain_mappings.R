@@ -264,3 +264,72 @@ test_that("legend titles, swatches, validation, discrete limits and outline pari
   expect_equal(out_scale$get_limits(), c(10, 30))
   expect_identical(out_scale$name, "other")
 })
+
+test_that("an empty leading slice honors numeric limits and continuous outline mappings", {
+  img <- RNifti::asNifti(array(1:8, c(2, 2, 2)))
+  base <- ggbrain() + images(list(stat = img)) + slices(c("k=1", "k=2"))
+  for (unify in c(TRUE, FALSE)) {
+    fill <- render(base + geom_brain("stat", ggplot2::aes(fill = ifelse(value > 4, value, NA)),
+                                     limits = c(0, 8), unify_scales = unify))
+    for (i in 1:2) {
+      sc <- ggplot2::ggplot_build(fill[[i]])$plot$scales$get_scales("fill")
+      expect_s3_class(sc, "ScaleContinuous")
+      expect_equal(sc$get_limits(), c(0, 8))
+    }
+  }
+  ordered_fill <- ggplot2::aes(fill = if (max(value) < 5) NA else factor(value, levels = 8:5))
+  categories <- render(base + geom_brain("stat", ordered_fill))
+  for (i in 1:2) {
+    scale <- ggplot2::ggplot_build(categories[[i]])$plot$scales$get_scales("fill")
+    expect_identical(scale$get_limits(), as.character(8:5))
+  }
+  mapping <- ggplot2::aes(group = value, color = ifelse(value > 4, value, NA))
+  outline <- render(base + geom_outline("stat", mapping))
+  expect_equal(ggplot2::ggplot_build(outline[[2]])$plot$scales$get_scales("fill")$get_limits(), c(5, 8))
+  bounded <- render(base + geom_outline("stat", mapping, limits = c(0, 8)))
+  expect_equal(ggplot2::ggplot_build(bounded[[2]])$plot$scales$get_scales("fill")$get_limits(), c(0, 8))
+})
+
+test_that("automatic titles follow the mapping and explicit scale titles take precedence", {
+  outline <- ggbrain_layer_outline$new(definition = "atlas", mapping = ggplot2::aes(color = region),
+                                       color_scale = ggplot2::scale_color_brewer())
+  expect_identical(outline$color_scale$name, "region")
+  d <- expand.grid(dim1 = 1:2, dim2 = 1:2)
+  d$value <- 1:4
+  for (title in list(ggplot2::waiver(), "Estimate", NULL)) {
+    layer <- ggbrain_layer_brain$new(definition = "stat", data = d, mapping = ggplot2::aes(fill = value),
+                                     fill_scale = ggplot2::scale_fill_gradient(name = title))
+    layer$mapping <- ggplot2::aes(fill = abs(value))
+    expected <- if (inherits(title, "waiver")) "abs(value)" else title
+    expect_identical(ggplot2::ggplot_build(layer$plot())$plot$scales$get_scales("fill")$name, expected)
+  }
+  expect_error(geom_brain("   "), "definition")
+  expect_error(geom_brain(ggplot2::aes(fill = value)), 'geom_brain("image", aes(...))', fixed = TRUE)
+})
+
+test_that("failed mapping and limit changes preserve a usable layer", {
+  d <- expand.grid(dim1 = 1:2, dim2 = 1:2)
+  d$value <- 1:4
+  d$group <- rep(c("A", "B"), 2)
+  layer <- ggbrain_layer_brain$new(definition = "stat", data = d, limits = c(0, 5))
+  before <- ggplot2::ggplot_build(layer$plot())$data
+  expect_error(layer$mapping <- ggplot2::aes(fill = group), "Numeric limits")
+  expect_error(layer$set_limits(c("A", "B")), "Character limits")
+  expect_error(layer$fill_scale <- ggplot2::scale_fill_hue(), "Numeric limits")
+  expect_true(layer$default_fill)
+  expect_identical(ggplot2::ggplot_build(layer$plot())$data, before)
+  layer$mapping <- ggplot2::aes(fill = 2 * value)
+  expect_equal(layer$fill_scale$get_limits(), c(0, 5))
+
+  explicit <- ggbrain_layer_brain$new(definition = "stat", data = d, fill_scale = ggplot2::scale_fill_gradient())
+  expect_error(explicit$mapping <- ggplot2::aes(fill = group), "fill_scale")
+  expect_true(explicit$default_fill)
+})
+
+test_that("raster column names do not collide with aligned image names", {
+  img <- RNifti::asNifti(array(1:8, c(2, 2, 2)))
+  g <- ggbrain() + images(list(stat = img, value1 = img)) + slices("k=1") +
+    geom_brain("stat", ggplot2::aes(fill = value + value1))
+  built <- ggplot2::ggplot_build(render(g)[[1]])
+  expect_equal(built$plot$scales$get_scales("fill")$get_limits(), c(2, 8))
+})

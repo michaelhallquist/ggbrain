@@ -349,6 +349,9 @@ define <- function(contrasts = NULL) {
 #'   environment. Layer columns take precedence over image names. Aligned images
 #'   retain measured zeros and named contrasts retain their masks.
 #'   Fill defaults to `value` or the category labels of a categorical contrast.
+#'   A logical mask displays only its true pixels by default. Explicitly mapping
+#'   `aes(fill = value)` shows both logical values or the numeric codes of a
+#'   categorical contrast.
 #'   Numeric results use a continuous scale. Character, logical and factor results
 #'   use a discrete scale. Wrap literal colors in [I()] (for example, `aes(fill = I(color))`)
 #'   to use an identity scale. Missing source pixels remain transparent.
@@ -433,11 +436,14 @@ geom_brain <- function(definition = NULL, mapping = NULL, name = NULL, fill = NU
 #'   the same group form a region on each slice. With no explicit group, a discrete
 #'   color groups pixels by category. A continuous color requires an explicit group.
 #'   Each group must have one color value per slice. Missing groups are omitted.
+#'   Both mappings can use layer columns, aligned images, or named contrasts.
+#'   The default legend title uses the explicit layer name or the color expression.
 #' @param color Fixed stroke color. Defaults to cyan when color is unmapped.
 #' @param color_scale A layer-local ggplot2 color scale, such as
 #'   [ggplot2::scale_color_manual()], [scale_color_lut()], or [scale_color_bisided()].
 #' @param size the size of outlines to be drawn in pixel units. Default: 1
-#' @param limits if provided, sets the upper and lower bounds on the scale
+#' @param limits Numeric bounds for a continuous scale or category names in the
+#'   desired order for a discrete scale.
 #' @param breaks if provided, a function to draw the breaks on the color scale
 #' @param show_legend if TRUE, show the stroke color scale in the plot legend
 #' @param interpolate retained for the common raster layer interface. Boundary pixels are drawn as tiles.

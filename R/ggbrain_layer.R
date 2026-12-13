@@ -97,6 +97,7 @@ ggbrain_layer <- R6::R6Class(
 
     pvt_fill_column = NULL, # the column within pvt_data containing the values to be mapped to the fill aesthetic in geom_raster
     pvt_default_scale = FALSE,
+    pvt_default_title = FALSE,
     pvt_fill_scale = NULL, # a ggplot2 scale_fill* object for the layer fill
     pvt_limits = NULL, # user-supplied data-space limits to apply to fill_scale
     pvt_breaks = NULL, # user-supplied breaks to apply to fill_scale
@@ -333,7 +334,9 @@ ggbrain_layer <- R6::R6Class(
       if (!is.null(fill_scale)) {
         # mapped fill layer -- for the multiple fill scale approach to work, column names need to be unique across layers (value1, value2, etc.)
         new_val <- paste0("value", n_layers + 1L)
-        df <- df %>% dplyr::rename(!!new_val := !!value_col)
+        # The lookup table or an aligned image may already supply value1, value2, ...
+        new_val <- make.unique(c(names(df), new_val))[ncol(df) + 1L]
+        names(df)[match(value_col, names(df))] <- new_val
         if (n_layers > 0L) {
           # if there is already a layer, we need to create a new slot for a fill aesthetic
           gg <- gg + ggnewscale::new_scale_fill()
@@ -454,15 +457,43 @@ ggbrain_layer <- R6::R6Class(
       self$name
     },
 
+    refresh_scale_name = function() {
+      if (!private$pvt_default_title || is.null(private$pvt_fill_scale)) return(invisible(NULL))
+      private$pvt_fill_scale$name <- private$default_scale_name()
+      if (private$pvt_bisided) private$pvt_fill_scale$pos_scale$name <- private$pvt_fill_scale$name
+    },
+
+    check_limit_type = function(limits, discrete) {
+      if (is.null(limits)) return(invisible(NULL))
+      if (discrete && is.numeric(limits)) {
+        stop("Numeric limits cannot be applied to a discrete fill scale. Supply category names or a continuous fill mapping.",
+             call. = FALSE)
+      }
+      if (!discrete && is.character(limits)) {
+        stop("Character limits cannot be applied to a continuous fill scale. Supply a 2-element numeric vector.",
+             call. = FALSE)
+      }
+    },
+
+    # ifelse() can return logical NA on an entire slice of a numeric mapping.
+    resolve_missing = function(values) {
+      if (is_untyped_na(values) && (is.numeric(private$pvt_limits) ||
+          inherits(private$pvt_fill_scale, "ScaleContinuous"))) return(as.numeric(values))
+      values
+    },
+
     set_scale = function(value) {
-      private$pvt_default_scale <- FALSE
       if (is.null(value)) {
+        private$pvt_default_scale <- FALSE
+        private$pvt_default_title <- FALSE
+        private$pvt_bisided <- FALSE
         private$pvt_fill_scale <- NULL # reset
       } else if (checkmate::test_class(value, "Scale")) {
         stopifnot(value$aesthetics == "fill")
         if (inherits(self, "ggbrain_layer_brain") && !is.null(private$pvt_fill)) {
           stop("Supply either a fixed fill or fill_scale.", call. = FALSE)
         }
+        private$check_limit_type(private$pvt_limits, inherits(value, "ScaleDiscrete"))
         value <- clone_fill_scale(value)
 
         # make sure that NAs are always drawn as transparent
@@ -471,10 +502,10 @@ ggbrain_layer <- R6::R6Class(
           value$na.value <- "transparent"
         }
 
-        # default color scale to explicit layer name, mapped expression, or definition
-        if (is.null(value$name) || inherits(value$name, "waiver")) {
-          value$name <- private$default_scale_name()
-        }
+        # ggplot2 uses waiver() for automatic titles and NULL to suppress them.
+        private$pvt_default_scale <- FALSE
+        private$pvt_default_title <- is_waiver(value$name)
+        if (private$pvt_default_title) value$name <- private$default_scale_name()
 
         if (inherits(value, "ScaleBisided")) {
           private$pvt_bisided <- TRUE # flag this layer as bisided
@@ -621,6 +652,7 @@ ggbrain_layer <- R6::R6Class(
         checkmate::assert_string(value)
         private$pvt_name <- value
         private$pvt_explicit_name <- TRUE
+        private$refresh_scale_name()
       }
     },
 
@@ -857,31 +889,19 @@ ggbrain_layer <- R6::R6Class(
       fill_holes = NULL, remove_specks = NULL, trim_threads = NULL, data = NULL) {
 
       if (inherits(definition, "uneval")) {
-        geom_name <- if (inherits(self, "ggbrain_layer_outline")) "geom_outline()" else "geom_brain()"
-        stop("The first argument to ", geom_name, " must be a layer definition string, not aes(). Pass mapping as the second argument: ",
-             geom_name, '(\"image\", aes(...)).', call. = FALSE)
+        geom_name <- if (inherits(self, "ggbrain_layer_outline")) "geom_outline" else "geom_brain"
+        stop("Pass a layer definition first and aes() as the second argument, e.g. ",
+             geom_name, '("image", aes(...)).', call. = FALSE)
       }
-      if (!checkmate::test_string(definition, min.chars = 1L)) {
+      if (!checkmate::test_string(definition) || !nzchar(trimws(definition))) {
         stop("definition must be a non-empty character string naming an image or contrast.", call. = FALSE)
       }
 
-      # if name is NULL, see if layer is named through the definition field using <name> := <value>
       split_name <- contrast_split(definition, no_name = "")$name
       explicit_name <- !is.null(name) || nzchar(split_name)
       if (is.null(name)) {
         # look at definition and use the name before := as layer name if available. Otherwise, use "layer".
         name <- if (nzchar(split_name)) split_name else "layer"
-      }
-      if (!is.null(limits)) {
-        if (is.numeric(limits)) {
-          checkmate::assert_numeric(limits, len = 2L, any.missing = TRUE)
-        } else if (is.character(limits) || is.factor(limits)) {
-          limits <- as.character(limits)
-          checkmate::assert_character(limits, min.len = 1L, any.missing = FALSE)
-        } else {
-          stop("limits must be a 2-element numeric vector (for continuous scales) or a character vector of category names (for discrete scales).",
-               call. = FALSE)
-        }
       }
       checkmate::assert_logical(interpolate, len=1L, null.ok = TRUE)
 
@@ -911,29 +931,20 @@ ggbrain_layer <- R6::R6Class(
     #' @param transformed logical; if TRUE, \code{limits} are already in transformed scale space. Default: FALSE.
     set_limits = function(limits, transformed = FALSE) {
       checkmate::assert_flag(transformed)
-      if (is.character(limits) || is.factor(limits)) {
-        limits <- as.character(limits)
+      if (is.factor(limits)) limits <- as.character(limits)
+      if (is.character(limits)) {
         checkmate::assert_character(limits, min.len = 1L, any.missing = FALSE)
-        if (!transformed) {
-          private$pvt_limits <- limits
-        }
-        if (checkmate::test_class(private$pvt_fill_scale, "Scale")) {
-          if (!inherits(private$pvt_fill_scale, "ScaleDiscrete")) {
-            stop("Character limits cannot be applied to a continuous fill scale. Supply a 2-element numeric vector.",
-                 call. = FALSE)
-          }
+      } else {
+        checkmate::assert_numeric(limits, len = 2L, any.missing = TRUE)
+      }
+      if (!is.null(private$pvt_fill_scale)) {
+        private$check_limit_type(limits, inherits(private$pvt_fill_scale, "ScaleDiscrete"))
+      }
+      if (!transformed) private$pvt_limits <- limits
+      if (!is.null(private$pvt_fill_scale)) {
+        if (is.character(limits)) {
           private$pvt_fill_scale$limits <- limits
-        }
-        return(self)
-      }
-      checkmate::assert_numeric(limits, len = 2L, any.missing = TRUE)
-      if (!transformed) {
-        private$pvt_limits <- limits
-      }
-      if (checkmate::test_class(private$pvt_fill_scale, "Scale")) {
-        if (inherits(private$pvt_fill_scale, "ScaleDiscrete")) {
-          stop("Numeric limits cannot be applied to a discrete fill scale. Supply category names or a continuous fill mapping.",
-               call. = FALSE)
+          return(self)
         }
         if (isTRUE(private$pvt_bisided)) {
           pos_scale <- private$pvt_fill_scale$pos_scale

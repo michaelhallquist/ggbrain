@@ -35,6 +35,9 @@ aligned images, named contrasts, or variables and functions from the calling
 environment. Layer columns take precedence over image names. Aligned images
 retain measured zeros and named contrasts retain their masks.
 Fill defaults to \code{value} or the category labels of a categorical contrast.
+A logical mask displays only its true pixels by default. Explicitly mapping
+\code{aes(fill = value)} shows both logical values or the numeric codes of a
+categorical contrast.
 Numeric results use a continuous scale. Character, logical and factor results
 use a discrete scale. Wrap literal colors in \code{\link[=I]{I()}} (for example, \code{aes(fill = I(color))})
 to use an identity scale. Missing source pixels remain transparent.
