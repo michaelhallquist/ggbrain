@@ -36,19 +36,24 @@ environment. Layer columns take precedence over image names. Aligned images
 retain measured zeros and named contrasts retain their masks.
 Fill defaults to \code{value} or the category labels of a categorical contrast.
 Numeric results use a continuous scale. Character, logical and factor results
-use a discrete scale. Missing source pixels remain transparent.
+use a discrete scale. Wrap literal colors in \code{\link[=I]{I()}} (for example, \code{aes(fill = I(color))})
+to use an identity scale. Missing source pixels remain transparent.
 Mapped alpha must be numeric and between 0 and 1 unless you set \code{alpha_cutoff}.
 Set a constant color or opacity outside \code{aes()}. Each aesthetic can be
 either mapped or fixed. Use \code{\link[=geom_outline]{geom_outline()}} to map stroke color.}
 
-\item{name}{the name of this layer, used for referencing in layer and panel modifications}
+\item{name}{the name of this layer, used for referencing in layer and panel modifications
+and as the default fill legend title when supplied. Otherwise the fill legend defaults to
+the mapped expression or layer definition.}
 
 \item{fill}{A character string indicating the color used to fill all non-NA pixels in this layer. This is used to set
-the fill color, in distinction to color mapping: \code{mapping=aes(fill=<variable>)}.}
+the fill color, in distinction to color mapping via \code{aes(fill = <variable>)}.}
 
-\item{fill_scale}{a ggplot scale_fill_* object used for mapping the fill column to the color of pixels in this layer.}
+\item{fill_scale}{a ggplot scale_fill_* object used for mapping the fill column to the color of pixels in this layer.
+Cannot be combined with a fixed \code{fill}.}
 
-\item{limits}{if provided, sets the upper and lower bounds on the scale}
+\item{limits}{if provided, sets the scale limits: a 2-element numeric vector (allowing \code{NA} for automatic bounds)
+for continuous scales, or a character vector of category names for discrete scales}
 
 \item{breaks}{if provided, a function to draw the breaks on the fill scale}
 
@@ -58,10 +63,10 @@ the fill color, in distinction to color mapping: \code{mapping=aes(fill=<variabl
 
 \item{unify_scales}{if TRUE, when this layer is reused across panels, unify the scales to match}
 
-\item{alpha}{a number between 0 and 1 that sets the alpha transparency of this layer. Default: 1}
+\item{alpha}{an optional number between 0 and 1 that sets a fixed alpha transparency for this layer.
+Defaults to \code{NULL} (fully opaque). Cannot be combined with \code{aes(alpha = ...)} or \code{alpha_cutoff}.}
 
-\item{blur_edge}{the standard deviation (sigma) of a Gaussian kernel applied to the edge of this layer to
-smooth it. This makes the layer less jagged in appearance and is akin to antialiasing.}
+\item{blur_edge}{retained for the common raster layer interface. Edge blurring is applied only by \code{\link[=geom_outline]{geom_outline()}}.}
 
 \item{fill_holes}{An optional positive integer specifying the size of holes (in pixels) inside clusters
 to be filled by nearest neighbor imputation. Default: 0.}

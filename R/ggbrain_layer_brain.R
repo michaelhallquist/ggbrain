@@ -1,3 +1,5 @@
+is_untyped_na <- function(x) is.logical(x) && all(is.na(x))
+
 # Preserve explicit factor order, including levels absent from a slice.
 shared_fill_levels <- function(values) {
   if (all(vapply(values, is.factor, logical(1)))) {
@@ -21,6 +23,7 @@ ggbrain_layer_brain <- R6::R6Class(
   private = list(
     alpha_cutoff = NULL,
     alpha_power = 2,
+    pvt_default_fill = FALSE,
     threshold_opacity = function(statistic) {
       pmin(1, abs(statistic) / private$alpha_cutoff)^private$alpha_power
     },
@@ -29,6 +32,7 @@ ggbrain_layer_brain <- R6::R6Class(
     map_fill = function(data, expr) {
       if (is.null(expr)) return(NULL)
       values <- rlang::eval_tidy(expr, data)
+      is_asis <- inherits(values, "AsIs")
       if (!is.null(dim(values)) || !(is.numeric(values) || is_discrete_colour(values)) ||
           !length(values) %in% c(1L, nrow(data))) {
         stop("Mapped fill must return a numeric, character, factor or logical vector with one value per pixel or one constant value.",
@@ -36,9 +40,14 @@ ggbrain_layer_brain <- R6::R6Class(
       }
       if (length(values) != nrow(data)) values <- rep(values, nrow(data))
       if (anyNA(data$value) && !identical(values, data$value)) values[is.na(data$value)] <- NA
+      if (is_asis) values <- I(values)
       values
     },
     store_fill = function(values) {
+      if (is_untyped_na(values) && inherits(private$pvt_fill_scale, "ScaleContinuous")) {
+        values <- as.numeric(values)
+      }
+      is_asis <- inherits(values, "AsIs")
       expr <- rlang::get_expr(private$pvt_mapping$fill)
       column <- if (rlang::is_symbol(expr)) rlang::as_string(expr)
       # Raster drawing renames its fill column. Keep both coordinates available.
@@ -48,7 +57,8 @@ ggbrain_layer_brain <- R6::R6Class(
         private$pvt_data[[column]] <- values
       }
       private$pvt_fill_column <- column
-      private$pvt_categorical_fill <- is_discrete_colour(values)
+      private$pvt_identity_fill <- is_asis
+      private$pvt_categorical_fill <- !is_asis && is_discrete_colour(values)
       super$validate_layer()
     },
     validate_layer = function() {
@@ -82,18 +92,46 @@ ggbrain_layer_brain <- R6::R6Class(
   ),
   active = list(
     #' @field fill controls color of the filled in pixels for non-NA (valid) voxels. Note that this
-    #'   \strong{sets} the fill color, while the \code{mapping=aes(fill=<value>)} would \strong{map} the fill to a column
-    #'  in the data, consistent with ggplot2 logic.
+    #'   \strong{sets} the fill color, while \code{aes(fill = <value>)} \strong{maps} the fill to a column
+    #'   in the data, consistent with ggplot2 logic.
     fill = function(value) {
       if (missing(value)) {
         private$pvt_fill
       } else {
         checkmate::assert_string(value)
-        if (!is.null(private$pvt_mapping$fill)) stop("Supply either a fixed fill or aes(fill = ...).", call. = FALSE)
+        if (!is.null(private$pvt_mapping$fill) && !isTRUE(private$pvt_default_fill)) {
+          stop("Supply either a fixed fill or aes(fill = ...).", call. = FALSE)
+        }
+        if (!is.null(private$pvt_fill_scale) && !isTRUE(private$pvt_default_scale)) {
+          stop("Supply either a fixed fill or fill_scale.", call. = FALSE)
+        }
         private$pvt_fill <- value
+        private$pvt_mapping$fill <- NULL
+        private$pvt_default_fill <- FALSE
         private$pvt_has_fill <- TRUE
+        private$pvt_map_fill <- FALSE
+        private$pvt_categorical_fill <- FALSE
+        private$pvt_identity_fill <- FALSE
         private$pvt_fill_column <- NULL
+        if (isTRUE(private$pvt_default_scale)) {
+          private$pvt_fill_scale <- NULL
+          private$pvt_default_scale <- FALSE
+          private$pvt_bisided <- FALSE
+        }
+        if (!self$is_empty()) private$validate_layer()
       }
+    },
+
+    #' @field default_fill read-only logical indicating whether the fill mapping was filled in by default
+    default_fill = function(value) {
+      if (missing(value)) private$pvt_default_fill
+      else stop("Cannot set default_fill field", call. = FALSE)
+    },
+
+    #' @field identity_fill read-only logical indicating whether fill maps literal AsIs colors via `I()`
+    identity_fill = function(value) {
+      if (missing(value)) private$pvt_identity_fill
+      else stop("Cannot set identity_fill field", call. = FALSE)
     },
 
     #' @field mapping the ggplot2 aesthetic mapping between the data columns and the display
@@ -115,7 +153,8 @@ ggbrain_layer_brain <- R6::R6Class(
       if (mapped_alpha && !is.null(private$pvt_alpha)) {
         stop("Choose fixed alpha or voxelwise opacity.", call. = FALSE)
       }
-      if (is.null(value$fill) && is.null(private$pvt_fill)) {
+      default_fill <- is.null(value$fill) && is.null(private$pvt_fill)
+      if (default_fill) {
         value$fill <- ggplot2::aes(fill = value)$fill
       }
 
@@ -125,12 +164,14 @@ ggbrain_layer_brain <- R6::R6Class(
         opacity <- if (mapped_alpha) private$voxel_alpha(private$pvt_data, value$alpha, fill)
       }
       private$pvt_mapping <- value
+      private$pvt_default_fill <- default_fill
       private$pvt_alpha_column <- if (mapped_alpha) ".ggbrain_alpha"
       if (!self$is_empty()) {
-        changed_type <- private$pvt_categorical_fill != is_discrete_colour(fill)
         private$store_fill(fill)
         private$pvt_data[[".ggbrain_alpha"]] <- opacity
-        if (changed_type) private$set_default_scale()
+        if (isTRUE(private$pvt_default_scale) || is.null(private$pvt_fill_scale)) {
+          private$set_default_scale()
+        }
       }
     }
   ),
@@ -152,11 +193,10 @@ ggbrain_layer_brain <- R6::R6Class(
     #' @param alpha_power Positive, finite exponent for the fade below `alpha_cutoff`.
     #'   The default is 2 (quadratic). See [geom_brain()] for the opacity formula.
     #' @param fill A character string indicating the color used to fill all non-NA pixels in this layer. This is used in
-    #'   distinction to \code{mapping=aes(fill=<variable>)}.
+    #'   distinction to \code{aes(fill = <variable>)}.
     #' @param fill_scale a ggplot scale object used for mapping the value column as the fill color for the
     #'   layer.
-    #' @param blur_edge the standard deviation (sigma) of a Gaussian kernel applied to the edge of this layer to
-    #'   smooth it. This makes the layer less jagged in appearance and is akin to antialiasing.
+    #' @param blur_edge retained for the common raster layer interface. Edge blurring is applied only by [geom_outline()].
     #' @param fill_holes the size of holes (in pixels) inside clusters to be filled by nearest neighbor imputation prior to display
     #' @param remove_specks the size of specks (in pixels) to be removed from each slice prior to display
     #' @param trim_threads the minimum number of neighboring pixels (including diagonals) that must be present to keep a pixel
@@ -183,9 +223,8 @@ ggbrain_layer_brain <- R6::R6Class(
 
       # fill-specific initialization steps
       if (!is.null(fill)) self$fill <- fill # fixed fill
-      if (!is.null(fill_scale)) self$fill_scale <- fill_scale
-
       self$mapping <- mapping %||% ggplot2::aes()
+      if (!is.null(fill_scale)) self$fill_scale <- fill_scale
       if (!is.null(data)) self$data <- data
     },
 
@@ -219,9 +258,9 @@ ggbrain_layer_brain <- R6::R6Class(
       cutoff <- private$alpha_cutoff
       breaks <- c(0, 0.5, 1)
       labels <- breaks
-      title <- "Opacity"
+      expr <- private$pvt_mapping$alpha
+      title <- if (!is.null(expr)) rlang::as_label(expr) else "Opacity"
       if (!is.null(cutoff)) {
-        expr <- private$pvt_mapping$alpha
         fcol <- private$pvt_fill_column
         source <- if (!is.null(expr)) {
           rlang::as_label(expr)
@@ -236,8 +275,9 @@ ggbrain_layer_brain <- R6::R6Class(
         breaks <- private$threshold_opacity(magnitudes)
       }
       # Keep independent layers' alpha guides from merging and overprinting their swatches.
+      swatch_fill <- private$pvt_fill %||% "grey35"
       guide <- if (self$show_legend) {
-        ggplot2::guide_legend(order = length(gg$layers), override.aes = list(fill = "grey35"))
+        ggplot2::guide_legend(order = length(gg$layers), override.aes = list(fill = swatch_fill))
       } else "none"
       gg + ggplot2::scale_alpha_identity(name = title, limits = c(0, 1), breaks = breaks,
                                          labels = labels, guide = guide)

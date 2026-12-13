@@ -216,7 +216,7 @@ montage <- function(plane = NULL, n = 12, min = 0.1, max = 0.9, min_coord = NULL
 #' the mean of the entire volume, including background zeros. Changing the
 #' selected slices or [target_resolution()] does not change this threshold.
 #' Interpolation can still change displayed pixel values near a boundary.
-#' Aesthetic expressions inside `mapping = aes(fill = ..., alpha = ...)` are
+#' Aesthetic expressions inside `aes(fill = ..., alpha = ...)` are
 #' evaluated after display resampling on each extracted slice, so place
 #' nonlinear transforms (such as `abs(img1)`) in `define()` or a layer
 #' `definition` when they should operate on native voxels.
@@ -336,9 +336,12 @@ define <- function(contrasts = NULL) {
 #' @param definition a character string of the contrast or image definition used to define this layer.
 #'   Can be a simple image name (e.g., 'underlay') or a contrast string (e.g., \code{'overlay[overlay > 5]'})
 #' @param name the name of this layer, used for referencing in layer and panel modifications
+#'   and as the default fill legend title when supplied. Otherwise the fill legend defaults to
+#'   the mapped expression or layer definition.
 #' @param fill A character string indicating the color used to fill all non-NA pixels in this layer. This is used to set
-#'   the fill color, in distinction to color mapping: \code{mapping=aes(fill=<variable>)}.
+#'   the fill color, in distinction to color mapping via \code{aes(fill = <variable>)}.
 #' @param fill_scale a ggplot scale_fill_* object used for mapping the fill column to the color of pixels in this layer.
+#'   Cannot be combined with a fixed `fill`.
 #' @param mapping A [ggplot2::aes()] mapping for `fill` and `alpha`. Each expression
 #'   runs on the displayed pixels of one slice and returns one value per pixel
 #'   or a single value to repeat. Use `value`, columns joined with `images(..., labels = ...)`,
@@ -347,7 +350,8 @@ define <- function(contrasts = NULL) {
 #'   retain measured zeros and named contrasts retain their masks.
 #'   Fill defaults to `value` or the category labels of a categorical contrast.
 #'   Numeric results use a continuous scale. Character, logical and factor results
-#'   use a discrete scale. Missing source pixels remain transparent.
+#'   use a discrete scale. Wrap literal colors in [I()] (for example, `aes(fill = I(color))`)
+#'   to use an identity scale. Missing source pixels remain transparent.
 #'   Mapped alpha must be numeric and between 0 and 1 unless you set `alpha_cutoff`.
 #'   Set a constant color or opacity outside `aes()`. Each aesthetic can be
 #'   either mapped or fixed. Use [geom_outline()] to map stroke color.
@@ -360,14 +364,15 @@ define <- function(contrasts = NULL) {
 #'   The default of 2 gives quadratic fading. Use 1 for linear fading or a larger
 #'   exponent to make weak statistics more transparent. At half the cutoff, powers
 #'   of 1, 2 and 3 give 50%, 25% and 12.5% opacity, respectively.
-#' @param limits if provided, sets the upper and lower bounds on the scale
+#' @param limits if provided, sets the scale limits: a 2-element numeric vector (allowing `NA` for automatic bounds)
+#'   for continuous scales, or a character vector of category names for discrete scales
 #' @param breaks if provided, a function to draw the breaks on the fill scale
 #' @param show_legend if TRUE, show the fill and mapped opacity keys. Defaults to FALSE for `definition = "underlay"` and TRUE otherwise.
 #' @param interpolate passes to geom_raster and controls whether the fill is interpolated over continuous space
 #' @param unify_scales if TRUE, when this layer is reused across panels, unify the scales to match
-#' @param alpha a number between 0 and 1 that sets the alpha transparency of this layer. Default: 1
-#' @param blur_edge the standard deviation (sigma) of a Gaussian kernel applied to the edge of this layer to
-#'   smooth it. This makes the layer less jagged in appearance and is akin to antialiasing.
+#' @param alpha an optional number between 0 and 1 that sets a fixed alpha transparency for this layer.
+#'   Defaults to `NULL` (fully opaque). Cannot be combined with `aes(alpha = ...)` or `alpha_cutoff`.
+#' @param blur_edge retained for the common raster layer interface. Edge blurring is applied only by [geom_outline()].
 #' @param fill_holes An optional positive integer specifying the size of holes (in pixels) inside clusters
 #'   to be filled by nearest neighbor imputation. Default: 0.
 #' @param remove_specks An optional positive integer specifying the size of specks (in pixels) to be removed from each slice prior

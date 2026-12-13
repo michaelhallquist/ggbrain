@@ -75,8 +75,8 @@ gg_obj <- ggbrain() +
   images(c(underlay = underlay_file, atlas = schaefer200_atlas_file)) +
   slices(c("z = 30", "z=40")) +
   geom_brain(definition = "underlay") +
-  geom_brain(definition = "atlas", name = "Parcel number", 
-             mapping = aes(fill = factor(value)), fill_scale = scale_fill_hue())
+  geom_brain("atlas", aes(fill = factor(value)), name = "Parcel number",
+             fill_scale = scale_fill_hue())
 
 plot(gg_obj)
 ```
@@ -90,8 +90,8 @@ gg_obj <- ggbrain() +
   images(c(underlay = underlay_file, atlas = schaefer200_atlas_file)) +
   slices(c("z = 30", "z=40")) +
   geom_brain(definition = "underlay") +
-  geom_brain(definition = "atlas[atlas < 20]", name = "Parcel number", 
-             mapping = aes(fill = factor(value)), fill_scale = scale_fill_hue()) +
+  geom_brain("atlas[atlas < 20]", aes(fill = factor(value)), name = "Parcel number",
+             fill_scale = scale_fill_hue()) +
   render()
 
 plot(gg_obj)
@@ -132,8 +132,8 @@ gg_base <- ggbrain() +
   geom_brain(definition = "underlay")
 
 gg_obj <- gg_base +
-  geom_brain(definition = "atlas[atlas < 20]", name = "Parcel number", 
-             mapping = aes(fill = factor(value)), fill_scale = scale_fill_hue())
+  geom_brain("atlas[atlas < 20]", aes(fill = factor(value)), name = "Parcel number",
+             fill_scale = scale_fill_hue())
 
 plot(gg_obj)
 ```
@@ -146,8 +146,8 @@ How about we use the labels from the Eickhoff-Zilles macro labels from N27?
 
 ```{r fig.height=3, fig.width=6}
 gg_obj <- gg_base +
-  geom_brain(definition = "atlas[atlas < 20]", name = "Eickhoff-Zilles Label", 
-             mapping = aes(fill = CA_ML_18_MNI), fill_scale = scale_fill_hue()) +
+  geom_brain("atlas[atlas < 20]", aes(fill = CA_ML_18_MNI), name = "Eickhoff-Zilles Label",
+             fill_scale = scale_fill_hue()) +
   render()
 
 plot(gg_obj)
@@ -165,8 +165,7 @@ This highlights a useful point: there can be a one-to-many mapping between label
 
 ```{r fig.height=3, fig.width=6}
 gg_obj <- gg_base +
-  geom_brain(definition = "atlas", name = "Yeo 7 Assignment", 
-             mapping = aes(fill = network))
+  geom_brain("atlas", aes(fill = network), name = "Yeo 7 Assignment")
 
 plot(gg_obj)
 ```
@@ -183,8 +182,8 @@ yeo_lut$network <- c("Vis", "SomMot", "DorsAttn", "SalVentAttn", "Limbic", "Cont
 yeo_lut
 
 gg_obj <- gg_base +
-  geom_brain(definition = "atlas", name = "Yeo 7 Assignment", 
-             mapping = aes(fill = network), fill_scale = scale_fill_lut(yeo_lut, by = "network"))
+  geom_brain("atlas", aes(fill = network), name = "Yeo 7 Assignment",
+             fill_scale = scale_fill_lut(yeo_lut, by = "network"))
 
 plot(gg_obj)
 ```
@@ -195,11 +194,10 @@ It may be useful to map some labels to the fill of an area and to draw outlines 
 
 ```{r fig.height=5, fig.width=7.5}
 gg_obj <- gg_base +
-  geom_brain(definition = "DAN Region := atlas[atlas.network == 'DorsAttn']", 
-             mapping=aes(fill=CA_ML_18_MNI), show_legend = TRUE) +
+  geom_brain("DAN Region := atlas[atlas.network == 'DorsAttn']",
+             aes(fill = CA_ML_18_MNI), show_legend = TRUE) +
 
-  geom_outline(definition = "atlas", name = "Yeo 7 Assignment",
-               mapping = aes(color = network),
+  geom_outline("atlas", aes(color = network), name = "Yeo 7 Assignment",
                color_scale = scale_color_lut(yeo_lut, by = "network"), show_legend = TRUE)
   
 plot(gg_obj)
@@ -331,8 +329,8 @@ Both layers use the same subset. The fill shows the signed mean *z* of the selec
 p_roi_thr <- roi_base +
   geom_brain(
     "atlas[abs(atlas.mean_z) > 3]",
+    aes(fill = mean_z),
     name = "Mean z\n(|mean z| > 3)",
-    mapping = aes(fill = mean_z),
     fill_scale = scale_fill_gradient2(low = "#2166AC", mid = "#F7F7F7", high = "#B2182B", midpoint = 0)
   ) +
   geom_outline("atlas[abs(atlas.mean_z) > 3]", color = "gray15", size = 1) +
@@ -471,7 +469,7 @@ dan_slice <- ggbrain(bg_color = "white", text_color = "black") +
   slices("x = -30") +
   geom_brain("underlay", fill_scale = scale_fill_gradient(low = "grey25", high = "grey90"),
              show_legend = FALSE) +
-  geom_brain("atlas", mapping = aes(fill = label), show_legend = FALSE)
+  geom_brain("atlas", aes(fill = label), show_legend = FALSE)
 
 labeled_slice <- function(avoid_leader_lines) {
   figure <- dan_slice +

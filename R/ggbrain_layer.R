@@ -89,6 +89,7 @@ ggbrain_layer <- R6::R6Class(
       value
     },
     pvt_name = NULL,
+    pvt_explicit_name = FALSE, # whether name was explicitly provided or parsed from :=
     pvt_definition = NULL,
     pvt_source = NULL, # character string specifying which layer (image/contrast) within ggbrain_slices pertains
     pvt_data = NULL, # the data.frame containing values for this layer
@@ -104,6 +105,7 @@ ggbrain_layer <- R6::R6Class(
     pvt_has_fill = FALSE, # whether this layer has a fill geom
     pvt_map_fill = TRUE, # whether the fill is mapped to a variable or fixed to a single color
     pvt_categorical_fill = FALSE, # if mapped, whether the mapping is categorical
+    pvt_identity_fill = FALSE, # if mapped with I(...), whether fill values are literal colors
     pvt_alpha_column = NULL, # the column within pvt_data containing values to map to alpha aesthetic in geom_raster
     pvt_alpha = NULL, # the fixed alpha transparency for this layer
 
@@ -438,12 +440,29 @@ ggbrain_layer <- R6::R6Class(
 
     },
 
+    default_scale_name = function() {
+      if (isTRUE(private$pvt_explicit_name)) return(self$name)
+      if (inherits(self, "ggbrain_layer_brain")) {
+        if (!isTRUE(self$default_fill) && !is.null(private$pvt_mapping$fill)) {
+          return(rlang::as_label(private$pvt_mapping$fill))
+        }
+        return(self$definition %||% self$name)
+      }
+      if (inherits(self, "ggbrain_layer_outline") && !is.null(private$pvt_mapping$colour)) {
+        return(rlang::as_label(private$pvt_mapping$colour))
+      }
+      self$name
+    },
+
     set_scale = function(value) {
       private$pvt_default_scale <- FALSE
       if (is.null(value)) {
         private$pvt_fill_scale <- NULL # reset
       } else if (checkmate::test_class(value, "Scale")) {
         stopifnot(value$aesthetics == "fill")
+        if (inherits(self, "ggbrain_layer_brain") && !is.null(private$pvt_fill)) {
+          stop("Supply either a fixed fill or fill_scale.", call. = FALSE)
+        }
         value <- clone_fill_scale(value)
 
         # make sure that NAs are always drawn as transparent
@@ -452,9 +471,9 @@ ggbrain_layer <- R6::R6Class(
           value$na.value <- "transparent"
         }
 
-        # default color scale to name of layer if not otherwise provided
+        # default color scale to explicit layer name, mapped expression, or definition
         if (is.null(value$name) || inherits(value$name, "waiver")) {
-          value$name <- self$name
+          value$name <- private$default_scale_name()
         }
 
         if (inherits(value, "ScaleBisided")) {
@@ -512,7 +531,9 @@ ggbrain_layer <- R6::R6Class(
           private$pvt_has_fill <- TRUE # we have a fill geom
           private$pvt_map_fill <- TRUE # map fill color to data
 
-          fcol_cat <- inherits(private$pvt_data[[private$pvt_fill_column]], c("character", "factor", "ordered", "logical"))
+          col_vals <- private$pvt_data[[private$pvt_fill_column]]
+          fcol_cat <- !inherits(col_vals, "AsIs") &&
+            inherits(col_vals, c("character", "factor", "ordered", "logical"))
 
           # if layer does not already believe that fill is categorical column, but the fill column in the data is categorical, set to TRUE
           if (!isTRUE(private$pvt_categorical_fill)) {
@@ -564,12 +585,15 @@ ggbrain_layer <- R6::R6Class(
     # private method to set default fill scale when not provided
     set_default_scale = function() {
       # don't set default if no data exist or if an existing scale is present
-      if ((!private$pvt_default_scale && !is.null(private$pvt_fill_scale)) || is.null(private$pvt_data)) {
-        return(invisible(NULL)) # don't modify extant scale
+      if ((!private$pvt_default_scale && !is.null(private$pvt_fill_scale)) ||
+          is.null(private$pvt_data) || !is.null(private$pvt_fill)) {
+        return(invisible(NULL)) # don't modify extant scale or assign a scale to a fixed fill
       }
 
       # detect appropriate default scale
-      if (private$pvt_definition == "underlay" && !private$pvt_categorical_fill) {
+      if (isTRUE(private$pvt_identity_fill)) {
+        self$fill_scale <- ggplot2::scale_fill_identity(na.value = "transparent")
+      } else if (private$pvt_definition == "underlay" && !private$pvt_categorical_fill) {
         self$fill_scale <- scale_fill_gradient(low = "grey8", high = "grey92")
       } else {
         if (isTRUE(private$pvt_categorical_fill)) {
@@ -596,6 +620,7 @@ ggbrain_layer <- R6::R6Class(
       } else {
         checkmate::assert_string(value)
         private$pvt_name <- value
+        private$pvt_explicit_name <- TRUE
       }
     },
 
@@ -646,7 +671,9 @@ ggbrain_layer <- R6::R6Class(
 
           if (is.logical(value$value) && !isTRUE(private$pvt_categorical_fill) &&
               !(inherits(self, "ggbrain_layer_outline") &&
-                (!is.null(private$pvt_mapping$colour) || !is.null(private$pvt_mapping$group)))) {
+                (!is.null(private$pvt_mapping$colour) || !is.null(private$pvt_mapping$group))) &&
+              !(inherits(self, "ggbrain_layer_brain") && !isTRUE(self$default_fill) &&
+                !is.null(private$pvt_mapping$fill))) {
             value$value <- ifelse(!is.na(value$value) & value$value, 1, NA_real_)
           }
 
@@ -829,16 +856,38 @@ ggbrain_layer <- R6::R6Class(
       show_legend = TRUE, interpolate = NULL, unify_scales=TRUE, alpha = NULL, blur_edge = NULL,
       fill_holes = NULL, remove_specks = NULL, trim_threads = NULL, data = NULL) {
 
+      if (inherits(definition, "uneval")) {
+        geom_name <- if (inherits(self, "ggbrain_layer_outline")) "geom_outline()" else "geom_brain()"
+        stop("The first argument to ", geom_name, " must be a layer definition string, not aes(). Pass mapping as the second argument: ",
+             geom_name, '(\"image\", aes(...)).', call. = FALSE)
+      }
+      if (!checkmate::test_string(definition, min.chars = 1L)) {
+        stop("definition must be a non-empty character string naming an image or contrast.", call. = FALSE)
+      }
+
       # if name is NULL, see if layer is named through the definition field using <name> := <value>
+      split_name <- contrast_split(definition, no_name = "")$name
+      explicit_name <- !is.null(name) || nzchar(split_name)
       if (is.null(name)) {
         # look at definition and use the name before := as layer name if available. Otherwise, use "layer".
-        name <- contrast_split(definition, no_name = "layer")$name
+        name <- if (nzchar(split_name)) split_name else "layer"
       }
-      checkmate::assert_numeric(limits, len = 2L, any.missing = TRUE, null.ok = TRUE)
+      if (!is.null(limits)) {
+        if (is.numeric(limits)) {
+          checkmate::assert_numeric(limits, len = 2L, any.missing = TRUE)
+        } else if (is.character(limits) || is.factor(limits)) {
+          limits <- as.character(limits)
+          checkmate::assert_character(limits, min.len = 1L, any.missing = FALSE)
+        } else {
+          stop("limits must be a 2-element numeric vector (for continuous scales) or a character vector of category names (for discrete scales).",
+               call. = FALSE)
+        }
+      }
       checkmate::assert_logical(interpolate, len=1L, null.ok = TRUE)
 
       # uses active bindings to validate inputs
       self$name <- name
+      private$pvt_explicit_name <- explicit_name
       self$show_legend <- show_legend
       self$definition <- definition
       self$unify_scales <- unify_scales
@@ -857,15 +906,35 @@ ggbrain_layer <- R6::R6Class(
     },
 
     #' @description set the limits for this layer's scale
-    #' @param limits a 2-element numeric vector setting the lower and upper limits on the layer's scale
+    #' @param limits a 2-element numeric vector setting the lower and upper limits on a continuous scale,
+    #'   or a character vector of category names for a discrete scale
     #' @param transformed logical; if TRUE, \code{limits} are already in transformed scale space. Default: FALSE.
     set_limits = function(limits, transformed = FALSE) {
-      checkmate::assert_numeric(limits, len = 2L, any.missing = TRUE)
       checkmate::assert_flag(transformed)
+      if (is.character(limits) || is.factor(limits)) {
+        limits <- as.character(limits)
+        checkmate::assert_character(limits, min.len = 1L, any.missing = FALSE)
+        if (!transformed) {
+          private$pvt_limits <- limits
+        }
+        if (checkmate::test_class(private$pvt_fill_scale, "Scale")) {
+          if (!inherits(private$pvt_fill_scale, "ScaleDiscrete")) {
+            stop("Character limits cannot be applied to a continuous fill scale. Supply a 2-element numeric vector.",
+                 call. = FALSE)
+          }
+          private$pvt_fill_scale$limits <- limits
+        }
+        return(self)
+      }
+      checkmate::assert_numeric(limits, len = 2L, any.missing = TRUE)
       if (!transformed) {
         private$pvt_limits <- limits
       }
       if (checkmate::test_class(private$pvt_fill_scale, "Scale")) {
+        if (inherits(private$pvt_fill_scale, "ScaleDiscrete")) {
+          stop("Numeric limits cannot be applied to a discrete fill scale. Supply category names or a continuous fill mapping.",
+               call. = FALSE)
+        }
         if (isTRUE(private$pvt_bisided)) {
           pos_scale <- private$pvt_fill_scale$pos_scale
           neg_scale <- private$pvt_fill_scale$neg_scale

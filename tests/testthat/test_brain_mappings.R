@@ -118,3 +118,149 @@ test_that("an empty result on one slice shares the numeric scale of the next", {
   coords <- render(base + geom_brain("stat", ggplot2::aes(fill = dim1)))
   expect_equal(ggplot2::ggplot_build(coords[[1]])$data[[1]]$x, c(1, 2, 1, 2))
 })
+
+test_that("all-NA untyped expressions work with continuous scales across slices", {
+  img <- RNifti::asNifti(array(1:8, c(2, 2, 2)))
+  base <- ggbrain() + images(list(stat = img)) + slices(c("k=1", "k=2"))
+  for (unify in c(TRUE, FALSE)) {
+    fig <- render(base + geom_brain(
+      "stat",
+      ggplot2::aes(fill = ifelse(value > 100, value, NA)),
+      fill_scale = ggplot2::scale_fill_viridis_c(),
+      unify_scales = unify
+    ))
+    for (i in 1:2) {
+      built <- ggplot2::ggplot_build(fig[[i]])
+      expect_s3_class(built$plot$scales$get_scales("fill"), "ScaleContinuous")
+    }
+  }
+})
+
+test_that("logical contrasts stay discrete when mapped directly or referenced in fill", {
+  stat <- RNifti::asNifti(array(c(1, 3, 1, 4, 2, 5, 1, 0), c(2, 2, 2)))
+  base <- ggbrain() + images(list(stat = stat)) + define(mask := stat > 2) + slices(c("k=1", "k=2"))
+
+  # Referenced in another layer's fill mapping
+  ref_fig <- render(base + geom_brain("stat", ggplot2::aes(fill = mask)))
+  ref_scale <- ggplot2::ggplot_build(ref_fig[[1]])$plot$scales$get_scales("fill")
+  expect_s3_class(ref_scale, "ScaleDiscrete")
+  expect_equal(ref_scale$get_limits(), c("FALSE", "TRUE"))
+
+  # Explicit fill mapping on a logical mask preserves FALSE pixels
+  mapped_fig <- render(base + geom_brain("mask", ggplot2::aes(fill = ifelse(value, "Hi", "Lo"))))
+  mapped_scale <- ggplot2::ggplot_build(mapped_fig[[1]])$plot$scales$get_scales("fill")
+  expect_s3_class(mapped_scale, "ScaleDiscrete")
+  expect_equal(mapped_scale$get_limits(), c("Hi", "Lo"))
+
+  direct_fig <- render(base + geom_brain("mask", ggplot2::aes(fill = value)))
+  direct_scale <- ggplot2::ggplot_build(direct_fig[[1]])$plot$scales$get_scales("fill")
+  expect_s3_class(direct_scale, "ScaleDiscrete")
+  expect_equal(direct_scale$get_limits(), c("FALSE", "TRUE"))
+
+  # Unmapped logical contrast still masks to TRUE pixels only
+  unmapped_fig <- render(base + geom_brain("mask"))
+  unmapped_scale <- ggplot2::ggplot_build(unmapped_fig[[1]])$plot$scales$get_scales("fill")
+  expect_s3_class(unmapped_scale, "ScaleContinuous")
+  expect_equal(unmapped_scale$get_limits(), c(1, 1))
+})
+
+test_that("explicit aes(fill = value) is respected on categorical contrasts", {
+  z <- RNifti::asNifti(array(c(3, 3, 0, 0, 0, 0, 4, 4, 3, 3, 0, 0, 0, 0, 4, 4), c(4, 2, 2)))
+  base <- ggbrain() + images(list(z = z)) +
+    define(regions := cluster_voxels(z[z != 0], min_clust_size = 1)) +
+    slices("k=1")
+
+  default_fig <- render(base + geom_brain("regions"))
+  default_scale <- ggplot2::ggplot_build(default_fig[[1]])$plot$scales$get_scales("fill")
+  expect_s3_class(default_scale, "ScaleDiscrete")
+  expect_identical(default_scale$name, "regions")
+
+  explicit_fig <- render(base + geom_brain("regions", ggplot2::aes(fill = value)))
+  explicit_scale <- ggplot2::ggplot_build(explicit_fig[[1]])$plot$scales$get_scales("fill")
+  expect_s3_class(explicit_scale, "ScaleContinuous")
+  expect_identical(explicit_scale$name, "value")
+})
+
+test_that("aes(fill = I(...)) draws literal identity colors across slices", {
+  atlas <- array(c(0, 1, 2, 1, 0, 2, 3, 2), c(2, 2, 2))
+  stats <- data.frame(value = 1:3, hex = c("#FF0000", "#00FF00", "#0000FF"))
+  base <- ggbrain() + images(list(atlas = RNifti::asNifti(atlas)), labels = stats) +
+    slices(c("k=1", "k=2"))
+
+  fig <- render(base + geom_brain("atlas", ggplot2::aes(fill = I(hex))))
+  p1 <- ggplot2::ggplot_build(fig[[1]])$data[[1]]
+  p2 <- ggplot2::ggplot_build(fig[[2]])$data[[1]]
+  expect_setequal(na.omit(p1$fill), c("#FF0000", "#00FF00"))
+  expect_setequal(na.omit(p2$fill), c("#00FF00", "#0000FF"))
+  expect_true(is.na(p1$fill[p1$x == 1 & p1$y == 1]))
+
+  const_fig <- render(base + geom_brain("atlas", ggplot2::aes(fill = I("#123456"))))
+  pc <- ggplot2::ggplot_build(const_fig[[1]])$data[[1]]
+  expect_equal(unique(na.omit(pc$fill)), "#123456")
+})
+
+test_that("R6 active bindings allow setting fill on default layers and refresh default scales", {
+  d <- expand.grid(dim1 = 1:2, dim2 = 1:2)
+  d$value <- c(1, 2, 3, NA)
+
+  default_layer <- ggbrain_layer_brain$new(definition = "atlas")
+  expect_no_error(default_layer$fill <- "red")
+  expect_identical(default_layer$fill, "red")
+
+  explicit_layer <- ggbrain_layer_brain$new(definition = "atlas", mapping = ggplot2::aes(fill = value))
+  expect_error(explicit_layer$fill <- "red", "fixed fill")
+
+  layer <- ggbrain_layer_brain$new(definition = "atlas", data = d)
+  pos_colors <- layer$fill_scale$palette(c(0, 1))
+  layer$mapping <- ggplot2::aes(fill = -value)
+  expect_false(identical(layer$fill_scale$palette(c(0, 1)), pos_colors))
+  expect_false(layer$bisided)
+  layer$mapping <- ggplot2::aes(fill = value - 2)
+  expect_true(layer$bisided)
+})
+
+test_that("legend titles, swatches, validation, discrete limits and outline parity match ggplot2 UX", {
+  expect_error(geom_brain(), "definition")
+  expect_error(geom_brain(ggplot2::aes(fill = value)), "second argument")
+  expect_error(geom_outline(ggplot2::aes(color = value)), "second argument")
+  expect_error(geom_brain("atlas", fill = "red", fill_scale = ggplot2::scale_fill_viridis_c()), "fill_scale")
+
+  t1 <- RNifti::asNifti(array(1:8, c(2, 2, 2)))
+  atlas <- array(c(0, 1, 2, 1, 0, 2, 3, 2), c(2, 2, 2))
+  other <- array(c(0, 10, 20, 10, 0, 20, 30, 20), c(2, 2, 2))
+  stats <- data.frame(value = 1:3, region = c("A", "B", "C"), beta = c(-6, 4, 8), se = c(2, 2, 2), conf = c(0.2, 0.6, 1))
+  base <- ggbrain() +
+    images(list(underlay = t1, atlas = RNifti::asNifti(atlas), other = RNifti::asNifti(other)),
+           labels = list(atlas = stats)) +
+    slices(c("k=1", "k=2"))
+
+  # Default fill legend uses expression rather than "layer" / "layer.1"
+  f_expr <- render(base + geom_brain("underlay") + geom_brain("atlas", ggplot2::aes(fill = beta / se)))
+  b_expr <- ggplot2::ggplot_build(f_expr[[1]])
+  fill_scales <- Filter(function(s) grepl("^fill", s$aesthetics[1]), b_expr$plot$scales$scales)
+  expect_true(any(vapply(fill_scales, function(s) identical(s$name, "beta/se"), logical(1))))
+
+  # Unthresholded mapped alpha uses expression title and fixed fill swatch
+  f_alpha <- render(base + geom_brain("atlas", ggplot2::aes(alpha = conf), fill = "navy"))
+  alpha_scale <- ggplot2::ggplot_build(f_alpha[[1]])$plot$scales$get_scales("alpha")
+  expect_identical(alpha_scale$name, "conf")
+  expect_identical(alpha_scale$guide$params$override.aes$fill, "navy")
+
+  # Discrete limits on geom_brain()
+  f_lim <- render(base + geom_brain("atlas", ggplot2::aes(fill = region), limits = c("C", "A")))
+  expect_equal(ggplot2::ggplot_build(f_lim[[1]])$plot$scales$get_scales("fill")$get_limits(), c("C", "A"))
+  expect_error(
+    render(base + geom_brain("atlas", ggplot2::aes(fill = region), limits = c(1, 3))),
+    "Numeric limits"
+  )
+  expect_error(
+    render(base + geom_brain("atlas", ggplot2::aes(fill = beta), limits = c("A", "B"))),
+    "Character limits"
+  )
+
+  # Cross-image parity in geom_outline()
+  f_out <- render(base + geom_outline("atlas", ggplot2::aes(group = value, color = other)))
+  out_scale <- ggplot2::ggplot_build(f_out[[1]])$plot$scales$get_scales("fill")
+  expect_equal(out_scale$get_limits(), c(10, 30))
+  expect_identical(out_scale$name, "other")
+})

@@ -17,8 +17,12 @@ in typical use of the package. Instead, look at \code{geom_brain()}.
   \if{html}{\out{<div class="r6-active-bindings">}}
   \describe{
     \item{\code{fill}}{controls color of the filled in pixels for non-NA (valid) voxels. Note that this
-\strong{sets} the fill color, while the \code{mapping=aes(fill=<value>)} would \strong{map} the fill to a column
+\strong{sets} the fill color, while \code{aes(fill = <value>)} \strong{maps} the fill to a column
 in the data, consistent with ggplot2 logic.}
+
+    \item{\code{default_fill}}{read-only logical indicating whether the fill mapping was filled in by default}
+
+    \item{\code{identity_fill}}{read-only logical indicating whether fill maps literal AsIs colors via \code{I()}}
 
     \item{\code{mapping}}{the ggplot2 aesthetic mapping between the data columns and the display}
   }
@@ -91,11 +95,10 @@ to allow layers to be defined without data in advance of the plot.}
       \item{\code{mapping}}{An \code{\link[ggplot2:aes]{ggplot2::aes()}} mapping for fill and optional voxelwise alpha.
 See \code{\link[=geom_brain]{geom_brain()}} for mapping columns, images and contrasts.}
       \item{\code{fill}}{A character string indicating the color used to fill all non-NA pixels in this layer. This is used in
-distinction to \code{mapping=aes(fill=<variable>)}.}
+distinction to \code{aes(fill = <variable>)}.}
       \item{\code{fill_scale}}{a ggplot scale object used for mapping the value column as the fill color for the
 layer.}
-      \item{\code{blur_edge}}{the standard deviation (sigma) of a Gaussian kernel applied to the edge of this layer to
-smooth it. This makes the layer less jagged in appearance and is akin to antialiasing.}
+      \item{\code{blur_edge}}{retained for the common raster layer interface. Edge blurring is applied only by \code{\link[=geom_outline]{geom_outline()}}.}
       \item{\code{fill_holes}}{the size of holes (in pixels) inside clusters to be filled by nearest neighbor imputation prior to display}
       \item{\code{remove_specks}}{the size of specks (in pixels) to be removed from each slice prior to display}
       \item{\code{trim_threads}}{the minimum number of neighboring pixels (including diagonals) that must be present to keep a pixel}

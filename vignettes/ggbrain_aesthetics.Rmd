@@ -522,8 +522,8 @@ gg_premotor <- ggbrain(bg_color = "gray90", text_color = "black", title = "Premo
     show_legend = FALSE
   ) +
   geom_brain(
-    definition = "premotor_atlas", 
-    mapping = aes(fill = dan_group),
+    "premotor_atlas",
+    aes(fill = dan_group),
     fill_scale = scale_fill_manual("Region", values = c("Premotor" = "#4DAF4A")),
     show_legend = TRUE,
     remove_specks = 10

@@ -103,7 +103,11 @@ ggbrain_plot <- R6::R6Class(
       l_names <- vapply(layer_objs, function(x) x$name, character(1L))
       if (any(duplicated(l_names))) {
         l_names <- make.unique(l_names)
-        for (ii in seq_along(layer_objs)) layer_objs[[ii]]$name <- l_names[ii]
+        for (ii in seq_along(layer_objs)) {
+          if (!identical(layer_objs[[ii]]$name, l_names[ii])) {
+            layer_objs[[ii]]$.__enclos_env__$private$pvt_name <- l_names[ii]
+          }
+        }
       }
       names(layer_objs) <- l_names
       layer_objs
@@ -312,13 +316,13 @@ ggbrain_plot <- R6::R6Class(
           fill_mapping <- l_obj$mapping$fill
 
           if (is.null(l_obj$fill) &&
+              isTRUE(l_obj$default_fill) &&
               checkmate::test_string(cat_col) &&
-              cat_col %in% names(source_data) &&
-              !is.null(fill_mapping) &&
-              identical(rlang::as_label(fill_mapping), "value")) {
+              cat_col %in% names(source_data)) {
             mapping <- l_obj$mapping
             mapping$fill <- ggplot2::aes(fill = !!rlang::sym(cat_col))$fill
             l_obj$mapping <- mapping
+            l_obj$.__enclos_env__$private$pvt_default_fill <- TRUE
           }
         }
       }
@@ -383,12 +387,15 @@ ggbrain_plot <- R6::R6Class(
         panels <- lapply(layers_by_slice, "[[", j)
         if (is.null(panels[[1L]]$fill_column)) next
         outline <- inherits(layer, "ggbrain_layer_outline")
+        if (!outline && any(vapply(panels, function(p) isTRUE(p$identity_fill), logical(1)))) next
         by_slice <- lapply(panels, function(panel) {
           if (outline) return(outline_mapped_values(panel, panel$data))
           unique(panel$data[[panel$fill_column]])
         })
 
-        if (!outline && all(vapply(by_slice, is_discrete_colour, logical(1)))) {
+        all_discrete <- !outline && all(vapply(by_slice, is_discrete_colour, logical(1)))
+        all_untyped_na <- all(vapply(by_slice, is_untyped_na, logical(1)))
+        if (all_discrete && !(all_untyped_na && inherits(layer$fill_scale, "ScaleContinuous"))) {
           declared <- attr(slice_df$slice_data[[1L]][[layer$source]], "categorical_fill_levels")
           if (is.null(declared) || !identical(panels[[1L]]$fill_column, "label")) {
             declared <- shared_fill_levels(by_slice)

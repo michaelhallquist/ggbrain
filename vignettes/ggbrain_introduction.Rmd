@@ -377,7 +377,7 @@ For a study, supply your aligned effect image, unthresholded statistic, and corr
 ```{r transparent-effect, fig.width=6, fig.height=3.8, fig.cap="Color shows synthetic effect estimates in percent BOLD signal change. Opacity increases quadratically (power 2) up to |z| = 3 and stays at 1 above it. Black outlines mark voxels surviving two-sided BH FDR correction at q ≤ 0.05 across the volume."}
 effect_plot <- ggbrain(bg_color = "white") +
   images(maps) + slices("k = 4") +
-  geom_brain("effect", mapping = aes(fill = value, alpha = z), alpha_cutoff = 3, alpha_power = 2,
+  geom_brain("effect", aes(fill = value, alpha = z), alpha_cutoff = 3, alpha_power = 2,
              fill_scale = scale_fill_gradient2("BOLD change (%)"),
              breaks = function(...) c(-0.75, -0.5, 0, 0.5, 0.75)) +
   geom_outline("fdr[fdr > 0]", color = "black", size = 1)
@@ -519,7 +519,7 @@ categorical <- analysis +
   define(top3 := regions[regions.rank <= 3]) +
   slices(cluster_slices("regions", n = 3, at = "peak")) +
   geom_brain("underlay") +
-  geom_brain("top3", mapping = aes(fill = cluster_label), name = "PE clusters")
+  geom_brain("top3", aes(fill = cluster_label), name = "PE clusters")
 plot(categorical)
 ```
 
