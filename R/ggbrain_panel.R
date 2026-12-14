@@ -29,6 +29,7 @@ ggbrain_panel <- R6::R6Class(
     pvt_clip = "off", # panel clipping mode for coord_fixed()
     pvt_annotations = NULL, # a data.frame of annotations to add to this panel
     pvt_region_labels = NULL,
+    pvt_label_color_scale = NULL,
 
     # helper function to initialize default theme. needs to be executed after
     # private list is initialized to avoid failed cross-referencing
@@ -96,8 +97,35 @@ ggbrain_panel <- R6::R6Class(
         gg <- gg + private$add_annotations()
       }
 
-      if (!is.null(private$pvt_region_labels)) {
-        gg <- gg + private$pvt_region_labels # use + method from ggbrain_label class
+      # A custom text scale gets its own color aesthetic. Default mappings share
+      # a common color domain; suppress duplicate legends if a custom layer sits
+      # between two default layers. Fixed colors never open a new scale.
+      active <- NULL
+      default_legend_shown <- FALSE
+      for (label in private$pvt_region_labels) {
+        if (length(label$mapped_colors)) {
+          custom <- !is.null(label$color_scale)
+          if (custom || !identical(active, "default")) {
+            if (!is.null(active)) gg <- gg + ggnewscale::new_scale_color()
+            if (!custom && !is.null(private$pvt_label_color_scale)) {
+              scale <- private$pvt_label_color_scale
+              if (inherits(scale, "Scale")) scale <- scale$clone()
+              if (default_legend_shown) {
+                if (inherits(scale, "Scale")) {
+                  scale$guide <- "none"
+                } else {
+                  scale <- list(scale, ggplot2::guides(colour = "none"))
+                }
+              }
+              gg <- gg + scale
+            }
+            active <- if (custom) "custom" else "default"
+          }
+          if (!custom && !isFALSE(label$show_legend) && !isFALSE(label$addl_args[["show.legend"]])) {
+            default_legend_shown <- TRUE
+          }
+        }
+        gg <- gg + label
       }
 
       self$gg <- gg
@@ -405,18 +433,13 @@ ggbrain_panel <- R6::R6Class(
         private$pvt_annotations <- annotations
       }
 
-      if (!is.null(label_color_scale)) private$pvt_addl <- list(label_color_scale)
+      private$pvt_label_color_scale <- label_color_scale
       if (!is.null(region_labels)) {
         checkmate::assert_list(region_labels)
         # populate default text color from panel (respecting British 'colour' spelling as well)
         region_labels <- lapply(region_labels, function(x) {
-          # Complete keys let patchwork collect a single legend even when
-          # individual slices contain different subsets of the categories.
-          if (!is.null(x$mapping$colour)) {
-            if (!is.null(label_color_scale) && is.null(x$addl_args$show.legend)) {
-              x$addl_args$show.legend <- c(colour = TRUE)
-            }
-          } else if (is.null(x$addl_args$color) && is.null(x$addl_args$colour)) {
+          if (is.null(x$mapping$colour) &&
+              is.null(x$addl_args[["color"]]) && is.null(x$addl_args[["colour"]])) {
             x$addl_args$color <- private$pvt_text_color
           }
           return(x)

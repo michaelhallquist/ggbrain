@@ -9,7 +9,10 @@ geom_region_text_repel(
   mapping = NULL,
   min_px = 1L,
   ...,
-  avoid_leader_lines = FALSE
+  color_scale = NULL,
+  show_legend = NULL,
+  avoid_leader_lines = FALSE,
+  colour_scale = NULL
 )
 }
 \arguments{
@@ -24,9 +27,22 @@ outside \code{aes()}. Mapped colors share a scale across the displayed slices.}
 
 \item{...}{All other parameters passed through to geom_text_repel}
 
+\item{color_scale}{A ggplot2 color scale for this layer's \code{aes(color = ...)},
+such as \code{\link[ggplot2:scale_color_manual]{ggplot2::scale_color_manual()}}, \code{\link[ggplot2:scale_color_gradient2]{ggplot2::scale_color_gradient2()}},
+or \code{\link[=scale_color_lut]{scale_color_lut()}}. The same scale applies across displayed slices.
+Only nonempty labels meeting \code{min_px} contribute to automatic limits.
+Layers without an explicit scale share the default text color scale.
+For literal colors use \code{aes(color = I(hex))} without a scale.}
+
+\item{show_legend}{Whether this layer contributes to the color legend.
+By default mapped colors contribute a key. Use \code{FALSE} to hide it without
+changing the colors or the legends of other layers.}
+
 \item{avoid_leader_lines}{Set to \code{TRUE} to try nearby positions when another
 label in the layer covers a straight leader line. This may lengthen leaders.
 Check the result at the intended export size. Defaults to \code{FALSE}.}
+
+\item{colour_scale}{Alternate spelling of \code{color_scale}.}
 }
 \value{
 a \code{ggb} object with the relevant ggbrain_label field and an action of "add_region_labels"

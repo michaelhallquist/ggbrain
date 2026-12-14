@@ -59,7 +59,7 @@ Constructs a \code{\link[ggplot2]{scale_fill_manual}} or \code{\link[ggplot2]{sc
 mapping region labels or integer codes to the hexadecimal colors defined in a lookup table read
 with \code{\link{read_lut}()}.
 Use \code{\link[=scale_fill_lut]{scale_fill_lut()}} for brain raster fills and \code{\link[=scale_color_lut]{scale_color_lut()}}
-for outline strokes.
+for outline strokes and region text.
 }
 \examples{
 lut_file <- system.file("extdata", "Yeo2011_7Networks_ColorLUT.txt", package = "ggbrain")

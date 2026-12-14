@@ -28,6 +28,12 @@ The dim1 and dim2 columns control where the labels will appear on the panel}
 
     \item{\code{mapping}}{A ggplot2 aesthetic mapping for label text and optional text color.}
 
+    \item{\code{color_scale}}{Optional ggplot2 color scale for this layer.}
+
+    \item{\code{colour_scale}}{Alternate spelling of \code{color_scale}.}
+
+    \item{\code{show_legend}}{Whether the layer contributes to the text color legend.}
+
     \item{\code{mapped_colors}}{Color values of visible labels, used to share scales across slices.}
 
     \item{\code{min_px}}{A positive integer indicating the minimum number of pixels present on slice that will generate a label}
@@ -56,7 +62,10 @@ The dim1 and dim2 columns control where the labels will appear on the panel}
   mapping = NULL,
   min_px = NULL,
   ...,
-  avoid_leader_lines = FALSE
+  avoid_leader_lines = FALSE,
+  color_scale = NULL,
+  show_legend = NULL,
+  colour_scale = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -71,6 +80,9 @@ The dim1 and dim2 columns control where the labels will appear on the panel}
       \item{\code{min_px}}{the minimum number of pixels on a slice required to display label. Default: 1}
       \item{\code{...}}{All other arguments that will be passed directly to geom_text or geom_label such as hjust, size, and color}
       \item{\code{avoid_leader_lines}}{Whether to check straight leader lines for obstruction when placing repelled labels.}
+      \item{\code{color_scale}}{A ggplot2 color scale for mapped text colors.}
+      \item{\code{show_legend}}{Whether to include mapped colors in the legend. Defaults to automatic.}
+      \item{\code{colour_scale}}{Alternate spelling of \code{color_scale}.}
     }
     \if{html}{\out{</div>}}
   }

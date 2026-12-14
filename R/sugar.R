@@ -512,16 +512,32 @@ geom_outline <- function(definition = NULL, mapping = ggplot2::aes(), name = NUL
 #'   region table (one row per region on each slice). A fixed `color` belongs
 #'   outside `aes()`. Mapped colors share a scale across the displayed slices.
 #' @param min_px The minimum number of pixels present on a slice that will result in a text label. Default: 1
+#' @param color_scale A ggplot2 color scale for this layer's `aes(color = ...)`,
+#'   such as [ggplot2::scale_color_manual()], [ggplot2::scale_color_gradient2()],
+#'   or [scale_color_lut()]. The same scale applies across displayed slices.
+#'   Only nonempty labels meeting `min_px` contribute to automatic limits.
+#'   Layers without an explicit scale share the default text color scale.
+#'   For literal colors use `aes(color = I(hex))` without a scale.
+#' @param show_legend Whether this layer contributes to the color legend.
+#'   By default mapped colors contribute a key. Use `FALSE` to hide it without
+#'   changing the colors or the legends of other layers.
+#' @param colour_scale Alternate spelling of `color_scale`.
 #' @param ... All other parameters passed through to geom_text
 #' @return a `ggb` object with the relevant ggbrain_label field and an action of "add_region_labels"
 #' @examples
 #' # For an atlas with parcel and network columns in its label table
-#' parcel_text <- geom_region_text("atlas", ggplot2::aes(label = parcel, color = network))
+#' parcel_text <- geom_region_text(
+#'   "atlas", ggplot2::aes(label = parcel, color = network),
+#'   color_scale = ggplot2::scale_color_brewer(palette = "Dark2"), show_legend = FALSE
+#' )
 #' parcel_boxes <- geom_region_label_repel("atlas", ggplot2::aes(label = parcel),
 #'                                         color = "black", fill = "white")
 #' @export
-geom_region_text <- function(image, mapping = NULL, min_px=1L, ...) {
-  l_obj <- ggbrain_label$new(geom = "text", image = image, mapping = mapping, min_px=min_px, ...)
+geom_region_text <- function(image, mapping = NULL, min_px = 1L, ...,
+    color_scale = NULL, show_legend = NULL, colour_scale = NULL) {
+  l_obj <- ggbrain_label$new(geom = "text", image = image, mapping = mapping, min_px = min_px,
+                             ..., color_scale = color_scale, show_legend = show_legend,
+                             colour_scale = colour_scale)
   ggb$new(region_labels = l_obj, action = "add_region_labels")
 }
 
@@ -530,8 +546,11 @@ geom_region_text <- function(image, mapping = NULL, min_px=1L, ...) {
 #' @param ... All other parameters passed through to geom_label
 #' @return a `ggb` object with the relevant ggbrain_label field and an action of "add_region_labels"
 #' @export
-geom_region_label <- function(image, mapping = NULL, min_px=1L, ...) {
-  l_obj <- ggbrain_label$new(geom = "label", image = image, mapping = mapping, min_px=min_px, ...)
+geom_region_label <- function(image, mapping = NULL, min_px = 1L, ...,
+    color_scale = NULL, show_legend = NULL, colour_scale = NULL) {
+  l_obj <- ggbrain_label$new(geom = "label", image = image, mapping = mapping, min_px = min_px,
+                             ..., color_scale = color_scale, show_legend = show_legend,
+                             colour_scale = colour_scale)
   ggb$new(region_labels = l_obj, action = "add_region_labels")
 }
 
@@ -550,9 +569,11 @@ geom_region_label <- function(image, mapping = NULL, min_px=1L, ...) {
 #' @param ... All other parameters passed through to geom_text_repel
 #' @return a `ggb` object with the relevant ggbrain_label field and an action of "add_region_labels"
 #' @export
-geom_region_text_repel <- function(image, mapping = NULL, min_px=1L, ..., avoid_leader_lines = FALSE) {
-  l_obj <- ggbrain_label$new(geom = "text_repel", image = image, mapping = mapping, min_px=min_px,
-                             ..., avoid_leader_lines = avoid_leader_lines)
+geom_region_text_repel <- function(image, mapping = NULL, min_px = 1L, ...,
+    color_scale = NULL, show_legend = NULL, avoid_leader_lines = FALSE, colour_scale = NULL) {
+  l_obj <- ggbrain_label$new(geom = "text_repel", image = image, mapping = mapping, min_px = min_px,
+                             ..., color_scale = color_scale, show_legend = show_legend,
+                             avoid_leader_lines = avoid_leader_lines, colour_scale = colour_scale)
   ggb$new(region_labels = l_obj, action = "add_region_labels")
 }
 
@@ -562,9 +583,11 @@ geom_region_text_repel <- function(image, mapping = NULL, min_px=1L, ..., avoid_
 #' @param ... All other parameters passed through to geom_label_repel
 #' @return a `ggb` object with the relevant ggbrain_label field and an action of "add_region_labels"
 #' @export
-geom_region_label_repel <- function(image, mapping = NULL, min_px=1L, ..., avoid_leader_lines = FALSE) {
-  l_obj <- ggbrain_label$new(geom = "label_repel", image = image, mapping = mapping, min_px=min_px,
-                             ..., avoid_leader_lines = avoid_leader_lines)
+geom_region_label_repel <- function(image, mapping = NULL, min_px = 1L, ...,
+    color_scale = NULL, show_legend = NULL, avoid_leader_lines = FALSE, colour_scale = NULL) {
+  l_obj <- ggbrain_label$new(geom = "label_repel", image = image, mapping = mapping, min_px = min_px,
+                             ..., color_scale = color_scale, show_legend = show_legend,
+                             avoid_leader_lines = avoid_leader_lines, colour_scale = colour_scale)
   ggb$new(region_labels = l_obj, action = "add_region_labels")
 }
 
