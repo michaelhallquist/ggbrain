@@ -79,4 +79,9 @@ test_that("panels sharing a base theme keep their individual styles", {
   expect_equal(p[[3]]$coordinates$clip, "off")
   expect_false(identical(p[[1]]$theme$text$face, "bold"))
   expect_equal(p[[3]]$theme$text$face, "bold")
+
+  # Subsets retain the original display order and corresponding panel settings.
+  subset <- gp$generate_plot(layers = "underlay", slice_indices = c(0.3 / 0.1, 1))$plot()
+  expect_equal(subset[[1]]$theme$panel.background$fill, "white")
+  expect_equal(subset[[2]]$theme$panel.background$fill, "black")
 })

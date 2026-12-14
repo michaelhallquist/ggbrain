@@ -251,6 +251,14 @@ ggb <- R6::R6Class(
 
         # orientation annotations carry params and will be expanded later
         if (rlang::has_name(aa, "orientation_params")) {
+          if (is.data.frame(aa)) return(tibble::as_tibble(aa))
+          si <- aa$orientation_params$slice_index
+          if (!is.null(si)) {
+            return(tibble::tibble(
+              slice_index = as.integer(si),
+              orientation_params = rep(list(aa$orientation_params), length(si))
+            ))
+          }
           return(tibble::tibble(orientation_params = list(aa$orientation_params)))
         }
 
@@ -418,7 +426,7 @@ ggb <- R6::R6Class(
 
       # Subset by slice index if requested
       if (!is.null(slice_index)) {
-        checkmate::assert_integerish(slice_index, lower = 1, upper = length(slice_data))
+        slice_index <- checkmate::assert_integerish(slice_index, lower = 1, upper = length(slice_data), coerce = TRUE)
         slice_data <- slice_data[slice_index]
       }
 

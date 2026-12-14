@@ -1,0 +1,176 @@
+orientation_text_data <- function(panel_gg) {
+  built <- ggplot2::ggplot_build(panel_gg)
+  texts <- Filter(function(df) "label" %in% names(df) && nrow(df) > 0L, built$data)
+  if (!length(texts)) return(data.frame(label = character(0), colour = character(0)))
+  dplyr::bind_rows(texts)
+}
+
+test_that("annotate_orientation() supports horizontal and vertical edge keywords across planes", {
+  underlay <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
+  base <- ggbrain(bg_color = "white", text_color = "black") +
+    images(c(underlay = underlay)) +
+    slices(c("x = 0", "y = 0", "z = 0")) +
+    geom_brain("underlay", show_legend = FALSE)
+
+  # Horizontal edges: P/A on sagittal, L/R on coronal and axial
+  pw_h <- render(base + annotate_orientation(show = "horizontal"))
+  expect_setequal(orientation_text_data(pw_h[[1L]])$label, c("P", "A"))
+  expect_setequal(orientation_text_data(pw_h[[2L]])$label, c("L", "R"))
+  expect_setequal(orientation_text_data(pw_h[[3L]])$label, c("L", "R"))
+
+  # Vertical edges: I/S on sagittal and coronal, P/A on axial
+  pw_v <- render(base + annotate_orientation(show = "VERTICAL"))
+  expect_setequal(orientation_text_data(pw_v[[1L]])$label, c("I", "S"))
+  expect_setequal(orientation_text_data(pw_v[[2L]])$label, c("I", "S"))
+  expect_setequal(orientation_text_data(pw_v[[3L]])$label, c("P", "A"))
+
+  # Combining edge keywords with anatomical letters
+  pw_combo <- render(base + annotate_orientation(show = c("horizontal", "s")))
+  expect_setequal(orientation_text_data(pw_combo[[1L]])$label, c("P", "A", "S"))
+  expect_setequal(orientation_text_data(pw_combo[[2L]])$label, c("L", "R", "S"))
+  expect_setequal(orientation_text_data(pw_combo[[3L]])$label, c("L", "R"))
+
+  # Both keywords together show all four edges
+  pw_both <- render(base + annotate_orientation(show = c("horizontal", "vertical")))
+  expect_setequal(orientation_text_data(pw_both[[1L]])$label, c("P", "A", "I", "S"))
+  expect_setequal(orientation_text_data(pw_both[[3L]])$label, c("L", "R", "P", "A"))
+})
+
+test_that("annotate_orientation() filters cleanly by plane and composes multiple plane rules", {
+  underlay <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
+  base <- ggbrain(bg_color = "white", text_color = "black") +
+    images(c(underlay = underlay)) +
+    slices(c("x = 0", "y = 0", "z = 0")) +
+    geom_brain("underlay", show_legend = FALSE)
+
+  # Separate calls per plane with distinct show and color
+  pw <- render(
+    base +
+      annotate_orientation(plane = "sagittal", show = c("P", "A"), color = "firebrick") +
+      annotate_orientation(plane = "z", show = c("L", "R"), color = "steelblue")
+  )
+  sag <- orientation_text_data(pw[[1L]])
+  cor <- orientation_text_data(pw[[2L]])
+  ax <- orientation_text_data(pw[[3L]])
+
+  expect_setequal(sag$label, c("P", "A"))
+  expect_true(all(sag$colour == "firebrick"))
+  expect_equal(nrow(cor), 0L)
+  expect_setequal(ax$label, c("L", "R"))
+  expect_true(all(ax$colour == "steelblue"))
+
+  # Multiple planes in one call (case-insensitive, mixed word and axis letters)
+  pw_multi <- render(base + annotate_orientation(plane = c("X", "coronal"), show = "horizontal"))
+  expect_setequal(orientation_text_data(pw_multi[[1L]])$label, c("P", "A"))
+  expect_setequal(orientation_text_data(pw_multi[[2L]])$label, c("L", "R"))
+  expect_equal(nrow(orientation_text_data(pw_multi[[3L]])), 0L)
+
+  # Voxel-index slices (i/j/k) and cluster_slices() map to sagittal/coronal/axial
+  pw_vox <- render(
+    ggbrain(bg_color = "white") +
+      images(c(underlay = underlay)) +
+      slices(c("i = 45", "j = 55", "k = 45")) +
+      geom_brain("underlay", show_legend = FALSE) +
+      annotate_orientation(plane = "axial", show = "horizontal")
+  )
+  expect_equal(nrow(orientation_text_data(pw_vox[[1L]])), 0L)
+  expect_equal(nrow(orientation_text_data(pw_vox[[2L]])), 0L)
+  expect_setequal(orientation_text_data(pw_vox[[3L]])$label, c("L", "R"))
+
+  # Anatomical show that has no labels on a plane renders cleanly with zero text rows
+  pw_none <- render(
+    ggbrain(bg_color = "white") +
+      images(c(underlay = underlay)) +
+      slices("x = 0") +
+      geom_brain("underlay", show_legend = FALSE) +
+      annotate_orientation(show = c("L", "R"))
+  )
+  expect_equal(nrow(orientation_text_data(pw_none[[1L]])), 0L)
+})
+
+test_that("annotate_orientation() supports slice_index targeting and validates inputs", {
+  underlay <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
+  base <- ggbrain(bg_color = "white", text_color = "black") +
+    images(c(underlay = underlay)) +
+    slices(c("z = -10", "z = 10", "z = 30")) +
+    geom_brain("underlay", show_legend = FALSE)
+
+  # Label only slice 1 of a montage
+  pw_first <- render(base + annotate_orientation(show = "horizontal", slice_index = 1))
+  expect_setequal(orientation_text_data(pw_first[[1L]])$label, c("L", "R"))
+  expect_equal(nrow(orientation_text_data(pw_first[[2L]])), 0L)
+  expect_equal(nrow(orientation_text_data(pw_first[[3L]])), 0L)
+
+  # Multiple slice indices with duplicate deduplicated cleanly
+  pw_multi <- render(base + annotate_orientation(show = "horizontal", slice_index = c(1, 3, 1)))
+  expect_equal(nrow(orientation_text_data(pw_multi[[1L]])), 2L)
+  expect_equal(nrow(orientation_text_data(pw_multi[[2L]])), 0L)
+  expect_equal(nrow(orientation_text_data(pw_multi[[3L]])), 2L)
+
+  # Combining slice_index and plane intersects both filters
+  mixed <- ggbrain(bg_color = "white", text_color = "black") +
+    images(c(underlay = underlay)) +
+    slices(c("x = 0", "z = 0", "x = 20")) +
+    geom_brain("underlay", show_legend = FALSE) +
+    annotate_orientation(show = "horizontal", plane = "sagittal", slice_index = c(1, 2))
+  pw_mixed <- render(mixed)
+  expect_setequal(orientation_text_data(pw_mixed[[1L]])$label, c("P", "A"))
+  expect_equal(nrow(orientation_text_data(pw_mixed[[2L]])), 0L)
+  expect_equal(nrow(orientation_text_data(pw_mixed[[3L]])), 0L)
+
+  # Out-of-range slice_index errors at render time
+  expect_error(render(base + annotate_orientation(slice_index = 5)))
+
+  # Multi-hop fragment composition preserves slice_index and plane
+  frag <- slices(c("x = 0", "z = 0")) +
+    annotate_orientation(show = "horizontal", slice_index = 1)
+  pw_frag <- render(
+    ggbrain(bg_color = "white") +
+      images(c(underlay = underlay)) +
+      frag +
+      geom_brain("underlay", show_legend = FALSE)
+  )
+  expect_setequal(orientation_text_data(pw_frag[[1L]])$label, c("P", "A"))
+  expect_equal(nrow(orientation_text_data(pw_frag[[2L]])), 0L)
+
+  # Eager input validation
+  expect_error(annotate_orientation(show = "bogus"), "Invalid orientation labels")
+  expect_error(annotate_orientation(show = 123))
+  expect_error(annotate_orientation(plane = "oblique"), "Invalid plane")
+  expect_error(annotate_orientation(plane = character(0)))
+  expect_error(annotate_orientation(slice_index = 0))
+  expect_error(annotate_orientation(slice_index = -1))
+  expect_error(annotate_orientation(slice_index = 1.5))
+  expect_error(annotate_orientation(slice_index = "1"))
+  expect_error(annotate_orientation(slice_index = NA))
+})
+
+test_that("named slices keep orientation and panel settings on the resolved plane", {
+  underlay <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
+  p <- ggbrain() + images(c(underlay = underlay)) +
+    slices(c("2" = "x=0"), title = "Sagittal") +
+    slices(c("1" = "z=0"), title = "Axial") +
+    geom_brain("underlay", show_legend = FALSE) +
+    annotate_orientation(plane = "axial", show = "horizontal")
+
+  pw <- render(p)
+  expect_identical(pw[[1L]]$labels$title, "Sagittal")
+  expect_identical(pw[[2L]]$labels$title, "Axial")
+  expect_equal(nrow(orientation_text_data(pw[[1L]])), 0L)
+  expect_setequal(orientation_text_data(pw[[2L]])$label, c("L", "R"))
+})
+
+test_that("orientation rounds calculated indices before removing duplicates", {
+  underlay <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
+  p <- ggbrain() + images(c(underlay = underlay)) +
+    slices(montage("axial", 3)) +
+    geom_brain("underlay", show_legend = FALSE)
+
+  # The first value is just below 3 in floating-point arithmetic.
+  third <- 0.3 / 0.1
+  pw <- render(p + annotate_orientation(show = "horizontal", slice_index = c(third, 3)) +
+    annotate_coordinates(slice_index = third, placement = "caption"))
+  expect_equal(nrow(orientation_text_data(pw[[2L]])), 0L)
+  expect_equal(nrow(orientation_text_data(pw[[3L]])), 2L)
+  expect_match(pw[[3L]]$labels$caption, "^z = ")
+})

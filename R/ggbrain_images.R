@@ -92,7 +92,8 @@ ggbrain_images <- R6::R6Class(
     pvt_slices = NULL, # allows caching of slices for + approach
     pvt_contrasts = NULL, # allows caching of contrasts for + approach
 
-    refresh_image_invariants = function(recompute_nz = TRUE) {
+    refresh_image_invariants = function() {
+      private$pvt_nz_range <- NULL
       private$pvt_img_names <- names(private$pvt_imgs)
       if (length(private$pvt_img_names) == 0L) private$pvt_img_names <- NULL
       private$pvt_img_volumes <- private$pvt_img_volumes[
@@ -106,7 +107,6 @@ ggbrain_images <- R6::R6Class(
         private$pvt_dims <- NULL
         private$pvt_pixdim <- NULL
         private$pvt_affine <- NULL
-        private$pvt_nz_range <- NULL
         return(invisible(NULL))
       }
 
@@ -114,11 +114,6 @@ ggbrain_images <- R6::R6Class(
       private$pvt_dims <- dim(reference)
       private$pvt_pixdim <- nifti_pixdim_mm(reference)
       private$pvt_affine <- nifti_affine_mm(reference)
-
-      if (isTRUE(recompute_nz)) {
-        private$pvt_nz_range <- NULL
-        private$pvt_nz_range <- self$get_nz_indices()
-      }
 
       invisible(NULL)
     },
@@ -520,9 +515,10 @@ ggbrain_images <- R6::R6Class(
           }
         }
         private$pvt_imgs[[img_name]] <- value
+        # A later filter can fail after this image has already changed.
+        private$pvt_nz_range <- NULL
       }
 
-      private$refresh_image_invariants()
       return(self)
     },
 
@@ -662,12 +658,11 @@ ggbrain_images <- R6::R6Class(
     #' @param img_names The names of images in the ggbrain_images object whose non-zero indices should be looked up
     #' @details Note that this function looks for non-zero voxels in any of the images specified by \code{img_names}.
     get_nz_indices = function(img_names = NULL) {
-      if (is.null(img_names)) {
-        if (!is.null(private$pvt_nz_range)) {
-          return(private$pvt_nz_range) # return pre-cached dims (reflects all images), if available
-        } else {
-          img_names <- private$pvt_img_names
-        }
+      # Only the union across all images is shared with percentage slice lookup.
+      all_images <- is.null(img_names)
+      if (all_images) {
+        if (!is.null(private$pvt_nz_range)) return(private$pvt_nz_range)
+        img_names <- private$pvt_img_names
       } else {
         checkmate::assert_subset(img_names, private$pvt_img_names)
       }
@@ -677,24 +672,16 @@ ggbrain_images <- R6::R6Class(
         abs(img) > private$pvt_zero_tol
       })
 
-      # elementwise logical and of nz voxels in images list
-      # img_all <- Reduce("&", img_nz)
-      # sum(img_all)
-
       img_any <- Reduce("|", img_nz)
-
-      nz_pos <- which(img_any == TRUE, arr.ind = TRUE)
-      if (nrow(nz_pos) == 0L) {
-        return(
-          lapply(private$pvt_dims, function(n) c(1L, n)) %>%
-            setNames(c("i", "j", "k"))
-        )
+      nz_pos <- which(img_any, arr.ind = TRUE)
+      bounds <- if (nrow(nz_pos) == 0L) {
+        lapply(private$pvt_dims, function(n) c(1L, n))
+      } else {
+        lapply(1:3, function(j) range(nz_pos[, j]))
       }
-
-      # get indices in i, j, k that are non-zero across the images of interest
-      lapply(1:3, function(j) {
-        range(nz_pos[, j])
-      }) %>% setNames(c("i", "j", "k"))
+      names(bounds) <- c("i", "j", "k")
+      if (all_images) private$pvt_nz_range <- bounds
+      bounds
     },
 
     #' @description adds one or more slices to the cached slices that will be retrieved by
@@ -1173,7 +1160,7 @@ ggbrain_images <- R6::R6Class(
         stop(glue::glue("The img input to $get_slice() must be one of: {paste(private$pvt_img_names, collapse=', ')}"))
       }
 
-      checkmate::assert_integerish(slice_numbers, lower = 1)
+      slice_numbers <- checkmate::assert_integerish(slice_numbers, lower = 1, coerce = TRUE)
       checkmate::assert_subset(plane, c("sagittal", "coronal", "axial"))
       #return named list of slices for the images requested
       sapply(imgs, function(iname) {
@@ -1233,12 +1220,6 @@ ggbrain_images <- R6::R6Class(
 
       slc_range_full <- list(i = seq_len(img_dims[1]), j = seq_len(img_dims[2]), k = seq_len(img_dims[3]))
 
-      if (isTRUE(ignore_null_space)) {
-        slc_range <- self$get_nz_indices()
-      } else {
-        slc_range <- slc_range_full
-      }
-
       # translate ijk to xyz for each axis
       xcoords <- private$axis_world(1L, slc_range_full$i)
       ycoords <- private$axis_world(2L, slc_range_full$j)
@@ -1282,6 +1263,7 @@ ggbrain_images <- R6::R6Class(
 
         # validate input and lookup slice
         if (isTRUE(is_pct)) {
+          slc_range <- if (isTRUE(ignore_null_space)) self$get_nz_indices() else slc_range_full
           rr <- switch(plane, sagittal = slc_range$i, coronal = slc_range$j, axial = slc_range$k)
           slc_num <- round(quantile(rr, number))
         } else {
@@ -1293,7 +1275,7 @@ ggbrain_images <- R6::R6Class(
           } else if (coord == "voxel") { #ijk
             coords <- switch(plane, sagittal = slc_range_full$i, coronal = slc_range_full$j, axial = slc_range_full$k)
             checkmate::assert_integerish(number, lower=min(coords), upper=max(coords), len=1L)
-            slc_num <- number
+            slc_num <- round(number)
           }
         }
 
@@ -1307,17 +1289,13 @@ ggbrain_images <- R6::R6Class(
         }
 
         slc_coords <- round(slc_coords, 1) # for display
-        df <- data.frame(coord_label = paste(axis_label, "=", slc_coords), plane = plane, slice_number = slc_num)
-
-        return(df)
+        # Keep each input with its resolved voxel. Vector names need not be positions.
+        data.frame(coord_input = coord_str, coord_label = paste(axis_label, "=", slc_coords),
+                   plane = plane, slice_number = slc_num)
       }
 
       slice_df <- lapply(slices, get_slice_num) %>%
-        bind_rows(.id = "input_index") %>%
-        mutate(
-          input_index = as.integer(input_index),
-          coord_input = slices[input_index]
-        ) %>%
+        bind_rows() %>%
         distinct(plane, slice_number, .keep_all = TRUE) %>% # remove duplicate slice positions
         tibble::remove_rownames() %>% # unneeded labels
         mutate(slice_index = seq_len(n())) %>%

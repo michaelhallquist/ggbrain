@@ -83,7 +83,9 @@ ggbrain_slices <- R6::R6Class(
       if (is.null(slice_indices)) {
         slice_indices <- private$pvt_slice_index
       } else {
-        checkmate::assert_integerish(slice_indices, lower = 1, upper = max(private$pvt_slice_index), unique = TRUE)
+        slice_indices <- checkmate::assert_integerish(
+          slice_indices, lower = 1, upper = max(private$pvt_slice_index), unique = TRUE, coerce = TRUE
+        )
       }
 
       # calculate overall ranges across slices for unified scales
@@ -459,7 +461,9 @@ ggbrain_slices <- R6::R6Class(
       if (is.null(slice_indices)) {
         slice_indices <- private$pvt_slice_index
       } else {
-        checkmate::assert_integerish(slice_indices, lower = 1, upper = max(private$pvt_slice_index), unique = TRUE)
+        slice_indices <- checkmate::assert_integerish(
+          slice_indices, lower = 1, upper = max(private$pvt_slice_index), unique = TRUE, coerce = TRUE
+        )
       }
 
       vals <- unlist(lapply(private$pvt_slice_data[slice_indices], function(slc) {
