@@ -1,5 +1,8 @@
 # ggbrain 1.0 (28Nov2026)
 
+* `annotate_orientation()` now supports panel-edge keywords (`show = "horizontal"`
+  and `show = "vertical"`), plane filtering (`plane = "sagittal"`, `"coronal"`,
+  `"axial"`, or `"x"`, `"y"`, `"z"`), and panel targeting (`slice_index = ...`).
 * ggbrain now requires R 4.3.0 for operator dispatch and patchwork 1.3.0
   for clearing individual figure labels with `NULL`.
 * Add `labs(title = ..., subtitle = ..., caption = ...)`, `ggtitle()`,

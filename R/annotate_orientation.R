@@ -5,28 +5,113 @@
 #' @param offset Offset to nudge labels away from the image edge. Can be scalar or length 4 (left, right, bottom, top).
 #'   Numeric values are in data units; percentage strings (e.g., "10%") are interpreted relative to the panel width (left/right)
 #'   or height (bottom/top).
-#' @param show Character vector of labels to display. Valid values are any of \code{c("A","P","I","S","L","R")}
-#'   or \code{"All"} (default) to show all labels.
+#' @param show Character vector controlling which orientation labels to display (case-insensitive).
+#'   Accepts anatomical directions \code{c("A", "P", "I", "S", "L", "R")}, panel-edge keywords
+#'   \code{"horizontal"} (left/right edges of each panel: P/A on sagittal, L/R on axial and coronal)
+#'   and \code{"vertical"} (bottom/top edges: I/S on sagittal and coronal, P/A on axial), or
+#'   \code{"all"} (default) to show all four edges. Keywords and anatomical directions may be combined
+#'   (e.g., \code{c("horizontal", "S")}).
 #' @param ... Additional arguments passed to ggplot2::annotate (e.g., fontface)
+#' @param plane Optional character vector restricting orientation labels to specific anatomical planes:
+#'   one or more of \code{"sagittal"}, \code{"coronal"}, \code{"axial"}, \code{"x"}, \code{"y"}, or \code{"z"}
+#'   (case-insensitive). Default \code{NULL} applies to all planes.
+#' @param slice_index Optional integer vector of panel indices (1-based, in slice wrapping order) to
+#'   restrict orientation labels to specific slices (e.g., \code{slice_index = 1} to label only the
+#'   first slice of a montage). Default \code{NULL} applies to all slices.
 #'
 #' @details
 #' Uses RNifti::orientation on the first image in the ggbrain object (cached in the slices object) to infer axis labels and places
 #' them along the edges of each panel. If orientation cannot be determined, no annotations are added.
-#' 
+#'
+#' Multiple `annotate_orientation()` calls can be combined with `+` to apply different settings
+#' across planes or slices (for example, `annotate_orientation(plane = "sagittal", show = c("P", "A")) + annotate_orientation(plane = "axial", show = c("L", "R"))`).
+#'
+#' @examples
+#' t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
+#'
+#' # Mixed-plane plot: show horizontal edges (P/A on sagittal, L/R on axial)
+#' p <- ggbrain() +
+#'   images(c(underlay = t1)) +
+#'   slices(c("x = -35", "z = 40")) +
+#'   geom_brain("underlay") +
+#'   annotate_orientation(show = "horizontal")
+#'
+#' # Label only the first slice of a montage
+#' m <- ggbrain() +
+#'   images(c(underlay = t1)) +
+#'   slices(montage("axial", 4)) +
+#'   geom_brain("underlay") +
+#'   annotate_orientation(show = "horizontal", slice_index = 1)
+#'
 #' @return a `ggb` object with action "add_annotations"
 #' @export
-annotate_orientation <- function(size = 3, color = NULL, offset = 0, show = "all", ...) {
-  params <- list(size = size, color = color, offset = offset, show = show, extra = list(...))
+annotate_orientation <- function(size = 3, color = NULL, offset = 0, show = "all", ...,
+                                 plane = NULL, slice_index = NULL) {
+  show <- normalize_orientation_show(show)
+  plane <- normalize_orientation_plane(plane)
+  if (!is.null(slice_index)) {
+    checkmate::assert_integerish(slice_index, lower = 1L, min.len = 1L, any.missing = FALSE)
+    slice_index <- unique(as.integer(slice_index))
+  }
+  params <- list(
+    size = size,
+    color = color,
+    offset = offset,
+    show = show,
+    plane = plane,
+    slice_index = slice_index,
+    extra = list(...)
+  )
   ggb$new(annotations = list(list(orientation_params = params)), action = "add_annotations")
+}
+
+normalize_orientation_show <- function(show) {
+  checkmate::assert_character(show, any.missing = FALSE)
+  show_up <- toupper(trimws(show))
+  valid <- c("A", "P", "I", "S", "L", "R", "ALL", "HORIZONTAL", "VERTICAL")
+  bad <- setdiff(show_up, valid)
+  if (length(bad)) {
+    stop("Invalid orientation labels in `show`: ", paste(bad, collapse = ", "))
+  }
+  show_up
+}
+
+normalize_orientation_plane <- function(plane) {
+  if (is.null(plane)) return(NULL)
+  checkmate::assert_character(plane, min.len = 1L, any.missing = FALSE)
+  p <- tolower(trimws(plane))
+  valid <- c("sagittal", "coronal", "axial", "x", "y", "z")
+  bad <- setdiff(p, valid)
+  if (length(bad)) {
+    stop(
+      "Invalid plane(s) in `plane`: ", paste(bad, collapse = ", "),
+      ". Must be one or more of: sagittal, coronal, axial, x, y, z.",
+      call. = FALSE
+    )
+  }
+  unique(vapply(p, function(val) {
+    switch(val, x = "sagittal", y = "coronal", z = "axial", val)
+  }, character(1L), USE.NAMES = FALSE))
 }
 
 # internal helper: build orientation annotations as data.frame rows for a given panel
 orientation_annotations_for_slice <- function(panel_index, slices_obj, size = 3, color = NULL, offset = 0,
-                                              show = "all", bg_color = NULL, ...) {
+                                              show = "all", bg_color = NULL, plane = NULL, ...) {
   ori <- slices_obj$get_orientation_labels()
   if (is.null(ori)) return(NULL)
 
   axis <- substr(tolower(trimws(slices_obj$coord_input[[panel_index]])), 1L, 1L)
+  slice_plane <- switch(
+    axis,
+    x = , i = "sagittal",
+    y = , j = "coronal",
+    z = , k = "axial",
+    NA_character_
+  )
+  if (is.na(slice_plane)) return(NULL)
+
+  plane <- normalize_orientation_plane(plane)
+  if (!is.null(plane) && !slice_plane %in% plane) return(NULL)
 
   slice_data <- slices_obj$slice_data[[panel_index]]
   dims <- slice_data[[1]]
@@ -34,10 +119,10 @@ orientation_annotations_for_slice <- function(panel_index, slices_obj, size = 3,
   y_range <- range(dims$dim2, na.rm = TRUE)
 
   map <- switch(
-    axis,
-    x = , i = c("y", "z"),
-    y = , j = c("x", "z"),
-    z = , k = c("x", "y"),
+    slice_plane,
+    sagittal = c("y", "z"),
+    coronal = c("x", "z"),
+    axial = c("x", "y"),
     c(NA, NA)
   )
   if (any(is.na(map))) return(NULL)
@@ -73,13 +158,16 @@ orientation_annotations_for_slice <- function(panel_index, slices_obj, size = 3,
     ...
   )
 
-  show <- toupper(show)
-  valid <- c("A", "P", "I", "S", "L", "R")
+  show <- normalize_orientation_show(show)
   if (length(show) > 0L && !any(show == "ALL")) {
-    bad <- setdiff(show, valid)
-    if (length(bad)) stop("Invalid orientation labels in `show`: ", paste(bad, collapse = ", "))
-    ann_df <- ann_df[ann_df$label %in% show, , drop = FALSE]
+    keep <- rep(FALSE, nrow(ann_df))
+    if ("HORIZONTAL" %in% show) keep[1:2] <- TRUE
+    if ("VERTICAL" %in% show) keep[3:4] <- TRUE
+    letters_req <- intersect(show, c("A", "P", "I", "S", "L", "R"))
+    if (length(letters_req) > 0L) keep <- keep | (ann_df$label %in% letters_req)
+    ann_df <- ann_df[keep, , drop = FALSE]
   }
+  if (nrow(ann_df) == 0L) return(NULL)
 
   ann_df
 }

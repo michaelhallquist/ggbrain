@@ -543,7 +543,8 @@ ggbrain_plot <- R6::R6Class(
                     color = params$color %||% pan_i$text_color,
                     offset = params$offset %||% 0,
                     show = params$show %||% "all",
-                    bg_color = pan_i$bg_color
+                    bg_color = pan_i$bg_color,
+                    plane = params$plane
                   ),
                   params$extra
                 )
@@ -552,7 +553,7 @@ ggbrain_plot <- R6::R6Class(
             }
             ann_list$orientation_params <- NULL
             if (ncol(ann_list) == 0L) ann_list <- ann_list[0, , drop = FALSE]
-            if (!is.null(ori_ann)) {
+            if (!is.null(ori_ann) && nrow(ori_ann) > 0L) {
               ann_list <- dplyr::bind_rows(ann_list, ori_ann)
             }
           }
