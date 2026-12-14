@@ -570,21 +570,21 @@ Use `target_resolution()` to upsample your display for smoother, higher-resoluti
 
 ```{r target_resolution, fig.width=8, fig.height=4}
 # Without upsampling (native 2.3 mm resolution)
-p1 <- ggbrain(bg_color = "gray90", text_color = "black") +
+p1 <- ggbrain(bg_color = "gray90", text_color = "black", base_size = 11) +
   images(c(underlay = pe_underlay, overlay = pe_corrected)) +
   slices(c("z = 30")) +
   geom_brain(definition = "underlay") +
   geom_brain(definition = "overlay", fill_scale = scale_fill_bisided()) +
-  labs(title = "Native 2.3 mm resolution")
+  labs(title = "Native (2.3 mm)")
 
 # With upsampling to 1 mm
-p2 <- ggbrain(bg_color = "gray90", text_color = "black") +
+p2 <- ggbrain(bg_color = "gray90", text_color = "black", base_size = 11) +
   images(c(underlay = pe_underlay, overlay = pe_corrected)) +
   slices(c("z = 30")) +
   target_resolution(1.0, interpolation = "cubic") +
   geom_brain(definition = "underlay") +
   geom_brain(definition = "overlay", fill_scale = scale_fill_bisided()) +
-  labs(title = "Upsampled to 1 mm with cubic interpolation")
+  labs(title = "Cubic interpolation (1 mm)")
 
 p1 | p2
 ```
