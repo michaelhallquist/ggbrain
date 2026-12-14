@@ -598,7 +598,7 @@ resolve_patchwork_bg <- function(x) {
 # Keep page management separate from drawing. Fixed-aspect panels can leave
 # margins, which should use the figure background even if the last slice differs.
 draw_ggbrain_patchwork <- function(x, recording = TRUE) {
-  grob <- patchworkGrob(x)
+  grob <- patchworkGrob(collect_panel_guides(x))
   ggplot2::set_last_plot(x)
   bg <- resolve_patchwork_bg(x)
   if (!is.null(bg)) {
