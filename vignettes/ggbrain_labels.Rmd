@@ -244,7 +244,7 @@ abspe_gg <- ggbrain(bg_color = "gray90", text_color = "black",
   geom_brain("overlay", unify_scales = FALSE,
              fill_scale = scale_fill_gradient2("Group z", low = "#20629C", mid = "#F7F3E9",
                                               high = "#9D350B", limits = c(-14, 14))) +
-  geom_outline(definition = "atlas", mapping = aes(color = dan_group),
+  geom_outline("atlas", aes(color = dan_group),
                color_scale = dan_scale, show_legend = TRUE, size = 2) +
   annotate_coordinates(hjust = 1, color = "black", x = "right", y = "bottom")
   

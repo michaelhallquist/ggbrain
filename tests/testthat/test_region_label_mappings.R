@@ -229,3 +229,106 @@ test_that("a single slice can reuse an outline palette without a second guide", 
   expect_identical(palette$aesthetics, "colour")
   expect_null(palette$range$range)
 })
+
+test_that("colour_scale parity, multi-aesthetic scales, aes-first errors and deep_clone work", {
+  map <- ggplot2::aes(label = region, colour = network)
+  palette <- ggplot2::scale_colour_brewer(palette = "Dark2")
+  for (geom in list(geom_region_text, geom_region_label, geom_region_text_repel, geom_region_label_repel)) {
+    expect_no_error(geom("atlas", map, colour_scale = palette))
+    expect_error(geom("atlas", map, color_scale = palette, colour_scale = palette), "not both")
+    expect_error(geom(ggplot2::aes(label = region)), "second argument")
+  }
+
+  base <- region_color_fixture()
+  fig_uk <- render(base + geom_region_text("atlas", map, min_px = 2, colour_scale = palette))
+  b_uk <- ggplot2::ggplot_build(fig_uk[[1]])
+  expect_equal(b_uk$plot$scales$get_scales("colour")$get_limits(), c("Front", "Motor", "Visual"))
+
+  # Multi-aesthetic scale is pinned to colour so it does not alter raster fill scales
+  both <- ggplot2::scale_color_manual(
+    values = c(Front = "#A50000", Motor = "#00A500", Visual = "#0000A5"),
+    aesthetics = c("colour", "fill")
+  )
+  fig_multi <- render(base + geom_region_text("atlas", map, min_px = 2, color_scale = both))
+  sc_multi <- ggplot2::ggplot_build(fig_multi[[1]])$plot$scales$get_scales("colour")
+  expect_identical(sc_multi$aesthetics, "colour")
+  expect_identical(tail(ggplot2::ggplot_build(fig_multi[[1]])$data, 1)[[1]]$colour, c("#A50000", "#00A500"))
+
+  # Deep cloning ggbrain_label clones its color_scale ggproto object
+  l1 <- ggbrain_label$new(image = "atlas", mapping = map, color_scale = palette)
+  l2 <- l1$clone(deep = TRUE)
+  l2$color_scale$name <- "Changed"
+  expect_true(inherits(l1$color_scale$name, "waiver"))
+})
+
+test_that("literal I() colors, reverse transforms and interleaved default scales behave cleanly", {
+  atlas <- array(0, c(12, 12, 2))
+  atlas[2:4, 2:4, 1] <- 1
+  atlas[7:9, 7:9, 1:2] <- 2
+  atlas[2:4, 7:9, 2] <- 3
+  lookup <- data.frame(
+    value = 1:3, region = c("A", "B", "C"),
+    network = c("Front", "Motor", "Visual"),
+    hex = c("#FF0000", "#00FF00", "#0000FF"),
+    mean_z = c(-2.5, 1.5, 4.0),
+    stringsAsFactors = FALSE
+  )
+  base <- ggbrain(text_color = "white") +
+    images(list(underlay = RNifti::asNifti(atlas * 0 + 1))) +
+    images(list(atlas = RNifti::asNifti(atlas)), labels = lookup) +
+    slices(c("k=1", "k=2")) + geom_brain("underlay")
+
+  # Literal I(hex) after a mapped scale must not overwrite its legend title
+  fig_lit <- render(
+    base +
+      geom_region_label("atlas", ggplot2::aes(label = value, color = mean_z),
+                        color_scale = ggplot2::scale_color_gradient2()) +
+      geom_region_text("atlas", ggplot2::aes(label = region, color = I(hex)))
+  )
+  b_lit <- ggplot2::ggplot_build(fig_lit[[1]])
+  expect_identical(b_lit$plot$labels$colour, "mean_z")
+  expect_identical(as.character(b_lit$data[[3]]$colour), c("#FF0000", "#00FF00"))
+
+  # Decreasing transforms with partial or functional limits resolve in data space
+  fig_rev_part <- render(
+    base + geom_region_text(
+      "atlas", ggplot2::aes(label = region, color = mean_z),
+      color_scale = ggplot2::scale_color_gradient(transform = "reverse", limits = c(NA, 4))
+    )
+  )
+  b_rev_part <- ggplot2::ggplot_build(fig_rev_part[[1]])
+  expect_equal(b_rev_part$plot$scales$get_scales("colour")$get_limits(), c(-4, 2.5))
+  expect_false(any(b_rev_part$data[[2]]$colour == "grey50"))
+
+  fig_rev_fn <- render(
+    base + geom_region_text(
+      "atlas", ggplot2::aes(label = region, color = mean_z),
+      color_scale = ggplot2::scale_color_gradient(transform = "reverse", limits = function(x) c(-5, max(x)))
+    )
+  )
+  expect_equal(ggplot2::ggplot_build(fig_rev_fn[[1]])$plot$scales$get_scales("colour")$get_limits(), c(-4, 5))
+
+  # Interleaved default + custom + default does not duplicate the default legend
+  fig_inter <- render(
+    base +
+      geom_region_text("atlas", ggplot2::aes(label = region, color = network)) +
+      geom_region_label("atlas", ggplot2::aes(label = value, color = mean_z),
+                        color_scale = ggplot2::scale_color_gradient2("Mean z")) +
+      geom_region_text("atlas", ggplot2::aes(label = region, color = region))
+  )
+  montage <- patchwork::patchworkGrob(fig_inter)
+  legend <- montage$grobs[[which(montage$layout$name == "guide-box")]]
+  expect_equal(sum(legend$layout$name == "guides"), 2L)
+
+  # When the first default layer hides its legend, a later default layer still displays it
+  fig_hidden_first <- render(
+    base +
+      geom_region_text("atlas", ggplot2::aes(label = region, color = network), show_legend = FALSE) +
+      geom_region_label("atlas", ggplot2::aes(label = value, color = mean_z),
+                        color_scale = ggplot2::scale_color_gradient2("Mean z")) +
+      geom_region_text("atlas", ggplot2::aes(label = region, color = region), show_legend = TRUE)
+  )
+  montage2 <- patchwork::patchworkGrob(fig_hidden_first)
+  legend2 <- montage2$grobs[[which(montage2$layout$name == "guide-box")]]
+  expect_equal(sum(legend2$layout$name == "guides"), 2L)
+})

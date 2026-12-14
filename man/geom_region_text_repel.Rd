@@ -11,7 +11,8 @@ geom_region_text_repel(
   ...,
   color_scale = NULL,
   show_legend = NULL,
-  avoid_leader_lines = FALSE
+  avoid_leader_lines = FALSE,
+  colour_scale = NULL
 )
 }
 \arguments{
@@ -40,6 +41,8 @@ changing the colors or the legends of other layers.}
 \item{avoid_leader_lines}{Set to \code{TRUE} to try nearby positions when another
 label in the layer covers a straight leader line. This may lengthen leaders.
 Check the result at the intended export size. Defaults to \code{FALSE}.}
+
+\item{colour_scale}{Alternate spelling of \code{color_scale}.}
 }
 \value{
 a \code{ggb} object with the relevant ggbrain_label field and an action of "add_region_labels"

@@ -30,6 +30,8 @@ The dim1 and dim2 columns control where the labels will appear on the panel}
 
     \item{\code{color_scale}}{Optional ggplot2 color scale for this layer.}
 
+    \item{\code{colour_scale}}{Alternate spelling of \code{color_scale}.}
+
     \item{\code{show_legend}}{Whether the layer contributes to the text color legend.}
 
     \item{\code{mapped_colors}}{Color values of visible labels, used to share scales across slices.}
@@ -62,7 +64,8 @@ The dim1 and dim2 columns control where the labels will appear on the panel}
   ...,
   avoid_leader_lines = FALSE,
   color_scale = NULL,
-  show_legend = NULL
+  show_legend = NULL,
+  colour_scale = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -79,6 +82,7 @@ The dim1 and dim2 columns control where the labels will appear on the panel}
       \item{\code{avoid_leader_lines}}{Whether to check straight leader lines for obstruction when placing repelled labels.}
       \item{\code{color_scale}}{A ggplot2 color scale for mapped text colors.}
       \item{\code{show_legend}}{Whether to include mapped colors in the legend. Defaults to automatic.}
+      \item{\code{colour_scale}}{Alternate spelling of \code{color_scale}.}
     }
     \if{html}{\out{</div>}}
   }

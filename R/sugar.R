@@ -521,6 +521,7 @@ geom_outline <- function(definition = NULL, mapping = ggplot2::aes(), name = NUL
 #' @param show_legend Whether this layer contributes to the color legend.
 #'   By default mapped colors contribute a key. Use `FALSE` to hide it without
 #'   changing the colors or the legends of other layers.
+#' @param colour_scale Alternate spelling of `color_scale`.
 #' @param ... All other parameters passed through to geom_text
 #' @return a `ggb` object with the relevant ggbrain_label field and an action of "add_region_labels"
 #' @examples
@@ -533,9 +534,10 @@ geom_outline <- function(definition = NULL, mapping = ggplot2::aes(), name = NUL
 #'                                         color = "black", fill = "white")
 #' @export
 geom_region_text <- function(image, mapping = NULL, min_px = 1L, ...,
-    color_scale = NULL, show_legend = NULL) {
+    color_scale = NULL, show_legend = NULL, colour_scale = NULL) {
   l_obj <- ggbrain_label$new(geom = "text", image = image, mapping = mapping, min_px = min_px,
-                             ..., color_scale = color_scale, show_legend = show_legend)
+                             ..., color_scale = color_scale, show_legend = show_legend,
+                             colour_scale = colour_scale)
   ggb$new(region_labels = l_obj, action = "add_region_labels")
 }
 
@@ -545,9 +547,10 @@ geom_region_text <- function(image, mapping = NULL, min_px = 1L, ...,
 #' @return a `ggb` object with the relevant ggbrain_label field and an action of "add_region_labels"
 #' @export
 geom_region_label <- function(image, mapping = NULL, min_px = 1L, ...,
-    color_scale = NULL, show_legend = NULL) {
+    color_scale = NULL, show_legend = NULL, colour_scale = NULL) {
   l_obj <- ggbrain_label$new(geom = "label", image = image, mapping = mapping, min_px = min_px,
-                             ..., color_scale = color_scale, show_legend = show_legend)
+                             ..., color_scale = color_scale, show_legend = show_legend,
+                             colour_scale = colour_scale)
   ggb$new(region_labels = l_obj, action = "add_region_labels")
 }
 
@@ -567,9 +570,10 @@ geom_region_label <- function(image, mapping = NULL, min_px = 1L, ...,
 #' @return a `ggb` object with the relevant ggbrain_label field and an action of "add_region_labels"
 #' @export
 geom_region_text_repel <- function(image, mapping = NULL, min_px = 1L, ...,
-    color_scale = NULL, show_legend = NULL, avoid_leader_lines = FALSE) {
+    color_scale = NULL, show_legend = NULL, avoid_leader_lines = FALSE, colour_scale = NULL) {
   l_obj <- ggbrain_label$new(geom = "text_repel", image = image, mapping = mapping, min_px = min_px,
-                             ..., color_scale = color_scale, show_legend = show_legend, avoid_leader_lines = avoid_leader_lines)
+                             ..., color_scale = color_scale, show_legend = show_legend,
+                             avoid_leader_lines = avoid_leader_lines, colour_scale = colour_scale)
   ggb$new(region_labels = l_obj, action = "add_region_labels")
 }
 
@@ -580,9 +584,10 @@ geom_region_text_repel <- function(image, mapping = NULL, min_px = 1L, ...,
 #' @return a `ggb` object with the relevant ggbrain_label field and an action of "add_region_labels"
 #' @export
 geom_region_label_repel <- function(image, mapping = NULL, min_px = 1L, ...,
-    color_scale = NULL, show_legend = NULL, avoid_leader_lines = FALSE) {
+    color_scale = NULL, show_legend = NULL, avoid_leader_lines = FALSE, colour_scale = NULL) {
   l_obj <- ggbrain_label$new(geom = "label_repel", image = image, mapping = mapping, min_px = min_px,
-                             ..., color_scale = color_scale, show_legend = show_legend, avoid_leader_lines = avoid_leader_lines)
+                             ..., color_scale = color_scale, show_legend = show_legend,
+                             avoid_leader_lines = avoid_leader_lines, colour_scale = colour_scale)
   ggb$new(region_labels = l_obj, action = "add_region_labels")
 }
 

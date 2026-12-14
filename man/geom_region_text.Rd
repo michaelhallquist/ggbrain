@@ -10,7 +10,8 @@ geom_region_text(
   min_px = 1L,
   ...,
   color_scale = NULL,
-  show_legend = NULL
+  show_legend = NULL,
+  colour_scale = NULL
 )
 }
 \arguments{
@@ -35,6 +36,8 @@ For literal colors use \code{aes(color = I(hex))} without a scale.}
 \item{show_legend}{Whether this layer contributes to the color legend.
 By default mapped colors contribute a key. Use \code{FALSE} to hide it without
 changing the colors or the legends of other layers.}
+
+\item{colour_scale}{Alternate spelling of \code{color_scale}.}
 }
 \value{
 a \code{ggb} object with the relevant ggbrain_label field and an action of "add_region_labels"

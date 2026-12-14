@@ -10,6 +10,11 @@
 ggbrain_label <- R6::R6Class(
   classname = "ggbrain_label",
   private = list(
+    deep_clone = function(name, value) {
+      if (name == "pvt_color_scale" && inherits(value, "Scale")) return(value$clone())
+      if (inherits(value, "R6")) return(value$clone(deep = TRUE))
+      value
+    },
     pvt_data = NULL, # data.frame containing label data with coordinates of label positions
     pvt_image = NULL, # placeholder for image that contains relevant slice data
     pvt_geom = NULL,
@@ -63,7 +68,13 @@ ggbrain_label <- R6::R6Class(
       if (missing(value)) {
         return(private$pvt_image)
       } else {
-        checkmate::assert_string(value)
+        if (inherits(value, "uneval")) {
+          geom_name <- paste0("geom_region_", private$pvt_geom %||% "text")
+          stop("The first argument to ", geom_name,
+               '() must be an image name string, not aes(). Pass mapping as the second argument: ',
+               geom_name, '("image", aes(...)).', call. = FALSE)
+        }
+        checkmate::assert_string(value, min.chars = 1L)
         private$pvt_image <- value
       }
     },
@@ -77,7 +88,8 @@ ggbrain_label <- R6::R6Class(
       unknown <- setdiff(names(value), c("label", "colour"))
       if (length(unknown)) stop("Unsupported region label mapping: ", paste(unknown, collapse = ", "),
                                 ". Use aes(label = ..., color = ...).", call. = FALSE)
-      if (!is.null(value$colour) && (!is.null(self$addl_args$color) || !is.null(self$addl_args$colour))) {
+      if (!is.null(value$colour) &&
+          (!is.null(self$addl_args[["color"]]) || !is.null(self$addl_args[["colour"]]))) {
         stop("Supply either a fixed color or aes(color = ...).", call. = FALSE)
       }
       if (is.null(value$colour) && !is.null(private$pvt_color_scale)) {
@@ -95,7 +107,7 @@ ggbrain_label <- R6::R6Class(
         if (is.null(private$pvt_mapping$colour)) {
           stop("color_scale requires a mapping in aes(color = ...).", call. = FALSE)
         }
-        if (!inherits(value, "Scale") || !identical(value$aesthetics, "colour") ||
+        if (!inherits(value, "Scale") || !"colour" %in% value$aesthetics ||
             inherits(value, "ScaleBisided")) {
           stop("color_scale must be a ggplot2 scale_color_*() scale for text. For signed values use scale_color_gradient2().",
                call. = FALSE)
@@ -104,15 +116,22 @@ ggbrain_label <- R6::R6Class(
           stop("Use either literal colors in I() or color_scale, not both.", call. = FALSE)
         }
         value <- value$clone()
+        value$aesthetics <- "colour"
       }
       private$pvt_color_scale <- value
+    },
+
+    #' @field colour_scale Alternate spelling of `color_scale`.
+    colour_scale = function(value) {
+      if (missing(value)) return(self$color_scale)
+      self$color_scale <- value
     },
 
     #' @field show_legend Whether the layer contributes to the text color legend.
     show_legend = function(value) {
       if (missing(value)) return(private$pvt_show_legend)
       checkmate::assert_flag(value, null.ok = TRUE, .var.name = "show_legend")
-      if (!is.null(value) && !is.null(self$addl_args$show.legend)) {
+      if (!is.null(value) && !is.null(self$addl_args[["show.legend"]])) {
         stop("Supply only one of show_legend and show.legend.", call. = FALSE)
       }
       private$pvt_show_legend <- value
@@ -153,24 +172,29 @@ ggbrain_label <- R6::R6Class(
     #' @param avoid_leader_lines Whether to check straight leader lines for obstruction when placing repelled labels.
     #' @param color_scale A ggplot2 color scale for mapped text colors.
     #' @param show_legend Whether to include mapped colors in the legend. Defaults to automatic.
+    #' @param colour_scale Alternate spelling of `color_scale`.
     initialize = function(data = NULL, geom = "text", image = NULL, mapping = NULL, min_px = NULL, ...,
-                          avoid_leader_lines = FALSE, color_scale = NULL, show_legend = NULL) {
+                          avoid_leader_lines = FALSE, color_scale = NULL, show_legend = NULL,
+                          colour_scale = NULL) {
       checkmate::assert_flag(avoid_leader_lines)
       private$pvt_avoid_leader_lines <- avoid_leader_lines
+      if (!is.null(color_scale) && !is.null(colour_scale)) {
+        stop("Supply either colour_scale or color_scale, not both.", call. = FALSE)
+      }
+      color_scale <- colour_scale %||% color_scale
       self$addl_args <- list(...)
       if ("label_column" %in% names(self$addl_args)) {
         stop("The label_column argument was removed. Use aes(label = region).", call. = FALSE)
       }
+      checkmate::assert_string(geom)
+      checkmate::assert_subset(geom, c("text", "label", "text_repel", "label_repel"))
+      private$pvt_geom <- geom
+      if (!is.null(image)) self$image <- image
       self$mapping <- mapping %||% ggplot2::aes()
       self$color_scale <- color_scale
       self$show_legend <- show_legend
       self$data <- data
       if (!is.null(min_px)) self$min_px <- min_px
-
-      checkmate::assert_string(geom)
-      checkmate::assert_subset(geom, c("text", "label", "text_repel", "label_repel"))
-      private$pvt_geom <- geom
-      if (!is.null(image)) self$image <- image
     },
 
     #' @description add this text layer to an existing ggplot object
@@ -188,16 +212,20 @@ ggbrain_label <- R6::R6Class(
       args <- self$addl_args
       mapping <- ggplot2::aes(x = !!rlang::sym("dim1"), y = !!rlang::sym("dim2"),
                               label = !!rlang::sym(".ggbrain_label"))
-      if (!is.null(self$mapping$colour)) {
-        # Complete the color key on every slice. A single TRUE also opts in
-        # to unrelated guides, including other layers' fill and color scales.
-        if (is.null(args$show.legend)) {
-          args$show.legend <- if (isFALSE(self$show_legend)) FALSE else c(colour = TRUE, fill = FALSE)
-        }
-        if (!is.null(self$color_scale)) {
-          scale <- self$color_scale$clone()
-          if (isFALSE(args$show.legend)) scale$guide <- "none"
-          base_gg <- base_gg + scale
+      mapped_color <- !is.null(self$mapping$colour)
+      literal_color <- mapped_color && inherits(mapped$color, "AsIs")
+      if (mapped_color) {
+        if (!literal_color) {
+          # Complete the color key on every slice. A single TRUE also opts in
+          # to unrelated guides, including other layers' fill and color scales.
+          if (is.null(args[["show.legend"]])) {
+            args[["show.legend"]] <- if (isFALSE(self$show_legend)) FALSE else c(colour = TRUE, fill = FALSE)
+          }
+          if (!is.null(self$color_scale)) {
+            scale <- self$color_scale$clone()
+            if (isFALSE(args[["show.legend"]])) scale$guide <- "none"
+            base_gg <- base_gg + scale
+          }
         }
         df$.ggbrain_color <- mapped$color[rows]
         mapping$colour <- ggplot2::aes(color = !!rlang::sym(".ggbrain_color"))$colour
@@ -217,7 +245,7 @@ ggbrain_label <- R6::R6Class(
       }
       
       geom <- do.call(paste0("geom_", private$pvt_geom), c(list(data = df, mapping = mapping), args))
-      if (!is.null(self$mapping$colour)) {
+      if (mapped_color && !literal_color) {
         geom <- list(geom, ggplot2::labs(colour = rlang::as_label(self$mapping$colour)))
       }
       base_gg + geom
@@ -273,13 +301,19 @@ train_region_color_scale <- function(layers, scale = NULL) {
     }
   }
 
+  if (!scale$is_discrete()) {
+    values <- unlist(lapply(colors, function(x) if (is_untyped_na(x)) as.numeric(x) else x), use.names = FALSE)
+    limits <- resolved_fill_limits(scale, values)
+    if (!is.null(limits)) scale$limits <- limits
+    return(scale)
+  }
+
   # Combine factor levels before dropping unused levels, even when a category
   # first appears on a later slice. Delegate limits and transforms to ggplot2.
   if (all(vapply(colors, is.factor, logical(1)))) {
     colors <- list(unlist(colors, use.names = FALSE))
   }
   for (values in colors) {
-    if (!scale$is_discrete() && is_untyped_na(values)) values <- as.numeric(values)
     scale$train(scale$transform(values))
   }
   if (!is.null(scale$range$range)) scale$limits <- scale$get_limits()
