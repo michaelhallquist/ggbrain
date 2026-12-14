@@ -549,9 +549,7 @@ cluster_table <- function(
   }
 
   checkmate::assert_string(stat, min.chars = 1L, null.ok = TRUE)
-  if (!identical(n, Inf) && !checkmate::test_count(n, positive = TRUE)) {
-    stop("n must be a positive integer or Inf.")
-  }
+  n <- validate_cluster_n(n)
   if (!length(x$ggb_cluster_stats)) {
     stop("No cluster statistic found. Use define(regions := cluster_voxels(image)) before calling cluster_table().")
   }

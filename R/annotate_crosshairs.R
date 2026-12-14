@@ -47,17 +47,14 @@
 annotate_crosshairs <- function(xyz = NULL, color = NULL, linewidth = 0.4, alpha = 0.7,
                                 linetype = "dashed", tol = 1, ..., at = NULL, stat = NULL,
                                 n = Inf) {
-  if (!identical(n, Inf) && !checkmate::test_count(n, positive = TRUE)) {
-    stop("n must be a positive integer or Inf.")
-  }
+  n <- validate_cluster_n(n)
   if (!is.null(stat)) {
     checkmate::assert_string(stat, min.chars = 1L)
     at <- at %||% "peak"
     checkmate::assert_choice(at, c("peak", "center_of_mass", "nearest"))
-    if (is.finite(n)) n <- as.integer(n)
   } else {
     if (!is.null(at)) stop("Supply a named 'stat' when using 'at'.")
-    if (!identical(n, Inf)) stop("Supply a named 'stat' when using 'n'.")
+    if (is.finite(n)) stop("Supply a named 'stat' when using 'n'.")
   }
   checkmate::assert_number(tol, lower = 0, finite = TRUE)
   if (!is.null(at) && !is.null(xyz)) {

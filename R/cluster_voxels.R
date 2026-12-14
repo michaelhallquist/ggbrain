@@ -46,6 +46,15 @@ cluster_voxels <- function(x, min_clust_size = 1L, nn = 3L,
   )
 }
 
+validate_cluster_n <- function(n) {
+  if (identical(unname(n), Inf)) return(Inf)
+  if (!checkmate::test_count(n, positive = TRUE)) {
+    stop("n must be a positive integer or Inf.")
+  }
+  # test_count() tolerates floating-point error just below an integer.
+  as.integer(round(n))
+}
+
 compute_clusters_3d <- function(img_obj, definition, contrasts, min_clust_size, nn, sided) {
   evaluated <- evaluate_definition_3d(img_obj, definition, contrasts = contrasts)
   contrast_values <- evaluated$values

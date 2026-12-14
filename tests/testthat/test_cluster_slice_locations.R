@@ -3,6 +3,30 @@ crosshair_segments <- function(panel) {
   dplyr::bind_rows(Filter(function(layer) all(c("xend", "yend") %in% names(layer)), data))
 }
 
+test_that("slices, crosshairs and tables agree on calculated counts and named infinity", {
+  values <- array(0, c(5, 5, 3))
+  values[1, 1, 1] <- 9
+  values[2:3, 3, 2] <- 6
+  values[2:4, 5, 3] <- 3
+  img <- ggbrain_images$new(list(z = RNifti::asNifti(values)))
+  base <- ggbrain(images = img) + define(cl := cluster_voxels(z, nn = 1))
+
+  check_limit <- function(n, expected_planes) {
+    expect_equal(cluster_table(base, stat = "cl", n = n)$peak_k, expected_planes)
+    p <- base + slices(cluster_slices("cl", n = n, at = "peak")) +
+      geom_brain("z") + annotate_crosshairs(stat = "cl", n = n)
+    fig <- render(p)
+    expect_equal(p$ggb_plot$slices$slice_number, expected_planes)
+    for (i in seq_along(p$ggb_plot$slices$slice_number)) {
+      expect_equal(nrow(crosshair_segments(fig[[i]])), 2L)
+    }
+  }
+
+  check_limit(2 - .Machine$double.eps, c(3, 2))
+  check_limit(c(limit = Inf), c(3, 2, 1))
+  expect_no_error(annotate_crosshairs(c(x = 0, y = 0, z = 0), n = c(limit = Inf)))
+})
+
 test_that("peak slices use signed contrast magnitude within size-ranked clusters", {
   values <- array(0, c(8, 7, 5))
   values[2:4, 2, 2] <- c(4, 8, 8)
