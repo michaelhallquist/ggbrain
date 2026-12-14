@@ -1,5 +1,10 @@
 # ggbrain 1.0 (28Nov2026)
 
+* Arrange complete figures with `a | b` or `a / b`, including ordinary ggplots
+  on either side. Each montage keeps its titles, tags, slices and legends.
+  Style the combined figure with `+` and share a theme with `&`. Print, save
+  or render the composition directly.
+
 * ggbrain now requires R 4.3.0 for operator dispatch and patchwork 1.3.0
   for clearing individual figure labels with `NULL`.
 * Add `labs(title = ..., subtitle = ..., caption = ...)`, `ggtitle()`,

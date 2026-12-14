@@ -303,6 +303,21 @@ p_roi_bisided <- roi_base +
 plot(p_roi_bisided)
 ```
 
+## Pair a map with a ggplot
+
+A regular ggplot can go on either side of a brain figure. Here the histogram
+summarizes the same 200 parcel means used to color the atlas. The title on
+each plot stays with that plot. The outer layout gives the map more space.
+
+```{r parcel-distribution, fig.width=10, fig.height=4}
+distribution <- ggplot(parcel_stats, aes(x = mean_z)) +
+  geom_histogram(bins = 24, fill = "steelblue", color = "white") +
+  labs(title = "Distribution", x = "Mean z", y = "Parcels") +
+  theme_minimal()
+parcel_map <- p_roi_bisided + labs(title = "Parcel means")
+(parcel_map | distribution) + plot_layout(widths = c(3, 1))
+```
+
 ## Combine parcel columns in a fill mapping
 
 To show direction only in parcels where at least 25% of voxels exceed
@@ -506,15 +521,14 @@ dan_slice <- ggbrain(bg_color = "white", text_color = "black") +
   geom_brain("atlas", aes(fill = label), show_legend = FALSE)
 
 labeled_slice <- function(avoid_leader_lines) {
-  figure <- dan_slice +
+  dan_slice +
     geom_region_label_repel("atlas", size = 3, min_px = 10, seed = 42,
                             min.segment.length = 0, avoid_leader_lines = avoid_leader_lines)
-  render(figure)[[1]]
 }
 
 before <- labeled_slice(FALSE) + ggtitle("Default placement")
 after <- labeled_slice(TRUE) + ggtitle("Avoid leader lines")
-wrap_plots(before, after, nrow = 1)
+before | after
 ```
 
 In the right panel, the line to Area IntraParietal 1 is visible from label to parcel. The dorsal and ventral labels now sit farther from their parcels. The option is off by default. Compare the layouts at your intended export size, since a narrower panel can bring labels back into contact.

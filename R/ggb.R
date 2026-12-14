@@ -474,8 +474,9 @@ missing_plot_components <- function(x) {
 #' A complete ggbrain specification displays automatically at the console and
 #' in notebook chunks. Use `print(x)` inside loops and functions. Printing an
 #' incomplete specification lists the missing components. Add figure labels,
-#' themes and layouts directly to the specification, or use [render()] to
-#' edit individual panels or combine figures with patchwork.
+#' themes and layouts directly to the specification. Combine complete plots
+#' with [figure composition][ggbrain_composition]. Use [render()] to edit
+#' individual panels.
 #'
 #' [ggplot2::ggsave()] accepts the specification directly as its `plot` argument.
 #' When you omit `plot`, it saves [ggplot2::last_plot()]. Both rendering and
@@ -616,7 +617,7 @@ grid.draw.ggbrain_patchwork <- function(x, recording = TRUE) {
 # Prefer the ggb addition method when a ggplot2 operand also implements +.
 #' @exportS3Method chooseOpsMethod ggb
 chooseOpsMethod.ggb <- function(x, y, mx, my, cl, reverse) {
-  identical(mx, `+.ggb`)
+  identical(mx, `+.ggb`) || identical(mx, `|.ggb`) || identical(mx, `/.ggb`)
 }
 
 # Normalize both ggplot2 3.x labels and the S7 labels introduced in 4.0.

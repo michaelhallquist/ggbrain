@@ -602,17 +602,8 @@ ggbrain_plot <- R6::R6Class(
           )
         )
 
-      # Panels already have shared themes beneath their slice-specific overrides.
-      # Replay the same themes on the figure only, alongside layouts and labels.
-      for (component in self$components) {
-        if (inherits(component, "theme")) component <- patchwork::plot_annotation(theme = component)
-        pp <- pp + component
-      }
-      if (!is.null(guides)) pp <- pp + patchwork::plot_layout(guides = guides)
-
-      class(pp) <- c("ggbrain_patchwork", class(pp)) # add ggbrain_patchwork class so that S3 plot method properly captures these objects
-      ggplot2::set_last_plot(pp)
-      return(invisible(pp))
+      pp <- apply_figure_components(pp, self$components, guides)
+      invisible(as_ggbrain_patchwork(pp))
     }
   )
 )

@@ -36,7 +36,7 @@ text color, and font size
 Combine images, slices, and layers with \code{+}. A complete plot displays
 automatically at the console. Use \code{print(p)} in a loop or function, and
 save with \code{ggplot2::ggsave("brain.pdf", plot = p)}. See \link[=plot.ggb]{the plot methods} for
-drawing behavior and \code{\link[=render]{render()}} for patchwork composition.
+drawing behavior and \link[=ggbrain_composition]{figure composition} for arranging plots.
 }
 \section{Styling a figure}{
 
@@ -59,8 +59,9 @@ Use \code{plot_annotation(theme = ...)} to style only the figure.
 collected by default. Set \code{guides = "keep"} to keep them separate.
 }
 
-Use \code{\link[=render]{render()}} to access individual ggplots or combine figures with
-patchwork operators. After rendering, patchwork's own addition rules apply.
+Arrange complete figures with \code{a | b} or \code{a / b}. See
+\link[=ggbrain_composition]{figure composition}. Use \code{\link[=render]{render()}} to access the
+individual ggplots. After rendering, patchwork's own addition rules apply.
 }
 
 \examples{
