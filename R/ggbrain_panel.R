@@ -60,7 +60,7 @@ ggbrain_panel <- R6::R6Class(
         )
       )
     },
-    generate_ggplot = function() {
+    generate_ggplot = function(prepared = NULL) {
       empty <- sapply(private$pvt_layer_objs, function(x) x$is_empty())
       to_plot <- private$pvt_layer_objs[!empty]
       grid_df <- if (length(to_plot) > 0L) {
@@ -70,8 +70,15 @@ ggbrain_panel <- R6::R6Class(
       }
       blank_gg <- ggplot(data = grid_df, mapping = aes(x = dim1, y = dim2))
 
-      # use reduce to add layers from left to right in the list
-      gg <- Reduce("+", to_plot, init = blank_gg)
+      # Add layers in drawing order. A saved build already contains the raster data.
+      if (is.null(prepared)) {
+        gg <- Reduce("+", to_plot, init = blank_gg)
+      } else {
+        gg <- blank_gg
+        for (i in which(!empty)) {
+          gg <- private$pvt_layer_objs[[i]]$add_to_gg(gg, prepared[[i]])
+        }
+      }
       if (length(gg$layers) == 0L && nrow(grid_df) > 0L) {
         gg <- gg + ggplot2::geom_blank()
       }
@@ -345,11 +352,12 @@ ggbrain_panel <- R6::R6Class(
     #' @param base_theme Optional base theme shared by panels with the same font size.
     #'   Defaults to \code{theme_void(base_size = base_size)}.
     #' @param shared_themes List of themes applied after panel defaults and before `theme_custom`.
+    #' @param prepared Optional list of resolved raster data, one entry per layer.
     initialize = function(
       layers = NULL, title = NULL, bg_color = NULL, text_color = NULL, border_color = NULL, border_size = NULL,
       xlab = NULL, ylab = NULL, theme_custom = NULL, annotations = NULL, region_labels = NULL, base_size = NULL,
       clip = NULL, pixel_aspect = 1, base_theme = NULL, label_color_scale = NULL, shared_themes = list(),
-      subtitle = NULL
+      subtitle = NULL, prepared = NULL
     ) {
       # convert singleton layer object into a list
       if (checkmate::test_class(layers, "ggbrain_layer")) {
@@ -465,7 +473,7 @@ ggbrain_panel <- R6::R6Class(
       private$set_default_theme(pixel_aspect, base_theme)
       private$pvt_default_theme <- c(private$pvt_default_theme, shared_themes)
 
-      private$generate_ggplot()
+      private$generate_ggplot(prepared)
     },
 
     #' @description Reset the scale limits for the specified layers

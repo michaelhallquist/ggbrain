@@ -1057,9 +1057,15 @@ ggbrain_layer <- R6::R6Class(
       return(g)
     },
 
+    #' @description Resolve raster data and scales, including outline tracing and sign splitting.
+    prepare_data = function() {
+      private$get_plot_data()
+    },
+
     #' @description method to add this layer to an existing ggplot object
     #' @param base_gg the ggplot object to which we add the layer
-    add_to_gg = function(base_gg) {
+    #' @param prepared Optional raster data returned by `prepare_data()`.
+    add_to_gg = function(base_gg, prepared = NULL) {
       # skip out if no data exist in this layer
       if (self$is_empty()) {
         warning(glue::glue("No data in layer {self$name}! Not adding to ggplot object."))
@@ -1082,7 +1088,7 @@ ggbrain_layer <- R6::R6Class(
       if (!private$pvt_has_fill) return(base_gg)
 
       # obtain data to plot
-      pdata <- private$get_plot_data()
+      pdata <- prepared %||% self$prepare_data()
       if (isTRUE(pdata$bisided)) {
         df <- pdata$df_neg
         df_pos <- pdata$df_pos

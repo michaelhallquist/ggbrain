@@ -701,7 +701,7 @@ annotate_coordinates <- function(x="right", y="bottom", ..., placement = c("pane
 #' while its individual plots are still accessible. To display or save it, use
 #' `print(p)` or `ggplot2::ggsave("brain.pdf", plot = p)` directly.
 #'
-#' @param x A ggbrain specification or composition. Omit `x` to use `+ render()`.
+#' @param x A ggbrain specification, a [ggbrain_build()] result, or a composition. Omit `x` to use `+ render()`.
 #' @param ... Set `guides` to `"collect"`, `"keep"` or `"auto"` to override
 #'   [patchwork::plot_layout()] for this rendering only. By default each montage
 #'   collects its duplicate legends. On a composition this option controls
@@ -726,8 +726,8 @@ render <- function(x, ...) {
     ret$ggb_render_args <- list(...)
     ret
   } else {
-    if (!inherits(x, c("ggb", "ggbrain_composition"))) {
-      stop("Must pass a ggbrain specification or composition to render()", call. = FALSE)
+    if (!inherits(x, c("ggb", "ggbrain_composition", "ggbrain_built"))) {
+      stop("Must pass a ggbrain specification, build, or composition to render()", call. = FALSE)
     }
     UseMethod("render") # pass to S3
   }

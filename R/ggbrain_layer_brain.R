@@ -256,12 +256,13 @@ ggbrain_layer_brain <- R6::R6Class(
 
     #' @description Draw the fill and its layer-specific opacity key.
     #' @param base_gg The ggplot to which the layer is added.
-    add_to_gg = function(base_gg) {
-      if (is.null(private$pvt_alpha_column)) return(super$add_to_gg(base_gg))
+    #' @param prepared Optional raster data returned by `prepare_data()`.
+    add_to_gg = function(base_gg, prepared = NULL) {
+      if (is.null(private$pvt_alpha_column)) return(super$add_to_gg(base_gg, prepared))
       if (!is.null(base_gg$scales$get_scales("alpha"))) {
         base_gg <- base_gg + ggnewscale::new_scale("alpha")
       }
-      gg <- super$add_to_gg(base_gg)
+      gg <- super$add_to_gg(base_gg, prepared)
       cutoff <- private$alpha_cutoff
       breaks <- c(0, 0.5, 1)
       labels <- breaks

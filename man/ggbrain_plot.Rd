@@ -49,6 +49,8 @@ specifies the settings for that layer. Example: \verb{list(list(name='hello', fi
     \item \href{#method-ggbrain_plot-add_layers}{\code{ggbrain_plot$add_layers()}}
     \item \href{#method-ggbrain_plot-reset_layers}{\code{ggbrain_plot$reset_layers()}}
     \item \href{#method-ggbrain_plot-generate_plot}{\code{ggbrain_plot$generate_plot()}}
+    \item \href{#method-ggbrain_plot-assemble_panels}{\code{ggbrain_plot$assemble_panels()}}
+    \item \href{#method-ggbrain_plot-prepare_panels}{\code{ggbrain_plot$prepare_panels()}}
     \item \href{#method-ggbrain_plot-plot}{\code{ggbrain_plot$plot()}}
     \item \href{#method-ggbrain_plot-clone}{\code{ggbrain_plot$clone()}}
   }
@@ -147,6 +149,50 @@ a character string is passed, then those layers will be plotted with default sca
 \code{limits} the numeric limits to use for the color scale of this layer
 \code{breaks} the scale breaks to use for the color scale of this layer
 \code{show_legend} if FALSE, the color scale will not appear in the legend
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-ggbrain_plot-assemble_panels"></a>}}
+\if{latex}{\out{\hypertarget{method-ggbrain_plot-assemble_panels}{}}}
+\subsection{\code{ggbrain_plot$assemble_panels()}}{
+  Assemble resolved panel specifications into ggplot2 panels.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ggbrain_plot$assemble_panels(panels)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{panels}}{A list of argument lists returned by \code{prepare_panels()}.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-ggbrain_plot-prepare_panels"></a>}}
+\if{latex}{\out{\hypertarget{method-ggbrain_plot-prepare_panels}{}}}
+\subsection{\code{ggbrain_plot$prepare_panels()}}{
+  Resolve layer data, shared scales, and panel settings without drawing.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ggbrain_plot$prepare_panels(
+  layers = NULL,
+  slice_indices = NULL,
+  cluster_locations = NULL
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{layers}}{Optional layer selection, as in \code{generate_plot()}.}
+      \item{\code{slice_indices}}{Optional subset of slices in the stored data.}
+      \item{\code{cluster_locations}}{Function resolving a statistic and location to native voxels.}
+    }
+    \if{html}{\out{</div>}}
   }
 }
 

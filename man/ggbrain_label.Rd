@@ -34,6 +34,8 @@ The dim1 and dim2 columns control where the labels will appear on the panel}
 
     \item{\code{show_legend}}{Whether the layer contributes to the text color legend.}
 
+    \item{\code{geom}}{Type of region text or label.}
+
     \item{\code{mapped_colors}}{Color values of visible labels, used to share scales across slices.}
 
     \item{\code{min_px}}{A positive integer indicating the minimum number of pixels present on slice that will generate a label}
@@ -44,6 +46,7 @@ The dim1 and dim2 columns control where the labels will appear on the panel}
 \subsection{Public methods}{
   \itemize{
     \item \href{#method-ggbrain_label-initialize}{\code{ggbrain_label$new()}}
+    \item \href{#method-ggbrain_label-get_data}{\code{ggbrain_label$get_data()}}
     \item \href{#method-ggbrain_label-add_to_gg}{\code{ggbrain_label$add_to_gg()}}
     \item \href{#method-ggbrain_label-clone}{\code{ggbrain_label$clone()}}
   }
@@ -84,6 +87,18 @@ The dim1 and dim2 columns control where the labels will appear on the panel}
       \item{\code{show_legend}}{Whether to include mapped colors in the legend. Defaults to automatic.}
       \item{\code{colour_scale}}{Alternate spelling of \code{color_scale}.}
     }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-ggbrain_label-get_data"></a>}}
+\if{latex}{\out{\hypertarget{method-ggbrain_label-get_data}{}}}
+\subsection{\code{ggbrain_label$get_data()}}{
+  Return visible regions and evaluated mappings before text placement.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ggbrain_label$get_data()}
     \if{html}{\out{</div>}}
   }
 }

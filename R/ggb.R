@@ -9,7 +9,7 @@ ggb <- R6::R6Class(
   "ggb",
   private=list(
     # Retrieve slices with target resolution settings, if present
-    get_slices_for_render = function(img, categorical_images, layers, contrasts) {
+    get_slices_for_render = function(img, categorical_images, layers, contrasts, volume_callback) {
       resolution <- self$ggb_target_resolution
       available_sources <- union(img$get_image_names(), names(contrasts))
       opacity_images <- unique(unlist(lapply(layers, function(layer) {
@@ -20,7 +20,8 @@ ggb <- R6::R6Class(
         target_resolution = resolution$voxel_size,
         resample_interpolation = resolution$interpolation_value %||% 5L,
         categorical_images = categorical_images,
-        opacity_images = as.character(opacity_images)
+        opacity_images = as.character(opacity_images),
+        volume_callback = volume_callback
       )
     },
 
@@ -323,7 +324,19 @@ ggb <- R6::R6Class(
     #' @param guides Optional legend override for this rendering. Defaults to the
     #'   setting in [patchwork::plot_layout()] or `"collect"` if unspecified.
     render = function(guides = NULL) {
-      if (is.null(self$ggb_layers) || length(self$ggb_layers) == 0L) {
+      prepared <- self$prepare()
+      if (is.null(prepared)) return(NULL)
+      self$ggb_plot$assemble_panels(prepared$panels)
+      figure <- self$ggb_plot$plot(guides)
+      figure
+    },
+
+    #' @description Resolve a montage without constructing graphics. See [ggbrain_build()].
+    #' @param plot Destination for resolved slices and layer settings.
+    #' @param volume_callback Optional function receiving native volumes before extraction.
+    #' @param slices_only Stop after extracting slices.
+    prepare = function(plot = self$ggb_plot, volume_callback = NULL, slices_only = FALSE) {
+      if (!slices_only && !length(self$ggb_layers)) {
         warning("No brain layers added to this object yet. Use + geom_brain() or + geom_outline() to add.")
         return(NULL)
       }
@@ -379,7 +392,10 @@ ggb <- R6::R6Class(
       # This render-local clone already contributed its cached definitions above.
       # Avoid merging their replacement history a second time in get_slices().
       img$contrasts <- NULL
-      slc <- private$get_slices_for_render(img, names(stats) %||% character(), render_layers, contrasts)
+      slc <- private$get_slices_for_render(img, names(stats) %||% character(), render_layers, contrasts, volume_callback)
+
+      plot$slices <- slc
+      if (slices_only) return(slc)
 
       # populate source fields in layers so that the appropriate layer can be looked up from slices
       render_layers <- private$assign_layer_sources(layer_sources, render_layers)
@@ -390,22 +406,14 @@ ggb <- R6::R6Class(
         if (length(idx) == 0L) list() else render_slices[[idx[1L]]]
       })
 
-      # need to line up layer names with data name in slice_data
-      # populate ggbrain_plot object with compiled data
-      self$ggb_plot$slices <- slc
-      self$ggb_plot$layers <- render_layers
-      self$ggb_plot$panel_settings <- panel_settings
-      self$ggb_plot$annotations <- self$ggb_annotations # pass through annotations
-      self$ggb_plot$region_labels <- self$ggb_region_labels # pass through region labels
-      self$ggb_plot$generate_plot(cluster_locations = locations)
-
-      # call the ggbrain_plot $plot method to convert to a patchwork object
-      g <- self$ggb_plot$plot(guides)
-
-      return(g)
+      plot$layers <- render_layers
+      plot$panel_settings <- panel_settings
+      plot$annotations <- self$ggb_annotations
+      plot$region_labels <- self$ggb_region_labels
+      list(panels = plot$prepare_panels(cluster_locations = locations), clusters = stats)
     },
 
-    #' @description get the slice data from the rendered plot for inspection
+    #' @description get the slice data from the plot for inspection
     #' @param image_name optional character string specifying a single image to extract. If NULL, returns
     #'   all images for each slice.
     #' @param slice_index optional integer vector specifying which slices to return. If NULL, returns all slices.
@@ -413,47 +421,10 @@ ggb <- R6::R6Class(
     #' @return A list of slice data. If \code{image_name} is specified, returns a list of data.frames (or matrices)
     #'   for that image across slices. If \code{image_name} is NULL, returns a nested list where each element
     #'   contains all images for that slice.
-    #' @details If \code{render()} has not been called yet, this method will call it automatically to
-    #'   populate the slice data. This is useful for verifying that resampling/interpolation occurred
-    #'   as expected when using \code{target_resolution()}.
+    #' @details Extracts slices on demand without drawing. See [ggbrain_slice_data()].
     get_slice_data = function(image_name = NULL, slice_index = NULL, as_matrix = FALSE) {
-      # Auto-render if slice data is not yet available
-      if (is.null(self$ggb_plot) || is.null(self$ggb_plot$slices)) {
-        self$render()
-      }
-
-      slice_data <- self$ggb_plot$slices$slice_data
-
-      # Subset by slice index if requested
-      if (!is.null(slice_index)) {
-        slice_index <- checkmate::assert_integerish(slice_index, lower = 1, upper = length(slice_data), coerce = TRUE)
-        slice_data <- slice_data[slice_index]
-      }
-
-      # Extract specific image if requested
-      if (!is.null(image_name)) {
-        checkmate::assert_string(image_name)
-        available_images <- names(slice_data[[1]])
-        if (!image_name %in% available_images) {
-          stop(glue::glue(
-            "Image '{image_name}' not found. Available images: {paste(available_images, collapse = ', ')}"
-          ))
-        }
-        slice_data <- lapply(slice_data, function(s) s[[image_name]])
-      }
-
-      # Convert to matrices if requested
-      if (isTRUE(as_matrix)) {
-        if (!is.null(image_name)) {
-          # slice_data is a flat list of data.frames (one per slice)
-          slice_data <- lapply(slice_data, df2mat)
-        } else {
-          # slice_data is a nested list (slice -> image -> data.frame), so use nested lapply
-          slice_data <- lapply(slice_data, function(s) lapply(s, df2mat))
-        }
-      }
-
-      return(slice_data)
+      if (is.null(self$ggb_plot$slices)) self$prepare(slices_only = TRUE)
+      select_slice_data(self$ggb_plot$slices$slice_data, image_name, slice_index, as_matrix)
     },
 
     #' @description plot this ggb object -- just an alias for render
