@@ -952,27 +952,9 @@ ggbrain_images <- R6::R6Class(
       # look up labels for each slice
       if (length(label_imgs)) {
 
-        # compute CoM statistics for label images based on unique numeric values
-        label_slc <- lapply(slc, "[", label_imgs)
-        com_stats <- lapply(seq_along(label_slc), function(dd) {
-          lapply(label_slc[[dd]], function(xx) {
-            uvals <- unique(as.vector(xx))
-            uvals <- uvals[!uvals %in% c(NA, 0)]
-            if (length(uvals) == 0L) {
-              return(NULL)
-            } # no matching positions on this slice
-            sapply(uvals, function(u) {
-              match_vox <- which(xx == u, arr.ind = TRUE)
-              n <- nrow(match_vox) # number of pixels on this slice
-              cm <- colMeans(match_vox)
-              c(cm, n)
-            }) %>%
-              t() %>%
-              data.frame() %>%
-              setNames(c("dim1", "dim2", "n")) %>%
-              dplyr::bind_cols(value = uvals, slice_index = dd) %>%
-              dplyr::arrange(value)
-          })
+        # Compute centroids in display coordinates after cropping, resizing and padding.
+        com_stats <- lapply(seq_along(slc), function(i) {
+          lapply(slc[[i]][label_imgs], slice_centroids_cpp, slice_index = i)
         })
       } else {
         com_stats <- NULL
@@ -1015,9 +997,6 @@ ggbrain_images <- R6::R6Class(
             # always set 0 to NA in labeled image
             this_img$value[this_img$value == 0] <- NA
 
-            # unique values represented in this image
-            all_vals <- sort(unique(this_img$value)) # note that sort drops NA by default
-
             # get labels data.frame
             lb <- labels[[label_name]]
 
@@ -1032,9 +1011,8 @@ ggbrain_images <- R6::R6Class(
             # add a default label (the value) for any values in the image that lack a label
             if (isTRUE(fill_labels)) {
               # fill in missing labels, keeping the numeric values in string form
-              all_df <- data.frame(value = all_vals)
-              all_labs <- as.character(all_vals)
-              all_df <- data.frame(value = all_vals, label = all_labs)
+              all_vals <- sort(unique(this_img$value))
+              all_df <- data.frame(value = all_vals, label = as.character(all_vals))
 
               # replace numeric value column with labeled character/factor column
               for (ll in label_columns) {
