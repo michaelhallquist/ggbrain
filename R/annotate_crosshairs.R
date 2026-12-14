@@ -14,6 +14,8 @@
 #' @param stat Name assigned by [define()] to a [cluster_voxels()] result. Supply either `stat` or `xyz`.
 #' @param at Location for each retained cluster, independent of slice selection.
 #'   Defaults to `"peak"`. See [cluster_slices()] for `"center_of_mass"` and `"nearest"`.
+#' @param n Maximum number of clusters to mark when using `stat`, ranked by decreasing
+#'   voxel count (positive integer or `Inf`). Defaults to `Inf` (mark every retained cluster).
 #'
 #' @details
 #' Crosshairs are drawn on slices whose slicing axis (e.g., z for axial) falls within
@@ -25,8 +27,10 @@
 #' omitted rather than clamped to the slice edge. Coordinates are provided in world space
 #' to match the `slices()` API.
 #'
-#' Each cluster location is marked on every displayed slice through its native
-#' voxel. Multiple clusters can contribute crosshairs to one slice.
+#' Each selected cluster location is marked on every displayed slice through its native
+#' voxel. When `n` is finite, only the `n` largest clusters are marked (matching the size
+#' ranking of [cluster_slices()] and [cluster_table()]). Multiple clusters can contribute
+#' crosshairs to one slice.
 #'
 #' @examples
 #' t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
@@ -41,13 +45,16 @@
 #' @return A `ggb` object with action "add_annotations"
 #' @export
 annotate_crosshairs <- function(xyz = NULL, color = NULL, linewidth = 0.4, alpha = 0.7,
-                                linetype = "dashed", tol = 1, ..., at = NULL, stat = NULL) {
+                                linetype = "dashed", tol = 1, ..., at = NULL, stat = NULL,
+                                n = Inf) {
+  n <- validate_cluster_n(n)
   if (!is.null(stat)) {
     checkmate::assert_string(stat, min.chars = 1L)
     at <- at %||% "peak"
     checkmate::assert_choice(at, c("peak", "center_of_mass", "nearest"))
-  } else if (!is.null(at)) {
-    stop("Supply a named 'stat' when using 'at'.")
+  } else {
+    if (!is.null(at)) stop("Supply a named 'stat' when using 'at'.")
+    if (is.finite(n)) stop("Supply a named 'stat' when using 'n'.")
   }
   checkmate::assert_number(tol, lower = 0, finite = TRUE)
   if (!is.null(at) && !is.null(xyz)) {
@@ -85,6 +92,7 @@ annotate_crosshairs <- function(xyz = NULL, color = NULL, linewidth = 0.4, alpha
     xyz = xyz,
     at = at,
     stat = stat,
+    n = n,
     color = color,
     linewidth = linewidth,
     alpha = alpha,

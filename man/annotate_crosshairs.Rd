@@ -13,7 +13,8 @@ annotate_crosshairs(
   tol = 1,
   ...,
   at = NULL,
-  stat = NULL
+  stat = NULL,
+  n = Inf
 )
 }
 \arguments{
@@ -39,6 +40,9 @@ slicing axis (and as a minimum in-plane edge tolerance) when using \code{xyz}. D
 Defaults to \code{"peak"}. See \code{\link[=cluster_slices]{cluster_slices()}} for \code{"center_of_mass"} and \code{"nearest"}.}
 
 \item{stat}{Name assigned by \code{\link[=define]{define()}} to a \code{\link[=cluster_voxels]{cluster_voxels()}} result. Supply either \code{stat} or \code{xyz}.}
+
+\item{n}{Maximum number of clusters to mark when using \code{stat}, ranked by decreasing
+voxel count (positive integer or \code{Inf}). Defaults to \code{Inf} (mark every retained cluster).}
 }
 \value{
 A \code{ggb} object with action "add_annotations"
@@ -56,8 +60,10 @@ nearest displayed voxel). In-plane coordinates outside a slice's displayed exten
 omitted rather than clamped to the slice edge. Coordinates are provided in world space
 to match the \code{slices()} API.
 
-Each cluster location is marked on every displayed slice through its native
-voxel. Multiple clusters can contribute crosshairs to one slice.
+Each selected cluster location is marked on every displayed slice through its native
+voxel. When \code{n} is finite, only the \code{n} largest clusters are marked (matching the size
+ranking of \code{\link[=cluster_slices]{cluster_slices()}} and \code{\link[=cluster_table]{cluster_table()}}). Multiple clusters can contribute
+crosshairs to one slice.
 }
 \examples{
 t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")

@@ -25,9 +25,7 @@
 cluster_slices <- function(stat, n = 10, plane = "axial",
                            at = c("center_of_mass", "peak", "nearest")) {
   checkmate::assert_string(stat, min.chars = 1L)
-  if (!identical(n, Inf) && !checkmate::test_count(n, positive = TRUE)) {
-    stop("n must be a positive integer or Inf.")
-  }
+  n <- validate_cluster_n(n)
   plane <- tolower(plane)
   checkmate::assert_choice(plane, c("axial", "sagittal", "coronal", "x", "y", "z"))
   axis <- switch(plane, sagittal = , x = "i", coronal = , y = "j", "k")

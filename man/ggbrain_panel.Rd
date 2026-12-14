@@ -57,7 +57,8 @@ in typical use of the package. Instead, look at \code{slices()}.
   pixel_aspect = 1,
   base_theme = NULL,
   label_color_scale = NULL,
-  shared_themes = list()
+  shared_themes = list(),
+  subtitle = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -65,7 +66,7 @@ in typical use of the package. Instead, look at \code{slices()}.
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{layers}}{a list of ggbrain_layer objects to form the panel}
-      \item{\code{title}}{a title for the panel added to the ggplot object using ggtitle()}
+      \item{\code{title}}{a title for the panel added to the ggplot object using \code{ggplot2::labs()}}
       \item{\code{bg_color}}{the color used for the background of the plot. Default: 'gray10' (nearly black)}
       \item{\code{text_color}}{the color used for text displayed on the plot. If NULL (default), a contrasting
 color is chosen based on the panel background.}
@@ -88,6 +89,7 @@ annotations from being truncated without altering panel aspect ratios.}
 Defaults to \code{theme_void(base_size = base_size)}.}
       \item{\code{label_color_scale}}{Optional ggplot2 color scale shared by region labels across panels.}
       \item{\code{shared_themes}}{List of themes applied after panel defaults and before \code{theme_custom}.}
+      \item{\code{subtitle}}{an optional subtitle for the panel added to the ggplot object using \code{ggplot2::labs()}}
     }
     \if{html}{\out{</div>}}
   }
