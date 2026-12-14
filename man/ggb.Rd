@@ -227,14 +227,14 @@ internally by ggbrain_images$get_slices() in the $slice_labels field.}
 specification remains available for further ggbrain additions.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{ggb$render(guides = "collect")}
+    \preformatted{ggb$render(guides = NULL)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{guides}}{Passes through to patchwork::plot_layout to control how legends are combined across plots. The default
-is "collect", which collects legends within a given nesting level (removes duplicates).}
+      \item{\code{guides}}{Optional legend override for this rendering. Defaults to the
+setting in \code{\link[patchwork:plot_layout]{patchwork::plot_layout()}} or \code{"collect"} if unspecified.}
     }
     \if{html}{\out{</div>}}
   }
@@ -279,14 +279,14 @@ contains all images for that slice.
   plot this ggb object -- just an alias for render
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{ggb$plot(guides = "collect")}
+    \preformatted{ggb$plot(guides = NULL)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{guides}}{Passes through to patchwork::plot_layout to control how legends are combined across plots. The default
-is "collect", which collects legends within a given nesting level (removes duplicates).}
+      \item{\code{guides}}{Optional legend override for this rendering. Defaults to the
+setting in \code{\link[patchwork:plot_layout]{patchwork::plot_layout()}} or \code{"collect"} if unspecified.}
     }
     \if{html}{\out{</div>}}
   }

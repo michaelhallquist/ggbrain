@@ -1,5 +1,13 @@
 # ggbrain 1.0 (28Nov2026)
 
+* ggbrain now requires R 4.3.0 for operator dispatch and patchwork 1.3.0
+  for clearing individual figure labels with `NULL`.
+* Add `labs(title = ..., subtitle = ..., caption = ...)`, `ggtitle()`,
+  ggplot2 themes, `plot_layout()` and `plot_annotation()` directly to a
+  ggbrain specification. Shared themes apply to every slice and the figure.
+  Slice-specific `theme_custom` settings take precedence. Use `render()`
+  to work with individual panels or combine complete figures.
+
 * Complete ggbrain plots now display automatically and can be passed directly
   to `ggplot2::ggsave()`. Printing an incomplete plot lists missing components.
   Both `render(p)` and `p + render()` return a visible patchwork. Assign the

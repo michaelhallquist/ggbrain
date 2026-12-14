@@ -6,6 +6,28 @@
 #' automatically at the console. Use `print(p)` in a loop or function, and
 #' save with `ggplot2::ggsave("brain.pdf", plot = p)`. See [the plot methods][plot.ggb] for
 #' drawing behavior and [render()] for patchwork composition.
+#'
+#' @section Styling a figure:
+#' Add any of the following with `+` before or after the brain layers. Each
+#' addition returns a new specification that you can extend or save directly.
+#'
+#' * [ggplot2::labs()] accepts `title`, `subtitle` and `caption` for the whole
+#'   figure. [ggplot2::ggtitle()] is shorthand for the title and subtitle.
+#'   Use [slices()] for panel titles and axes, and name the scale on the
+#'   relevant layer for a legend title.
+#' * [patchwork::plot_annotation()] also sets figure text and can tag panels.
+#'   Each supplied field replaces its previous value, including the initial
+#'   `ggbrain(title = ...)`. Omitted fields stay unchanged. Use `NULL` to
+#'   remove a title, subtitle or caption.
+#' * [ggplot2::theme()] applies to every panel and the figure in addition
+#'   order. Complete themes such as [ggplot2::theme_minimal()] replace earlier
+#'   settings. A slice's `theme_custom` takes precedence over shared themes.
+#'   Use `plot_annotation(theme = ...)` to style only the figure.
+#' * [patchwork::plot_layout()] arranges the selected slices. Legends are
+#'   collected by default. Set `guides = "keep"` to keep them separate.
+#'
+#' Use [render()] to access individual ggplots or combine figures with
+#' patchwork operators. After rendering, patchwork's own addition rules apply.
 #' @param images a character vector or existing ggbrain_images object defining which
 #'   images should be included in this plot
 #' @param slices a set of slices to be added to the plot
@@ -16,6 +38,16 @@
 #' @param base_size The base size of fonts used in the plot (cf. `theme_minimal`)
 #' @return a `ggb` object containing basic information for a `ggbrain` plot such as background color,
 #'   text color, and font size
+#' @examples
+#' img <- RNifti::asNifti(array(1:24, c(3, 4, 2)))
+#' brain <- ggbrain(images = list(stat = img)) +
+#'   slices("k=1", title = "Inferior") + slices("k=2", title = "Superior") +
+#'   geom_brain("stat") +
+#'   ggplot2::labs(title = "Two slices", caption = "Example data") +
+#'   ggplot2::theme(legend.position = "bottom") +
+#'   patchwork::plot_layout(ncol = 2) +
+#'   patchwork::plot_annotation(tag_levels = "A")
+#' brain + annotate_coordinates()
 #' @export
 ggbrain <- function(images = NULL, slices = NULL, title = NULL, bg_color="grey8", text_color=NULL, base_size = 14) {
   if (inherits(images, "ggbrain_images")) {
@@ -109,7 +141,8 @@ images <- function(images = NULL, volumes = NULL, labels = NULL, filter = NULL) 
 #'   greater than zero, a border of this size and with color \code{border_color} will be drawn around the panels.
 #' @param xlab The label to place on x axis. Default is NULL.
 #' @param ylab The label to place on y axis. Default is NULL.
-#' @param theme_custom Any custom theme() settings to be added to the panels.
+#' @param theme_custom A [ggplot2::theme()] for these panels. Its settings take
+#'   precedence over shared themes added to the [ggbrain()] specification.
 #' @param clip Controls whether panel drawing is clipped to the panel box (\code{"off"} or \code{"on"}).
 #'   Default is \code{NULL}, which uses the panel default (\code{"off"}). Set \code{clip = "on"} to
 #'   clip annotations strictly to each panel's coordinate box.
@@ -655,14 +688,16 @@ annotate_coordinates <- function(x="right", y="bottom", ..., placement = c("pane
 #' one ggplot per slice. Assign the result to use it later without displaying
 #' it. The original specification stays available for more ggbrain layers.
 #'
-#' Use [patchwork::plot_annotation()] for an overall title. In a rendered
-#' patchwork, `& theme(...)` styles every panel and `+ theme(...)` styles
-#' only the last panel. To display or save a plot without modifying it, use
+#' Add figure labels, themes, layouts and annotations directly to [ggbrain()].
+#' After rendering, `+ labs(title = ...)` and `+ theme(...)` affect only the
+#' last panel. Use [patchwork::plot_annotation()] for a figure title and
+#' `& theme(...)` to style all panels. To display or save the specification, use
 #' `print(p)` or `ggplot2::ggsave("brain.pdf", plot = p)` directly.
 #'
 #' @param x A ggbrain specification. Omit `x` to use `+ render()`.
-#' @param ... Arguments passed to the render method. Use `guides = "collect"`
-#'   (the default), `"keep"`, or `"auto"` as in [patchwork::plot_layout()].
+#' @param ... Set `guides` to `"collect"`, `"keep"` or `"auto"` to override
+#'   [patchwork::plot_layout()] for this rendering only. With neither option
+#'   set, duplicate legends are collected.
 #' @return A visible `ggbrain_patchwork` object when given a plot, or a
 #'   component for a ggbrain addition chain when `x` is omitted.
 #' @examples

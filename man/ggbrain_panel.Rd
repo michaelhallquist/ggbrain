@@ -56,7 +56,8 @@ in typical use of the package. Instead, look at \code{slices()}.
   clip = NULL,
   pixel_aspect = 1,
   base_theme = NULL,
-  label_color_scale = NULL
+  label_color_scale = NULL,
+  shared_themes = list()
 )}
     \if{html}{\out{</div>}}
   }
@@ -86,6 +87,7 @@ annotations from being truncated without altering panel aspect ratios.}
       \item{\code{base_theme}}{Optional base theme shared by panels with the same font size.
 Defaults to \code{theme_void(base_size = base_size)}.}
       \item{\code{label_color_scale}}{Optional ggplot2 color scale shared by region labels across panels.}
+      \item{\code{shared_themes}}{List of themes applied after panel defaults and before \code{theme_custom}.}
     }
     \if{html}{\out{</div>}}
   }

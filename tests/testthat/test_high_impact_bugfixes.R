@@ -318,12 +318,12 @@ test_that("chained define() contrasts and complex contrast_parser expressions wo
   expect_silent(sl$compute_contrasts(list(c1 = "a + 1", c2 = "a + 2")))
 })
 
-test_that("+.ggb rejects non-ggb objects and + render(...) forwards arguments", {
+test_that("+.ggb rejects unsupported objects and + render(...) forwards arguments", {
   arr <- array(1:8, dim = c(2, 2, 2))
   img <- ggbrain_images$new(list(stat = RNifti::asNifti(arr)))
   g <- ggbrain(images = img) + slices(c("k=1", "k=2")) + geom_brain("stat")
 
-  expect_error(g + patchwork::plot_layout(ncol = 1), "Call render\\(\\) first")
+  expect_s3_class(g + patchwork::plot_layout(ncol = 1), "ggb")
   expect_error(g + 5, "Call render\\(\\) first")
 
   p_keep <- g + render(guides = "keep")

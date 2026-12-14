@@ -107,10 +107,16 @@ test_that("bisided and repeated layers draw one swatch per opacity legend entry"
   alpha_guides <- Filter(function(g) any(startsWith(g$layout$name, "key-")), guides)
   expect_length(alpha_guides, 2L)
   for (guide in alpha_guides) {
-    keys <- guide$grobs[startsWith(guide$layout$name, "key-")]
+    # ggplot2 3.5 lists each grob separately, 4.x wraps a key in a gTree.
+    # Group by legend row to check the actual swatches in both representations.
+    key <- startsWith(guide$layout$name, "key-")
+    keys <- split(guide$grobs[key], guide$layout$t[key])
     expect_length(keys, 3L)
     for (i in seq_along(keys)) {
-      swatches <- Filter(function(child) inherits(child, "rect"), keys[[i]]$children)
+      children <- unlist(lapply(keys[[i]], function(g) {
+        if (inherits(g, "gTree")) as.list(g$children) else list(g)
+      }), recursive = FALSE)
+      swatches <- Filter(function(child) inherits(child, "rect"), children)
       expect_length(swatches, 1L)
       alpha <- grDevices::col2rgb(swatches[[1L]]$gp$fill, alpha = TRUE)[4L, 1L]
       expect_equal(unname(alpha), round(255 * c(0, 0.5^3, 1)[i]))

@@ -228,6 +228,12 @@ ggbrain_label <- R6::R6Class(
           }
         }
         df$.ggbrain_color <- mapped$color[rows]
+        # ggplot2 3.5 treats an all-NA logical slice as discrete even when
+        # the other slices have already established a numeric color scale.
+        if (is_untyped_na(df$.ggbrain_color) && !literal_color &&
+            inherits(base_gg$scales$get_scales("colour"), "ScaleContinuous")) {
+          df$.ggbrain_color <- as.numeric(df$.ggbrain_color)
+        }
         mapping$colour <- ggplot2::aes(color = !!rlang::sym(".ggbrain_color"))$colour
       }
       args$na.rm <- TRUE

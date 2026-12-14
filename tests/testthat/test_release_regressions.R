@@ -115,13 +115,14 @@ test_that("subsetting a categorical contrast preserves its default legend and le
 
 test_that("ggplot2 operands cannot silently discard a ggb object", {
   g <- ggbrain(images = two_slice_image()) + slices("k=1") + geom_brain("a")
-  for (operand in list(ggplot2::theme_bw(), ggplot2::labs(x = "X"), ggplot2::geom_point())) {
-    if (getRversion() >= "4.3.0") {
-      expect_error(g + operand, "Call render")
-    } else {
-      expect_error(suppressWarnings(g + operand))
-    }
+  expect_s3_class(g + ggplot2::theme_bw(), "ggb")
+  for (operand in list(ggplot2::labs(x = "X"), ggplot2::geom_point(),
+                       ggplot2::scale_fill_gradient(), ggplot2::coord_flip(), ggplot2::facet_wrap(~ x))) {
+    expect_error(g + operand, "Call render")
   }
+  expect_error(g + ggplot2::labs(title = "A", fill = "U"), "fill.*layer scales")
+  expect_error(g + ggplot2::labs(tag = "A"), "tag")
+  expect_error(g + ggplot2::labs(y = "Y"), "slices")
   expect_s3_class(render(g) + ggplot2::theme_bw(), "ggplot")
 })
 

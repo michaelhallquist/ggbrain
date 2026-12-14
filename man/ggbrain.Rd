@@ -38,3 +38,39 @@ automatically at the console. Use \code{print(p)} in a loop or function, and
 save with \code{ggplot2::ggsave("brain.pdf", plot = p)}. See \link[=plot.ggb]{the plot methods} for
 drawing behavior and \code{\link[=render]{render()}} for patchwork composition.
 }
+\section{Styling a figure}{
+
+Add any of the following with \code{+} before or after the brain layers. Each
+addition returns a new specification that you can extend or save directly.
+\itemize{
+\item \code{\link[ggplot2:labs]{ggplot2::labs()}} accepts \code{title}, \code{subtitle} and \code{caption} for the whole
+figure. \code{\link[ggplot2:ggtitle]{ggplot2::ggtitle()}} is shorthand for the title and subtitle.
+Use \code{\link[=slices]{slices()}} for panel titles and axes, and name the scale on the
+relevant layer for a legend title.
+\item \code{\link[patchwork:plot_annotation]{patchwork::plot_annotation()}} also sets figure text and can tag panels.
+Each supplied field replaces its previous value, including the initial
+\code{ggbrain(title = ...)}. Omitted fields stay unchanged. Use \code{NULL} to
+remove a title, subtitle or caption.
+\item \code{\link[ggplot2:theme]{ggplot2::theme()}} applies to every panel and the figure in addition
+order. Complete themes such as \code{\link[ggplot2:theme_minimal]{ggplot2::theme_minimal()}} replace earlier
+settings. A slice's \code{theme_custom} takes precedence over shared themes.
+Use \code{plot_annotation(theme = ...)} to style only the figure.
+\item \code{\link[patchwork:plot_layout]{patchwork::plot_layout()}} arranges the selected slices. Legends are
+collected by default. Set \code{guides = "keep"} to keep them separate.
+}
+
+Use \code{\link[=render]{render()}} to access individual ggplots or combine figures with
+patchwork operators. After rendering, patchwork's own addition rules apply.
+}
+
+\examples{
+img <- RNifti::asNifti(array(1:24, c(3, 4, 2)))
+brain <- ggbrain(images = list(stat = img)) +
+  slices("k=1", title = "Inferior") + slices("k=2", title = "Superior") +
+  geom_brain("stat") +
+  ggplot2::labs(title = "Two slices", caption = "Example data") +
+  ggplot2::theme(legend.position = "bottom") +
+  patchwork::plot_layout(ncol = 2) +
+  patchwork::plot_annotation(tag_levels = "A")
+brain + annotate_coordinates()
+}

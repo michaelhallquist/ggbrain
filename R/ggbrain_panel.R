@@ -338,10 +338,11 @@ ggbrain_panel <- R6::R6Class(
     #' @param pixel_aspect Physical height of a display pixel divided by its width.
     #' @param base_theme Optional base theme shared by panels with the same font size.
     #'   Defaults to \code{theme_void(base_size = base_size)}.
+    #' @param shared_themes List of themes applied after panel defaults and before `theme_custom`.
     initialize = function(
       layers = NULL, title = NULL, bg_color = NULL, text_color = NULL, border_color = NULL, border_size = NULL,
       xlab = NULL, ylab = NULL, theme_custom = NULL, annotations = NULL, region_labels = NULL, base_size = NULL,
-      clip = NULL, pixel_aspect = 1, base_theme = NULL, label_color_scale = NULL
+      clip = NULL, pixel_aspect = 1, base_theme = NULL, label_color_scale = NULL, shared_themes = list()
     ) {
       # convert singleton layer object into a list
       if (checkmate::test_class(layers, "ggbrain_layer")) {
@@ -450,6 +451,7 @@ ggbrain_panel <- R6::R6Class(
       # populate default theme object (propagates background and text color)
       checkmate::assert_number(pixel_aspect, lower = .Machine$double.xmin, finite = TRUE)
       private$set_default_theme(pixel_aspect, base_theme)
+      private$pvt_default_theme <- c(private$pvt_default_theme, shared_themes)
 
       private$generate_ggplot()
     },
