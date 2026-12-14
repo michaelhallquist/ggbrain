@@ -13,7 +13,7 @@
 #'
 #' * [ggplot2::labs()] accepts `title`, `subtitle` and `caption` for the whole
 #'   figure. [ggplot2::ggtitle()] is shorthand for the title and subtitle.
-#'   Use [slices()] for panel titles and axes, and name the scale on the
+#'   Use [slices()] for panel titles, subtitles and axes, and name the scale on the
 #'   relevant layer for a legend title.
 #' * [patchwork::plot_annotation()] also sets figure text and can tag panels.
 #'   Each supplied field replaces its previous value, including the initial
@@ -131,7 +131,8 @@ images <- function(images = NULL, volumes = NULL, labels = NULL, filter = NULL) 
 #' @param coordinates a character vector specifying the x, y, or z coordinates of the slices to be added.
 #'   Can also be a \code{cluster_slices_spec} object from \code{cluster_slices()}, which will
 #'   select locations from a named cluster statistic.
-#' @param title a title for the slice panels added to the ggplot object using `ggtitle()`
+#' @param title a title for the slice panels added to the ggplot object using `ggplot2::labs()`
+#' @param subtitle an optional subtitle for the slice panels added to the ggplot object using `ggplot2::labs()`
 #' @param bg_color the color used for the background of the panels. Default: \code{'gray10'} (nearly black)
 #' @param text_color the color used for text displayed on the panels. If NULL (default), the plot's
 #'   text color is used; when the plot text color is automatic, it is chosen for contrast against the panel background.
@@ -160,9 +161,11 @@ images <- function(images = NULL, volumes = NULL, labels = NULL, filter = NULL) 
 #'     slices(c("x = 25%", "x = 75%"), border_color = "blue")
 #' @export
 slices <- function(coordinates = NULL, title = NULL, bg_color = NULL, text_color = NULL, border_color = NULL,
-                   border_size = NULL, xlab = NULL, ylab = NULL, theme_custom = NULL, clip = NULL) {
+                   border_size = NULL, xlab = NULL, ylab = NULL, theme_custom = NULL, clip = NULL,
+                   subtitle = NULL) {
 
   if (!is.null(clip)) checkmate::assert_choice(clip, c("off", "on"))
+  if (!is.null(subtitle)) checkmate::assert_string(subtitle)
 
   if (inherits(coordinates, "cluster_slices_spec")) {
     coordinates <- list(coordinates)
@@ -170,9 +173,9 @@ slices <- function(coordinates = NULL, title = NULL, bg_color = NULL, text_color
     checkmate::assert_character(coordinates)
   }
 
-  # store as single-element list with named list inside -- title, bg_color, etc. are shared by each slice added
+  # store as single-element list with named list inside -- title, subtitle, bg_color, etc. are shared by each slice added
   slices <- lapply(coordinates, function(coordinate) {
-    named_list(coordinate, title, bg_color, text_color, border_color, border_size, xlab, ylab, theme_custom, clip)
+    named_list(coordinate, title, subtitle, bg_color, text_color, border_color, border_size, xlab, ylab, theme_custom, clip)
   })
 
   ret <- ggb$new(slices = slices, action = "add_slices")

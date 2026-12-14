@@ -513,7 +513,8 @@ ggbrain_plot <- R6::R6Class(
                     if (!is.function(cluster_locations)) {
                       stop("Cluster crosshair annotations require resolved cluster statistics from ggbrain rendering.")
                     }
-                    cluster_locations(params$stat, params$at)
+                    pts <- cluster_locations(params$stat, params$at)
+                    if (!is.null(params$n) && is.finite(params$n)) utils::head(pts, params$n) else pts
                   }
                 )
               }))
@@ -563,6 +564,7 @@ ggbrain_plot <- R6::R6Class(
         ggbrain_panel$new(
           layers = slc_layers,
           title = pan_i$title,
+          subtitle = pan_i$subtitle,
           bg_color = pan_i$bg_color,
           text_color = pan_i$text_color,
           border_color = pan_i$border_color,

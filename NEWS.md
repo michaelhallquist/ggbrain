@@ -1,5 +1,8 @@
 # ggbrain 1.0 (28Nov2026)
 
+* `annotate_crosshairs(stat = ..., n = ...)` now accepts `n` to restrict crosshairs
+  to the `n` largest clusters (matching `cluster_slices()` and `cluster_table()`),
+  and `slices()` now accepts `subtitle` alongside `title` for per-panel subtitles.
 * ggbrain now requires R 4.3.0 for operator dispatch and patchwork 1.3.0
   for clearing individual figure labels with `NULL`.
 * Add `labs(title = ..., subtitle = ..., caption = ...)`, `ggtitle()`,
