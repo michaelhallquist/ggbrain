@@ -483,7 +483,9 @@ missing_plot_components <- function(x) {
 #' displaying a complete figure set the last plot to the full patchwork.
 #' [grid::grid.draw()] draws inside the current viewport without starting a page.
 #' @rdname plot.ggb
-#' @param x A plot specification created with [ggbrain()].
+#' @order 1
+#' @param x A plot specification created with [ggbrain()] or a
+#'   [figure composition][ggbrain_composition].
 #' @param ... Arguments passed to [render()], such as `guides = "keep"`.
 #' @param newpage Start a new page before drawing. Defaults to `is.null(vp)`.
 #' @param vp Optional viewport or viewport name. Drawing returns to the
@@ -499,6 +501,7 @@ plot.ggb <- function(x, ..., newpage = is.null(vp), vp = NULL) {
 }
 
 #' @rdname plot.ggb
+#' @order 1
 #' @export
 print.ggb <- function(x, ..., newpage = is.null(vp), vp = NULL) {
   if (identical(x$action, "render")) {
@@ -515,6 +518,7 @@ print.ggb <- function(x, ..., newpage = is.null(vp), vp = NULL) {
 }
 
 #' @rdname plot.ggb
+#' @order 1
 #' @param recording Whether grid should record the drawing on its display list.
 #' @importFrom grid grid.draw
 #' @export
@@ -650,8 +654,14 @@ figure_component <- function(x) {
 #' @return A new specification, or a patchwork when adding [render()].
 #' @export
 `+.ggb` <- function(o1, o2) {
+  if (inherits(o1, "ggplot")) {
+    stop("Use | or / to combine figures.", call. = FALSE)
+  }
   if (!inherits(o1, "ggb") || identical(o1$action, "render")) {
     stop("Start with a ggbrain specification on the left of +.", call. = FALSE)
+  }
+  if (inherits(o2, c("ggbrain_composition", "ggplot"))) {
+    stop("Use | or / to combine figures.", call. = FALSE)
   }
 
   actions <- c()

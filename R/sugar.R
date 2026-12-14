@@ -715,6 +715,7 @@ annotate_coordinates <- function(x="right", y="bottom", ..., placement = c("pane
 #' figure <- render(brain)
 #' figure[[1]] + ggplot2::labs(title = "Left hemisphere")
 #' brain + render(guides = "keep")
+#' @order 1
 #' @export
 render <- function(x, ...) {
   if (missing(x)) {

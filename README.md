@@ -66,7 +66,7 @@ anatomical <- ggbrain(base_size = 11) +
 
 comparison <- (anatomical / styled) +
   ggplot2::labs(title = "Anatomy and activation") +
-  patchwork::plot_annotation(tag_levels = "A")
+  patchwork::plot_annotation(tag_levels = "I")
 
 ggplot2::ggsave("comparison.pdf", plot = comparison, width = 9, height = 8)
 ```

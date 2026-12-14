@@ -88,6 +88,13 @@ test_that("chains, nested groups, and layout overrides preserve the requested ar
   rev <- render((f$a / f$b) + patchwork::plot_layout(design = "BA"))
   gt <- patchwork::patchworkGrob(rev)$layout
   expect_gt(gt$l[gt$name == "panel-1"], gt$l[gt$name == "panel-2"])
+
+  # Layout-only nested groups stay unwrapped so outer tags still label each montage
+  weighted <- ((f$a | f$b) + patchwork::plot_layout(widths = c(2, 1))) / f$g +
+    patchwork::plot_annotation(tag_levels = "A")
+  rw <- render(weighted)
+  expect_equal(rw[[1]]$patches$layout$widths, c(2, 1))
+  expect_true(all(c("A", "B", "C") %in% composition_labels(rw)))
 })
 
 test_that("ordinary ggplots and rendered ggbrain figures work on either side", {
@@ -121,6 +128,22 @@ test_that("ordinary ggplots and rendered ggbrain figures work on either side", {
   expect_s3_class(native, "patchwork")
   mixed <- patchwork::wrap_elements(panel = native) / a
   expect_true(all(c("Charts", "Axial") %in% composition_labels(render(mixed))))
+
+  # Same-direction native patchwork chains on the left preserve direction and flatten
+  col_chain <- (g / g) / a
+  expect_s3_class(col_chain, "ggbrain_composition")
+  expect_identical(col_chain$direction, "column")
+  r_col <- render(col_chain)
+  expect_equal(r_col$patches$layout$ncol, 1)
+  gt_col <- patchwork::patchworkGrob(r_col)$layout
+  expect_gt(gt_col$t[gt_col$name == "panel-2"], gt_col$t[gt_col$name == "panel-1"])
+  expect_length(render(col_chain / f$b), 3L)
+
+  row_chain <- (g | g) | a
+  expect_s3_class(row_chain, "ggbrain_composition")
+  expect_identical(row_chain$direction, "row")
+  expect_length(render(row_chain | f$b), 3L)
+
   expect_s3_class(compiled + ggplot2::labs(title = "Last"), "patchwork")
 })
 
@@ -182,10 +205,18 @@ test_that("printing, grid drawing and both ggsave paths display complete composi
 
 test_that("invalid composition operands give actionable errors", {
   f <- composition_fixture()
+  compiled <- render(f$b)
   expect_error(f$a | 1, "Both sides")
   expect_error(ggbrain() / f$a, "incomplete.*images")
   expect_error(f$a | slices("k=1"), "incomplete.*geom_brain")
+  expect_error(render() | f$a, "render\\(\\) component")
+  expect_error(f$a | render(), "render\\(\\) component")
   expect_error((f$a | f$b) + geom_brain("stat"), "individual figures")
+  expect_error((f$a | f$b) + (f$a | f$b), "Use \\| or /")
+  expect_error((f$a | f$b) + f$g, "Use \\| or /")
+  expect_error(f$a + f$g, "Use \\| or /")
+  expect_error(compiled + f$a, "Use \\| or /")
+  expect_error(compiled + (f$a | f$b), "Use \\| or /")
   expect_error((f$a | f$b) & ggplot2::labs(title = "Bad"), "theme")
   expect_error((f$a / f$b) + ggplot2::labs(fill = "Bad"), "layer scales")
   expect_error(render(f$a | f$b, guides = "bad"), "guides")

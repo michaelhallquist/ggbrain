@@ -14,13 +14,16 @@
 #' Add brain layers to the individual specifications before combining them.
 #'
 #' Repeat an operator to extend a row or column. A group with its own figure
-#' settings stays together when nested. Outer tags label whole montages.
-#' Guide collection at the outer level cannot extract legends from a montage.
+#' annotations or theme stays together when nested. Outer tags label whole
+#' montages. Guide collection at the outer level cannot extract legends from a
+#' montage.
 #'
-#' When a standalone patchwork of ordinary ggplots is the left operand,
-#' patchwork can take over dispatch on ggplot2 4.x. Use
+#' When a standalone patchwork of ordinary ggplots is the left operand and the
+#' outer operator changes direction (for example `(g1 | g2) / brain` or
+#' `(g1 / g2) | brain`), patchwork can take over dispatch on ggplot2 4.x. Use
 #' `patchwork::wrap_elements(panel = group) / brain` in that case. Ordinary
-#' ggplots and rendered ggbrain figures work directly on either side.
+#' ggplots, same-direction chains, and rendered ggbrain figures work directly on
+#' either side.
 #' @return A lazy `ggbrain_composition`. Print or save it directly with
 #'   [ggplot2::ggsave()], or use [render()] to obtain a patchwork.
 #' @examples
@@ -40,6 +43,9 @@ compose_figures <- function(e1, e2, direction) {
     if (inherits(x, "ggbrain_composition")) {
       if (identical(x$direction, direction) && !length(x$components)) return(x$plots)
     } else if (inherits(x, "ggb")) {
+      if (identical(x$action, "render")) {
+        stop("Cannot compose a render() component. Use + render() after composing figures.", call. = FALSE)
+      }
       needed <- missing_plot_components(x)
       if (length(needed)) {
         stop("Cannot compose an incomplete ggbrain figure. Add ",
@@ -78,19 +84,35 @@ chooseOpsMethod.ggbrain_composition <- function(x, y, mx, my, cl, reverse) {
 }
 
 # A rendered ggbrain plot also inherits S7's preference for its own
-# operator. Let the unrendered operand handle mixed composition instead.
+# operator. Let the unrendered operand handle mixed composition and + errors.
 #' @exportS3Method chooseOpsMethod ggbrain_patchwork
 chooseOpsMethod.ggbrain_patchwork <- function(x, y, mx, my, cl, reverse) {
-  if (identical(my, `|.ggb`) || identical(my, `/.ggb`)) return(FALSE)
+  if (identical(my, `|.ggb`) || identical(my, `/.ggb`) ||
+      identical(my, `+.ggb`) || identical(my, `+.ggbrain_composition`)) {
+    return(FALSE)
+  }
   NextMethod()
 }
 
 # S7 selects the left ggplot's operator before consulting the right operand.
 # Patchwork implements ggplot | x and ggplot / x as ggplot + x followed by
-# plot_layout(nrow = 1) or plot_layout(ncol = 1). Defer the direction until
-# that layout arrives. No methods on foreign classes need to be replaced.
+# plot_layout(nrow = 1) or plot_layout(ncol = 1), except when a left patchwork
+# already has nrow == 1 (for |) or ncol == 1 (for /), in which case patchwork
+# calls e1 + e2 without a trailing plot_layout(). Infer that direction here,
+# and defer direction for plain ggplots until plot_layout() arrives.
 #' @export
-ggplot_add.ggb <- function(object, plot, ...) compose_figures(plot, object, NULL)
+ggplot_add.ggb <- function(object, plot, ...) {
+  direction <- NULL
+  if (inherits(plot, "patchwork")) {
+    layout <- plot$patches$layout
+    if (isTRUE(layout$ncol == 1) && is.null(layout$nrow)) {
+      direction <- "column"
+    } else if (isTRUE(layout$nrow == 1) && is.null(layout$ncol)) {
+      direction <- "row"
+    }
+  }
+  compose_figures(plot, object, direction)
+}
 
 #' @export
 ggplot_add.ggbrain_composition <- ggplot_add.ggb
@@ -99,6 +121,9 @@ ggplot_add.ggbrain_composition <- ggplot_add.ggb
 #' @export
 `+.ggbrain_composition` <- function(e1, e2) {
   if (!inherits(e1, "ggbrain_composition")) {
+    stop("Use | or / to combine figures.", call. = FALSE)
+  }
+  if (inherits(e2, c("ggbrain_composition", "ggplot"))) {
     stop("Use | or / to combine figures.", call. = FALSE)
   }
   if (inherits(e2, "ggb")) {
@@ -163,7 +188,9 @@ theme_compiled_figure <- function(x, themes) {
 composition_child <- function(x, themes) {
   if (inherits(x, "ggbrain_composition")) {
     pp <- build_composition(x, themes)
-    if (!length(x$components)) return(pp)
+    if (!any(vapply(x$components, inherits, logical(1L), c("plot_annotation", "theme")))) {
+      return(pp)
+    }
   } else if (inherits(x, "ggb")) {
     child <- x$clone(deep = TRUE)
     child$ggb_plot$components <- c(child$ggb_plot$components, themes)
@@ -197,6 +224,10 @@ build_composition <- function(x, themes = list(), guides = NULL) {
   pp
 }
 
+#' @rdname render
+#' @order 2
+#' @param guides Optional legend override for the outer layout (`"collect"`,
+#'   `"keep"`, or `"auto"`).
 #' @export
 render.ggbrain_composition <- function(x, guides = NULL, ...) {
   rlang::check_dots_empty()
@@ -204,6 +235,8 @@ render.ggbrain_composition <- function(x, guides = NULL, ...) {
   as_ggbrain_patchwork(build_composition(x, guides = guides))
 }
 
+#' @rdname plot.ggb
+#' @order 2
 #' @export
 plot.ggbrain_composition <- function(x, ..., newpage = is.null(vp), vp = NULL) {
   p <- render(x, ...)
@@ -211,12 +244,16 @@ plot.ggbrain_composition <- function(x, ..., newpage = is.null(vp), vp = NULL) {
   invisible(p)
 }
 
+#' @rdname plot.ggb
+#' @order 2
 #' @export
 print.ggbrain_composition <- function(x, ...) {
   plot(x, ...)
   invisible(x)
 }
 
+#' @rdname plot.ggb
+#' @order 2
 #' @export
 grid.draw.ggbrain_composition <- function(x, recording = TRUE) {
   draw_ggbrain_patchwork(render(x), recording)

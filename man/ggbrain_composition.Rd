@@ -43,13 +43,16 @@ also style its children. Slice-specific \code{theme_custom} settings still win.
 Add brain layers to the individual specifications before combining them.
 
 Repeat an operator to extend a row or column. A group with its own figure
-settings stays together when nested. Outer tags label whole montages.
-Guide collection at the outer level cannot extract legends from a montage.
+annotations or theme stays together when nested. Outer tags label whole
+montages. Guide collection at the outer level cannot extract legends from a
+montage.
 
-When a standalone patchwork of ordinary ggplots is the left operand,
-patchwork can take over dispatch on ggplot2 4.x. Use
+When a standalone patchwork of ordinary ggplots is the left operand and the
+outer operator changes direction (for example \code{(g1 | g2) / brain} or
+\code{(g1 / g2) | brain}), patchwork can take over dispatch on ggplot2 4.x. Use
 \code{patchwork::wrap_elements(panel = group) / brain} in that case. Ordinary
-ggplots and rendered ggbrain figures work directly on either side.
+ggplots, same-direction chains, and rendered ggbrain figures work directly on
+either side.
 }
 \examples{
 img <- RNifti::asNifti(array(1:24, c(3, 4, 2)))
