@@ -2,6 +2,13 @@
 
 ## ggbrain 1.0 (28Nov2026)
 
+- Complete ggbrain plots now display automatically and can be passed
+  directly to
+  [`ggplot2::ggsave()`](https://ggplot2.tidyverse.org/reference/ggsave.html).
+  Printing an incomplete plot lists missing components. Both `render(p)`
+  and `p + render()` return a visible patchwork. Assign the result to
+  avoid displaying it in a console or notebook.
+
 - All four region text and label geoms accept `color_scale` and
   `show_legend`. A custom scale uses the visible labels across all
   displayed slices. Reuse a palette with an outline or fill layer and

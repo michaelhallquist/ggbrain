@@ -1,6 +1,12 @@
-# create ggb container object for a given plot
+# Create a ggbrain plot
 
-create ggb container object for a given plot
+Combine images, slices, and layers with `+`. A complete plot displays
+automatically at the console. Use `print(p)` in a loop or function, and
+save with `ggplot2::ggsave("brain.pdf", plot = p)`. See [the plot
+methods](https://michaelhallquist.github.io/ggbrain/reference/plot.ggb.md)
+for drawing behavior and
+[`render()`](https://michaelhallquist.github.io/ggbrain/reference/render.md)
+for patchwork composition.
 
 ## Usage
 

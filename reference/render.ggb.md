@@ -1,6 +1,6 @@
-# S3 method to allow for render(x) syntax with ggbrain (ggb) objects
+# Render a ggbrain specification as a patchwork
 
-S3 method to allow for render(x) syntax with ggbrain (ggb) objects
+Render a ggbrain specification as a patchwork
 
 ## Usage
 
@@ -21,5 +21,6 @@ render(x, ...)
 
 ## Value
 
-the ggbrain_patchwork object that can be handed off to patchwork and
-ggplot2 functions.
+A visible `ggbrain_patchwork` object. See
+[`render()`](https://michaelhallquist.github.io/ggbrain/reference/render.md)
+for examples.

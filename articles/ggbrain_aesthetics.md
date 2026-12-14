@@ -571,24 +571,17 @@ wrap_plots(signed[[1]] + labs(title = "Signed PE"),
 
 ## Saving ggbrain plots to file
 
-To save your plots with consistent styling, use `ggsave()` or base R
-graphics devices. The `bg` argument ensures the background color extends
-to the full output device:
+Pass the plot directly to `ggsave()` to save the same figure you see
+when you print it. The figure background fills any space around the
+fixed-aspect slices. If you customize the layout after rendering, save
+the resulting patchwork to include those changes.
 
 ``` r
 
-# Using ggsave (recommended)
-ggsave("my_brain_plot.png", render(gg_labeled), width = 10, height = 6, dpi = 300, bg = "gray90")
-ggsave("my_brain_plot.pdf", render(gg_labeled), width = 10, height = 6)
+ggsave("my_brain_plot.png", plot = gg_labeled, width = 10, height = 6, dpi = 300)
 
-# Using base R devices
-pdf("my_brain_plot.pdf", width = 10, height = 6, bg = "gray90")
-plot(gg_labeled)
-dev.off()
-
-png("my_brain_plot.png", width = 10, height = 6, units = "in", res = 300, bg = "gray90")
-plot(gg_labeled)
-dev.off()
+figure <- gg_labeled + render() + plot_annotation(title = "Dorsal attention network")
+ggsave("my_brain_plot.pdf", plot = figure, width = 10, height = 6)
 ```
 
 ## Filtering images for focused displays

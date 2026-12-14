@@ -124,12 +124,12 @@ function. This is akin to creating an empty ggplot object using
 <code>ggplot()</code>.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gg_obj</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ggbrain.html">ggbrain</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p>At this point, trying to plot the <code>ggbrain</code> yields a
-warning given that no data or geometric layers have been added.</p>
+<p>Enter the object name to see what is missing. Once you supply images,
+slices, and a brain or outline layer, the same expression draws the
+figure.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">gg_obj</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## Warning in self$render(guides): No brain layers added to this object yet. Use +</span></span>
-<span><span class="co">## geom_brain() or + geom_outline() to add.</span></span></code></pre>
+<code class="sourceCode R"><span><span class="va">gg_obj</span></span></code></pre></div>
+<pre><code><span><span class="co">## &lt;ggbrain&gt; Add images(), slices(), geom_brain() or geom_outline() to draw this plot.</span></span></code></pre>
 <p>Consistent with the <code>ggplot2</code> approach, additional
 elements can be added using the <code>+</code> operator, as we elaborate
 below. The main thing to know at this point is that <strong>you need to
@@ -506,11 +506,11 @@ with their numeric values:</p>
 <code class="sourceCode R"><span><span class="va">gg_obj</span> <span class="op">&lt;-</span> <span class="va">gg_base</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span>definition <span class="op">=</span> <span class="st">"underlay"</span>, fill_scale <span class="op">=</span> <span class="fu">scale_fill_gradient</span><span class="op">(</span>low <span class="op">=</span> <span class="st">"grey8"</span>, high <span class="op">=</span> <span class="st">"grey62"</span><span class="op">)</span>, show_legend <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span>definition <span class="op">=</span> <span class="st">"overlay"</span>, fill_scale <span class="op">=</span> <span class="fu"><a href="../reference/scale_fill_bisided.html">scale_fill_bisided</a></span><span class="op">(</span><span class="op">)</span>, show_legend <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
-<p>Now that we have <code>geom_*</code> layers in our
-<code>ggbrain</code> object, we can finally plot our figure to see the
-result.</p>
+<p>The plot is complete. At the console or in a notebook, enter its name
+to display it. Inside a function or loop, use
+<code>print(gg_obj)</code>.</p>
 <div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">gg_obj</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">gg_obj</span></span></code></pre></div>
 <p><img src="ggbrain_introduction_files/figure-html/unnamed-chunk-16-1.png" class="r-plt" alt="" width="691.2"></p>
 </div>
 <div class="section level4">
@@ -800,117 +800,52 @@ drawing. The same filter can be reused by several layers.</p>
 <p><img src="ggbrain_introduction_files/figure-html/cluster_labels-1.png" class="r-plt" alt="" width="672"></p>
 </div>
 <div class="section level3">
-<h3 id="converting-to-a-ggplot-object-and-displaying-the-plot">Converting to a ggplot object and displaying the plot<a class="anchor" aria-label="anchor" href="#converting-to-a-ggplot-object-and-displaying-the-plot"></a>
+<h3 id="displaying-a-figure-and-editing-its-panels">Displaying a figure and editing its panels<a class="anchor" aria-label="anchor" href="#displaying-a-figure-and-editing-its-panels"></a>
 </h3>
-<p>For reasons that are somewhat boring (having to do with how R handles
-S3 operators like <code>+</code>), the brain-related addition steps for
-<code>ggbrain</code> object must come before generic
-<code>ggplot2</code> modifications of the plot. For your
-<code>ggbrain</code> object to be a <code>ggplot</code> object, it must
-be <em>rendered</em> using the <code><a href="../reference/render.html">render()</a></code> function. This
-function compiles the images, layers, and slices into the requested plot
-and returns it as a <code>patchwork</code> object. The patchwork package
-is extremely useful for combining ggplot objects in different layouts.
-More details can be found here: <a href="https://patchwork.data-imaginist.com" class="external-link uri">https://patchwork.data-imaginist.com</a>.</p>
-<p>In <code>ggbrain</code>, each panel is <code>ggplot</code> object and
-the panels are composited using <code>wrap_plots</code> in
-patchwork.</p>
-<p>The key message here is: place ggbrain-specific additions
-<em>before</em> <code><a href="../reference/render.html">render()</a></code> and ggplot-specific additions
-<em>afterwards</em>.</p>
+<p>Printing a ggbrain specification draws the figure and keeps the
+specification available for further additions. Use <code><a href="../reference/render.html">render()</a></code>
+when you want to work with the individual ggplot2 panels or customize
+their layout with patchwork.</p>
 <div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># without a render step</span></span>
-<span><span class="va">gg_obj</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ggbrain.html">ggbrain</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/slices.html">slices</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"x = -2"</span>, <span class="st">"x=2"</span>, <span class="st">"y = 40"</span>, <span class="st">"z = 15"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">pe_underlay</span>, pe <span class="op">=</span> <span class="va">pe_unthresholded</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span>definition<span class="op">=</span><span class="st">"underlay"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/geom_outline.html">geom_outline</a></span><span class="op">(</span>definition <span class="op">=</span> <span class="st">"pe[abs(pe) &gt; 3]"</span>, size<span class="op">=</span><span class="fl">1</span>, color<span class="op">=</span><span class="st">"cyan"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">class</a></span><span class="op">(</span><span class="va">gg_obj</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## [1] "ggb" "R6"</span></span></code></pre>
-<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># note the different class after render</span></span>
-<span><span class="va">gg_obj</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ggbrain.html">ggbrain</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/slices.html">slices</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"x = -2"</span>, <span class="st">"x=2"</span>, <span class="st">"y = 40"</span>, <span class="st">"z = 15"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">pe_underlay</span>, pe <span class="op">=</span> <span class="va">pe_unthresholded</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span>definition<span class="op">=</span><span class="st">"underlay"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/geom_outline.html">geom_outline</a></span><span class="op">(</span>definition <span class="op">=</span> <span class="st">"pe[abs(pe) &gt; 3]"</span>, size<span class="op">=</span><span class="fl">1</span>, color<span class="op">=</span><span class="st">"cyan"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/render.html">render</a></span><span class="op">(</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">class</a></span><span class="op">(</span><span class="va">gg_obj</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## [1] "ggbrain_patchwork" "patchwork"         "ggplot2::ggplot"  </span></span>
-<span><span class="co">## [4] "ggplot"            "ggplot2::gg"       "S7_object"        </span></span>
-<span><span class="co">## [7] "gg"</span></span></code></pre>
-<p>Using the general approach provided by patchwork, we can add
-annotations and aesthetic modifications to the overall plot using the <a href="https://patchwork.data-imaginist.com/articles/guides/annotation.html" class="external-link"><code>plot_annotation</code></a>.
-Likewise, you can modify the overall theme information using the
-<code>theme()</code> function, as articulated <a href="https://patchwork.data-imaginist.com/articles/guides/assembly.html#modifying-patches" class="external-link">here</a>.</p>
-<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># add a different theme to all panels and add an overall title</span></span>
-<span><span class="va">gg_obj</span> <span class="op">+</span> <span class="fu">plot_annotation</span><span class="op">(</span>title<span class="op">=</span><span class="st">"Overall title"</span><span class="op">)</span> <span class="op">&amp;</span> <span class="fu">theme_minimal</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p><img src="ggbrain_introduction_files/figure-html/unnamed-chunk-23-1.png" class="r-plt" alt="" width="576"></p>
-<p>Note that you don’t necessarily need to use <code><a href="../reference/render.html">render()</a></code> at
-all. When you call <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> on a ggbrain object, the render
-happens automatically behind the scenes, as you’ve seen above. But if
-you want to modify the plot using ggplot or patchwork functions such as
-<code>plot_annotation</code> or <code>theme</code>, you need to first
-<code><a href="../reference/render.html">render()</a></code> the plot so that the object is converted to a
-<code>patchwork</code>.</p>
-<div class="sourceCode" id="cb42"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">brain_plot</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ggbrain.html">ggbrain</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/slices.html">slices</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"x = -2"</span>, <span class="st">"x=2"</span>, <span class="st">"y = 40"</span>, <span class="st">"z = 15"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/slices.html">slices</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"x = -2"</span>, <span class="st">"x = 2"</span>, <span class="st">"y = 40"</span>, <span class="st">"z = 15"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">pe_underlay</span>, pe <span class="op">=</span> <span class="va">pe_unthresholded</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span>definition<span class="op">=</span><span class="st">"underlay"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/geom_outline.html">geom_outline</a></span><span class="op">(</span>definition <span class="op">=</span> <span class="st">"pe[abs(pe) &gt; 3]"</span>, size<span class="op">=</span><span class="fl">1</span>, color<span class="op">=</span><span class="st">"cyan"</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"underlay"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/geom_outline.html">geom_outline</a></span><span class="op">(</span><span class="st">"pe[abs(pe) &gt; 3]"</span>, size <span class="op">=</span> <span class="fl">1</span>, color <span class="op">=</span> <span class="st">"cyan"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># display the rendered plot with an overall title</span></span>
-<span><span class="fu"><a href="../reference/render.html">render</a></span><span class="op">(</span><span class="va">brain_plot</span><span class="op">)</span> <span class="op">+</span> <span class="fu">plot_annotation</span><span class="op">(</span>title <span class="op">=</span> <span class="st">"Overall"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="ggbrain_introduction_files/figure-html/unnamed-chunk-24-1.png" class="r-plt" alt="" width="576"></p>
-<div class="sourceCode" id="cb43"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># or you can also simply store the rendered plot into a separate object</span></span>
-<span><span class="va">rendered_gg</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/render.html">render</a></span><span class="op">(</span><span class="va">brain_plot</span><span class="op">)</span> <span class="op">+</span> <span class="fu">plot_annotation</span><span class="op">(</span>title <span class="op">=</span> <span class="st">"Overall"</span><span class="op">)</span></span></code></pre></div>
-<p>Another point is that by keeping your plots as <code>ggbrain</code>
-objects – that is not adding <code><a href="../reference/render.html">render()</a></code> – you can continue to
-add brain-related calls like <code><a href="../reference/geom_brain.html">geom_brain()</a></code> or
-<code><a href="../reference/annotate_coordinates.html">annotate_coordinates()</a></code> to them. Thus, you may wish to use
-the <code>render(brain_plot) + [ggplot2 stuff here]</code> approach
-above so that the <code>ggbrain</code> object remains in its original
-form and can be modified prior to display.</p>
+<span><span class="va">brain_plot</span></span></code></pre></div>
+<p><img src="ggbrain_introduction_files/figure-html/unnamed-chunk-22-1.png" class="r-plt" alt="" width="576"></p>
+<p>Both <code>render(brain_plot)</code> and
+<code>brain_plot + render()</code> return a visible patchwork. Assign it
+to a variable to postpone display. A patchwork contains one ggplot per
+slice, so <code>figure[[1]]</code> selects the first panel.</p>
+<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">figure</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/render.html">render</a></span><span class="op">(</span><span class="va">brain_plot</span><span class="op">)</span></span>
+<span><span class="va">figure</span> <span class="op">+</span> <span class="fu">plot_annotation</span><span class="op">(</span>title <span class="op">=</span> <span class="st">"Absolute z above 3"</span><span class="op">)</span> <span class="op">&amp;</span></span>
+<span>  <span class="fu">theme</span><span class="op">(</span>plot.title <span class="op">=</span> <span class="fu">element_text</span><span class="op">(</span>hjust <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p><img src="ggbrain_introduction_files/figure-html/unnamed-chunk-23-1.png" class="r-plt" alt="" width="576"></p>
+<p>Patchwork applies <code>&amp; theme(...)</code> to all panels and
+<code>+ theme(...)</code> to the last panel. To add more brain layers or
+annotations, continue from the original specification, for example
+<code>brain_plot + annotate_coordinates()</code>.</p>
 </div>
 </div>
 <div class="section level2">
 <h2 id="saving-ggbrain-plots-to-file">Saving ggbrain plots to file<a class="anchor" aria-label="anchor" href="#saving-ggbrain-plots-to-file"></a>
 </h2>
-<p>After you see your brain plot on the screen, you may soon wish to
-have it as an image file for publications or presentation. As with
-standard ggplot objects, you can use <code>ggsave()</code> or the usual
-graphics device (e.g., <code>pdf</code>) and <code><a href="https://rdrr.io/r/grDevices/dev.html" class="external-link">dev.off()</a></code>
-approach from base R.</p>
-<p>Note that if you pass a <code>ggbrain</code> object directly to
-<code>ggsave</code>, it will complain that the plot is not a ggplot
-object. We can just pass a rendered version like so:</p>
-<div class="sourceCode" id="cb44"><pre class="downlit sourceCode r">
+<p>Pass the specification directly to <code>ggsave()</code>. To include
+the overall title or other patchwork changes, pass the modified
+patchwork instead.</p>
+<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">td</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="fu">ggsave</span><span class="op">(</span>filename<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">td</span>, <span class="st">"my_brain_plot.pdf"</span><span class="op">)</span>, <span class="fu"><a href="../reference/render.html">render</a></span><span class="op">(</span><span class="va">brain_plot</span><span class="op">)</span>, width<span class="op">=</span><span class="fl">15</span>, height<span class="op">=</span><span class="fl">10</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb45"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/grDevices/pdf.html" class="external-link">pdf</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">td</span>, <span class="st">"my_brain_plot_2.pdf"</span><span class="op">)</span>, width<span class="op">=</span><span class="fl">10</span>, height<span class="op">=</span><span class="fl">10</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">brain_plot</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/invisible.html" class="external-link">invisible</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/grDevices/dev.html" class="external-link">dev.off</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p>At present, the overall size of the plot may be different from the
-size of the graphical output device. For example, if you specify a size
-such as 9 x 6 inches, but the plot has an aspect ratio closer to 1:1,
-you’ll have a lot of ‘white space’ around the plot. Intuitively, the
-<code>bg_color</code> argument to the overall <code>ggbrain</code> call
-should capture this, but for boring technical reasons that are not
-directly related to <code>ggbrain</code>, it is not so simple. At
-present, to ensure that the entire background of your plot uses the same
-color as the <code>ggplot</code> object, add the <code>bg</code>
-argument to your output device, or use the <code>ggsave</code> command
-(as above), which automatically uses the background color of the plot to
-extend to the output device/file.</p>
-<div class="sourceCode" id="cb46"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/grDevices/pdf.html" class="external-link">pdf</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">td</span>, <span class="st">"my_brain_plot_2.pdf"</span><span class="op">)</span>, width<span class="op">=</span><span class="fl">10</span>, height<span class="op">=</span><span class="fl">10</span>, bg<span class="op">=</span><span class="st">"gray80"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">gg_obj</span><span class="op">)</span></span>
+<span><span class="fu">ggsave</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">td</span>, <span class="st">"brain.pdf"</span><span class="op">)</span>, plot <span class="op">=</span> <span class="va">brain_plot</span>, width <span class="op">=</span> <span class="fl">8</span>, height <span class="op">=</span> <span class="fl">6</span><span class="op">)</span></span></code></pre></div>
+<p>When working with an open graphics device, use <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>
+or <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> to draw the figure. Both return invisibly.
+<code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> returns the original specification and
+<code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> returns the rendered patchwork.</p>
+<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/grDevices/pdf.html" class="external-link">pdf</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">td</span>, <span class="st">"brain-with-coordinates.pdf"</span><span class="op">)</span>, width <span class="op">=</span> <span class="fl">8</span>, height <span class="op">=</span> <span class="fl">6</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">brain_plot</span> <span class="op">+</span> <span class="fu"><a href="../reference/annotate_coordinates.html">annotate_coordinates</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/invisible.html" class="external-link">invisible</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/grDevices/dev.html" class="external-link">dev.off</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>Like with standard <code>ggplot</code>, one of the beautiful aspects
 of saving files in vector formats such as PDF is that you can open and
@@ -939,7 +874,7 @@ leaving <code>brain</code> intact and plottable via
 below adds atlas labels and sub-peaks at reporting time. Name the
 analysis with <code>define(regions := cluster_voxels(active))</code>
 even when you only need a table.</p>
-<div class="sourceCode" id="cb47"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">atlas_file</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"Schaefer_200_7networks_2009c_pe_grid.nii.gz"</span>, package <span class="op">=</span> <span class="st">"ggbrain"</span><span class="op">)</span></span>
 <span><span class="va">atlas_labs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"Schaefer_200_7networks_labels.csv"</span>, package <span class="op">=</span> <span class="st">"ggbrain"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">atlas_labs</span><span class="op">$</span><span class="va">value</span> <span class="op">&lt;-</span> <span class="va">atlas_labs</span><span class="op">$</span><span class="va">roi_num</span></span>
@@ -1108,7 +1043,7 @@ headers (<code>Peak (mm)</code>) and export directly to Microsoft Word
 <code>format_cluster_table(..., output = "flextable")</code> and
 <code><a href="../reference/save_cluster_table.html">save_cluster_table()</a></code> (which use the optional
 <code>flextable</code> and <code>officer</code> packages):</p>
-<div class="sourceCode" id="cb48"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb42"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># APA / booktabs flextable with Peak (mm) spanner header and Note. footer</span></span>
 <span><span class="va">ft</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/format_cluster_table.html">format_cluster_table</a></span><span class="op">(</span></span>
 <span>  <span class="va">pe_clusters</span>,</span>

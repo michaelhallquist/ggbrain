@@ -61,16 +61,16 @@ This is akin to creating an empty ggplot object using `ggplot()`.
 gg_obj <- ggbrain()
 ```
 
-At this point, trying to plot the `ggbrain` yields a warning given that
-no data or geometric layers have been added.
+Enter the object name to see what is missing. Once you supply images,
+slices, and a brain or outline layer, the same expression draws the
+figure.
 
 ``` r
 
-plot(gg_obj)
+gg_obj
 ```
 
-    ## Warning in self$render(guides): No brain layers added to this object yet. Use +
-    ## geom_brain() or + geom_outline() to add.
+    ## <ggbrain> Add images(), slices(), geom_brain() or geom_outline() to draw this plot.
 
 Consistent with the `ggplot2` approach, additional elements can be added
 using the `+` operator, as we elaborate below. The main thing to know at
@@ -499,12 +499,12 @@ gg_obj <- gg_base +
   geom_brain(definition = "overlay", fill_scale = scale_fill_bisided(), show_legend = TRUE)
 ```
 
-Now that we have `geom_*` layers in our `ggbrain` object, we can finally
-plot our figure to see the result.
+The plot is complete. At the console or in a notebook, enter its name to
+display it. Inside a function or loop, use `print(gg_obj)`.
 
 ``` r
 
-plot(gg_obj)
+gg_obj
 ```
 
 ![](ggbrain_introduction_files/figure-html/unnamed-chunk-16-1.png)
@@ -844,156 +844,69 @@ plot(categorical)
 
 ![](ggbrain_introduction_files/figure-html/cluster_labels-1.png)
 
-### Converting to a ggplot object and displaying the plot
+### Displaying a figure and editing its panels
 
-For reasons that are somewhat boring (having to do with how R handles S3
-operators like `+`), the brain-related addition steps for `ggbrain`
-object must come before generic `ggplot2` modifications of the plot. For
-your `ggbrain` object to be a `ggplot` object, it must be *rendered*
-using the
+Printing a ggbrain specification draws the figure and keeps the
+specification available for further additions. Use
 [`render()`](https://michaelhallquist.github.io/ggbrain/reference/render.md)
-function. This function compiles the images, layers, and slices into the
-requested plot and returns it as a `patchwork` object. The patchwork
-package is extremely useful for combining ggplot objects in different
-layouts. More details can be found here:
-<https://patchwork.data-imaginist.com>.
-
-In `ggbrain`, each panel is `ggplot` object and the panels are
-composited using `wrap_plots` in patchwork.
-
-The key message here is: place ggbrain-specific additions *before*
-[`render()`](https://michaelhallquist.github.io/ggbrain/reference/render.md)
-and ggplot-specific additions *afterwards*.
-
-``` r
-
-# without a render step
-gg_obj <- ggbrain() +
-  slices(c("x = -2", "x=2", "y = 40", "z = 15")) +
-  images(c(underlay = pe_underlay, pe = pe_unthresholded)) +
-  geom_brain(definition="underlay") +
-  geom_outline(definition = "pe[abs(pe) > 3]", size=1, color="cyan")
-
-class(gg_obj)
-```
-
-    ## [1] "ggb" "R6"
-
-``` r
-
-# note the different class after render
-gg_obj <- ggbrain() +
-  slices(c("x = -2", "x=2", "y = 40", "z = 15")) +
-  images(c(underlay = pe_underlay, pe = pe_unthresholded)) +
-  geom_brain(definition="underlay") +
-  geom_outline(definition = "pe[abs(pe) > 3]", size=1, color="cyan") +
-  render()
-
-class(gg_obj)
-```
-
-    ## [1] "ggbrain_patchwork" "patchwork"         "ggplot2::ggplot"  
-    ## [4] "ggplot"            "ggplot2::gg"       "S7_object"        
-    ## [7] "gg"
-
-Using the general approach provided by patchwork, we can add annotations
-and aesthetic modifications to the overall plot using the
-[`plot_annotation`](https://patchwork.data-imaginist.com/articles/guides/annotation.html).
-Likewise, you can modify the overall theme information using the
-`theme()` function, as articulated
-[here](https://patchwork.data-imaginist.com/articles/guides/assembly.html#modifying-patches).
-
-``` r
-
-# add a different theme to all panels and add an overall title
-gg_obj + plot_annotation(title="Overall title") & theme_minimal()
-```
-
-![](ggbrain_introduction_files/figure-html/unnamed-chunk-23-1.png)
-
-Note that you don’t necessarily need to use
-[`render()`](https://michaelhallquist.github.io/ggbrain/reference/render.md)
-at all. When you call
-[`plot()`](https://rdrr.io/r/graphics/plot.default.html) on a ggbrain
-object, the render happens automatically behind the scenes, as you’ve
-seen above. But if you want to modify the plot using ggplot or patchwork
-functions such as `plot_annotation` or `theme`, you need to first
-[`render()`](https://michaelhallquist.github.io/ggbrain/reference/render.md)
-the plot so that the object is converted to a `patchwork`.
+when you want to work with the individual ggplot2 panels or customize
+their layout with patchwork.
 
 ``` r
 
 brain_plot <- ggbrain() +
-  slices(c("x = -2", "x=2", "y = 40", "z = 15")) +
+  slices(c("x = -2", "x = 2", "y = 40", "z = 15")) +
   images(c(underlay = pe_underlay, pe = pe_unthresholded)) +
-  geom_brain(definition="underlay") +
-  geom_outline(definition = "pe[abs(pe) > 3]", size=1, color="cyan")
+  geom_brain("underlay") +
+  geom_outline("pe[abs(pe) > 3]", size = 1, color = "cyan")
 
-# display the rendered plot with an overall title
-render(brain_plot) + plot_annotation(title = "Overall")
+brain_plot
 ```
 
-![](ggbrain_introduction_files/figure-html/unnamed-chunk-24-1.png)
+![](ggbrain_introduction_files/figure-html/unnamed-chunk-22-1.png)
+
+Both `render(brain_plot)` and `brain_plot + render()` return a visible
+patchwork. Assign it to a variable to postpone display. A patchwork
+contains one ggplot per slice, so `figure[[1]]` selects the first panel.
 
 ``` r
 
-# or you can also simply store the rendered plot into a separate object
-rendered_gg <- render(brain_plot) + plot_annotation(title = "Overall")
+figure <- render(brain_plot)
+figure + plot_annotation(title = "Absolute z above 3") &
+  theme(plot.title = element_text(hjust = 0.5))
 ```
 
-Another point is that by keeping your plots as `ggbrain` objects – that
-is not adding
-[`render()`](https://michaelhallquist.github.io/ggbrain/reference/render.md)
-– you can continue to add brain-related calls like
-[`geom_brain()`](https://michaelhallquist.github.io/ggbrain/reference/geom_brain.md)
-or
-[`annotate_coordinates()`](https://michaelhallquist.github.io/ggbrain/reference/annotate_coordinates.md)
-to them. Thus, you may wish to use the
-`render(brain_plot) + [ggplot2 stuff here]` approach above so that the
-`ggbrain` object remains in its original form and can be modified prior
-to display.
+![](ggbrain_introduction_files/figure-html/unnamed-chunk-23-1.png)
+
+Patchwork applies `& theme(...)` to all panels and `+ theme(...)` to the
+last panel. To add more brain layers or annotations, continue from the
+original specification, for example
+`brain_plot + annotate_coordinates()`.
 
 ## Saving ggbrain plots to file
 
-After you see your brain plot on the screen, you may soon wish to have
-it as an image file for publications or presentation. As with standard
-ggplot objects, you can use `ggsave()` or the usual graphics device
-(e.g., `pdf`) and [`dev.off()`](https://rdrr.io/r/grDevices/dev.html)
-approach from base R.
-
-Note that if you pass a `ggbrain` object directly to `ggsave`, it will
-complain that the plot is not a ggplot object. We can just pass a
-rendered version like so:
+Pass the specification directly to `ggsave()`. To include the overall
+title or other patchwork changes, pass the modified patchwork instead.
 
 ``` r
 
 td <- tempdir()
-ggsave(filename=file.path(td, "my_brain_plot.pdf"), render(brain_plot), width=15, height=10)
+ggsave(file.path(td, "brain.pdf"), plot = brain_plot, width = 8, height = 6)
 ```
+
+When working with an open graphics device, use
+[`print()`](https://rdrr.io/r/base/print.html) or
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) to draw the
+figure. Both return invisibly.
+[`print()`](https://rdrr.io/r/base/print.html) returns the original
+specification and
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) returns the
+rendered patchwork.
 
 ``` r
 
-pdf(file.path(td, "my_brain_plot_2.pdf"), width=10, height=10)
-plot(brain_plot)
-invisible(dev.off())
-```
-
-At present, the overall size of the plot may be different from the size
-of the graphical output device. For example, if you specify a size such
-as 9 x 6 inches, but the plot has an aspect ratio closer to 1:1, you’ll
-have a lot of ‘white space’ around the plot. Intuitively, the `bg_color`
-argument to the overall `ggbrain` call should capture this, but for
-boring technical reasons that are not directly related to `ggbrain`, it
-is not so simple. At present, to ensure that the entire background of
-your plot uses the same color as the `ggplot` object, add the `bg`
-argument to your output device, or use the `ggsave` command (as above),
-which automatically uses the background color of the plot to extend to
-the output device/file.
-
-``` r
-
-pdf(file.path(td, "my_brain_plot_2.pdf"), width=10, height=10, bg="gray80")
-plot(gg_obj)
+pdf(file.path(td, "brain-with-coordinates.pdf"), width = 8, height = 6)
+print(brain_plot + annotate_coordinates())
 invisible(dev.off())
 ```
 

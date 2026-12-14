@@ -275,10 +275,8 @@ plot
 
 ### `ggb$render()`
 
-this method converts the ggb object into a compiled ggplot2 object that
-can then be passed to other functions from cowplot, ggplot2, and
-patchwork. Once the object is rendered, it no longer retains the
-underlying ggb fields that contain the elemental data.
+Compile a plot into a patchwork of ggplot2 panels. The original
+specification remains available for further ggbrain additions.
 
 #### Usage
 
