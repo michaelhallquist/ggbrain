@@ -2,9 +2,10 @@
 
 A complete ggbrain specification displays automatically at the console
 and in notebook chunks. Use `print(x)` inside loops and functions.
-Printing an incomplete specification lists the missing components. Use
+Printing an incomplete specification lists the missing components. Add
+figure labels, themes and layouts directly to the specification, or use
 [`render()`](https://michaelhallquist.github.io/ggbrain/reference/render.md)
-to obtain a patchwork object for further styling.
+to edit individual panels or combine figures with patchwork.
 
 ## Usage
 

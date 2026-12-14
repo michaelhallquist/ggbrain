@@ -526,13 +526,44 @@ different overlays or slice selections.</p>
 <div class="section level2">
 <h2 id="combining-ggbrain-plots-with-patchwork">Combining ggbrain plots with patchwork<a class="anchor" aria-label="anchor" href="#combining-ggbrain-plots-with-patchwork"></a>
 </h2>
-<p>The <code>patchwork</code> package provides powerful tools for
-combining multiple plots. After rendering your ggbrain plots, you can
-use patchwork operators to arrange them.</p>
+<div class="section level3">
+<h3 id="shared-themes-and-slice-overrides">Shared themes and slice overrides<a class="anchor" aria-label="anchor" href="#shared-themes-and-slice-overrides"></a>
+</h3>
+<p>Use <code>theme()</code> on the specification to style every slice
+and the figure together. Below, both panel titles are bold. The first
+slice also has a blue title because its <code>theme_custom</code>
+overrides the shared color. The figure title has its own size set by
+<code>plot_annotation()</code>.</p>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">views</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ggbrain.html">ggbrain</a></span><span class="op">(</span>bg_color <span class="op">=</span> <span class="st">"white"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">pe_underlay</span>, overlay <span class="op">=</span> <span class="va">pe_corrected</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/slices.html">slices</a></span><span class="op">(</span><span class="st">"z = 20"</span>, title <span class="op">=</span> <span class="st">"Inferior"</span>,</span>
+<span>         theme_custom <span class="op">=</span> <span class="fu">theme</span><span class="op">(</span>plot.title <span class="op">=</span> <span class="fu">element_text</span><span class="op">(</span>color <span class="op">=</span> <span class="st">"navy"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/slices.html">slices</a></span><span class="op">(</span><span class="st">"z = 40"</span>, title <span class="op">=</span> <span class="st">"Superior"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"underlay"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"overlay"</span>, name <span class="op">=</span> <span class="st">"Group z"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">labs</span><span class="op">(</span>title <span class="op">=</span> <span class="st">"Signed prediction error"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">theme</span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span>, plot.title <span class="op">=</span> <span class="fu">element_text</span><span class="op">(</span>face <span class="op">=</span> <span class="st">"bold"</span>, color <span class="op">=</span> <span class="st">"gray20"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">plot_layout</span><span class="op">(</span>ncol <span class="op">=</span> <span class="fl">2</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">plot_annotation</span><span class="op">(</span>tag_levels <span class="op">=</span> <span class="st">"A"</span>, theme <span class="op">=</span> <span class="fu">theme</span><span class="op">(</span>plot.title <span class="op">=</span> <span class="fu">element_text</span><span class="op">(</span>size <span class="op">=</span> <span class="fl">16</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">views</span></span></code></pre></div>
+<p><img src="ggbrain_aesthetics_files/figure-html/shared_theme-1.png" class="r-plt" alt="" width="768"></p>
+<p>Themes apply in order. A complete theme such as
+<code>theme_minimal()</code> replaces earlier settings, including the
+default brain backgrounds. Put any further adjustments after it. By
+default, the figure collects duplicate legends. Use
+<code>views + plot_layout(guides = "keep")</code> for separate legends,
+or <code>render(views, guides = "keep")</code> for a one-time
+override.</p>
+<p>Use <code><a href="../reference/render.html">render()</a></code> when you want to combine separate figures
+with patchwork’s <code>/</code> and <code>|</code> operators or extract
+individual panels.</p>
+</div>
 <div class="section level3">
 <h3 id="basic-patchwork-combinations">Basic patchwork combinations<a class="anchor" aria-label="anchor" href="#basic-patchwork-combinations"></a>
 </h3>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Create two different brain plots</span></span>
 <span><span class="va">gg_axial</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ggbrain.html">ggbrain</a></span><span class="op">(</span>bg_color <span class="op">=</span> <span class="st">"gray90"</span>, text_color <span class="op">=</span> <span class="st">"black"</span>, title <span class="op">=</span> <span class="st">"Axial View"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">pe_underlay</span>, overlay <span class="op">=</span> <span class="va">pe_corrected</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
@@ -569,7 +600,7 @@ the same group <em>z</em> statistic. Here, matched axial slices show
 where the study’s corrected signed and absolute prediction-error maps
 differ spatially. At the ventral slice, the absolute map shows a
 negative BOLD association in right posterior cortex.</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pe_scale</span> <span class="op">&lt;-</span> <span class="fu">scale_fill_gradient2</span><span class="op">(</span><span class="st">"Group z"</span>, low <span class="op">=</span> <span class="st">"#20629C"</span>, mid <span class="op">=</span> <span class="st">"#F7F3E9"</span>,</span>
 <span>                                 high <span class="op">=</span> <span class="st">"#9D350B"</span>, limits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">14</span>, <span class="fl">14</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
@@ -600,10 +631,10 @@ negative BOLD association in right posterior cortex.</p>
 figure you see when you print it. The figure background fills any space
 around the fixed-aspect slices. If you customize the layout after
 rendering, save the resulting patchwork to include those changes.</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">ggsave</span><span class="op">(</span><span class="st">"my_brain_plot.png"</span>, plot <span class="op">=</span> <span class="va">gg_labeled</span>, width <span class="op">=</span> <span class="fl">10</span>, height <span class="op">=</span> <span class="fl">6</span>, dpi <span class="op">=</span> <span class="fl">300</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">figure</span> <span class="op">&lt;-</span> <span class="va">gg_labeled</span> <span class="op">+</span> <span class="fu"><a href="../reference/render.html">render</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span> <span class="fu">plot_annotation</span><span class="op">(</span>title <span class="op">=</span> <span class="st">"Dorsal attention network"</span><span class="op">)</span></span>
+<span><span class="va">figure</span> <span class="op">&lt;-</span> <span class="va">gg_labeled</span> <span class="op">+</span> <span class="fu">labs</span><span class="op">(</span>title <span class="op">=</span> <span class="st">"Dorsal attention network"</span><span class="op">)</span></span>
 <span><span class="fu">ggsave</span><span class="op">(</span><span class="st">"my_brain_plot.pdf"</span>, plot <span class="op">=</span> <span class="va">figure</span>, width <span class="op">=</span> <span class="fl">10</span>, height <span class="op">=</span> <span class="fl">6</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
@@ -612,7 +643,7 @@ rendering, save the resulting patchwork to include those changes.</p>
 <p>You can filter an image to display only certain regions using the
 <code>filter</code> argument in <code><a href="../reference/images.html">images()</a></code>. This is useful
 when you want to focus on specific ROIs or networks:</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Get specific parcel values for Premotor regions</span></span>
 <span><span class="va">premotor_parcels</span> <span class="op">&lt;-</span> <span class="va">dan_labels</span> <span class="op">%&gt;%</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">dan_group</span> <span class="op">==</span> <span class="st">"Premotor"</span><span class="op">)</span> <span class="op">%&gt;%</span></span>
@@ -649,7 +680,7 @@ when you want to focus on specific ROIs or networks:</p>
 </h2>
 <p>Use <code><a href="../reference/target_resolution.html">target_resolution()</a></code> to upsample your display for
 smoother, higher-resolution figures:</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Without upsampling (native 2.3 mm resolution)</span></span>
 <span><span class="va">p1</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ggbrain.html">ggbrain</a></span><span class="op">(</span>bg_color <span class="op">=</span> <span class="st">"gray90"</span>, text_color <span class="op">=</span> <span class="st">"black"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">pe_underlay</span>, overlay <span class="op">=</span> <span class="va">pe_corrected</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
@@ -680,10 +711,10 @@ smoother, higher-resolution figures:</p>
 image to put them on a common voxel grid before loading them. This AFNI
 example uses nearest-neighbor interpolation to preserve integer atlas
 IDs.</p>
-<div class="sourceCode" id="cb22"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb22-1"><a href="#cb22-1" tabindex="-1"></a><span class="ex">3dresample</span> <span class="at">-input</span> atlas_3mm.nii.gz <span class="dt">\</span></span>
-<span id="cb22-2"><a href="#cb22-2" tabindex="-1"></a>  <span class="at">-prefix</span> atlas_1mm.nii.gz <span class="dt">\</span></span>
-<span id="cb22-3"><a href="#cb22-3" tabindex="-1"></a>  <span class="at">-master</span> anatomical_template_1mm.nii.gz <span class="dt">\</span></span>
-<span id="cb22-4"><a href="#cb22-4" tabindex="-1"></a>  <span class="at">-rmode</span> NN</span></code></pre></div>
+<div class="sourceCode" id="cb23"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb23-1"><a href="#cb23-1" tabindex="-1"></a><span class="ex">3dresample</span> <span class="at">-input</span> atlas_3mm.nii.gz <span class="dt">\</span></span>
+<span id="cb23-2"><a href="#cb23-2" tabindex="-1"></a>  <span class="at">-prefix</span> atlas_1mm.nii.gz <span class="dt">\</span></span>
+<span id="cb23-3"><a href="#cb23-3" tabindex="-1"></a>  <span class="at">-master</span> anatomical_template_1mm.nii.gz <span class="dt">\</span></span>
+<span id="cb23-4"><a href="#cb23-4" tabindex="-1"></a>  <span class="at">-rmode</span> NN</span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="the-hierarchy-of-a-ggbrain-plot">The hierarchy of a ggbrain plot<a class="anchor" aria-label="anchor" href="#the-hierarchy-of-a-ggbrain-plot"></a>

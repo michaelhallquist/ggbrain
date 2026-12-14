@@ -86,8 +86,7 @@ gg_obj <- ggbrain() +
   slices(c("z = 30", "z=40")) +
   geom_brain(definition = "underlay") +
   geom_brain("atlas[atlas < 20]", aes(fill = factor(value)), name = "Parcel number",
-             fill_scale = scale_fill_hue()) +
-  render()
+             fill_scale = scale_fill_hue())
 
 plot(gg_obj)
 ```
@@ -188,8 +187,7 @@ N27?
 
 gg_obj <- gg_base +
   geom_brain("atlas[atlas < 20]", aes(fill = CA_ML_18_MNI), name = "Eickhoff-Zilles Label",
-             fill_scale = scale_fill_hue()) +
-  render()
+             fill_scale = scale_fill_hue())
 
 plot(gg_obj)
 ```
@@ -351,7 +349,7 @@ dan_labels <- schaefer200_atlas_labels %>%
 
 dan_scale <- scale_color_brewer("DAN", palette = "Dark2", limits = c("MT+", "PPC", "Premotor"))
 abspe_gg <- ggbrain(bg_color = "gray90", text_color = "black", 
-                    base_size = 16, title = "Absolute reward prediction error\n(feedback phase)") +
+                    base_size = 16) +
   images(c(underlay = pe_underlay, overlay = abspe_corrected)) +
   images(c(atlas = pe_atlas), labels = dan_labels) +
   slices(c("x = -42", "z = 48.5")) +
@@ -363,10 +361,21 @@ abspe_gg <- ggbrain(bg_color = "gray90", text_color = "black",
                color_scale = dan_scale, show_legend = TRUE, size = 2) +
   annotate_coordinates(hjust = 1, color = "black", x = "right", y = "bottom")
   
-render(abspe_gg) + plot_layout(nrow = 1, ncol = 2)
+abspe_gg +
+  labs(title = "Absolute reward prediction error", subtitle = "Feedback phase") +
+  plot_layout(ncol = 2)
 ```
 
 ![](ggbrain_labels_files/figure-html/dan_overlay-1.png)
+
+The title and subtitle describe both panels. The two legend titles come
+from the scales on
+[`geom_brain()`](https://michaelhallquist.github.io/ggbrain/reference/geom_brain.md)
+and
+[`geom_outline()`](https://michaelhallquist.github.io/ggbrain/reference/geom_outline.md).
+Each layer can have its own scale, so `labs(fill = ...)` and
+`labs(color = ...)` would leave the choice of layer ambiguous. Set the
+title on the relevant scale.
 
 ## Mapping numeric ROI statistics onto an atlas
 

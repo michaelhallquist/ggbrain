@@ -73,9 +73,13 @@ gg_obj
     ## <ggbrain> Add images(), slices(), geom_brain() or geom_outline() to draw this plot.
 
 Consistent with the `ggplot2` approach, additional elements can be added
-using the `+` operator, as we elaborate below. The main thing to know at
-this point is that **you need to add all ggbrain-specific elements
-before adding typical ggplot components such as `theme()`**.
+using the `+` operator, as we elaborate below. You can add figure labels
+(`labs()`, `ggtitle()`), themes (`theme()`, `theme_*()`), and patchwork
+`plot_layout()` or `plot_annotation()` directly to a `ggbrain`
+specification in any order; call
+[`render()`](https://michaelhallquist.github.io/ggbrain/reference/render.md)
+only when you want to edit individual slice panels or combine separate
+figures with patchwork.
 
 You can add
 [`images()`](https://michaelhallquist.github.io/ggbrain/reference/images.md)
@@ -844,18 +848,19 @@ plot(categorical)
 
 ![](ggbrain_introduction_files/figure-html/cluster_labels-1.png)
 
-### Displaying a figure and editing its panels
+### Styling a figure and editing its panels
 
-Printing a ggbrain specification draws the figure and keeps the
-specification available for further additions. Use
-[`render()`](https://michaelhallquist.github.io/ggbrain/reference/render.md)
-when you want to work with the individual ggplot2 panels or customize
-their layout with patchwork.
+A ggbrain specification can hold both the slice selection and the
+arrangement of the figure. Here
+[`slices()`](https://michaelhallquist.github.io/ggbrain/reference/slices.md)
+selects four views and `plot_layout()` arranges them in two columns. You
+can still add layers after choosing the layout.
 
 ``` r
 
 brain_plot <- ggbrain() +
   slices(c("x = -2", "x = 2", "y = 40", "z = 15")) +
+  plot_layout(ncol = 2) +
   images(c(underlay = pe_underlay, pe = pe_unthresholded)) +
   geom_brain("underlay") +
   geom_outline("pe[abs(pe) > 3]", size = 1, color = "cyan")
@@ -865,33 +870,43 @@ brain_plot
 
 ![](ggbrain_introduction_files/figure-html/unnamed-chunk-22-1.png)
 
-Both `render(brain_plot)` and `brain_plot + render()` return a visible
-patchwork. Assign it to a variable to postpone display. A patchwork
-contains one ggplot per slice, so `figure[[1]]` selects the first panel.
+Use `labs()` for the figure title, subtitle and caption. Each field you
+supply replaces the previous value, including a title supplied to
+[`ggbrain()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain.md).
+For example, `styled + labs(subtitle = NULL)` removes only the subtitle.
+Use `slices(title = ...)` for individual panel titles.
 
 ``` r
 
-figure <- render(brain_plot)
-figure + plot_annotation(title = "Absolute z above 3") &
-  theme(plot.title = element_text(hjust = 0.5))
+styled <- brain_plot +
+  labs(title = "Signed prediction error", subtitle = "Absolute z above 3") +
+  theme(plot.title = element_text(face = "bold")) +
+  plot_annotation(tag_levels = "A") +
+  annotate_coordinates()
+
+styled
 ```
 
 ![](ggbrain_introduction_files/figure-html/unnamed-chunk-23-1.png)
 
-Patchwork applies `& theme(...)` to all panels and `+ theme(...)` to the
-last panel. To add more brain layers or annotations, continue from the
-original specification, for example
-`brain_plot + annotate_coordinates()`.
+Printing draws the figure and leaves `styled` editable. Both
+`render(styled)` and `styled + render()` return a patchwork. Assign it
+to a variable to postpone display. For example,
+`figure <- render(styled)` lets you extract the first ggplot with
+`figure[[1]]`. At that point patchwork applies `+ theme(...)` or
+`+ labs(...)` to the last panel. Use `& theme(...)` for all panels of a
+rendered figure.
 
 ## Saving ggbrain plots to file
 
-Pass the specification directly to `ggsave()`. To include the overall
-title or other patchwork changes, pass the modified patchwork instead.
+Pass the specification directly to `ggsave()` to include the figure
+settings. If you edit a rendered patchwork, save that object to include
+those edits.
 
 ``` r
 
 td <- tempdir()
-ggsave(file.path(td, "brain.pdf"), plot = brain_plot, width = 8, height = 6)
+ggsave(file.path(td, "brain.pdf"), plot = styled, width = 8, height = 6)
 ```
 
 When working with an open graphics device, use

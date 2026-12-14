@@ -65,7 +65,12 @@ slices(
 
 - theme_custom:
 
-  Any custom theme() settings to be added to the panels.
+  A
+  [`ggplot2::theme()`](https://ggplot2.tidyverse.org/reference/theme.html)
+  for these panels. Its settings take precedence over shared themes
+  added to the
+  [`ggbrain()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain.md)
+  specification.
 
 - clip:
 

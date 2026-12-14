@@ -9,6 +9,12 @@ to be called directly in typical use of the package. Instead, look at
 a `ggbrain_plot` R6 class containing fields related to a ggbrain plot
 object
 
+## Public fields
+
+- `components`:
+
+  Ordered themes, figure annotations and layout settings.
+
 ## Active bindings
 
 - `slices`:
@@ -188,15 +194,16 @@ return a plot of all panels as a patchwork object
 
 #### Usage
 
-    ggbrain_plot$plot(guides = "collect", ...)
+    ggbrain_plot$plot(guides = NULL, ...)
 
 #### Arguments
 
 - `guides`:
 
-  Passes through to patchwork::plot_layout to control how legends are
-  combined across plots. The default is "collect", which collects
-  legends within a given nesting level (removes duplicates).
+  Override
+  [`patchwork::plot_layout()`](https://patchwork.data-imaginist.com/reference/plot_layout.html)
+  for this rendering. The default collects duplicate legends unless the
+  layout says otherwise.
 
 - `...`:
 

@@ -53,3 +53,54 @@ ggbrain(
 
 a `ggb` object containing basic information for a `ggbrain` plot such as
 background color, text color, and font size
+
+## Styling a figure
+
+Add any of the following with `+` before or after the brain layers. Each
+addition returns a new specification that you can extend or save
+directly.
+
+- [`ggplot2::labs()`](https://ggplot2.tidyverse.org/reference/labs.html)
+  accepts `title`, `subtitle` and `caption` for the whole figure.
+  [`ggplot2::ggtitle()`](https://ggplot2.tidyverse.org/reference/labs.html)
+  is shorthand for the title and subtitle. Use
+  [`slices()`](https://michaelhallquist.github.io/ggbrain/reference/slices.md)
+  for panel titles and axes, and name the scale on the relevant layer
+  for a legend title.
+
+- [`patchwork::plot_annotation()`](https://patchwork.data-imaginist.com/reference/plot_annotation.html)
+  also sets figure text and can tag panels. Each supplied field replaces
+  its previous value, including the initial `ggbrain(title = ...)`.
+  Omitted fields stay unchanged. Use `NULL` to remove a title, subtitle
+  or caption.
+
+- [`ggplot2::theme()`](https://ggplot2.tidyverse.org/reference/theme.html)
+  applies to every panel and the figure in addition order. Complete
+  themes such as
+  [`ggplot2::theme_minimal()`](https://ggplot2.tidyverse.org/reference/ggtheme.html)
+  replace earlier settings. A slice's `theme_custom` takes precedence
+  over shared themes. Use `plot_annotation(theme = ...)` to style only
+  the figure.
+
+- [`patchwork::plot_layout()`](https://patchwork.data-imaginist.com/reference/plot_layout.html)
+  arranges the selected slices. Legends are collected by default. Set
+  `guides = "keep"` to keep them separate.
+
+Use
+[`render()`](https://michaelhallquist.github.io/ggbrain/reference/render.md)
+to access individual ggplots or combine figures with patchwork
+operators. After rendering, patchwork's own addition rules apply.
+
+## Examples
+
+``` r
+img <- RNifti::asNifti(array(1:24, c(3, 4, 2)))
+brain <- ggbrain(images = list(stat = img)) +
+  slices("k=1", title = "Inferior") + slices("k=2", title = "Superior") +
+  geom_brain("stat") +
+  ggplot2::labs(title = "Two slices", caption = "Example data") +
+  ggplot2::theme(legend.position = "bottom") +
+  patchwork::plot_layout(ncol = 2) +
+  patchwork::plot_annotation(tag_levels = "A")
+brain + annotate_coordinates()
+```

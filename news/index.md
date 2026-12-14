@@ -2,6 +2,16 @@
 
 ## ggbrain 1.0 (28Nov2026)
 
+- ggbrain now requires R 4.3.0 for operator dispatch and patchwork 1.3.0
+  for clearing individual figure labels with `NULL`.
+
+- Add `labs(title = ..., subtitle = ..., caption = ...)`, `ggtitle()`,
+  ggplot2 themes, `plot_layout()` and `plot_annotation()` directly to a
+  ggbrain specification. Shared themes apply to every slice and the
+  figure. Slice-specific `theme_custom` settings take precedence. Use
+  [`render()`](https://michaelhallquist.github.io/ggbrain/reference/render.md)
+  to work with individual panels or combine complete figures.
+
 - Complete ggbrain plots now display automatically and can be passed
   directly to
   [`ggplot2::ggsave()`](https://ggplot2.tidyverse.org/reference/ggsave.html).
@@ -196,7 +206,7 @@
   region, `blur_edge` retains fixed `alpha` across repeated renders.
 
 - bugfix: guard `+.ggb` (including `chooseOpsMethod.ggb` on R \>= 4.3)
-  so adding `ggplot2` or `patchwork` objects before
+  so adding unsupported `ggplot2` or `patchwork` objects before
   [`render()`](https://michaelhallquist.github.io/ggbrain/reference/render.md)
   raises an informative error instead of silently discarding the
   `ggbrain` specification, forward arguments in `+ render(...)`,

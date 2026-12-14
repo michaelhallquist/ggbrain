@@ -19,9 +19,10 @@ render(x, ...)
 
 - ...:
 
-  Arguments passed to the render method. Use `guides = "collect"` (the
-  default), `"keep"`, or `"auto"` as in
-  [`patchwork::plot_layout()`](https://patchwork.data-imaginist.com/reference/plot_layout.html).
+  Set `guides` to `"collect"`, `"keep"` or `"auto"` to override
+  [`patchwork::plot_layout()`](https://patchwork.data-imaginist.com/reference/plot_layout.html)
+  for this rendering only. With neither option set, duplicate legends
+  are collected.
 
 ## Value
 
@@ -30,11 +31,13 @@ for a ggbrain addition chain when `x` is omitted.
 
 ## Details
 
-Use
+Add figure labels, themes, layouts and annotations directly to
+[`ggbrain()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain.md).
+After rendering, `+ labs(title = ...)` and `+ theme(...)` affect only
+the last panel. Use
 [`patchwork::plot_annotation()`](https://patchwork.data-imaginist.com/reference/plot_annotation.html)
-for an overall title. In a rendered patchwork, `& theme(...)` styles
-every panel and `+ theme(...)` styles only the last panel. To display or
-save a plot without modifying it, use `print(p)` or
+for a figure title and `& theme(...)` to style all panels. To display or
+save the specification, use `print(p)` or
 `ggplot2::ggsave("brain.pdf", plot = p)` directly.
 
 ## Examples
@@ -47,8 +50,7 @@ brain <- ggbrain() +
   geom_brain("underlay")
 
 figure <- render(brain)
-figure + patchwork::plot_annotation(title = "Anatomy")
+figure[[1]] + ggplot2::labs(title = "Left hemisphere")
 
-panels <- brain + render(guides = "keep")
-panels & ggplot2::theme(legend.position = "bottom")
+brain + render(guides = "keep")
 ```

@@ -101,7 +101,8 @@ in typical use of the package. Instead, look at <code><a href="slices.html">slic
 <span>  clip <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  pixel_aspect <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  base_theme <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  label_color_scale <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  label_color_scale <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  shared_themes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h4>
@@ -159,6 +160,9 @@ Defaults to <code>theme_void(base_size = base_size)</code>.</p></dd>
 
       <dt><code>label_color_scale</code></dt>
 <dd><p>Optional ggplot2 color scale shared by region labels across panels.</p></dd>
+
+      <dt><code>shared_themes</code></dt>
+<dd><p>List of themes applied after panel defaults and before <code>theme_custom</code>.</p></dd>
 
 
 </dl><p></p></div>

@@ -280,15 +280,16 @@ specification remains available for further ggbrain additions.
 
 #### Usage
 
-    ggb$render(guides = "collect")
+    ggb$render(guides = NULL)
 
 #### Arguments
 
 - `guides`:
 
-  Passes through to patchwork::plot_layout to control how legends are
-  combined across plots. The default is "collect", which collects
-  legends within a given nesting level (removes duplicates).
+  Optional legend override for this rendering. Defaults to the setting
+  in
+  [`patchwork::plot_layout()`](https://patchwork.data-imaginist.com/reference/plot_layout.html)
+  or `"collect"` if unspecified.
 
 ------------------------------------------------------------------------
 
@@ -341,15 +342,16 @@ plot this ggb object – just an alias for render
 
 #### Usage
 
-    ggb$plot(guides = "collect")
+    ggb$plot(guides = NULL)
 
 #### Arguments
 
 - `guides`:
 
-  Passes through to patchwork::plot_layout to control how legends are
-  combined across plots. The default is "collect", which collects
-  legends within a given nesting level (removes duplicates).
+  Optional legend override for this rendering. Defaults to the setting
+  in
+  [`patchwork::plot_layout()`](https://patchwork.data-imaginist.com/reference/plot_layout.html)
+  or `"collect"` if unspecified.
 
 #### Details
 

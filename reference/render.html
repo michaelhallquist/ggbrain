@@ -69,8 +69,9 @@ it. The original specification stays available for more ggbrain layers.</p>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Arguments passed to the render method. Use <code>guides = "collect"</code>
-(the default), <code>"keep"</code>, or <code>"auto"</code> as in <code><a href="https://patchwork.data-imaginist.com/reference/plot_layout.html" class="external-link">patchwork::plot_layout()</a></code>.</p></dd>
+<dd><p>Set <code>guides</code> to <code>"collect"</code>, <code>"keep"</code> or <code>"auto"</code> to override
+<code><a href="https://patchwork.data-imaginist.com/reference/plot_layout.html" class="external-link">patchwork::plot_layout()</a></code> for this rendering only. With neither option
+set, duplicate legends are collected.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -80,9 +81,10 @@ component for a ggbrain addition chain when <code>x</code> is omitted.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Use <code><a href="https://patchwork.data-imaginist.com/reference/plot_annotation.html" class="external-link">patchwork::plot_annotation()</a></code> for an overall title. In a rendered
-patchwork, <code>&amp; theme(...)</code> styles every panel and <code>+ theme(...)</code> styles
-only the last panel. To display or save a plot without modifying it, use
+    <p>Add figure labels, themes, layouts and annotations directly to <code><a href="ggbrain.html">ggbrain()</a></code>.
+After rendering, <code>+ labs(title = ...)</code> and <code>+ theme(...)</code> affect only the
+last panel. Use <code><a href="https://patchwork.data-imaginist.com/reference/plot_annotation.html" class="external-link">patchwork::plot_annotation()</a></code> for a figure title and
+<code>&amp; theme(...)</code> to style all panels. To display or save the specification, use
 <code>print(p)</code> or <code>ggplot2::ggsave("brain.pdf", plot = p)</code> directly.</p>
     </div>
 
@@ -95,10 +97,9 @@ only the last panel. To display or save a plot without modifying it, use
 <span class="r-in"><span>  <span class="fu"><a href="geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"underlay"</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">figure</span> <span class="op">&lt;-</span> <span class="fu">render</span><span class="op">(</span><span class="va">brain</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">figure</span> <span class="op">+</span> <span class="fu">patchwork</span><span class="fu">::</span><span class="fu"><a href="https://patchwork.data-imaginist.com/reference/plot_annotation.html" class="external-link">plot_annotation</a></span><span class="op">(</span>title <span class="op">=</span> <span class="st">"Anatomy"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">figure</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span> <span class="op">+</span> <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>title <span class="op">=</span> <span class="st">"Left hemisphere"</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="render-1.png" alt="" width="700" height="433"></span>
-<span class="r-in"><span><span class="va">panels</span> <span class="op">&lt;-</span> <span class="va">brain</span> <span class="op">+</span> <span class="fu">render</span><span class="op">(</span>guides <span class="op">=</span> <span class="st">"keep"</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">panels</span> <span class="op">&amp;</span> <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">brain</span> <span class="op">+</span> <span class="fu">render</span><span class="op">(</span>guides <span class="op">=</span> <span class="st">"keep"</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="render-2.png" alt="" width="700" height="433"></span>
 </code></pre></div>
     </div>

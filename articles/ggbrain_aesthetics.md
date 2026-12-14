@@ -497,9 +497,43 @@ overlays or slice selections.
 
 ## Combining ggbrain plots with patchwork
 
-The `patchwork` package provides powerful tools for combining multiple
-plots. After rendering your ggbrain plots, you can use patchwork
-operators to arrange them.
+### Shared themes and slice overrides
+
+Use `theme()` on the specification to style every slice and the figure
+together. Below, both panel titles are bold. The first slice also has a
+blue title because its `theme_custom` overrides the shared color. The
+figure title has its own size set by `plot_annotation()`.
+
+``` r
+
+views <- ggbrain(bg_color = "white") +
+  images(c(underlay = pe_underlay, overlay = pe_corrected)) +
+  slices("z = 20", title = "Inferior",
+         theme_custom = theme(plot.title = element_text(color = "navy"))) +
+  slices("z = 40", title = "Superior") +
+  geom_brain("underlay") +
+  geom_brain("overlay", name = "Group z") +
+  labs(title = "Signed prediction error") +
+  theme(legend.position = "bottom", plot.title = element_text(face = "bold", color = "gray20")) +
+  plot_layout(ncol = 2) +
+  plot_annotation(tag_levels = "A", theme = theme(plot.title = element_text(size = 16)))
+
+views
+```
+
+![](ggbrain_aesthetics_files/figure-html/shared_theme-1.png)
+
+Themes apply in order. A complete theme such as `theme_minimal()`
+replaces earlier settings, including the default brain backgrounds. Put
+any further adjustments after it. By default, the figure collects
+duplicate legends. Use `views + plot_layout(guides = "keep")` for
+separate legends, or `render(views, guides = "keep")` for a one-time
+override.
+
+Use
+[`render()`](https://michaelhallquist.github.io/ggbrain/reference/render.md)
+when you want to combine separate figures with patchwork’s `/` and `|`
+operators or extract individual panels.
 
 ### Basic patchwork combinations
 
@@ -580,7 +614,7 @@ the resulting patchwork to include those changes.
 
 ggsave("my_brain_plot.png", plot = gg_labeled, width = 10, height = 6, dpi = 300)
 
-figure <- gg_labeled + render() + plot_annotation(title = "Dorsal attention network")
+figure <- gg_labeled + labs(title = "Dorsal attention network")
 ggsave("my_brain_plot.pdf", plot = figure, width = 10, height = 6)
 ```
 

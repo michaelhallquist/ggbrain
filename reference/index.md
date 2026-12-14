@@ -87,7 +87,7 @@
 - [`plot(`*`<ggbrain_plot>`*`)`](https://michaelhallquist.github.io/ggbrain/reference/plot.ggbrain_plot.md)
   : S3 method to allow for plot() syntax with ggbrain_plot objects
 - [`` `+`( ``*`<ggb>`*`)`](https://michaelhallquist.github.io/ggbrain/reference/plus-.ggb.md)
-  : addition operator for ggb object to support ggplot-like syntax
+  : Add layers and figure settings to a ggbrain specification
 - [`` `+`( ``*`<ggbrain_images>`*`)`](https://michaelhallquist.github.io/ggbrain/reference/plus-.ggbrain_images.md)
   : summary S3 method for ggbrain_images objects addition operator for
   combining ggbrain_images objects

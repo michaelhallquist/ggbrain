@@ -58,6 +58,14 @@ in typical use of the package. Instead, look at <code><a href="ggbrain.html">ggb
     <p>a <code>ggbrain_plot</code> R6 class containing fields related to a ggbrain plot object</p>
     </div>
     <div class="section level2">
+    <h2 id="public-fields">Public fields<a class="anchor" aria-label="anchor" href="#public-fields"></a></h2>
+    <p></p><div class="r6-fields"><dl><dt><code>components</code></dt>
+<dd><p>Ordered themes, figure annotations and layout settings.</p></dd>
+
+
+</dl><p></p></div>
+    </div>
+    <div class="section level2">
     <h2 id="active-bindings">Active bindings<a class="anchor" aria-label="anchor" href="#active-bindings"></a></h2>
     <p></p><div class="r6-active-bindings"><dl><dt><code>slices</code></dt>
 <dd><p>a ggbrain_slices object containing all slice data for this plot</p></dd>
@@ -211,12 +219,12 @@ a character string is passed, then those layers will be plotted with default sca
 <h3 id="ggbrain-plot-plot-"><code>ggbrain_plot$plot()</code><a class="anchor" aria-label="anchor" href="#ggbrain-plot-plot-"></a></h3>
 <p>return a plot of all panels as a patchwork object</p><div class="section">
 <h4 id="usage-4">Usage<a class="anchor" aria-label="anchor" href="#usage-4"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ggbrain_plot</span><span class="op">$</span><span class="fu">plot</span><span class="op">(</span>guides <span class="op">=</span> <span class="st">"collect"</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div><p></p></div>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ggbrain_plot</span><span class="op">$</span><span class="fu">plot</span><span class="op">(</span>guides <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments-3">Arguments<a class="anchor" aria-label="anchor" href="#arguments-3"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>guides</code></dt>
-<dd><p>Passes through to patchwork::plot_layout to control how legends are combined across plots. The default
-is "collect", which collects legends within a given nesting level (removes duplicates).</p></dd>
+<dd><p>Override <code><a href="https://patchwork.data-imaginist.com/reference/plot_layout.html" class="external-link">patchwork::plot_layout()</a></code> for this rendering.
+The default collects duplicate legends unless the layout says otherwise.</p></dd>
 
       <dt><code>...</code></dt>
 <dd><p>additional arguments. Not used currently</p></dd>

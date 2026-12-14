@@ -1,6 +1,6 @@
-# addition operator for ggb object to support ggplot-like syntax
+# Add layers and figure settings to a ggbrain specification
 
-addition operator for ggb object to support ggplot-like syntax
+Add layers and figure settings to a ggbrain specification
 
 ## Usage
 
@@ -13,17 +13,16 @@ o1 + o2
 
 - o1:
 
-  the first object inheriting the ggb class
+  A ggbrain specification.
 
 - o2:
 
-  the second object inheriting the ggb class
+  A ggbrain component, a ggplot2 theme, figure labels, a patchwork
+  layout or a patchwork annotation. See
+  [`ggbrain()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain.md)
+  for precedence and examples.
 
 ## Value
 
-a modified version of the o1 object with o2 added to it
-
-## Details
-
-Note that the addition operator always clones the underlying o1 object
-rather than modifying it in place
+A new specification, or a patchwork when adding
+[`render()`](https://michaelhallquist.github.io/ggbrain/reference/render.md).

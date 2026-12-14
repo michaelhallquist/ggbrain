@@ -65,7 +65,8 @@ create a new ggbrain_panel object
       clip = NULL,
       pixel_aspect = 1,
       base_theme = NULL,
-      label_color_scale = NULL
+      label_color_scale = NULL,
+      shared_themes = list()
     )
 
 #### Arguments
@@ -144,6 +145,10 @@ create a new ggbrain_panel object
 - `label_color_scale`:
 
   Optional ggplot2 color scale shared by region labels across panels.
+
+- `shared_themes`:
+
+  List of themes applied after panel defaults and before `theme_custom`.
 
 ------------------------------------------------------------------------
 
