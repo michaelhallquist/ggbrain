@@ -102,7 +102,8 @@ in typical use of the package. Instead, look at <code><a href="slices.html">slic
 <span>  pixel_aspect <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  base_theme <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  label_color_scale <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  shared_themes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>  shared_themes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  subtitle <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h4>
@@ -110,7 +111,7 @@ in typical use of the package. Instead, look at <code><a href="slices.html">slic
 <dd><p>a list of ggbrain_layer objects to form the panel</p></dd>
 
       <dt><code>title</code></dt>
-<dd><p>a title for the panel added to the ggplot object using ggtitle()</p></dd>
+<dd><p>a title for the panel added to the ggplot object using <code><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggplot2::labs()</a></code></p></dd>
 
       <dt><code>bg_color</code></dt>
 <dd><p>the color used for the background of the plot. Default: 'gray10' (nearly black)</p></dd>
@@ -163,6 +164,9 @@ Defaults to <code>theme_void(base_size = base_size)</code>.</p></dd>
 
       <dt><code>shared_themes</code></dt>
 <dd><p>List of themes applied after panel defaults and before <code>theme_custom</code>.</p></dd>
+
+      <dt><code>subtitle</code></dt>
+<dd><p>an optional subtitle for the panel added to the ggplot object using <code><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggplot2::labs()</a></code></p></dd>
 
 
 </dl><p></p></div>

@@ -61,7 +61,8 @@
 <span>  xlab <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  ylab <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  theme_custom <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  clip <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  clip <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  subtitle <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -76,7 +77,7 @@ select locations from a named cluster statistic.</p></dd>
 
 
 <dt id="arg-title">title<a class="anchor" aria-label="anchor" href="#arg-title"></a></dt>
-<dd><p>a title for the slice panels added to the ggplot object using <code>ggtitle()</code></p></dd>
+<dd><p>a title for the slice panels added to the ggplot object using <code><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggplot2::labs()</a></code></p></dd>
 
 
 <dt id="arg-bg-color">bg_color<a class="anchor" aria-label="anchor" href="#arg-bg-color"></a></dt>
@@ -115,6 +116,10 @@ precedence over shared themes added to the <code><a href="ggbrain.html">ggbrain(
 <dd><p>Controls whether panel drawing is clipped to the panel box (<code>"off"</code> or <code>"on"</code>).
 Default is <code>NULL</code>, which uses the panel default (<code>"off"</code>). Set <code>clip = "on"</code> to
 clip annotations strictly to each panel's coordinate box.</p></dd>
+
+
+<dt id="arg-subtitle">subtitle<a class="anchor" aria-label="anchor" href="#arg-subtitle"></a></dt>
+<dd><p>an optional subtitle for the slice panels added to the ggplot object using <code><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggplot2::labs()</a></code></p></dd>
 
 </dl></div>
     <div class="section level2">

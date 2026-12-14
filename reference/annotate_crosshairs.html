@@ -60,7 +60,8 @@
 <span>  tol <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  <span class="va">...</span>,</span>
 <span>  at <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  stat <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  stat <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  n <span class="op">=</span> <span class="cn">Inf</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -108,6 +109,11 @@ Defaults to <code>"peak"</code>. See <code><a href="cluster_slices.html">cluster
 <dt id="arg-stat">stat<a class="anchor" aria-label="anchor" href="#arg-stat"></a></dt>
 <dd><p>Name assigned by <code><a href="define.html">define()</a></code> to a <code><a href="cluster_voxels.html">cluster_voxels()</a></code> result. Supply either <code>stat</code> or <code>xyz</code>.</p></dd>
 
+
+<dt id="arg-n">n<a class="anchor" aria-label="anchor" href="#arg-n"></a></dt>
+<dd><p>Maximum number of clusters to mark when using <code>stat</code>, ranked by decreasing
+voxel count (positive integer or <code>Inf</code>). Defaults to <code>Inf</code> (mark every retained cluster).</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -123,8 +129,10 @@ x/y = 0 falls within the displayed slice bounds (within half a voxel or <code>to
 nearest displayed voxel). In-plane coordinates outside a slice's displayed extent are
 omitted rather than clamped to the slice edge. Coordinates are provided in world space
 to match the <code><a href="slices.html">slices()</a></code> API.</p>
-<p>Each cluster location is marked on every displayed slice through its native
-voxel. Multiple clusters can contribute crosshairs to one slice.</p>
+<p>Each selected cluster location is marked on every displayed slice through its native
+voxel. When <code>n</code> is finite, only the <code>n</code> largest clusters are marked (matching the size
+ranking of <code><a href="cluster_slices.html">cluster_slices()</a></code> and <code><a href="cluster_table.html">cluster_table()</a></code>). Multiple clusters can contribute
+crosshairs to one slice.</p>
     </div>
 
     <div class="section level2">

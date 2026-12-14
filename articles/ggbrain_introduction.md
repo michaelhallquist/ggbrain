@@ -247,6 +247,7 @@ Aesthetic arguments that will alter the appearance of the relevant
 slices include:
 
 - `title`: The panel title
+- `subtitle`: The panel subtitle
 - `bg_color`: The background color of the panel
 - `text_color`: The color of text on the panel
 - `border_color`: The color of a border around the panel
@@ -874,7 +875,8 @@ Use `labs()` for the figure title, subtitle and caption. Each field you
 supply replaces the previous value, including a title supplied to
 [`ggbrain()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain.md).
 For example, `styled + labs(subtitle = NULL)` removes only the subtitle.
-Use `slices(title = ...)` for individual panel titles.
+Use `slices(title = ..., subtitle = ...)` for individual panel titles
+and subtitles.
 
 ``` r
 

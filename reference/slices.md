@@ -15,7 +15,8 @@ slices(
   xlab = NULL,
   ylab = NULL,
   theme_custom = NULL,
-  clip = NULL
+  clip = NULL,
+  subtitle = NULL
 )
 ```
 
@@ -31,7 +32,7 @@ slices(
 - title:
 
   a title for the slice panels added to the ggplot object using
-  `ggtitle()`
+  [`ggplot2::labs()`](https://ggplot2.tidyverse.org/reference/labs.html)
 
 - bg_color:
 
@@ -78,6 +79,12 @@ slices(
   `"on"`). Default is `NULL`, which uses the panel default (`"off"`).
   Set `clip = "on"` to clip annotations strictly to each panel's
   coordinate box.
+
+- subtitle:
+
+  an optional subtitle for the slice panels added to the ggplot object
+  using
+  [`ggplot2::labs()`](https://ggplot2.tidyverse.org/reference/labs.html)
 
 ## Value
 

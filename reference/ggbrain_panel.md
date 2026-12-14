@@ -66,7 +66,8 @@ create a new ggbrain_panel object
       pixel_aspect = 1,
       base_theme = NULL,
       label_color_scale = NULL,
-      shared_themes = list()
+      shared_themes = list(),
+      subtitle = NULL
     )
 
 #### Arguments
@@ -77,7 +78,8 @@ create a new ggbrain_panel object
 
 - `title`:
 
-  a title for the panel added to the ggplot object using ggtitle()
+  a title for the panel added to the ggplot object using
+  [`ggplot2::labs()`](https://ggplot2.tidyverse.org/reference/labs.html)
 
 - `bg_color`:
 
@@ -149,6 +151,11 @@ create a new ggbrain_panel object
 - `shared_themes`:
 
   List of themes applied after panel defaults and before `theme_custom`.
+
+- `subtitle`:
+
+  an optional subtitle for the panel added to the ggplot object using
+  [`ggplot2::labs()`](https://ggplot2.tidyverse.org/reference/labs.html)
 
 ------------------------------------------------------------------------
 

@@ -14,7 +14,8 @@ annotate_crosshairs(
   tol = 1,
   ...,
   at = NULL,
-  stat = NULL
+  stat = NULL,
+  n = Inf
 )
 ```
 
@@ -73,6 +74,12 @@ annotate_crosshairs(
   [`cluster_voxels()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_voxels.md)
   result. Supply either `stat` or `xyz`.
 
+- n:
+
+  Maximum number of clusters to mark when using `stat`, ranked by
+  decreasing voxel count (positive integer or `Inf`). Defaults to `Inf`
+  (mark every retained cluster).
+
 ## Value
 
 A `ggb` object with action "add_annotations"
@@ -91,8 +98,13 @@ the slice edge. Coordinates are provided in world space to match the
 [`slices()`](https://michaelhallquist.github.io/ggbrain/reference/slices.md)
 API.
 
-Each cluster location is marked on every displayed slice through its
-native voxel. Multiple clusters can contribute crosshairs to one slice.
+Each selected cluster location is marked on every displayed slice
+through its native voxel. When `n` is finite, only the `n` largest
+clusters are marked (matching the size ranking of
+[`cluster_slices()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_slices.md)
+and
+[`cluster_table()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_table.md)).
+Multiple clusters can contribute crosshairs to one slice.
 
 ## Examples
 

@@ -272,6 +272,8 @@ the appearance of the relevant slices include:</p>
 <li>
 <code>title</code>: The panel title</li>
 <li>
+<code>subtitle</code>: The panel subtitle</li>
+<li>
 <code>bg_color</code>: The background color of the panel</li>
 <li>
 <code>text_color</code>: The color of text on the panel</li>
@@ -824,7 +826,8 @@ still add layers after choosing the layout.</p>
 Each field you supply replaces the previous value, including a title
 supplied to <code><a href="../reference/ggbrain.html">ggbrain()</a></code>. For example,
 <code>styled + labs(subtitle = NULL)</code> removes only the subtitle.
-Use <code>slices(title = ...)</code> for individual panel titles.</p>
+Use <code>slices(title = ..., subtitle = ...)</code> for individual
+panel titles and subtitles.</p>
 <div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">styled</span> <span class="op">&lt;-</span> <span class="va">brain_plot</span> <span class="op">+</span></span>
 <span>  <span class="fu">labs</span><span class="op">(</span>title <span class="op">=</span> <span class="st">"Signed prediction error"</span>, subtitle <span class="op">=</span> <span class="st">"Absolute z above 3"</span><span class="op">)</span> <span class="op">+</span></span>

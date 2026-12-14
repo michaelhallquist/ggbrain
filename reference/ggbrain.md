@@ -65,8 +65,8 @@ directly.
   [`ggplot2::ggtitle()`](https://ggplot2.tidyverse.org/reference/labs.html)
   is shorthand for the title and subtitle. Use
   [`slices()`](https://michaelhallquist.github.io/ggbrain/reference/slices.md)
-  for panel titles and axes, and name the scale on the relevant layer
-  for a legend title.
+  for panel titles, subtitles and axes, and name the scale on the
+  relevant layer for a legend title.
 
 - [`patchwork::plot_annotation()`](https://patchwork.data-imaginist.com/reference/plot_annotation.html)
   also sets figure text and can tag panels. Each supplied field replaces

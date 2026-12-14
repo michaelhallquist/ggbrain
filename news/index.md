@@ -2,6 +2,15 @@
 
 ## ggbrain 1.0 (28Nov2026)
 
+- `annotate_crosshairs(stat = ..., n = ...)` now accepts `n` to restrict
+  crosshairs to the `n` largest clusters (matching
+  [`cluster_slices()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_slices.md)
+  and
+  [`cluster_table()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_table.md)),
+  and
+  [`slices()`](https://michaelhallquist.github.io/ggbrain/reference/slices.md)
+  now accepts `subtitle` alongside `title` for per-panel subtitles.
+
 - [`annotate_orientation()`](https://michaelhallquist.github.io/ggbrain/reference/annotate_orientation.md)
   now supports panel-edge keywords (`show = "horizontal"` and
   `show = "vertical"`), plane filtering (`plane = "sagittal"`,
