@@ -1,28 +1,39 @@
 # Render a ggbrain plot for use with ggplot2 and patchwork
 
-Both `render(p)` and `p + render()` return a visible patchwork
-containing one ggplot per slice. Assign the result to use it later
-without displaying it. The original specification stays available for
-more ggbrain layers.
+Both `render(p)` and `p + render()` return a visible patchwork. A single
+specification produces one ggplot per slice. In a
+[composition](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_composition.md),
+each complete montage occupies one position with its own annotations and
+legends. To edit individual slices, render the original specification.
+Assign the result to use it later without displaying it.
 
 ## Usage
 
 ``` r
 render(x, ...)
+
+# S3 method for class 'ggbrain_composition'
+render(x, guides = NULL, ...)
 ```
 
 ## Arguments
 
 - x:
 
-  A ggbrain specification. Omit `x` to use `+ render()`.
+  A ggbrain specification or composition. Omit `x` to use `+ render()`.
 
 - ...:
 
   Set `guides` to `"collect"`, `"keep"` or `"auto"` to override
   [`patchwork::plot_layout()`](https://patchwork.data-imaginist.com/reference/plot_layout.html)
-  for this rendering only. With neither option set, duplicate legends
-  are collected.
+  for this rendering only. By default each montage collects its
+  duplicate legends. On a composition this option controls the outer
+  layout and leaves each montage's internal legends intact.
+
+- guides:
+
+  Optional legend override for the outer layout (`"collect"`, `"keep"`,
+  or `"auto"`).
 
 ## Value
 
@@ -33,12 +44,13 @@ for a ggbrain addition chain when `x` is omitted.
 
 Add figure labels, themes, layouts and annotations directly to
 [`ggbrain()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain.md).
-After rendering, `+ labs(title = ...)` and `+ theme(...)` affect only
-the last panel. Use
+After rendering a single montage, `+ labs(title = ...)` and
+`+ theme(...)` affect only the last panel. Use
 [`patchwork::plot_annotation()`](https://patchwork.data-imaginist.com/reference/plot_annotation.html)
-for a figure title and `& theme(...)` to style all panels. To display or
-save the specification, use `print(p)` or
-`ggplot2::ggsave("brain.pdf", plot = p)` directly.
+for a figure title. Apply shared themes to a composition with `&` before
+rendering, while its individual plots are still accessible. To display
+or save it, use `print(p)` or `ggplot2::ggsave("brain.pdf", plot = p)`
+directly.
 
 ## Examples
 

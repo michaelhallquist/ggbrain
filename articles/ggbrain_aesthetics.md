@@ -58,13 +58,13 @@ base_plot <- ggbrain(bg_color = "gray80", text_color = "black") +
 # Without removing specks
 p1 <- base_plot +
   geom_brain(definition = "overlay", fill_scale = scale_fill_distiller("z", palette = "Reds")) +
-  render() + plot_annotation(title = "Without remove_specks")
+  labs(title = "Without remove_specks")
 
 # With remove_specks = 20
 p2 <- base_plot +
   geom_brain(definition = "overlay", fill_scale = scale_fill_distiller("z", palette = "Reds"), 
              remove_specks = 20) +
-  render() + plot_annotation(title = "With remove_specks = 20")
+  labs(title = "With remove_specks = 20")
 
 p1 / p2
 ```
@@ -87,13 +87,13 @@ imputation.
 # Without filling holes
 p1 <- base_plot +
   geom_brain(definition = "overlay", fill_scale = scale_fill_distiller("z", palette = "Reds")) +
-  render() + plot_annotation(title = "Without fill_holes")
+  labs(title = "Without fill_holes")
 
 # With fill_holes = 100
 p2 <- base_plot +
   geom_brain(definition = "overlay", fill_scale = scale_fill_distiller("z", palette = "Reds"), 
              fill_holes = 100) +
-  render() + plot_annotation(title = "With fill_holes = 100")
+  labs(title = "With fill_holes = 100")
 
 p1 / p2
 ```
@@ -115,13 +115,13 @@ the edges of clusters.
 # Without trimming
 p1 <- base_plot +
   geom_brain(definition = "overlay", fill_scale = scale_fill_distiller("z", palette = "Reds")) +
-  render() + plot_annotation(title = "Without trim_threads")
+  labs(title = "Without trim_threads")
 
 # With trim_threads = TRUE (uses default of 3 neighbors)
 p2 <- base_plot +
   geom_brain(definition = "overlay", fill_scale = scale_fill_distiller("z", palette = "Reds"), 
              trim_threads = TRUE) +
-  render() + plot_annotation(title = "With trim_threads = TRUE")
+  labs(title = "With trim_threads = TRUE")
 
 p1 / p2
 ```
@@ -530,12 +530,18 @@ duplicate legends. Use `views + plot_layout(guides = "keep")` for
 separate legends, or `render(views, guides = "keep")` for a one-time
 override.
 
-Use
-[`render()`](https://michaelhallquist.github.io/ggbrain/reference/render.md)
-when you want to combine separate figures with patchwork’s `/` and `|`
-operators or extract individual panels.
+### Arrange complete montages
 
-### Basic patchwork combinations
+Stack figures with `/` or arrange them side by side with `|`. The result
+stores the specifications until you print, save or render it. Each
+montage keeps its own slice order, titles and legends. Tags on the
+combined figure label the two views here. Tags added before composition
+would label individual slices within a view.
+
+When mixing operators, use parentheses to make the grouping explicit.
+For example, `((a | b) / c) + labs(title = "Comparison")` puts two
+figures above a third and gives the entire group one title. Apply a
+theme to the outer figure with `+`, or to all figures with `&`.
 
 ``` r
 
@@ -544,18 +550,15 @@ gg_axial <- ggbrain(bg_color = "gray90", text_color = "black", title = "Axial Vi
   images(c(underlay = pe_underlay, overlay = pe_corrected)) +
   slices(c("z = 20", "z = 40")) +
   geom_brain(definition = "underlay") +
-  geom_brain(definition = "overlay", fill_scale = scale_fill_bisided(), remove_specks = 20) +
-  render()
+  geom_brain(definition = "overlay", fill_scale = scale_fill_bisided(), remove_specks = 20)
 
 gg_sagittal <- ggbrain(bg_color = "gray90", text_color = "black", title = "Sagittal View") +
   images(c(underlay = pe_underlay, overlay = pe_corrected)) +
   slices(c("x = -40", "x = 40")) +
   geom_brain(definition = "underlay") +
-  geom_brain(definition = "overlay", fill_scale = scale_fill_bisided(), remove_specks = 20) +
-  render()
+  geom_brain(definition = "overlay", fill_scale = scale_fill_bisided(), remove_specks = 20)
 
-# Combine using patchwork
-combined <- gg_axial / gg_sagittal +
+combined <- (gg_axial / gg_sagittal) +
   plot_annotation(
     title = "Reward Prediction Error Activation",
     tag_levels = "A",
@@ -570,6 +573,12 @@ combined
 ![](ggbrain_aesthetics_files/figure-html/patchwork_basic-1.png)
 
 ### Advanced layout with shared legend
+
+Each montage collects its own legends by default. `plot_layout()` on a
+composition arranges whole figures. Its `guides` setting cannot extract
+a legend from inside a montage. For one shared legend across several
+views, render the individual specifications and use `wrap_plots()` on
+their panels as shown below.
 
 Fix the scale limits across panels so a given color always represents
 the same group *z* statistic. Here, matched axial slices show where the
@@ -669,21 +678,21 @@ to upsample your display for smoother, higher-resolution figures:
 ``` r
 
 # Without upsampling (native 2.3 mm resolution)
-p1 <- ggbrain(bg_color = "gray90", text_color = "black") +
+p1 <- ggbrain(bg_color = "gray90", text_color = "black", base_size = 11) +
   images(c(underlay = pe_underlay, overlay = pe_corrected)) +
   slices(c("z = 30")) +
   geom_brain(definition = "underlay") +
   geom_brain(definition = "overlay", fill_scale = scale_fill_bisided()) +
-  render() + plot_annotation(title = "Native 2.3 mm resolution")
+  labs(title = "Native (2.3 mm)")
 
 # With upsampling to 1 mm
-p2 <- ggbrain(bg_color = "gray90", text_color = "black") +
+p2 <- ggbrain(bg_color = "gray90", text_color = "black", base_size = 11) +
   images(c(underlay = pe_underlay, overlay = pe_corrected)) +
   slices(c("z = 30")) +
   target_resolution(1.0, interpolation = "cubic") +
   geom_brain(definition = "underlay") +
   geom_brain(definition = "overlay", fill_scale = scale_fill_bisided()) +
-  render() + plot_annotation(title = "Upsampled to 1 mm with cubic interpolation")
+  labs(title = "Cubic interpolation (1 mm)")
 
 p1 | p2
 ```

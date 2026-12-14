@@ -455,6 +455,25 @@ plot(p_roi_bisided)
 
 ![](ggbrain_labels_files/figure-html/parcel_stats_bisided-1.png)
 
+### Pair a map with a ggplot
+
+A regular ggplot can go on either side of a brain figure. Here the
+histogram summarizes the same 200 parcel means used to color the atlas.
+The title on each plot stays with that plot. The outer layout gives the
+map more space.
+
+``` r
+
+distribution <- ggplot(parcel_stats, aes(x = mean_z)) +
+  geom_histogram(bins = 24, fill = "steelblue", color = "white") +
+  labs(title = "Distribution", x = "Mean z", y = "Parcels") +
+  theme_minimal()
+parcel_map <- p_roi_bisided + labs(title = "Parcel means")
+(parcel_map | distribution) + plot_layout(widths = c(3, 1))
+```
+
+![](ggbrain_labels_files/figure-html/parcel-distribution-1.png)
+
 ### Combine parcel columns in a fill mapping
 
 To show direction only in parcels where at least 25% of voxels exceed
@@ -744,15 +763,14 @@ dan_slice <- ggbrain(bg_color = "white", text_color = "black") +
   geom_brain("atlas", aes(fill = label), show_legend = FALSE)
 
 labeled_slice <- function(avoid_leader_lines) {
-  figure <- dan_slice +
+  dan_slice +
     geom_region_label_repel("atlas", size = 3, min_px = 10, seed = 42,
                             min.segment.length = 0, avoid_leader_lines = avoid_leader_lines)
-  render(figure)[[1]]
 }
 
 before <- labeled_slice(FALSE) + ggtitle("Default placement")
 after <- labeled_slice(TRUE) + ggtitle("Avoid leader lines")
-wrap_plots(before, after, nrow = 1)
+before | after
 ```
 
 ![Two views of the same sagittal slice. On the left the ventral label

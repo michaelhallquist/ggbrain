@@ -504,6 +504,22 @@ label columns) are also supported.</p>
 <p><img src="ggbrain_labels_files/figure-html/parcel_stats_bisided-1.png" class="r-plt" alt="" width="768"></p>
 </div>
 <div class="section level3">
+<h3 id="pair-a-map-with-a-ggplot">Pair a map with a ggplot<a class="anchor" aria-label="anchor" href="#pair-a-map-with-a-ggplot"></a>
+</h3>
+<p>A regular ggplot can go on either side of a brain figure. Here the
+histogram summarizes the same 200 parcel means used to color the atlas.
+The title on each plot stays with that plot. The outer layout gives the
+map more space.</p>
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">distribution</span> <span class="op">&lt;-</span> <span class="fu">ggplot</span><span class="op">(</span><span class="va">parcel_stats</span>, <span class="fu">aes</span><span class="op">(</span>x <span class="op">=</span> <span class="va">mean_z</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">geom_histogram</span><span class="op">(</span>bins <span class="op">=</span> <span class="fl">24</span>, fill <span class="op">=</span> <span class="st">"steelblue"</span>, color <span class="op">=</span> <span class="st">"white"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">labs</span><span class="op">(</span>title <span class="op">=</span> <span class="st">"Distribution"</span>, x <span class="op">=</span> <span class="st">"Mean z"</span>, y <span class="op">=</span> <span class="st">"Parcels"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">theme_minimal</span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="va">parcel_map</span> <span class="op">&lt;-</span> <span class="va">p_roi_bisided</span> <span class="op">+</span> <span class="fu">labs</span><span class="op">(</span>title <span class="op">=</span> <span class="st">"Parcel means"</span><span class="op">)</span></span>
+<span><span class="op">(</span><span class="va">parcel_map</span> <span class="op">|</span> <span class="va">distribution</span><span class="op">)</span> <span class="op">+</span> <span class="fu">plot_layout</span><span class="op">(</span>widths <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p><img src="ggbrain_labels_files/figure-html/parcel-distribution-1.png" class="r-plt" alt="" width="960"></p>
+</div>
+<div class="section level3">
 <h3 id="combine-parcel-columns-in-a-fill-mapping">Combine parcel columns in a fill mapping<a class="anchor" aria-label="anchor" href="#combine-parcel-columns-in-a-fill-mapping"></a>
 </h3>
 <p>To show direction only in parcels where at least 25% of voxels exceed
@@ -513,7 +529,7 @@ resulting categories across all three slices. Changing
 <code>min_percent</code> affects this layer alone. Use
 <code><a href="../reference/define.html">define()</a></code> when a selection should also affect a native-space
 calculation such as cluster membership.</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">min_percent</span> <span class="op">&lt;-</span> <span class="fl">25</span></span>
 <span><span class="va">direction</span> <span class="op">&lt;-</span> <span class="va">roi_base</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span></span>
@@ -542,7 +558,7 @@ adjusted <em>p</em>-value and filter on that column.</p>
 <em>z</em> of the selected parcels, and the dark outline traces the
 boundary of the selected area. Elsewhere, only the anatomical underlay
 is visible.</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p_roi_thr</span> <span class="op">&lt;-</span> <span class="va">roi_base</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span></span>
 <span>    <span class="st">"atlas[abs(atlas.mean_z) &gt; 3]"</span>,</span>
@@ -566,7 +582,7 @@ data: every parcel’s effect direction and magnitude is encoded by
 <code>fill</code>, its spatial consistency (<code>pct_gt2</code>)
 controls opacity, and a contour highlights parcels meeting a stricter
 criterion.</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p_roi_alpha</span> <span class="op">&lt;-</span> <span class="va">roi_base</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span></span>
 <span>    <span class="st">"atlas"</span>, <span class="fu">aes</span><span class="op">(</span>fill <span class="op">=</span> <span class="va">mean_z</span>, alpha <span class="op">=</span> <span class="va">pct_gt2</span><span class="op">)</span>,</span>
@@ -594,7 +610,7 @@ apply to <code>annotate_slice</code> as well. Relative to typical
 annotations in ggplot2, with <code>ggbrain</code>, we must also provide
 x and y positions on the panel, as well the slice to which the
 annotation should be added.</p>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ann</span> <span class="op">&lt;-</span> <span class="va">abspe_gg</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/annotate_slice.html">annotate_slice</a></span><span class="op">(</span>x<span class="op">=</span><span class="fl">20</span>, y<span class="op">=</span><span class="fl">20</span>, slice_index<span class="op">=</span><span class="fl">1</span>, geom<span class="op">=</span><span class="st">"text"</span>, label<span class="op">=</span><span class="st">"slice1"</span>, color<span class="op">=</span><span class="st">"gray40"</span>, size<span class="op">=</span><span class="fl">11</span>, hjust<span class="op">=</span><span class="fl">0</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/annotate_slice.html">annotate_slice</a></span><span class="op">(</span>x<span class="op">=</span><span class="fl">20</span>, y<span class="op">=</span><span class="fl">40</span>, slice_index<span class="op">=</span><span class="fl">2</span>, geom<span class="op">=</span><span class="st">"text"</span>, label<span class="op">=</span><span class="st">"slice2"</span>, color<span class="op">=</span><span class="st">"gray40"</span>, size<span class="op">=</span><span class="fl">11</span>, hjust<span class="op">=</span><span class="fl">0</span><span class="op">)</span></span>
@@ -610,7 +626,7 @@ mm grid.</p>
 <p>Alternatively, we can use the shorthand of “left” and “right” for x
 coordinates and “top” and “bottom” for y coordinates. The shorthand of
 “middle” also works in x and y.</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ann</span> <span class="op">&lt;-</span> <span class="va">abspe_gg</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/annotate_slice.html">annotate_slice</a></span><span class="op">(</span>x<span class="op">=</span><span class="st">"left"</span>, y<span class="op">=</span><span class="st">"top"</span>, slice_index<span class="op">=</span><span class="fl">1</span>, geom<span class="op">=</span><span class="st">"text"</span>, label<span class="op">=</span><span class="st">"slice1"</span>, color<span class="op">=</span><span class="st">"gray40"</span>, size<span class="op">=</span><span class="fl">11</span>, hjust<span class="op">=</span><span class="fl">0</span>, vjust<span class="op">=</span><span class="fl">1</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/annotate_slice.html">annotate_slice</a></span><span class="op">(</span>x<span class="op">=</span><span class="st">"right"</span>, y<span class="op">=</span><span class="st">"bottom"</span>, slice_index<span class="op">=</span><span class="fl">2</span>, geom<span class="op">=</span><span class="st">"text"</span>, label<span class="op">=</span><span class="st">"slice2"</span>, color<span class="op">=</span><span class="st">"gray40"</span>, size<span class="op">=</span><span class="fl">11</span>, hjust<span class="op">=</span><span class="fl">1</span>, vjust<span class="op">=</span><span class="fl">0</span><span class="op">)</span></span>
@@ -619,7 +635,7 @@ coordinates and “top” and “bottom” for y coordinates. The shorthand of
 <p><img src="ggbrain_labels_files/figure-html/unnamed-chunk-15-1.png" class="r-plt" alt="" width="672"></p>
 <p>Finally, we can use quantiles/percentiles along each axis to position
 things in relative space.</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ann</span> <span class="op">&lt;-</span> <span class="va">abspe_gg</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/annotate_slice.html">annotate_slice</a></span><span class="op">(</span>x<span class="op">=</span><span class="st">"q30"</span>, y<span class="op">=</span><span class="st">"q60"</span>, slice_index<span class="op">=</span><span class="fl">1</span>, geom<span class="op">=</span><span class="st">"text"</span>, label<span class="op">=</span><span class="st">"slice1"</span>, color<span class="op">=</span><span class="st">"gray40"</span>, size<span class="op">=</span><span class="fl">11</span>, hjust<span class="op">=</span><span class="fl">0</span>, vjust<span class="op">=</span><span class="fl">1</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/annotate_slice.html">annotate_slice</a></span><span class="op">(</span>x<span class="op">=</span><span class="st">"q35"</span>, y<span class="op">=</span><span class="st">"q70"</span>, slice_index<span class="op">=</span><span class="fl">2</span>, geom<span class="op">=</span><span class="st">"text"</span>, label<span class="op">=</span><span class="st">"slice2"</span>, color<span class="op">=</span><span class="st">"gray40"</span>, size<span class="op">=</span><span class="fl">11</span>, hjust<span class="op">=</span><span class="fl">0.5</span>, vjust<span class="op">=</span><span class="fl">0</span><span class="op">)</span></span>
@@ -630,7 +646,7 @@ things in relative space.</p>
 <code>annotate_slice</code> function can also be used to add other
 geometric shapes such as rectangles or points. For example, we could
 highlight the occipital region here.</p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ann</span> <span class="op">&lt;-</span> <span class="va">abspe_gg</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/annotate_slice.html">annotate_slice</a></span><span class="op">(</span>xmin<span class="op">=</span><span class="st">"q0"</span>, xmax<span class="op">=</span><span class="st">"q38"</span>, ymin<span class="op">=</span><span class="st">"q25"</span>, ymax<span class="op">=</span><span class="st">"q59"</span>, slice_index<span class="op">=</span><span class="fl">1</span>, geom<span class="op">=</span><span class="st">"rect"</span>, </span>
 <span>                 color<span class="op">=</span><span class="st">"blue"</span>, fill<span class="op">=</span><span class="st">"transparent"</span>, linewidth<span class="op">=</span><span class="fl">1.5</span><span class="op">)</span></span>
@@ -669,7 +685,7 @@ parcellation regions comprising the three DAN areas of MT+, PPC, and
 Premotor. These labels already exist in our
 <code>schaefer200_atlas_labels</code> data.frame. Let’s use the
 MNI_Glasser_HCP_v1.0 labels.</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ann</span> <span class="op">&lt;-</span> <span class="va">abspe_gg</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/geom_region_label.html">geom_region_label</a></span><span class="op">(</span><span class="st">"atlas"</span>, <span class="fu">aes</span><span class="op">(</span>label <span class="op">=</span> <span class="va">MNI_Glasser_HCP_v1.0</span><span class="op">)</span>, size <span class="op">=</span> <span class="fl">3</span>, color <span class="op">=</span> <span class="st">"black"</span><span class="op">)</span></span>
 <span></span>
@@ -718,7 +734,7 @@ visualization than the long labels.</p>
 explicit group order keeps colors aligned even when a group has no
 visible text. The outline legend already identifies the groups, so hide
 the label legend.</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ann</span> <span class="op">&lt;-</span> <span class="va">abspe_gg</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/geom_region_label_repel.html">geom_region_label_repel</a></span><span class="op">(</span></span>
 <span>    <span class="st">"atlas"</span>, <span class="fu">aes</span><span class="op">(</span>label <span class="op">=</span> <span class="va">custom_label</span>, color <span class="op">=</span> <span class="va">dan_group</span><span class="op">)</span>,</span>
@@ -737,7 +753,7 @@ Here the number identifies the parcel and its color shows the mean
 on every slice, even if one slice contains only positive values. Set
 explicit <code>limits</code> on the scale when you also want to compare
 separate figures.</p>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">numeric_labels</span> <span class="op">&lt;-</span> <span class="va">roi_base</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/geom_region_label_repel.html">geom_region_label_repel</a></span><span class="op">(</span></span>
 <span>    <span class="st">"atlas"</span>, <span class="fu">aes</span><span class="op">(</span>label <span class="op">=</span> <span class="va">value</span>, color <span class="op">=</span> <span class="va">mean_z</span><span class="op">)</span>, min_px <span class="op">=</span> <span class="fl">60</span>,</span>
@@ -764,7 +780,7 @@ IntraParietal ventral</strong> label. Setting
 <code>avoid_leader_lines = TRUE</code> lets ggbrain try nearby positions
 for labels that obscure a straight leader. The same option works with
 <code><a href="../reference/geom_region_text_repel.html">geom_region_text_repel()</a></code>.</p>
-<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">parcel_labels</span> <span class="op">&lt;-</span> <span class="va">dan_labels</span> <span class="op">%&gt;%</span></span>
 <span>  <span class="fu">mutate</span><span class="op">(</span>label <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">gsub</a></span><span class="op">(</span><span class="st">"_"</span>, <span class="st">" "</span>, <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">sub</a></span><span class="op">(</span><span class="st">"^(L|R)_"</span>, <span class="st">""</span>, <span class="va">MNI_Glasser_HCP_v1.0</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
@@ -777,15 +793,14 @@ for labels that obscure a straight leader. The same option works with
 <span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"atlas"</span>, <span class="fu">aes</span><span class="op">(</span>fill <span class="op">=</span> <span class="va">label</span><span class="op">)</span>, show_legend <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">labeled_slice</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">avoid_leader_lines</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">figure</span> <span class="op">&lt;-</span> <span class="va">dan_slice</span> <span class="op">+</span></span>
+<span>  <span class="va">dan_slice</span> <span class="op">+</span></span>
 <span>    <span class="fu"><a href="../reference/geom_region_label_repel.html">geom_region_label_repel</a></span><span class="op">(</span><span class="st">"atlas"</span>, size <span class="op">=</span> <span class="fl">3</span>, min_px <span class="op">=</span> <span class="fl">10</span>, seed <span class="op">=</span> <span class="fl">42</span>,</span>
 <span>                            min.segment.length <span class="op">=</span> <span class="fl">0</span>, avoid_leader_lines <span class="op">=</span> <span class="va">avoid_leader_lines</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="../reference/render.html">render</a></span><span class="op">(</span><span class="va">figure</span><span class="op">)</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span></span>
 <span><span class="op">}</span></span>
 <span></span>
 <span><span class="va">before</span> <span class="op">&lt;-</span> <span class="fu">labeled_slice</span><span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">+</span> <span class="fu">ggtitle</span><span class="op">(</span><span class="st">"Default placement"</span><span class="op">)</span></span>
 <span><span class="va">after</span> <span class="op">&lt;-</span> <span class="fu">labeled_slice</span><span class="op">(</span><span class="cn">TRUE</span><span class="op">)</span> <span class="op">+</span> <span class="fu">ggtitle</span><span class="op">(</span><span class="st">"Avoid leader lines"</span><span class="op">)</span></span>
-<span><span class="fu">wrap_plots</span><span class="op">(</span><span class="va">before</span>, <span class="va">after</span>, nrow <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
+<span><span class="va">before</span> <span class="op">|</span> <span class="va">after</span></span></code></pre></div>
 <p><img src="ggbrain_labels_files/figure-html/leader-line-comparison-1.png" class="r-plt" alt="Two views of the same sagittal slice. On the left the ventral label covers part of the line to Area IntraParietal 1. On the right the ventral label has moved and the whole line is visible." width="100%"></p>
 <p>In the right panel, the line to Area IntraParietal 1 is visible from
 label to parcel. The dorsal and ventral labels now sit farther from

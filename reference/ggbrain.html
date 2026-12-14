@@ -8,10 +8,10 @@
 </script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Create a ggbrain plot — ggbrain"><meta name="description" content="Combine images, slices, and layers with +. A complete plot displays
 automatically at the console. Use print(p) in a loop or function, and
 save with ggplot2::ggsave(&quot;brain.pdf&quot;, plot = p). See the plot methods for
-drawing behavior and render() for patchwork composition."><meta property="og:description" content="Combine images, slices, and layers with +. A complete plot displays
+drawing behavior and figure composition for arranging plots."><meta property="og:description" content="Combine images, slices, and layers with +. A complete plot displays
 automatically at the console. Use print(p) in a loop or function, and
 save with ggplot2::ggsave(&quot;brain.pdf&quot;, plot = p). See the plot methods for
-drawing behavior and render() for patchwork composition."></head><body>
+drawing behavior and figure composition for arranging plots."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -55,7 +55,7 @@ drawing behavior and render() for patchwork composition."></head><body>
     <p>Combine images, slices, and layers with <code>+</code>. A complete plot displays
 automatically at the console. Use <code>print(p)</code> in a loop or function, and
 save with <code>ggplot2::ggsave("brain.pdf", plot = p)</code>. See <a href="plot.ggb.html">the plot methods</a> for
-drawing behavior and <code><a href="render.html">render()</a></code> for patchwork composition.</p>
+drawing behavior and <a href="ggbrain_composition.html">figure composition</a> for arranging plots.</p>
     </div>
 
     <div class="section level2">
@@ -124,8 +124,9 @@ settings. A slice's <code>theme_custom</code> takes precedence over shared theme
 Use <code>plot_annotation(theme = ...)</code> to style only the figure.</p></li>
 <li><p><code><a href="https://patchwork.data-imaginist.com/reference/plot_layout.html" class="external-link">patchwork::plot_layout()</a></code> arranges the selected slices. Legends are
 collected by default. Set <code>guides = "keep"</code> to keep them separate.</p></li>
-</ul><p>Use <code><a href="render.html">render()</a></code> to access individual ggplots or combine figures with
-patchwork operators. After rendering, patchwork's own addition rules apply.</p>
+</ul><p>Arrange complete figures with <code>a | b</code> or <code>a / b</code>. See
+<a href="ggbrain_composition.html">figure composition</a>. Use <code><a href="render.html">render()</a></code> to access the
+individual ggplots. After rendering, patchwork's own addition rules apply.</p>
     </div>
 
     <div class="section level2">

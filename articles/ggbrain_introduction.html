@@ -136,9 +136,9 @@ below. You can add figure labels (<code>labs()</code>,
 <code>ggtitle()</code>), themes (<code>theme()</code>,
 <code>theme_*()</code>), and patchwork <code>plot_layout()</code> or
 <code>plot_annotation()</code> directly to a <code>ggbrain</code>
-specification in any order; call <code><a href="../reference/render.html">render()</a></code> only when you
-want to edit individual slice panels or combine separate figures with
-patchwork.</p>
+specification in any order. Arrange complete figures with <code>|</code>
+or <code>/</code>. Use <code><a href="../reference/render.html">render()</a></code> to edit individual slice
+panels.</p>
 <p>You can add <code><a href="../reference/images.html">images()</a></code> and <code><a href="../reference/slices.html">slices()</a></code> in either
 order. Drawing order matters for image layers, so add the anatomical
 underlay before the statistical overlay.</p>
@@ -846,6 +846,33 @@ applies <code>+ theme(...)</code> or <code>+ labs(...)</code> to the
 last panel. Use <code>&amp; theme(...)</code> for all panels of a
 rendered figure.</p>
 </div>
+<div class="section level3">
+<h3 id="comparing-two-figures">Comparing two figures<a class="anchor" aria-label="anchor" href="#comparing-two-figures"></a>
+</h3>
+<p>Use <code>+</code> to add layers to one specification. Use
+<code>|</code> to place complete figures side by side or <code>/</code>
+to stack them. Each figure keeps its own slice layout. Here the two
+views show the same slices, and only the second adds an outline.
+Parenthesize the pair before adding a title so it describes the
+comparison.</p>
+<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">anatomy</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ggbrain.html">ggbrain</a></span><span class="op">(</span>base_size <span class="op">=</span> <span class="fl">11</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">pe_underlay</span>, pe <span class="op">=</span> <span class="va">pe_unthresholded</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/slices.html">slices</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"z = 15"</span>, <span class="st">"z = 40"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"underlay"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">outlined</span> <span class="op">&lt;-</span> <span class="va">anatomy</span> <span class="op">+</span> <span class="fu"><a href="../reference/geom_outline.html">geom_outline</a></span><span class="op">(</span><span class="st">"pe[abs(pe) &gt; 3]"</span>, color <span class="op">=</span> <span class="st">"cyan"</span><span class="op">)</span></span>
+<span><span class="va">comparison</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="op">(</span><span class="va">anatomy</span> <span class="op">+</span> <span class="fu">labs</span><span class="op">(</span>title <span class="op">=</span> <span class="st">"Anatomy"</span><span class="op">)</span><span class="op">)</span> <span class="op">|</span></span>
+<span>               <span class="op">(</span><span class="va">outlined</span> <span class="op">+</span> <span class="fu">labs</span><span class="op">(</span>title <span class="op">=</span> <span class="st">"Absolute z above 3"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">labs</span><span class="op">(</span>title <span class="op">=</span> <span class="st">"Signed prediction error"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">plot_annotation</span><span class="op">(</span>tag_levels <span class="op">=</span> <span class="st">"A"</span><span class="op">)</span></span>
+<span><span class="va">comparison</span></span></code></pre></div>
+<p><img src="ggbrain_introduction_files/figure-html/compare-views-1.png" class="r-plt" alt="" width="864"></p>
+<p>Printing, saving and rendering leave the composition editable. To
+style the outer figure, use <code>comparison + theme(...)</code>. To
+apply the theme to each montage as well, use
+<code>comparison &amp; theme(...)</code>.</p>
+</div>
 </div>
 <div class="section level2">
 <h2 id="saving-ggbrain-plots-to-file">Saving ggbrain plots to file<a class="anchor" aria-label="anchor" href="#saving-ggbrain-plots-to-file"></a>
@@ -853,14 +880,14 @@ rendered figure.</p>
 <p>Pass the specification directly to <code>ggsave()</code> to include
 the figure settings. If you edit a rendered patchwork, save that object
 to include those edits.</p>
-<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">td</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="fu">ggsave</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">td</span>, <span class="st">"brain.pdf"</span><span class="op">)</span>, plot <span class="op">=</span> <span class="va">styled</span>, width <span class="op">=</span> <span class="fl">8</span>, height <span class="op">=</span> <span class="fl">6</span><span class="op">)</span></span></code></pre></div>
 <p>When working with an open graphics device, use <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>
 or <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> to draw the figure. Both return invisibly.
 <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> returns the original specification and
 <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> returns the rendered patchwork.</p>
-<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/grDevices/pdf.html" class="external-link">pdf</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">td</span>, <span class="st">"brain-with-coordinates.pdf"</span><span class="op">)</span>, width <span class="op">=</span> <span class="fl">8</span>, height <span class="op">=</span> <span class="fl">6</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">brain_plot</span> <span class="op">+</span> <span class="fu"><a href="../reference/annotate_coordinates.html">annotate_coordinates</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/invisible.html" class="external-link">invisible</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/grDevices/dev.html" class="external-link">dev.off</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
@@ -891,7 +918,7 @@ leaving <code>brain</code> intact and plottable via
 below adds atlas labels and sub-peaks at reporting time. Name the
 analysis with <code>define(regions := cluster_voxels(active))</code>
 even when you only need a table.</p>
-<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb42"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">atlas_file</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"Schaefer_200_7networks_2009c_pe_grid.nii.gz"</span>, package <span class="op">=</span> <span class="st">"ggbrain"</span><span class="op">)</span></span>
 <span><span class="va">atlas_labs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"Schaefer_200_7networks_labels.csv"</span>, package <span class="op">=</span> <span class="st">"ggbrain"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">atlas_labs</span><span class="op">$</span><span class="va">value</span> <span class="op">&lt;-</span> <span class="va">atlas_labs</span><span class="op">$</span><span class="va">roi_num</span></span>
@@ -1060,7 +1087,7 @@ headers (<code>Peak (mm)</code>) and export directly to Microsoft Word
 <code>format_cluster_table(..., output = "flextable")</code> and
 <code><a href="../reference/save_cluster_table.html">save_cluster_table()</a></code> (which use the optional
 <code>flextable</code> and <code>officer</code> packages):</p>
-<div class="sourceCode" id="cb42"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb43"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># APA / booktabs flextable with Peak (mm) spanner header and Note. footer</span></span>
 <span><span class="va">ft</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/format_cluster_table.html">format_cluster_table</a></span><span class="op">(</span></span>
 <span>  <span class="va">pe_clusters</span>,</span>

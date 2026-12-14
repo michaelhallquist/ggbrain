@@ -3,9 +3,12 @@
 A complete ggbrain specification displays automatically at the console
 and in notebook chunks. Use `print(x)` inside loops and functions.
 Printing an incomplete specification lists the missing components. Add
-figure labels, themes and layouts directly to the specification, or use
+figure labels, themes and layouts directly to the specification. Combine
+complete plots with [figure
+composition](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_composition.md).
+Use
 [`render()`](https://michaelhallquist.github.io/ggbrain/reference/render.md)
-to edit individual panels or combine figures with patchwork.
+to edit individual panels.
 
 ## Usage
 
@@ -18,6 +21,15 @@ print(x, ..., newpage = is.null(vp), vp = NULL)
 
 # S3 method for class 'ggb'
 grid.draw(x, recording = TRUE)
+
+# S3 method for class 'ggbrain_composition'
+plot(x, ..., newpage = is.null(vp), vp = NULL)
+
+# S3 method for class 'ggbrain_composition'
+print(x, ...)
+
+# S3 method for class 'ggbrain_composition'
+grid.draw(x, recording = TRUE)
 ```
 
 ## Arguments
@@ -25,7 +37,9 @@ grid.draw(x, recording = TRUE)
 - x:
 
   A plot specification created with
-  [`ggbrain()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain.md).
+  [`ggbrain()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain.md)
+  or a [figure
+  composition](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_composition.md).
 
 - ...:
 

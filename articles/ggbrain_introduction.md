@@ -76,10 +76,10 @@ Consistent with the `ggplot2` approach, additional elements can be added
 using the `+` operator, as we elaborate below. You can add figure labels
 (`labs()`, `ggtitle()`), themes (`theme()`, `theme_*()`), and patchwork
 `plot_layout()` or `plot_annotation()` directly to a `ggbrain`
-specification in any order; call
+specification in any order. Arrange complete figures with `|` or `/`.
+Use
 [`render()`](https://michaelhallquist.github.io/ggbrain/reference/render.md)
-only when you want to edit individual slice panels or combine separate
-figures with patchwork.
+to edit individual slice panels.
 
 You can add
 [`images()`](https://michaelhallquist.github.io/ggbrain/reference/images.md)
@@ -898,6 +898,35 @@ to a variable to postpone display. For example,
 `figure[[1]]`. At that point patchwork applies `+ theme(...)` or
 `+ labs(...)` to the last panel. Use `& theme(...)` for all panels of a
 rendered figure.
+
+### Comparing two figures
+
+Use `+` to add layers to one specification. Use `|` to place complete
+figures side by side or `/` to stack them. Each figure keeps its own
+slice layout. Here the two views show the same slices, and only the
+second adds an outline. Parenthesize the pair before adding a title so
+it describes the comparison.
+
+``` r
+
+anatomy <- ggbrain(base_size = 11) +
+  images(c(underlay = pe_underlay, pe = pe_unthresholded)) +
+  slices(c("z = 15", "z = 40")) +
+  geom_brain("underlay")
+
+outlined <- anatomy + geom_outline("pe[abs(pe) > 3]", color = "cyan")
+comparison <- ((anatomy + labs(title = "Anatomy")) |
+               (outlined + labs(title = "Absolute z above 3"))) +
+  labs(title = "Signed prediction error") +
+  plot_annotation(tag_levels = "A")
+comparison
+```
+
+![](ggbrain_introduction_files/figure-html/compare-views-1.png)
+
+Printing, saving and rendering leave the composition editable. To style
+the outer figure, use `comparison + theme(...)`. To apply the theme to
+each montage as well, use `comparison & theme(...)`.
 
 ## Saving ggbrain plots to file
 

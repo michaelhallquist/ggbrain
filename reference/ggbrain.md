@@ -4,9 +4,9 @@ Combine images, slices, and layers with `+`. A complete plot displays
 automatically at the console. Use `print(p)` in a loop or function, and
 save with `ggplot2::ggsave("brain.pdf", plot = p)`. See [the plot
 methods](https://michaelhallquist.github.io/ggbrain/reference/plot.ggb.md)
-for drawing behavior and
-[`render()`](https://michaelhallquist.github.io/ggbrain/reference/render.md)
-for patchwork composition.
+for drawing behavior and [figure
+composition](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_composition.md)
+for arranging plots.
 
 ## Usage
 
@@ -86,10 +86,12 @@ directly.
   arranges the selected slices. Legends are collected by default. Set
   `guides = "keep"` to keep them separate.
 
+Arrange complete figures with `a | b` or `a / b`. See [figure
+composition](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_composition.md).
 Use
 [`render()`](https://michaelhallquist.github.io/ggbrain/reference/render.md)
-to access individual ggplots or combine figures with patchwork
-operators. After rendering, patchwork's own addition rules apply.
+to access the individual ggplots. After rendering, patchwork's own
+addition rules apply.
 
 ## Examples
 

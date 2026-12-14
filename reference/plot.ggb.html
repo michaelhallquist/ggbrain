@@ -8,12 +8,14 @@
 </script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Display or save a ggbrain plot — plot.ggb"><meta name="description" content="A complete ggbrain specification displays automatically at the console and
 in notebook chunks. Use print(x) inside loops and functions. Printing an
 incomplete specification lists the missing components. Add figure labels,
-themes and layouts directly to the specification, or use render() to
-edit individual panels or combine figures with patchwork."><meta property="og:description" content="A complete ggbrain specification displays automatically at the console and
+themes and layouts directly to the specification. Combine complete plots
+with figure composition. Use render() to edit
+individual panels."><meta property="og:description" content="A complete ggbrain specification displays automatically at the console and
 in notebook chunks. Use print(x) inside loops and functions. Printing an
 incomplete specification lists the missing components. Add figure labels,
-themes and layouts directly to the specification, or use render() to
-edit individual panels or combine figures with patchwork."></head><body>
+themes and layouts directly to the specification. Combine complete plots
+with figure composition. Use render() to edit
+individual panels."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -49,7 +51,7 @@ edit individual panels or combine figures with patchwork."></head><body>
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Display or save a ggbrain plot</h1>
-      <small class="dont-index">Source: <a href="https://github.com/michaelhallquist/ggbrain/blob/main/R/ggb.R" class="external-link"><code>R/ggb.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/michaelhallquist/ggbrain/blob/main/R/ggb.R" class="external-link"><code>R/ggb.R</code></a>, <a href="https://github.com/michaelhallquist/ggbrain/blob/main/R/composition.R" class="external-link"><code>R/composition.R</code></a></small>
       <div class="d-none name"><code>plot.ggb.Rd</code></div>
     </div>
 
@@ -57,8 +59,9 @@ edit individual panels or combine figures with patchwork."></head><body>
     <p>A complete ggbrain specification displays automatically at the console and
 in notebook chunks. Use <code>print(x)</code> inside loops and functions. Printing an
 incomplete specification lists the missing components. Add figure labels,
-themes and layouts directly to the specification, or use <code><a href="render.html">render()</a></code> to
-edit individual panels or combine figures with patchwork.</p>
+themes and layouts directly to the specification. Combine complete plots
+with <a href="ggbrain_composition.html">figure composition</a>. Use <code><a href="render.html">render()</a></code> to edit
+individual panels.</p>
     </div>
 
     <div class="section level2">
@@ -70,6 +73,15 @@ edit individual panels or combine figures with patchwork.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span>, newpage <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">vp</span><span class="op">)</span>, vp <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'ggb'</span></span>
+<span><span class="fu">grid.draw</span><span class="op">(</span><span class="va">x</span>, recording <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'ggbrain_composition'</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span>, newpage <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">vp</span><span class="op">)</span>, vp <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'ggbrain_composition'</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'ggbrain_composition'</span></span>
 <span><span class="fu">grid.draw</span><span class="op">(</span><span class="va">x</span>, recording <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -78,7 +90,8 @@ edit individual panels or combine figures with patchwork.</p>
 
 
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
-<dd><p>A plot specification created with <code><a href="ggbrain.html">ggbrain()</a></code>.</p></dd>
+<dd><p>A plot specification created with <code><a href="ggbrain.html">ggbrain()</a></code> or a
+<a href="ggbrain_composition.html">figure composition</a>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>

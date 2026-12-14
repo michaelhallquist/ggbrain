@@ -39,6 +39,13 @@
   : Place repelled text beside labeled regions on a slice
 - [`ggbrain()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain.md)
   : Create a ggbrain plot
+- [`` `|`( ``*`<ggb>`*`)`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_composition.md)
+  [`` `/`( ``*`<ggb>`*`)`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_composition.md)
+  [`` `|`( ``*`<ggbrain_composition>`*`)`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_composition.md)
+  [`` `/`( ``*`<ggbrain_composition>`*`)`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_composition.md)
+  [`` `+`( ``*`<ggbrain_composition>`*`)`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_composition.md)
+  [`` `&`( ``*`<ggbrain_composition>`*`)`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_composition.md)
+  : Compose complete ggbrain figures
 - [`ggbrain_images`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_images.md)
   : R6 class for compiling images to render in ggplot
 - [`ggbrain_label`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_label.md)
@@ -77,6 +84,9 @@
 - [`plot(`*`<ggb>`*`)`](https://michaelhallquist.github.io/ggbrain/reference/plot.ggb.md)
   [`print(`*`<ggb>`*`)`](https://michaelhallquist.github.io/ggbrain/reference/plot.ggb.md)
   [`grid.draw(`*`<ggb>`*`)`](https://michaelhallquist.github.io/ggbrain/reference/plot.ggb.md)
+  [`plot(`*`<ggbrain_composition>`*`)`](https://michaelhallquist.github.io/ggbrain/reference/plot.ggb.md)
+  [`print(`*`<ggbrain_composition>`*`)`](https://michaelhallquist.github.io/ggbrain/reference/plot.ggb.md)
+  [`grid.draw(`*`<ggbrain_composition>`*`)`](https://michaelhallquist.github.io/ggbrain/reference/plot.ggb.md)
   : Display or save a ggbrain plot
 - [`plot(`*`<ggbrain_panel>`*`)`](https://michaelhallquist.github.io/ggbrain/reference/plot.ggbrain_panel.md)
   : S3 method to allow for plot() syntax with ggbrain_panel objects
