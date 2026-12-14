@@ -320,6 +320,10 @@ ggb <- R6::R6Class(
         return(NULL)
       }
 
+      if (is.null(self$ggb_images) || !length(self$ggb_images$get_image_names())) {
+        stop("No images added to this object yet. Use + images() to add.", call. = FALSE)
+      }
+
       img <- self$ggb_images$clone(deep = TRUE)
       if (!is.null(self$ggb_image_labels)) do.call(img$add_labels, self$ggb_image_labels)
 
@@ -474,7 +478,8 @@ missing_plot_components <- function(x) {
 #' incomplete specification lists the missing components. Use [render()] to
 #' obtain a patchwork object for further styling.
 #'
-#' [ggplot2::ggsave()] accepts the specification directly as its `plot` argument.
+#' [ggplot2::ggsave()] accepts the specification directly as its `plot` argument,
+#' or saves the last displayed plot when `plot` is omitted.
 #' [grid::grid.draw()] draws inside the current viewport without starting a page.
 #' @rdname plot.ggb
 #' @param x A plot specification created with [ggbrain()].
@@ -492,6 +497,10 @@ plot.ggb <- function(x, ...) {
 #' @rdname plot.ggb
 #' @export
 print.ggb <- function(x, ...) {
+  if (identical(x$action, "render")) {
+    cat("<ggbrain> Add to a ggbrain plot with '+ render()' to return a patchwork.\n")
+    return(invisible(x))
+  }
   needed <- missing_plot_components(x)
   if (length(needed)) {
     cat("<ggbrain> Add ", paste(needed, collapse = ", "), " to draw this plot.\n", sep = "")
@@ -506,6 +515,9 @@ print.ggb <- function(x, ...) {
 #' @importFrom grid grid.draw
 #' @export
 grid.draw.ggb <- function(x, recording = TRUE) {
+  if (identical(x$action, "render")) {
+    stop("Cannot draw a render() component directly. Add it to a complete ggbrain plot with '+ render()'.", call. = FALSE)
+  }
   needed <- missing_plot_components(x)
   if (length(needed)) {
     stop("Cannot draw an incomplete ggbrain plot. Add ", paste(needed, collapse = ", "), ".", call. = FALSE)
@@ -526,22 +538,44 @@ render.ggb <- function(x, ...) {
 #' S3 method to allow for plot() syntax with rendered ggbrain patchwork objects
 #' 
 #' @param x the \code{ggbrain_patchwork} object to be plotted
+#' @param newpage Draw new (empty) page first? Defaults to `is.null(vp)`.
+#' @param vp Optional viewport (or viewport name) to draw into.
 #' @param ... additional arguments. Not currently used
 #' @return \code{patchworkGrob} object, invisibly
-#' @importFrom grid grid.newpage rectGrob gpar
+#' @importFrom grid grid.newpage rectGrob gpar pushViewport seekViewport upViewport
 #' @importFrom patchwork patchworkGrob
 #' @export
-plot.ggbrain_patchwork <- function(x, ...) {
-  grid.newpage()
+plot.ggbrain_patchwork <- function(x, newpage = is.null(vp), vp = NULL, ...) {
+  if (isTRUE(newpage)) grid.newpage()
+  if (!is.null(vp)) {
+    if (is.character(vp)) {
+      seekViewport(vp)
+    } else {
+      pushViewport(vp)
+    }
+    on.exit(upViewport(), add = TRUE)
+  }
   draw_ggbrain_patchwork(x)
+}
+
+resolve_patchwork_bg <- function(x) {
+  ann_bg <- x$patches$annotation$theme$plot.background
+  bg_el <- if (!is.null(ann_bg)) ann_bg else x$theme$plot.background
+  if (is.null(bg_el) || inherits(bg_el, "element_blank")) return(NULL)
+  bg <- bg_el$fill
+  if (is.null(bg) || !length(bg) || is.na(bg[1L]) || !nzchar(bg[1L])) return(NULL)
+  bg[1L]
 }
 
 # Keep page management separate from drawing. Fixed-aspect panels can leave
 # margins, which should use the figure background even if the last slice differs.
 draw_ggbrain_patchwork <- function(x, recording = TRUE) {
   grob <- patchworkGrob(x)
-  bg <- x$patches$annotation$theme$plot.background$fill %||% x$theme$plot.background$fill
-  grid.draw(rectGrob(gp = gpar(fill = bg, col = NA)), recording = recording)
+  ggplot2::set_last_plot(x)
+  bg <- resolve_patchwork_bg(x)
+  if (!is.null(bg)) {
+    grid.draw(rectGrob(gp = gpar(fill = bg, col = NA)), recording = recording)
+  }
   grid.draw(grob, recording = recording)
   invisible(grob)
 }
@@ -550,6 +584,14 @@ draw_ggbrain_patchwork <- function(x, recording = TRUE) {
 #' @rdname plot.ggbrain_patchwork
 #' @export
 print.ggbrain_patchwork <- plot.ggbrain_patchwork
+
+#' @rdname plot.ggbrain_patchwork
+#' @param recording Whether grid should record the drawing on its display list.
+#' @importFrom grid grid.draw
+#' @export
+grid.draw.ggbrain_patchwork <- function(x, recording = TRUE) {
+  draw_ggbrain_patchwork(x, recording = recording)
+}
 
 # Prefer the ggb addition method when a ggplot2 operand also implements +.
 #' @rawNamespace if (getRversion() >= "4.3.0") S3method(chooseOpsMethod,ggb,chooseOpsMethod_ggb)
@@ -607,8 +649,12 @@ chooseOpsMethod_ggb <- function(x, y, mx, my, cl, reverse) {
     } else if (aa == "add_contrasts") {
       oc$add_contrasts(o2$ggb_contrasts)
     } else if (aa == "add_images") {
-      # use direct addition approach (by reference) -- yields single ggbrain_images object
-      oc$ggb_images$add(o2$ggb_images)
+      if (is.null(oc$ggb_images)) {
+        oc$ggb_images <- o2$ggb_images$clone(deep = TRUE)
+      } else {
+        # use direct addition approach (by reference) -- yields single ggbrain_images object
+        oc$ggb_images$add(o2$ggb_images)
+      }
     } else if (aa == "add_layers") {
       oc$add_layers(o2$ggb_layers)
     } else if (aa == "add_image_labels") {

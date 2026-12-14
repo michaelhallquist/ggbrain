@@ -31,6 +31,7 @@ incomplete specification lists the missing components. Use \code{\link[=render]{
 obtain a patchwork object for further styling.
 }
 \details{
-\code{\link[ggplot2:ggsave]{ggplot2::ggsave()}} accepts the specification directly as its \code{plot} argument.
+\code{\link[ggplot2:ggsave]{ggplot2::ggsave()}} accepts the specification directly as its \code{plot} argument,
+or saves the last displayed plot when \code{plot} is omitted.
 \code{\link[grid:grid.draw]{grid::grid.draw()}} draws inside the current viewport without starting a page.
 }

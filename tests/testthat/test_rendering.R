@@ -102,3 +102,96 @@ test_that("incomplete plots and standalone components print a hint without drawi
   expect_silent(print(complete))
   expect_true("layout" %in% grid::grid.ls(print = FALSE)$name)
 })
+
+test_that("displaying or rendering updates ggplot2::last_plot() for default ggsave()", {
+  directory <- tempfile()
+  dir.create(directory)
+  on.exit(unlink(directory, recursive = TRUE))
+  p <- rendering_fixture()
+
+  rendered <- render(p)
+  expect_s3_class(ggplot2::last_plot(), "ggbrain_patchwork")
+  expect_length(ggplot2::last_plot(), 2L)
+
+  grDevices::pdf(NULL)
+  on.exit(if (grDevices::dev.cur() > 1L) grDevices::dev.off(), add = TRUE)
+  print(p)
+  lp <- ggplot2::last_plot()
+  expect_s3_class(lp, "ggbrain_patchwork")
+  expect_length(lp, 2L)
+
+  modified <- rendered + patchwork::plot_annotation(title = "Saved from last_plot")
+  print(modified)
+  expect_identical(ggplot2::last_plot()$patches$annotation$title, "Saved from last_plot")
+
+  default_pdf <- file.path(directory, "default.pdf")
+  explicit_pdf <- file.path(directory, "explicit.pdf")
+  ggplot2::ggsave(default_pdf, width = 5, height = 3)
+  ggplot2::ggsave(explicit_pdf, plot = modified, width = 5, height = 3)
+  expect_gt(file.size(default_pdf), 0)
+  expect_gt(file.size(explicit_pdf), 0)
+})
+
+test_that("rendered patchwork grid.draw, newpage/vp, and blank/NULL figure backgrounds work", {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  p <- rendering_fixture()
+  rendered <- render(p)
+
+  # grid.draw on ggbrain_patchwork respects viewport and recording
+  grid::grid.newpage()
+  grid::pushViewport(grid::viewport(name = "pw_cell", width = 0.5))
+  grid::grid.draw(rendered, recording = FALSE)
+  expect_identical(grid::current.viewport()$name, "pw_cell")
+  expect_length(grid::grid.ls(print = FALSE)$name, 0L)
+  expect_false(withVisible(grid::grid.draw(rendered))$visible)
+  expect_identical(grid::current.viewport()$name, "pw_cell")
+  drawn <- grid::grid.ls(print = FALSE)$name
+  expect_identical(grid::grid.get(drawn[1])$gp$fill, "ivory")
+  expect_true("layout" %in% drawn)
+
+  # print(rendered, newpage = FALSE, vp = ...) respects newpage and vp
+  grid::grid.newpage()
+  grid::pushViewport(grid::viewport(name = "outer_vp"))
+  grid::pushViewport(grid::viewport(name = "target_vp", width = 0.5))
+  grid::upViewport()
+  print(rendered, newpage = FALSE, vp = "target_vp")
+  expect_identical(grid::current.viewport()$name, "outer_vp")
+  expect_true("layout" %in% grid::grid.ls(print = FALSE)$name)
+
+  # element_blank() on annotation background does not fall back to last slice's navy fill
+  blank_bg <- rendered + patchwork::plot_annotation(
+    theme = ggplot2::theme(plot.background = ggplot2::element_blank())
+  )
+  print(blank_bg)
+  drawn_blank <- grid::grid.ls(print = FALSE)$name
+  expect_false(any(grepl("^GRID\\.rect\\.", drawn_blank)))
+  expect_true("layout" %in% drawn_blank)
+
+  # theme_void() with NULL fill does not draw an opaque default background rectangle
+  void_bg <- rendered + patchwork::plot_annotation(theme = ggplot2::theme_void())
+  print(void_bg)
+  drawn_void <- grid::grid.ls(print = FALSE)$name
+  expect_false(any(grepl("^GRID\\.rect\\.", drawn_void)))
+  expect_true("layout" %in% drawn_void)
+})
+
+test_that("standalone components combine with images() and render() prints a dedicated hint", {
+  img <- RNifti::asNifti(array(1:8, c(2, 2, 2)))
+
+  # Following print() hints on standalone components works without crashing
+  from_geom <- geom_brain("stat") + images(list(stat = img)) + slices("k=1")
+  expect_s3_class(render(from_geom), "ggbrain_patchwork")
+
+  from_slices <- slices("k=1") + images(list(stat = img)) + geom_brain("stat")
+  expect_s3_class(render(from_slices), "ggbrain_patchwork")
+
+  # Missing images errors cleanly in render() and plot()
+  expect_error(render(geom_brain("stat")), "No images added")
+  expect_error(plot(geom_brain("stat")), "No images added")
+
+  # Standalone render() component has its own print and grid.draw guidance
+  expect_output(print(render()), "\\+ render\\(\\)")
+  expect_output(print(render(guides = "keep")), "\\+ render\\(\\)")
+  expect_error(grid::grid.draw(render()), "render\\(\\) component")
+})

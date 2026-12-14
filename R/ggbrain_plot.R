@@ -598,6 +598,7 @@ ggbrain_plot <- R6::R6Class(
         )
       
       class(pp) <- c("ggbrain_patchwork", class(pp)) # add ggbrain_patchwork class so that S3 plot method properly captures these objects
+      ggplot2::set_last_plot(pp)
       return(invisible(pp))
     }
   )

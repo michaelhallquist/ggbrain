@@ -3,16 +3,25 @@
 \name{plot.ggbrain_patchwork}
 \alias{plot.ggbrain_patchwork}
 \alias{print.ggbrain_patchwork}
+\alias{grid.draw.ggbrain_patchwork}
 \title{S3 method to allow for plot() syntax with rendered ggbrain patchwork objects}
 \usage{
-\method{plot}{ggbrain_patchwork}(x, ...)
+\method{plot}{ggbrain_patchwork}(x, newpage = is.null(vp), vp = NULL, ...)
 
-\method{print}{ggbrain_patchwork}(x, ...)
+\method{print}{ggbrain_patchwork}(x, newpage = is.null(vp), vp = NULL, ...)
+
+\method{grid.draw}{ggbrain_patchwork}(x, recording = TRUE)
 }
 \arguments{
 \item{x}{the \code{ggbrain_patchwork} object to be plotted}
 
+\item{newpage}{Draw new (empty) page first? Defaults to \code{is.null(vp)}.}
+
+\item{vp}{Optional viewport (or viewport name) to draw into.}
+
 \item{...}{additional arguments. Not currently used}
+
+\item{recording}{Whether grid should record the drawing on its display list.}
 }
 \value{
 \code{patchworkGrob} object, invisibly
