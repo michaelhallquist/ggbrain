@@ -2,7 +2,7 @@
 % Please edit documentation in R/ggb.R
 \name{render.ggb}
 \alias{render.ggb}
-\title{S3 method to allow for render(x) syntax with ggbrain (ggb) objects}
+\title{Render a ggbrain specification as a patchwork}
 \usage{
 \method{render}{ggb}(x, ...)
 }
@@ -12,9 +12,8 @@
 \item{...}{additional arguments passed to the render method}
 }
 \value{
-the ggbrain_patchwork object that can be handed off to patchwork and ggplot2
-functions.
+A visible \code{ggbrain_patchwork} object. See \code{\link[=render]{render()}} for examples.
 }
 \description{
-S3 method to allow for render(x) syntax with ggbrain (ggb) objects
+Render a ggbrain specification as a patchwork
 }

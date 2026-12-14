@@ -1,6 +1,6 @@
 # ggbrain
 
-ggbrain draws slices of NIfTI brain images with ggplot2. Layer statistical maps or atlas regions over an anatomical image, choose slice locations in millimeters or by voxel index, and save the rendered panels with `ggsave()`.
+ggbrain draws slices of NIfTI brain images with ggplot2. Layer statistical maps or atlas regions over an anatomical image, choose slice locations in millimeters or by voxel index, and save the figure directly with `ggsave()`.
 
 ## Installation
 
@@ -27,12 +27,13 @@ brain <- ggbrain(base_size = 11) +
   geom_brain("activation", name = "PE z") +
   annotate_coordinates()
 
-figure <- render(brain)
-plot(figure)
-ggplot2::ggsave("brain-montage.png", plot = figure, width = 8, height = 4, dpi = 300)
+brain
+ggplot2::ggsave("brain-montage.png", plot = brain, width = 8, height = 4, dpi = 300)
 ```
 
 ![Three axial slices with a signed prediction-error overlay and MNI slice coordinates.](man/figures/README-montage.png)
+
+Typing `brain` at the console or in a notebook displays the figure. Inside a loop or function, use `print(brain)`. To customize the montage with patchwork, use `figure <- render(brain)` and then, for example, `figure + patchwork::plot_annotation(title = "Signed prediction error")`.
 
 The signed and absolute prediction-error maps share a 2.3 mm grid. Pair them with the anatomy and atlas whose filenames end in `_pe_grid.nii.gz`. The separate 2 mm anatomy and atlas still work together. See the [data notes](inst/extdata/prediction-error-maps.txt) for the source and preparation details.
 

@@ -1,0 +1,228 @@
+rendering_fixture <- function() {
+  img <- RNifti::asNifti(array(1:8, c(2, 2, 2)))
+  ggbrain(bg_color = "ivory") +
+    images(list(stat = img)) +
+    slices(c("k=1", "k=2"), bg_color = "navy") +
+    geom_brain("stat")
+}
+
+test_that("both render forms return a visible patchwork without drawing", {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  grid::grid.newpage()
+  grid::pushViewport(grid::viewport(name = "before"))
+  p <- rendering_fixture()
+  direct <- withVisible(render(p, guides = "keep"))
+  chained <- withVisible(p + render(guides = "keep"))
+  for (result in list(direct, chained)) {
+    expect_true(result$visible)
+    expect_s3_class(result$value, "ggbrain_patchwork")
+    expect_identical(result$value$patches$layout$guides, "keep")
+    expect_length(result$value, 2L)
+  }
+  expect_identical(grid::current.viewport()$name, "before")
+  expect_length(grid::grid.ls(print = FALSE)$name, 0L)
+  expect_s3_class(direct$value + patchwork::plot_annotation(title = "Title"), "patchwork")
+  expect_s3_class(p + annotate_coordinates(), "ggb")
+})
+
+test_that("printing draws once and keeps the specification editable", {
+  directory <- tempfile()
+  dir.create(directory)
+  on.exit(unlink(directory, recursive = TRUE))
+  p <- rendering_fixture()
+  draw <- function() {
+    grDevices::pdf(file.path(directory, "page-%d.pdf"), onefile = FALSE)
+    on.exit(grDevices::dev.off())
+    printed <- withVisible(print(p))
+    expect_false(printed$visible)
+    expect_identical(printed$value, p)
+    expect_true("layout" %in% grid::grid.ls(print = FALSE)$name)
+    plotted <- withVisible(plot(p, guides = "keep"))
+    expect_false(plotted$visible)
+    expect_s3_class(plotted$value, "ggbrain_patchwork")
+    expect_identical(plotted$value$patches$layout$guides, "keep")
+    expect_false(withVisible(print(plotted$value))$visible)
+  }
+  draw()
+  expect_length(list.files(directory), 3L)
+  expect_length(p$get_slice_data("stat"), 2L)
+  expect_s3_class(render(p + annotate_coordinates()), "patchwork")
+})
+
+test_that("grid drawing respects the viewport, recording, and figure background", {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  grid::grid.newpage()
+  grid::pushViewport(grid::viewport(name = "cell", width = 0.5))
+  p <- rendering_fixture()
+  grid::grid.draw(p, recording = FALSE)
+  expect_identical(grid::current.viewport()$name, "cell")
+  expect_length(grid::grid.ls(print = FALSE)$name, 0L)
+  expect_false(withVisible(grid::grid.draw(p))$visible)
+  expect_identical(grid::current.viewport()$name, "cell")
+  drawn <- grid::grid.ls(print = FALSE)$name
+  expect_identical(grid::grid.get(drawn[1])$gp$fill, "ivory")
+  expect_true("layout" %in% drawn)
+})
+
+test_that("ggsave draws a complete specification directly to a single PDF page", {
+  directory <- tempfile()
+  dir.create(directory)
+  on.exit(unlink(directory, recursive = TRUE))
+  p <- rendering_fixture()
+  original_device <- grDevices::dev.cur()
+  ggplot2::ggsave(file.path(directory, "brain-%d.pdf"), plot = p,
+                  width = 5, height = 3, onefile = FALSE)
+  expect_identical(grDevices::dev.cur(), original_device)
+  expect_identical(list.files(directory), "brain-1.pdf")
+  expect_gt(file.size(file.path(directory, "brain-1.pdf")), 0)
+  expect_false(is.null(p$ggb_plot$slices))
+  expect_s3_class(p + geom_outline("stat"), "ggb")
+})
+
+test_that("incomplete plots and standalone components print a hint without drawing", {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  grid::grid.newpage()
+  expect_output(print(ggbrain()), "images.*slices.*geom_brain")
+  expect_output(print(geom_brain("stat")), "images.*slices")
+  expect_output(print(slices("k=1")), "images.*geom_brain")
+  expect_output(print(ggbrain() + slices("k=1") + geom_outline("stat")), "images")
+  img <- RNifti::asNifti(array(1:8, c(2, 2, 2)))
+  expect_output(print(ggbrain(images = list(stat = img)) + geom_brain("stat")), "slices")
+  expect_output(print(ggbrain(images = list(stat = img), slices = "k=1")), "geom_brain")
+  expect_length(grid::grid.ls(print = FALSE)$name, 0)
+  expect_error(grid::grid.draw(ggbrain()), "incomplete ggbrain")
+  expect_warning(plot(ggbrain()), "No brain layers")
+  expect_error(print(rendering_fixture() + geom_brain("absent")), "absent")
+
+  # The constructor stores slices on the image collection.
+  complete <- ggbrain(images = list(stat = img), slices = "k=1") + geom_outline("stat")
+  expect_silent(print(complete))
+  expect_true("layout" %in% grid::grid.ls(print = FALSE)$name)
+})
+
+test_that("displaying or rendering updates ggplot2::last_plot() for default ggsave()", {
+  directory <- tempfile()
+  dir.create(directory)
+  on.exit(unlink(directory, recursive = TRUE))
+  p <- rendering_fixture()
+
+  rendered <- render(p)
+  expect_s3_class(ggplot2::last_plot(), "ggbrain_patchwork")
+  expect_length(ggplot2::last_plot(), 2L)
+
+  grDevices::pdf(NULL)
+  on.exit(if (grDevices::dev.cur() > 1L) grDevices::dev.off(), add = TRUE)
+  print(p)
+  lp <- ggplot2::last_plot()
+  expect_s3_class(lp, "ggbrain_patchwork")
+  expect_length(lp, 2L)
+
+  modified <- rendered + patchwork::plot_annotation(title = "Saved from last_plot")
+  print(modified)
+  expect_identical(ggplot2::last_plot()$patches$annotation$title, "Saved from last_plot")
+
+  default_pdf <- file.path(directory, "default.pdf")
+  explicit_pdf <- file.path(directory, "explicit.pdf")
+  # An empty patchwork wrapper also produces a nonempty PDF. Check that
+  # the figure-level title actually made it into both files.
+  ggplot2::ggsave(default_pdf, width = 5, height = 3, compress = FALSE, useKerning = FALSE)
+  ggplot2::ggsave(explicit_pdf, plot = modified, width = 5, height = 3,
+                  compress = FALSE, useKerning = FALSE)
+  for (path in c(default_pdf, explicit_pdf)) {
+    contents <- readBin(path, "raw", file.size(path))
+    expect_length(grepRaw("Saved from last_plot", contents, fixed = TRUE), 1L)
+  }
+})
+
+test_that("rendered patchwork grid.draw, newpage/vp, and blank/NULL figure backgrounds work", {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  p <- rendering_fixture()
+  rendered <- render(p)
+
+  # grid.draw on ggbrain_patchwork respects viewport and recording
+  grid::grid.newpage()
+  grid::pushViewport(grid::viewport(name = "pw_cell", width = 0.5))
+  grid::grid.draw(rendered, recording = FALSE)
+  expect_identical(grid::current.viewport()$name, "pw_cell")
+  expect_length(grid::grid.ls(print = FALSE)$name, 0L)
+  expect_false(withVisible(grid::grid.draw(rendered))$visible)
+  expect_identical(grid::current.viewport()$name, "pw_cell")
+  drawn <- grid::grid.ls(print = FALSE)$name
+  expect_identical(grid::grid.get(drawn[1])$gp$fill, "ivory")
+  expect_true("layout" %in% drawn)
+
+  # print(rendered, newpage = FALSE, vp = ...) respects newpage and vp
+  grid::grid.newpage()
+  grid::pushViewport(grid::viewport(name = "outer_vp"))
+  grid::pushViewport(grid::viewport(name = "target_vp", width = 0.5))
+  grid::upViewport()
+  print(rendered, newpage = FALSE, vp = "target_vp")
+  expect_identical(grid::current.viewport()$name, "outer_vp")
+  expect_true("layout" %in% grid::grid.ls(print = FALSE)$name)
+
+  # element_blank() on annotation background does not fall back to last slice's navy fill
+  blank_bg <- rendered + patchwork::plot_annotation(
+    theme = ggplot2::theme(plot.background = ggplot2::element_blank())
+  )
+  print(blank_bg)
+  drawn_blank <- grid::grid.ls(print = FALSE)$name
+  expect_false(any(grepl("^GRID\\.rect\\.", drawn_blank)))
+  expect_true("layout" %in% drawn_blank)
+
+  # theme_void() with NULL fill does not draw an opaque default background rectangle
+  void_bg <- rendered + patchwork::plot_annotation(theme = ggplot2::theme_void())
+  print(void_bg)
+  drawn_void <- grid::grid.ls(print = FALSE)$name
+  expect_false(any(grepl("^GRID\\.rect\\.", drawn_void)))
+  expect_true("layout" %in% drawn_void)
+})
+
+test_that("standalone components combine with images() and render() prints a dedicated hint", {
+  img <- RNifti::asNifti(array(1:8, c(2, 2, 2)))
+
+  # Following print() hints on standalone components works without crashing
+  from_geom <- geom_brain("stat") + images(list(stat = img)) + slices("k=1")
+  expect_s3_class(render(from_geom), "ggbrain_patchwork")
+
+  from_slices <- slices("k=1") + images(list(stat = img)) + geom_brain("stat")
+  expect_s3_class(render(from_slices), "ggbrain_patchwork")
+
+  # Missing images errors cleanly in render() and plot()
+  expect_error(render(geom_brain("stat")), "No images added")
+  expect_error(plot(geom_brain("stat")), "No images added")
+
+  # Standalone render() component has its own print and grid.draw guidance
+  expect_output(print(render()), "\\+ render\\(\\)")
+  expect_output(print(render(guides = "keep")), "\\+ render\\(\\)")
+  expect_error(grid::grid.draw(render()), "render\\(\\) component")
+})
+
+test_that("drawing restores the caller's viewport across branches and failed lookups", {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  p <- rendering_fixture()
+  rendered <- render(p)
+  grid::grid.newpage()
+  grid::pushViewport(grid::viewport(name = "outer"), grid::viewport(name = "target"))
+  grid::upViewport(0)
+  grid::pushViewport(grid::viewport(name = "caller"), grid::viewport(name = "cell"))
+  before <- grid::current.vpPath()
+
+  for (x in list(p, rendered)) {
+    print(x, vp = "target")
+    expect_identical(grid::current.vpPath(), before)
+    plot(x, vp = grid::viewport(name = "child"))
+    expect_identical(grid::current.vpPath(), before)
+    print(x, newpage = FALSE)
+    expect_identical(grid::current.vpPath(), before)
+    expect_error(plot(x, vp = "absent"), "absent")
+    expect_identical(grid::current.vpPath(), before)
+  }
+  grid::upViewport(0)
+  print(rendered, vp = "target")
+  expect_null(grid::current.vpPath())
+})
