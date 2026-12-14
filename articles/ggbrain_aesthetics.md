@@ -309,25 +309,17 @@ If a straight leader passes behind another label, try
 export size, since moving a label can lengthen its leader or crowd a
 smaller panel.
 
-Here the parcels already have colors in `dan_colors`. Mapping
-`color = I(label_color)` uses those same hex colors for the text, so the
-parcel legend serves both layers.
+Map parcel fill and label text to the same group. Reusing the named
+palette `dan_colors` in both scales keeps each group’s color consistent
+even when the labels cover only a subset of the parcels. The parcel
+legend explains both layers, so `show_legend = FALSE` hides the
+redundant text key. Only parcels with a `custom_label` receive text.
 
 ``` r
 
-# Add custom short labels for display
-dan_labels_short <- dan_labels %>%
-  mutate(
-    label_color = dan_colors[as.character(dan_group)],
-    short_label = sub("Anterior", "Ant.", MNI_Glasser_HCP_v1.0),
-    short_label = sub("Posterior", "Post.", short_label),
-    short_label = sub("Superior", "Sup.", short_label),
-    short_label = sub("Inferior", "Inf.", short_label)
-  )
-
 gg_labeled <- ggbrain(bg_color = "gray90", text_color = "black") +
   images(c(underlay = underlay_2mm)) +
-  images(c(dan_atlas = schaefer200_atlas_2mm), labels = dan_labels_short) +
+  images(c(dan_atlas = schaefer200_atlas_2mm), labels = dan_labels) +
   slices(c("x = -30", "z = 50")) +
   geom_brain(
     definition = "underlay", 
@@ -342,7 +334,9 @@ gg_labeled <- ggbrain(bg_color = "gray90", text_color = "black") +
     fill_holes = 20
   ) +
   geom_region_label_repel(
-    "dan_atlas", aes(label = short_label, color = I(label_color)),
+    "dan_atlas", aes(label = custom_label, color = dan_group),
+    color_scale = scale_color_manual(values = dan_colors),
+    show_legend = FALSE,
     min.segment.length = 0,
     size = 3,
     seed = 42,

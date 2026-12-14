@@ -2,6 +2,11 @@
 
 ## ggbrain 1.0 (28Nov2026)
 
+- All four region text and label geoms accept `color_scale` and
+  `show_legend`. A custom scale uses the visible labels across all
+  displayed slices. Reuse a palette with an outline or fill layer and
+  set `show_legend = FALSE` on the labels to keep a single key.
+
 - Breaking change.
   [`geom_brain()`](https://michaelhallquist.github.io/ggbrain/reference/geom_brain.md)
   takes `mapping` second. Pass layer names with `name =`. Use

@@ -5,7 +5,15 @@ Variant of geom_label used for plotting region labels on slices
 ## Usage
 
 ``` r
-geom_region_label(image, mapping = NULL, min_px = 1L, ...)
+geom_region_label(
+  image,
+  mapping = NULL,
+  min_px = 1L,
+  ...,
+  color_scale = NULL,
+  show_legend = NULL,
+  colour_scale = NULL
+)
 ```
 
 ## Arguments
@@ -31,6 +39,28 @@ geom_region_label(image, mapping = NULL, min_px = 1L, ...)
 - ...:
 
   All other parameters passed through to geom_label
+
+- color_scale:
+
+  A ggplot2 color scale for this layer's `aes(color = ...)`, such as
+  [`ggplot2::scale_color_manual()`](https://ggplot2.tidyverse.org/reference/scale_manual.html),
+  [`ggplot2::scale_color_gradient2()`](https://ggplot2.tidyverse.org/reference/scale_gradient.html),
+  or
+  [`scale_color_lut()`](https://michaelhallquist.github.io/ggbrain/reference/scale_fill_lut.md).
+  The same scale applies across displayed slices. Only nonempty labels
+  meeting `min_px` contribute to automatic limits. Layers without an
+  explicit scale share the default text color scale. For literal colors
+  use `aes(color = I(hex))` without a scale.
+
+- show_legend:
+
+  Whether this layer contributes to the color legend. By default mapped
+  colors contribute a key. Use `FALSE` to hide it without changing the
+  colors or the legends of other layers.
+
+- colour_scale:
+
+  Alternate spelling of `color_scale`.
 
 ## Value
 

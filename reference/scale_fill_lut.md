@@ -8,7 +8,7 @@ mapping region labels or integer codes to the hexadecimal colors defined
 in a lookup table read with
 [`read_lut()`](https://michaelhallquist.github.io/ggbrain/reference/read_lut.md).
 Use `scale_fill_lut()` for brain raster fills and `scale_color_lut()`
-for outline strokes.
+for outline strokes and region text.
 
 ## Usage
 

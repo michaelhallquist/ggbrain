@@ -51,7 +51,15 @@
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">geom_region_label</span><span class="op">(</span><span class="va">image</span>, mapping <span class="op">=</span> <span class="cn">NULL</span>, min_px <span class="op">=</span> <span class="fl">1L</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">geom_region_label</span><span class="op">(</span></span>
+<span>  <span class="va">image</span>,</span>
+<span>  mapping <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  min_px <span class="op">=</span> <span class="fl">1L</span>,</span>
+<span>  <span class="va">...</span>,</span>
+<span>  color_scale <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  show_legend <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  colour_scale <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -75,6 +83,25 @@ outside <code>aes()</code>. Mapped colors share a scale across the displayed sli
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>All other parameters passed through to geom_label</p></dd>
+
+
+<dt id="arg-color-scale">color_scale<a class="anchor" aria-label="anchor" href="#arg-color-scale"></a></dt>
+<dd><p>A ggplot2 color scale for this layer's <code>aes(color = ...)</code>,
+such as <code><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">ggplot2::scale_color_manual()</a></code>, <code><a href="https://ggplot2.tidyverse.org/reference/scale_gradient.html" class="external-link">ggplot2::scale_color_gradient2()</a></code>,
+or <code><a href="scale_fill_lut.html">scale_color_lut()</a></code>. The same scale applies across displayed slices.
+Only nonempty labels meeting <code>min_px</code> contribute to automatic limits.
+Layers without an explicit scale share the default text color scale.
+For literal colors use <code>aes(color = I(hex))</code> without a scale.</p></dd>
+
+
+<dt id="arg-show-legend">show_legend<a class="anchor" aria-label="anchor" href="#arg-show-legend"></a></dt>
+<dd><p>Whether this layer contributes to the color legend.
+By default mapped colors contribute a key. Use <code>FALSE</code> to hide it without
+changing the colors or the legends of other layers.</p></dd>
+
+
+<dt id="arg-colour-scale">colour_scale<a class="anchor" aria-label="anchor" href="#arg-colour-scale"></a></dt>
+<dd><p>Alternate spelling of <code>color_scale</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

@@ -35,6 +35,18 @@ labels
 
   A ggplot2 aesthetic mapping for label text and optional text color.
 
+- `color_scale`:
+
+  Optional ggplot2 color scale for this layer.
+
+- `colour_scale`:
+
+  Alternate spelling of `color_scale`.
+
+- `show_legend`:
+
+  Whether the layer contributes to the text color legend.
+
 - `mapped_colors`:
 
   Color values of visible labels, used to share scales across slices.
@@ -69,7 +81,10 @@ create a new ggbrain_label object
       mapping = NULL,
       min_px = NULL,
       ...,
-      avoid_leader_lines = FALSE
+      avoid_leader_lines = FALSE,
+      color_scale = NULL,
+      show_legend = NULL,
+      colour_scale = NULL
     )
 
 #### Arguments
@@ -108,6 +123,18 @@ create a new ggbrain_label object
 
   Whether to check straight leader lines for obstruction when placing
   repelled labels.
+
+- `color_scale`:
+
+  A ggplot2 color scale for mapped text colors.
+
+- `show_legend`:
+
+  Whether to include mapped colors in the legend. Defaults to automatic.
+
+- `colour_scale`:
+
+  Alternate spelling of `color_scale`.
 
 ------------------------------------------------------------------------
 

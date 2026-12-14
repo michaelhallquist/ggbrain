@@ -407,6 +407,7 @@ frontal eye fields), and middle temporal visual area (MT+).</p>
 <span>    <span class="op">)</span></span>
 <span>  <span class="op">)</span></span>
 <span></span>
+<span><span class="va">dan_scale</span> <span class="op">&lt;-</span> <span class="fu">scale_color_brewer</span><span class="op">(</span><span class="st">"DAN"</span>, palette <span class="op">=</span> <span class="st">"Dark2"</span>, limits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"MT+"</span>, <span class="st">"PPC"</span>, <span class="st">"Premotor"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">abspe_gg</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ggbrain.html">ggbrain</a></span><span class="op">(</span>bg_color <span class="op">=</span> <span class="st">"gray90"</span>, text_color <span class="op">=</span> <span class="st">"black"</span>, </span>
 <span>                    base_size <span class="op">=</span> <span class="fl">16</span>, title <span class="op">=</span> <span class="st">"Absolute reward prediction error\n(feedback phase)"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">pe_underlay</span>, overlay <span class="op">=</span> <span class="va">abspe_corrected</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
@@ -416,8 +417,8 @@ frontal eye fields), and middle temporal visual area (MT+).</p>
 <span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"overlay"</span>, unify_scales <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>             fill_scale <span class="op">=</span> <span class="fu">scale_fill_gradient2</span><span class="op">(</span><span class="st">"Group z"</span>, low <span class="op">=</span> <span class="st">"#20629C"</span>, mid <span class="op">=</span> <span class="st">"#F7F3E9"</span>,</span>
 <span>                                              high <span class="op">=</span> <span class="st">"#9D350B"</span>, limits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">14</span>, <span class="fl">14</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/geom_outline.html">geom_outline</a></span><span class="op">(</span>definition <span class="op">=</span> <span class="st">"atlas"</span>, mapping <span class="op">=</span> <span class="fu">aes</span><span class="op">(</span>color <span class="op">=</span> <span class="va">dan_group</span><span class="op">)</span>,</span>
-<span>               color_scale <span class="op">=</span> <span class="fu">scale_color_brewer</span><span class="op">(</span><span class="st">"DAN"</span>, palette <span class="op">=</span> <span class="st">"Dark2"</span><span class="op">)</span>, show_legend <span class="op">=</span> <span class="cn">TRUE</span>, size<span class="op">=</span><span class="fl">2</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/geom_outline.html">geom_outline</a></span><span class="op">(</span><span class="st">"atlas"</span>, <span class="fu">aes</span><span class="op">(</span>color <span class="op">=</span> <span class="va">dan_group</span><span class="op">)</span>,</span>
+<span>               color_scale <span class="op">=</span> <span class="va">dan_scale</span>, show_legend <span class="op">=</span> <span class="cn">TRUE</span>, size <span class="op">=</span> <span class="fl">2</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/annotate_coordinates.html">annotate_coordinates</a></span><span class="op">(</span>hjust <span class="op">=</span> <span class="fl">1</span>, color <span class="op">=</span> <span class="st">"black"</span>, x <span class="op">=</span> <span class="st">"right"</span>, y <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span></span>
 <span>  </span>
 <span><span class="fu"><a href="../reference/render.html">render</a></span><span class="op">(</span><span class="va">abspe_gg</span><span class="op">)</span> <span class="op">+</span> <span class="fu">plot_layout</span><span class="op">(</span>nrow <span class="op">=</span> <span class="fl">1</span>, ncol <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
@@ -707,17 +708,46 @@ visualization than the long labels.</p>
 </tr>
 </tbody>
 </table>
-<p>The outlines use the Dark2 palette for all three groups. Apply the
-same palette and group order to the label text across panels with
-patchwork’s <code>&amp;</code> operator. The outline legend already
-identifies the groups.</p>
+<p>Reuse the outline scale <code>dan_scale</code> for the text. Its
+explicit group order keeps colors aligned even when a group has no
+visible text. The outline legend already identifies the groups, so hide
+the label legend.</p>
 <div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ann</span> <span class="op">&lt;-</span> <span class="va">abspe_gg</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/geom_region_label.html">geom_region_label</a></span><span class="op">(</span><span class="st">"atlas"</span>, <span class="fu">aes</span><span class="op">(</span>label <span class="op">=</span> <span class="va">custom_label</span>, color <span class="op">=</span> <span class="va">dan_group</span><span class="op">)</span>, size <span class="op">=</span> <span class="fl">3</span>,</span>
-<span>                    show.legend <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/geom_region_label_repel.html">geom_region_label_repel</a></span><span class="op">(</span></span>
+<span>    <span class="st">"atlas"</span>, <span class="fu">aes</span><span class="op">(</span>label <span class="op">=</span> <span class="va">custom_label</span>, color <span class="op">=</span> <span class="va">dan_group</span><span class="op">)</span>,</span>
+<span>    color_scale <span class="op">=</span> <span class="va">dan_scale</span>, show_legend <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>    fill <span class="op">=</span> <span class="st">"white"</span>, size <span class="op">=</span> <span class="fl">3</span>, seed <span class="op">=</span> <span class="fl">42</span>, min.segment.length <span class="op">=</span> <span class="fl">0</span></span>
+<span>  <span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="../reference/render.html">render</a></span><span class="op">(</span><span class="va">ann</span><span class="op">)</span> <span class="op">&amp;</span> <span class="fu">scale_color_brewer</span><span class="op">(</span>palette <span class="op">=</span> <span class="st">"Dark2"</span>, limits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"MT+"</span>, <span class="st">"PPC"</span>, <span class="st">"Premotor"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">ann</span><span class="op">)</span></span></code></pre></div>
 <p><img src="ggbrain_labels_files/figure-html/unnamed-chunk-20-1.png" class="r-plt" alt="" width="672"></p>
+<div class="section level3">
+<h3 id="comparing-numeric-values-across-slices">Comparing numeric values across slices<a class="anchor" aria-label="anchor" href="#comparing-numeric-values-across-slices"></a>
+</h3>
+<p>Use a continuous color scale to show a parcel statistic in the text.
+Here the number identifies the parcel and its color shows the mean
+<em>z</em> statistic. A parcel with the same value gets the same color
+on every slice, even if one slice contains only positive values. Set
+explicit <code>limits</code> on the scale when you also want to compare
+separate figures.</p>
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">numeric_labels</span> <span class="op">&lt;-</span> <span class="va">roi_base</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/geom_region_label_repel.html">geom_region_label_repel</a></span><span class="op">(</span></span>
+<span>    <span class="st">"atlas"</span>, <span class="fu">aes</span><span class="op">(</span>label <span class="op">=</span> <span class="va">value</span>, color <span class="op">=</span> <span class="va">mean_z</span><span class="op">)</span>, min_px <span class="op">=</span> <span class="fl">60</span>,</span>
+<span>    fill <span class="op">=</span> <span class="st">"white"</span>, size <span class="op">=</span> <span class="fl">3</span>, seed <span class="op">=</span> <span class="fl">42</span>, min.segment.length <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>    color_scale <span class="op">=</span> <span class="fu">scale_color_gradient2</span><span class="op">(</span></span>
+<span>      <span class="st">"Mean z"</span>, low <span class="op">=</span> <span class="st">"#2166AC"</span>, mid <span class="op">=</span> <span class="st">"gray35"</span>, high <span class="op">=</span> <span class="st">"#B2182B"</span>, midpoint <span class="op">=</span> <span class="fl">0</span></span>
+<span>    <span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">numeric_labels</span><span class="op">)</span></span></code></pre></div>
+<p><img src="ggbrain_labels_files/figure-html/numeric_label_colors-1.png" class="r-plt" alt="" width="768"></p>
+<p>All four region geoms accept <code>color_scale</code> and
+<code>show_legend</code>. An explicit scale belongs to its layer. Layers
+without one share the default text scale. If your table already contains
+literal colors, use <code>aes(color = I(hex))</code> without a
+scale.</p>
+</div>
 <div class="section level3">
 <h3 id="when-a-label-hides-another-regions-leader-line">When a label hides another region’s leader line<a class="anchor" aria-label="anchor" href="#when-a-label-hides-another-regions-leader-line"></a>
 </h3>
@@ -728,7 +758,7 @@ IntraParietal ventral</strong> label. Setting
 <code>avoid_leader_lines = TRUE</code> lets ggbrain try nearby positions
 for labels that obscure a straight leader. The same option works with
 <code><a href="../reference/geom_region_text_repel.html">geom_region_text_repel()</a></code>.</p>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">parcel_labels</span> <span class="op">&lt;-</span> <span class="va">dan_labels</span> <span class="op">%&gt;%</span></span>
 <span>  <span class="fu">mutate</span><span class="op">(</span>label <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">gsub</a></span><span class="op">(</span><span class="st">"_"</span>, <span class="st">" "</span>, <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">sub</a></span><span class="op">(</span><span class="st">"^(L|R)_"</span>, <span class="st">""</span>, <span class="va">MNI_Glasser_HCP_v1.0</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>

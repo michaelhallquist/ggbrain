@@ -81,6 +81,18 @@ The dim1 and dim2 columns control where the labels will appear on the panel</p><
 <dd><p>A ggplot2 aesthetic mapping for label text and optional text color.</p></dd>
 
 
+    <dt><code>color_scale</code></dt>
+<dd><p>Optional ggplot2 color scale for this layer.</p></dd>
+
+
+    <dt><code>colour_scale</code></dt>
+<dd><p>Alternate spelling of <code>color_scale</code>.</p></dd>
+
+
+    <dt><code>show_legend</code></dt>
+<dd><p>Whether the layer contributes to the text color legend.</p></dd>
+
+
     <dt><code>mapped_colors</code></dt>
 <dd><p>Color values of visible labels, used to share scales across slices.</p></dd>
 
@@ -110,7 +122,10 @@ The dim1 and dim2 columns control where the labels will appear on the panel</p><
 <span>  mapping <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  min_px <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span>,</span>
-<span>  avoid_leader_lines <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  avoid_leader_lines <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  color_scale <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  show_legend <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  colour_scale <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h4>
@@ -135,6 +150,15 @@ The dim1 and dim2 columns control where the labels will appear on the panel</p><
 
       <dt><code>avoid_leader_lines</code></dt>
 <dd><p>Whether to check straight leader lines for obstruction when placing repelled labels.</p></dd>
+
+      <dt><code>color_scale</code></dt>
+<dd><p>A ggplot2 color scale for mapped text colors.</p></dd>
+
+      <dt><code>show_legend</code></dt>
+<dd><p>Whether to include mapped colors in the legend. Defaults to automatic.</p></dd>
+
+      <dt><code>colour_scale</code></dt>
+<dd><p>Alternate spelling of <code>color_scale</code>.</p></dd>
 
 
 </dl><p></p></div>
