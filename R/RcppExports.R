@@ -162,6 +162,10 @@ nn_impute <- function(in_mat, neighbors = 4L, radius = 8L, aggfun = "mean", igno
     .Call(`_ggbrain_nn_impute`, in_mat, neighbors, radius, aggfun, ignore_zeros)
 }
 
+slice_centroids_cpp <- function(slice, slice_index) {
+    .Call(`_ggbrain_slice_centroids_cpp`, slice, slice_index)
+}
+
 #' Sort Matrix by Column
 #' 
 #' @name sort_mat

@@ -144,6 +144,18 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// slice_centroids_cpp
+SEXP slice_centroids_cpp(SEXP slice, int slice_index);
+RcppExport SEXP _ggbrain_slice_centroids_cpp(SEXP sliceSEXP, SEXP slice_indexSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type slice(sliceSEXP);
+    Rcpp::traits::input_parameter< int >::type slice_index(slice_indexSEXP);
+    rcpp_result_gen = Rcpp::wrap(slice_centroids_cpp(slice, slice_index));
+    return rcpp_result_gen;
+END_RCPP
+}
 // sort_mat
 arma::mat sort_mat(arma::mat x, unsigned int col);
 RcppExport SEXP _ggbrain_sort_mat(SEXP xSEXP, SEXP colSEXP) {
@@ -168,6 +180,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_ggbrain_mat2df", (DL_FUNC) &_ggbrain_mat2df, 2},
     {"_ggbrain_nearest_pts", (DL_FUNC) &_ggbrain_nearest_pts, 6},
     {"_ggbrain_nn_impute", (DL_FUNC) &_ggbrain_nn_impute, 5},
+    {"_ggbrain_slice_centroids_cpp", (DL_FUNC) &_ggbrain_slice_centroids_cpp, 2},
     {"_ggbrain_sort_mat", (DL_FUNC) &_ggbrain_sort_mat, 2},
     {NULL, NULL, 0}
 };
