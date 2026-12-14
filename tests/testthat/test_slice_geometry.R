@@ -1,3 +1,41 @@
+test_that("slice lookup keeps the first input for each plane and voxel regardless of names", {
+  image <- ggbrain_images$new(list(map = RNifti::asNifti(array(1, c(4, 5, 6)))))
+  coords <- c(left = " i = 2", middle = "k=50%", left = "i=2", last = "j=2")
+  expected <- image$lookup_slices(unname(coords))
+  expect_identical(expected$coord_input, unname(coords[c(1, 2, 4)]))
+  expect_identical(expected$slice_index, 1:3)
+  expect_no_warning(actual <- image$lookup_slices(coords))
+  expect_identical(actual, expected)
+  names(coords) <- c("4", "3", "2", "1")
+  expect_identical(image$lookup_slices(coords), expected)
+
+  # Expansion of the slice specification must also ignore names used by c().
+  names(coords) <- c("recursive", "use.names", "third", "last")
+  p <- ggbrain(images = image) + slices(coords) + geom_brain("map")
+  p$render()
+  expect_identical(p$ggb_plot$slices$coord_input, expected$coord_input)
+})
+
+test_that("integerish slice selectors retrieve the same pixels and ranges as exact indices", {
+  vol <- array(rep(1:4, each = 12), c(3, 4, 4))
+  image <- ggbrain_images$new(list(map = RNifti::asNifti(vol)))
+  third <- 0.3 / 0.1
+  coords <- c("k=2.9999999999999996", "k=3")
+  sl <- image$get_slices(coords, make_square = FALSE)
+  expect_identical(sl$coord_input, coords[1])
+  expect_equal(sl$slice_matrix[[1]]$map, matrix(3, 3, 4))
+  expect_equal(image$get_slices_inplane("map", third, "axial"),
+               image$get_slices_inplane("map", 3, "axial"))
+  expect_error(image$lookup_slices("k=2.5"))
+
+  p <- ggbrain(images = image, slices = paste0("k=", 1:4)) + geom_brain("map")
+  expect_identical(p$get_slice_data("map", third), p$get_slice_data("map", 3))
+  slices <- p$ggb_plot$slices
+  expect_identical(slices$get_ranges(third), slices$get_ranges(3))
+  expect_identical(slices$get_column_range("map", slice_indices = third),
+                   slices$get_column_range("map", slice_indices = 3))
+})
+
 test_that("orientation labels follow increasing voxel indices on reversed axes", {
   volume <- RNifti::asNifti(array(1, c(4, 5, 6)))
   RNifti::sform(volume) <- structure(diag(c(-1, -1, -1, 1)), code = 2L)

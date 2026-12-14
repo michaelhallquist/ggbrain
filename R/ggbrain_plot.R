@@ -40,7 +40,9 @@ ggbrain_plot <- R6::R6Class(
             return(df_ss)
           }))
         } else {
-          checkmate::assert_integerish(adf$slice_index, lower=1L, upper=private$pvt_nslices)
+          adf$slice_index <- checkmate::assert_integerish(
+            adf$slice_index, lower = 1L, upper = private$pvt_nslices, coerce = TRUE
+          )
         }
 
         # fill in coord_label from slice data
@@ -337,11 +339,14 @@ ggbrain_plot <- R6::R6Class(
       }
 
       if (!is.null(slice_indices)) {
-        checkmate::assert_subset(slice_indices, seq_len(private$pvt_nslices))
+        slice_indices <- checkmate::assert_integerish(
+          slice_indices, lower = 1L, upper = private$pvt_nslices, any.missing = FALSE, coerce = TRUE
+        )
         slice_df <- slice_df %>%
           dplyr::filter(slice_index %in% !!slice_indices)
 
-        panel_settings <- panel_settings[slice_indices]
+        # Filtering preserves display order even when the requested indices are unsorted.
+        panel_settings <- panel_settings[slice_df$slice_index]
       }
 
       # get a list of the same length as the slice data that contains annotations for each slice
@@ -543,7 +548,8 @@ ggbrain_plot <- R6::R6Class(
                     color = params$color %||% pan_i$text_color,
                     offset = params$offset %||% 0,
                     show = params$show %||% "all",
-                    bg_color = pan_i$bg_color
+                    bg_color = pan_i$bg_color,
+                    plane = params$plane
                   ),
                   params$extra
                 )
@@ -552,7 +558,7 @@ ggbrain_plot <- R6::R6Class(
             }
             ann_list$orientation_params <- NULL
             if (ncol(ann_list) == 0L) ann_list <- ann_list[0, , drop = FALSE]
-            if (!is.null(ori_ann)) {
+            if (!is.null(ori_ann) && nrow(ori_ann) > 0L) {
               ann_list <- dplyr::bind_rows(ann_list, ori_ann)
             }
           }

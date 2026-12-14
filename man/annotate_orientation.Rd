@@ -4,7 +4,15 @@
 \alias{annotate_orientation}
 \title{Annotate orientation labels (L/R/A/P/S/I) on each panel using NIfTI header info}
 \usage{
-annotate_orientation(size = 3, color = NULL, offset = 0, show = "all", ...)
+annotate_orientation(
+  size = 3,
+  color = NULL,
+  offset = 0,
+  show = "all",
+  ...,
+  plane = NULL,
+  slice_index = NULL
+)
 }
 \arguments{
 \item{size}{Text size passed to ggplot2::annotate}
@@ -15,10 +23,22 @@ annotate_orientation(size = 3, color = NULL, offset = 0, show = "all", ...)
 Numeric values are in data units; percentage strings (e.g., "10\%") are interpreted relative to the panel width (left/right)
 or height (bottom/top).}
 
-\item{show}{Character vector of labels to display. Valid values are any of \code{c("A","P","I","S","L","R")}
-or \code{"All"} (default) to show all labels.}
+\item{show}{Character vector controlling which orientation labels to display (case-insensitive).
+Accepts anatomical directions \code{c("A", "P", "I", "S", "L", "R")}, panel-edge keywords
+\code{"horizontal"} (left/right edges of each panel: P/A on sagittal, L/R on axial and coronal)
+and \code{"vertical"} (bottom/top edges: I/S on sagittal and coronal, P/A on axial), or
+\code{"all"} (default) to show all four edges. Keywords and anatomical directions may be combined
+(e.g., \code{c("horizontal", "S")}).}
 
 \item{...}{Additional arguments passed to ggplot2::annotate (e.g., fontface)}
+
+\item{plane}{Optional character vector restricting orientation labels to specific anatomical planes:
+one or more of \code{"sagittal"}, \code{"coronal"}, \code{"axial"}, \code{"x"}, \code{"y"}, or \code{"z"}
+(case-insensitive). Default \code{NULL} applies to all planes.}
+
+\item{slice_index}{Optional integer vector of panel indices (1-based, in slice wrapping order) to
+restrict orientation labels to specific slices (e.g., \code{slice_index = 1} to label only the
+first slice of a montage). Default \code{NULL} applies to all slices.}
 }
 \value{
 a \code{ggb} object with action "add_annotations"
@@ -29,4 +49,25 @@ Annotate orientation labels (L/R/A/P/S/I) on each panel using NIfTI header info
 \details{
 Uses RNifti::orientation on the first image in the ggbrain object (cached in the slices object) to infer axis labels and places
 them along the edges of each panel. If orientation cannot be determined, no annotations are added.
+
+Multiple \code{annotate_orientation()} calls can be combined with \code{+} to apply different settings
+across planes or slices (for example, \code{annotate_orientation(plane = "sagittal", show = c("P", "A")) + annotate_orientation(plane = "axial", show = c("L", "R"))}).
+}
+\examples{
+t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
+
+# Mixed-plane plot: show horizontal edges (P/A on sagittal, L/R on axial)
+p <- ggbrain() +
+  images(c(underlay = t1)) +
+  slices(c("x = -35", "z = 40")) +
+  geom_brain("underlay") +
+  annotate_orientation(show = "horizontal")
+
+# Label only the first slice of a montage
+m <- ggbrain() +
+  images(c(underlay = t1)) +
+  slices(montage("axial", 4)) +
+  geom_brain("underlay") +
+  annotate_orientation(show = "horizontal", slice_index = 1)
+
 }
