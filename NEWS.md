@@ -1,5 +1,13 @@
 # ggbrain 1.0 (28Nov2026)
 
+* ggbrain now requires R 4.3.0 for operator dispatch and patchwork 1.3.0
+  for clearing individual figure labels with `NULL`.
+* Add `labs(title = ..., subtitle = ..., caption = ...)`, `ggtitle()`,
+  ggplot2 themes, `plot_layout()` and `plot_annotation()` directly to a
+  ggbrain specification. Shared themes apply to every slice and the figure.
+  Slice-specific `theme_custom` settings take precedence. Use `render()`
+  to work with individual panels or combine complete figures.
+
 * Complete ggbrain plots now display automatically and can be passed directly
   to `ggplot2::ggsave()`. Printing an incomplete plot lists missing components.
   Both `render(p)` and `p + render()` return a visible patchwork. Assign the
@@ -59,7 +67,7 @@
 * bugfix: preserve explicit, partial (`NA`), and functional `limits` as well as custom continuous and discrete `breaks` (including `scale_fill_lut(..., breaks = ...)`) across `geom_brain()`, `geom_outline()`, `scale_fill_bisided()`, and transformed or reversed scales under both `unify_scales = TRUE` and `unify_scales = FALSE`, while cloning scales per layer and draw so shared scale objects are never mutated.
 * bugfix: replace regex rewriting in `contrast_parser()` with AST traversal so parenthesized/scaled subsets (e.g., `2 * a[a > 0]`, `(a + 1)[a > 0]`), dotted image names, and string literals (including semicolons and image-name matches) parse accurately; support chained and overridden `define()` contrasts with transitive dependency updates, atomic rollback on errors, preserved categorical subset metadata, and consistent logical-mask handling across `case_when()`, `geom_brain()`, and `geom_outline()`.
 * bugfix: fix `geom_outline()` grouping so coarse mappings (e.g., `aes(outline = network)`) merge adjacent parcels instead of splitting per ROI, `aes(outline = factor(value))` preserves discrete values, missing (`NA`) group values are excluded rather than outlined as a phantom region, `blur_edge` retains fixed `alpha` across repeated renders.
-* bugfix: guard `+.ggb` (including `chooseOpsMethod.ggb` on R >= 4.3) so adding `ggplot2` or `patchwork` objects before `render()` raises an informative error instead of silently discarding the `ggbrain` specification, forward arguments in `+ render(...)`, propagate `ggbrain(base_size = ...)` to panels, keep empty outline or fixed-fill panels renderable, and draw to the active device in `plot.ggbrain_plot()`.
+* bugfix: guard `+.ggb` (including `chooseOpsMethod.ggb` on R >= 4.3) so adding unsupported `ggplot2` or `patchwork` objects before `render()` raises an informative error instead of silently discarding the `ggbrain` specification, forward arguments in `+ render(...)`, propagate `ggbrain(base_size = ...)` to panels, keep empty outline or fixed-fill panels renderable, and draw to the active device in `plot.ggbrain_plot()`.
 * bugfix: allow reading `trim_threads`, `fill_holes`, and `remove_specks` active bindings (including `trim_threads = 0`), apply `trim_threads` before `remove_specks` in `refine_image()`, fix `ggbrain_label$new()` defaults and British `colour` spelling on region labels, fix out-of-range annotation quantiles in `ggbrain_panel`, fix `winsorize_images()` on `NA`/negative values and `+.ggbrain_images` with empty objects, and handle empty, narrow, and constant ranges in `range_breaks()` and `integer_breaks()`.
 * bugfix: clone input matrices in `fill_from_edge()` and seed flood-filling along entire borders rather than only corners so exterior border indentations are not misclassified as interior holes; use C++11-compatible stack unpacking in `flood_fill()`; fix `integer_mode()` and `nn_impute()` for empty inputs, negative values with `demote_zeros`, and `ignore_zeros = FALSE`; and initialize unpopulated sparse cells to `NA` with index validation in `df2mat()`.
 * bugfix: fixed-color outlines of signed maps now trace both positive and negative regions.

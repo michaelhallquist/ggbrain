@@ -226,3 +226,159 @@ test_that("drawing restores the caller's viewport across branches and failed loo
   print(rendered, vp = "target")
   expect_null(grid::current.vpPath())
 })
+
+test_that("figure labels merge by field and leave slice titles alone", {
+  img <- RNifti::asNifti(array(1:8, c(2, 2, 2)))
+  base <- ggbrain(title = "Original", images = list(stat = img)) +
+    slices("k=1", title = "Inferior") + slices("k=2", title = "Superior")
+  styled <- base +
+    ggplot2::labs(title = "First", caption = "Source") +
+    patchwork::plot_annotation(subtitle = "Whole brain", title = "Second", tag_levels = "A") +
+    ggplot2::ggtitle("Final") + geom_brain("stat")
+  expect_s3_class(styled, "ggb")
+  expect_null(styled$ggb_plot$slices)
+  r <- render(styled)
+  a <- r$patches$annotation
+  expect_identical(a$title, "Final")
+  expect_identical(a$subtitle, "Whole brain")
+  expect_identical(a$caption, "Source")
+  expect_identical(a$tag_levels, "A")
+  expect_identical(r[[1]]$labels$title, "Inferior")
+  expect_identical(r[[2]]$labels$title, "Superior")
+
+  cleared <- render(styled + ggplot2::labs(title = NULL) + patchwork::plot_annotation(caption = NULL))
+  expect_null(cleared$patches$annotation$title)
+  expect_null(cleared$patches$annotation$caption)
+  expect_identical(cleared$patches$annotation$subtitle, "Whole brain")
+  expect_identical(render(styled)$patches$annotation$title, "Final")
+  expect_identical(render(base + geom_brain("stat"))$patches$annotation$title, "Original")
+  expect_null(base$ggb_plot$slices)
+  math <- render(styled + ggplot2::labs(title = quote(alpha + beta)))
+  expect_identical(math$patches$annotation$title, quote(alpha + beta))
+})
+
+test_that("shared themes apply in order beneath slice overrides and preserve native patchwork behavior", {
+  img <- RNifti::asNifti(array(1:8, c(2, 2, 2)))
+  p <- ggbrain(images = list(stat = img)) +
+    ggplot2::theme(legend.position = "top") + ggplot2::theme_minimal() +
+    slices("k=1", theme_custom = ggplot2::theme(plot.title = ggplot2::element_text(color = "red"))) +
+    geom_brain("stat") + slices("k=2") +
+    ggplot2::theme(legend.position = "bottom", plot.title = ggplot2::element_text(color = "blue")) +
+    patchwork::plot_annotation(theme = ggplot2::theme(plot.title = ggplot2::element_text(color = "green")))
+  r <- render(p)
+  expect_identical(r[[1]]$theme$plot.title$colour, "red")
+  expect_identical(r[[2]]$theme$plot.title$colour, "blue")
+  expect_identical(r$patches$annotation$theme$plot.title$colour, "green")
+  expect_identical(r$patches$annotation$theme$legend.position, "bottom")
+  for (i in 1:2) {
+    expect_identical(r[[i]]$theme$legend.position, "bottom")
+    expect_s3_class(r[[i]]$theme$panel.background, "element_blank")
+  }
+  last <- r + ggplot2::theme(legend.position = "left") + ggplot2::labs(title = "Last")
+  expect_identical(last[[1]]$theme$legend.position, "bottom")
+  expect_identical(last[[2]]$theme$legend.position, "left")
+  expect_identical(last[[2]]$labels$title, "Last")
+  expect_null(last$patches$annotation$title)
+  expect_null(resolve_patchwork_bg(render(p + ggplot2::theme_void())))
+})
+
+test_that("layouts combine in order and explicit guide overrides last for one rendering", {
+  p <- rendering_fixture()
+  expect_identical(render(p)$patches$layout$guides, "collect")
+  settings <- ggbrain() + patchwork::plot_layout(ncol = 2, guides = "keep") +
+    patchwork::plot_layout(ncol = 1, byrow = FALSE) + ggplot2::labs(title = "Stacked")
+  styled <- p + settings
+  expect_null(styled$ggb_plot$slices)
+  expect_false(is.null(p$ggb_plot$slices))
+  r <- render(styled)
+  expect_equal(r$patches$layout$ncol, 1)
+  expect_false(r$patches$layout$byrow)
+  expect_identical(r$patches$layout$guides, "keep")
+  expect_identical(r$patches$annotation$title, "Stacked")
+  expect_identical(render(styled, guides = "auto")$patches$layout$guides, "auto")
+  expect_identical((styled + render(guides = "collect"))$patches$layout$guides, "collect")
+  expect_identical(styled$plot()$patches$layout$guides, "keep")
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  gt <- patchwork::patchworkGrob(r)$layout
+  expect_gt(gt$t[gt$name == "background-2"], gt$t[gt$name == "background-1"])
+  reversed <- render(p + patchwork::plot_layout(design = "BA"))
+  gt <- patchwork::patchworkGrob(reversed)$layout
+  expect_gt(gt$l[gt$name == "background-1"], gt$l[gt$name == "background-2"])
+})
+
+test_that("printing and saving retain figure annotations, tags and a shared bottom legend", {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  p <- rendering_fixture() + ggplot2::labs(title = "Full montage", caption = "Data source") +
+    ggplot2::theme(legend.position = "bottom") + patchwork::plot_layout(ncol = 2) +
+    patchwork::plot_annotation(tag_levels = "A", tag_prefix = "Slice ") +
+    annotate_coordinates()
+  print(p)
+  r <- ggplot2::last_plot()
+  expect_identical(r$patches$annotation$title, "Full montage")
+  gt <- patchwork::patchworkGrob(r)$layout
+  expect_equal(sum(gt$name == "guide-box"), 1L)
+  expect_gt(gt$t[gt$name == "guide-box"], gt$b[gt$name == "panel-area"])
+  grid::grid.draw(p)
+  expect_identical(ggplot2::last_plot()$patches$annotation$caption, "Data source")
+  for (obj in list(p, render(p))) {
+    path <- tempfile(fileext = ".pdf")
+    ggplot2::ggsave(path, plot = obj, width = 6, height = 4, compress = FALSE, useKerning = FALSE)
+    contents <- readBin(path, "raw", file.size(path))
+    for (label in c("Full montage", "Data source", "Slice A", "Slice B")) {
+      expect_length(grepRaw(label, contents, fixed = TRUE), 1L)
+    }
+    unlink(path)
+  }
+})
+
+test_that("complete themes resolve inherited figure backgrounds while blank and transparent themes skip them", {
+  p <- rendering_fixture()
+  for (th in list(ggplot2::theme_bw(), ggplot2::theme_gray(),
+                  ggplot2::theme_classic(), ggplot2::theme_dark())) {
+    expect_identical(resolve_patchwork_bg(render(p + th)), "white")
+  }
+  expect_identical(
+    resolve_patchwork_bg(render(p + patchwork::plot_annotation(theme = ggplot2::theme_bw()))),
+    "white"
+  )
+  expect_identical(
+    resolve_patchwork_bg(render(p + ggplot2::theme_bw() + ggplot2::theme(rect = ggplot2::element_rect(fill = "ivory")))),
+    "ivory"
+  )
+  for (th in list(ggplot2::theme_void(),
+                  ggplot2::theme(plot.background = ggplot2::element_blank()),
+                  ggplot2::theme(plot.background = ggplot2::element_rect(fill = NA)),
+                  ggplot2::theme(plot.background = ggplot2::element_rect(fill = "transparent")))) {
+    expect_null(resolve_patchwork_bg(render(p + th)))
+  }
+
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  grid::grid.newpage()
+  grid::grid.draw(p + ggplot2::theme_bw())
+  drawn <- grid::grid.ls(print = FALSE)$name
+  expect_identical(grid::grid.get(drawn[1])$gp$fill, "white")
+})
+
+test_that("figure text inherits base_size and centers subtitles while remaining overridable", {
+  img <- RNifti::asNifti(array(1:8, c(2, 2, 2)))
+  p <- ggbrain(images = list(stat = img), base_size = 20) +
+    slices("k=1") + geom_brain("stat") +
+    ggplot2::labs(title = "Main", subtitle = "Sub", caption = "Cap")
+  r <- render(p)
+  ann <- r$patches$annotation$theme
+  expect_equal(ann$text$size, 20)
+  expect_equal(ann$plot.title$size, 28)
+  expect_equal(ann$plot.title$hjust, 0.5)
+  expect_equal(ann$plot.subtitle$hjust, 0.5)
+
+  resolved <- ggplot2::theme_get() + ann
+  expect_equal(ggplot2::calc_element("plot.subtitle", resolved)$size, 20)
+  expect_equal(ggplot2::calc_element("plot.caption", resolved)$size, 16)
+
+  custom <- render(p + ggplot2::theme(plot.subtitle = ggplot2::element_text(hjust = 0, size = 12)))
+  expect_equal(custom$patches$annotation$theme$plot.subtitle$hjust, 0)
+  expect_equal(custom$patches$annotation$theme$plot.subtitle$size, 12)
+})

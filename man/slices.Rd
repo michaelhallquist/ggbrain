@@ -39,7 +39,8 @@ greater than zero, a border of this size and with color \code{border_color} will
 
 \item{ylab}{The label to place on y axis. Default is NULL.}
 
-\item{theme_custom}{Any custom theme() settings to be added to the panels.}
+\item{theme_custom}{A \code{\link[ggplot2:theme]{ggplot2::theme()}} for these panels. Its settings take
+precedence over shared themes added to the \code{\link[=ggbrain]{ggbrain()}} specification.}
 
 \item{clip}{Controls whether panel drawing is clipped to the panel box (\code{"off"} or \code{"on"}).
 Default is \code{NULL}, which uses the panel default (\code{"off"}). Set \code{clip = "on"} to

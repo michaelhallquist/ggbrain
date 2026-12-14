@@ -13,7 +13,7 @@ Description: A 'ggplot2'-consistent approach to generating 2D displays of volume
   inheriting from 'ggplot', allowing for any standard modifications of display aesthetics supported by 'ggplot2'.
 URL: https://michaelhallquist.github.io/ggbrain/
 BugReports: https://github.com/michaelhallquist/ggbrain/issues
-Depends: R (>= 3.5.0)
+Depends: R (>= 4.3.0)
 Imports:
     Matrix,
     checkmate,
@@ -24,7 +24,7 @@ Imports:
     ggrepel,
     glue,
     imager,
-    patchwork,
+    patchwork (>= 1.3.0),
     rlang,
     tibble,
     tidyr,

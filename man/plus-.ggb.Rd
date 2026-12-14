@@ -2,22 +2,19 @@
 % Please edit documentation in R/ggb.R
 \name{+.ggb}
 \alias{+.ggb}
-\title{addition operator for ggb object to support ggplot-like syntax}
+\title{Add layers and figure settings to a ggbrain specification}
 \usage{
 \method{+}{ggb}(o1, o2)
 }
 \arguments{
-\item{o1}{the first object inheriting the ggb class}
+\item{o1}{A ggbrain specification.}
 
-\item{o2}{the second object inheriting the ggb class}
+\item{o2}{A ggbrain component, a ggplot2 theme, figure labels, a patchwork
+layout or a patchwork annotation. See \code{\link[=ggbrain]{ggbrain()}} for precedence and examples.}
 }
 \value{
-a modified version of the o1 object with o2 added to it
+A new specification, or a patchwork when adding \code{\link[=render]{render()}}.
 }
 \description{
-addition operator for ggb object to support ggplot-like syntax
-}
-\details{
-Note that the addition operator always clones the underlying o1 object
-rather than modifying it in place
+Add layers and figure settings to a ggbrain specification
 }

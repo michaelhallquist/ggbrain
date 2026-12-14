@@ -4,6 +4,8 @@ ggbrain draws slices of NIfTI brain images with ggplot2. Layer statistical maps 
 
 ## Installation
 
+The development version requires R 4.3.0 or later and patchwork 1.3.0 or later.
+
 ```r
 install.packages("ggbrain")
 ```
@@ -33,7 +35,19 @@ ggplot2::ggsave("brain-montage.png", plot = brain, width = 8, height = 4, dpi = 
 
 ![Three axial slices with a signed prediction-error overlay and MNI slice coordinates.](man/figures/README-montage.png)
 
-Typing `brain` at the console or in a notebook displays the figure. Inside a loop or function, use `print(brain)`. To customize the montage with patchwork, use `figure <- render(brain)` and then, for example, `figure + patchwork::plot_annotation(title = "Signed prediction error")`.
+Typing `brain` at the console or in a notebook displays the figure. Inside a loop or function, use `print(brain)`. Add figure settings directly to the plot, then keep working with the result.
+
+```r
+styled <- brain +
+  ggplot2::labs(title = "Signed prediction error", subtitle = "Axial slices") +
+  ggplot2::theme(legend.position = "bottom") +
+  patchwork::plot_layout(ncol = 3) +
+  patchwork::plot_annotation(tag_levels = "A")
+
+ggplot2::ggsave("brain.pdf", plot = styled, width = 8, height = 4)
+```
+
+`labs()` labels the whole figure. Use `slices(title = ...)` to name individual panels. Shared themes apply to all slices, with `slices(theme_custom = ...)` taking precedence. Use `render(styled)` to edit individual ggplots or combine figures with patchwork.
 
 The signed and absolute prediction-error maps share a 2.3 mm grid. Pair them with the anatomy and atlas whose filenames end in `_pe_grid.nii.gz`. The separate 2 mm anatomy and atlas still work together. See the [data notes](inst/extdata/prediction-error-maps.txt) for the source and preparation details.
 

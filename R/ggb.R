@@ -312,9 +312,9 @@ ggb <- R6::R6Class(
 
     #' @description Compile a plot into a patchwork of ggplot2 panels. The original
     #'   specification remains available for further ggbrain additions.
-    #' @param guides Passes through to patchwork::plot_layout to control how legends are combined across plots. The default
-    #'   is "collect", which collects legends within a given nesting level (removes duplicates).
-    render = function(guides = "collect") {
+    #' @param guides Optional legend override for this rendering. Defaults to the
+    #'   setting in [patchwork::plot_layout()] or `"collect"` if unspecified.
+    render = function(guides = NULL) {
       if (is.null(self$ggb_layers) || length(self$ggb_layers) == 0L) {
         warning("No brain layers added to this object yet. Use + geom_brain() or + geom_outline() to add.")
         return(NULL)
@@ -449,13 +449,11 @@ ggb <- R6::R6Class(
     },
 
     #' @description plot this ggb object -- just an alias for render
-    #' @param guides Passes through to patchwork::plot_layout to control how legends are combined across plots. The default
-    #'   is "collect", which collects legends within a given nesting level (removes duplicates).
+    #' @param guides Optional legend override for this rendering. Defaults to the
+    #'   setting in [patchwork::plot_layout()] or `"collect"` if unspecified.
     #' @details requires that required elements are in place already.
-    plot = function(guides="collect") {
-      # returns a ggbrain_plot object
-      obj <- self$render(guides)
-      return(obj)
+    plot = function(guides = NULL) {
+      self$render(guides)
     }
   )
 )
@@ -475,8 +473,9 @@ missing_plot_components <- function(x) {
 #'
 #' A complete ggbrain specification displays automatically at the console and
 #' in notebook chunks. Use `print(x)` inside loops and functions. Printing an
-#' incomplete specification lists the missing components. Use [render()] to
-#' obtain a patchwork object for further styling.
+#' incomplete specification lists the missing components. Add figure labels,
+#' themes and layouts directly to the specification, or use [render()] to
+#' edit individual panels or combine figures with patchwork.
 #'
 #' [ggplot2::ggsave()] accepts the specification directly as its `plot` argument.
 #' When you omit `plot`, it saves [ggplot2::last_plot()]. Both rendering and
@@ -567,12 +566,25 @@ plot.ggbrain_patchwork <- function(x, newpage = is.null(vp), vp = NULL, ...) {
 }
 
 resolve_patchwork_bg <- function(x) {
-  ann_bg <- x$patches$annotation$theme$plot.background
-  bg_el <- if (!is.null(ann_bg)) ann_bg else x$theme$plot.background
+  ann_theme <- x$patches$annotation$theme
+  if (is.null(ann_theme)) return(NULL)
+  # Resolve inheritance so complete themes that inherit plot.background$fill
+  # from rect (such as theme_bw()) still paint the figure background, while
+  # blank or transparent themes (such as theme_void()) skip it.
+  bg_el <- ggplot2::calc_element("plot.background", ann_theme)
   if (is.null(bg_el) || inherits(bg_el, "element_blank")) return(NULL)
   bg <- bg_el$fill
-  if (is.null(bg) || !length(bg) || is.na(bg[1L]) || !nzchar(bg[1L])) return(NULL)
-  bg[1L]
+  if (is.null(bg) || !length(bg)) return(NULL)
+  if (is.atomic(bg)) {
+    if (is.na(bg[1L]) || (is.character(bg) && !nzchar(bg[1L]))) return(NULL)
+    bg <- bg[1L]
+    transparent <- tryCatch(
+      grDevices::col2rgb(bg, alpha = TRUE)[4L, 1L] == 0L,
+      error = function(e) FALSE
+    )
+    if (isTRUE(transparent)) return(NULL)
+  }
+  bg
 }
 
 # Keep page management separate from drawing. Fixed-aspect panels can leave
@@ -602,31 +614,54 @@ grid.draw.ggbrain_patchwork <- function(x, recording = TRUE) {
 }
 
 # Prefer the ggb addition method when a ggplot2 operand also implements +.
-#' @rawNamespace if (getRversion() >= "4.3.0") S3method(chooseOpsMethod,ggb,chooseOpsMethod_ggb)
-chooseOpsMethod_ggb <- function(x, y, mx, my, cl, reverse) {
+#' @exportS3Method chooseOpsMethod ggb
+chooseOpsMethod.ggb <- function(x, y, mx, my, cl, reverse) {
   identical(mx, `+.ggb`)
 }
 
-#' addition operator for ggb object to support ggplot-like syntax
-#' @param o1 the first object inheriting the ggb class
-#' @param o2 the second object inheriting the ggb class
-#' @return a modified version of the o1 object with o2 added to it
-#' @details Note that the addition operator always clones the underlying o1 object
-#'   rather than modifying it in place
+# Normalize both ggplot2 3.x labels and the S7 labels introduced in 4.0.
+# Preserve omitted fields and explicit NULLs so patchwork can merge in order.
+figure_component <- function(x) {
+  if (inherits(x, c("labels", "ggplot2::labels"))) {
+    unsupported <- setdiff(names(x), c("title", "subtitle", "caption"))
+    if (length(unsupported)) {
+      stop(
+        "Unsupported labs() fields: ", paste(unsupported, collapse = ", "), ". ",
+        "Use title, subtitle or caption for the figure, slices(xlab = ..., ylab = ...) ",
+        "for axes, and layer scales for legend titles. Call render() first to edit individual panels.",
+        call. = FALSE
+      )
+    }
+    return(do.call(patchwork::plot_annotation, as.list(x), quote = TRUE))
+  }
+  if (inherits(x, c("theme", "plot_annotation", "plot_layout"))) return(x)
+  stop(
+    "Cannot add an object of class '", paste(class(x), collapse = "/"),
+    "' to a ggbrain object. Call render() first to edit individual panels.",
+    call. = FALSE
+  )
+}
+
+#' Add layers and figure settings to a ggbrain specification
+#' @param o1 A ggbrain specification.
+#' @param o2 A ggbrain component, a ggplot2 theme, figure labels, a patchwork
+#'   layout or a patchwork annotation. See [ggbrain()] for precedence and examples.
+#' @return A new specification, or a patchwork when adding [render()].
 #' @export
 `+.ggb` <- function(o1, o2) {
-  if (!inherits(o1, "ggb") || !inherits(o2, "ggb")) {
-    bad_obj <- if (inherits(o1, "ggb")) o2 else o1
-    stop(glue::glue(
-      "Cannot add an object of class '{paste(class(bad_obj), collapse = \"/\")}' to a ggbrain (ggb) object. ",
-      "Call render() first before adding ggplot2 or patchwork elements."
-    ))
+  if (!inherits(o1, "ggb") || identical(o1$action, "render")) {
+    stop("Start with a ggbrain specification on the left of +.", call. = FALSE)
   }
 
   actions <- c()
-  if (is.null(o2$action)) {
-    # nothing to do
-    # actually, combine o2 with o1 to the extent possible
+  if (!inherits(o2, "ggb")) {
+    components <- list(figure_component(o2))
+  } else {
+    components <- o2$ggb_plot$components
+    actions <- o2$action
+  }
+  if (inherits(o2, "ggb") && is.null(actions)) {
+    # Combine a reusable specification with the left-hand plot.
     if (!is.null(o2$ggb_slices)) actions <- c(actions, "add_slices")
     if (!is.null(o2$ggb_cluster_stats)) actions <- c(actions, "add_cluster_stats")
     if (!is.null(o2$ggb_contrasts)) actions <- c(actions, "add_contrasts")
@@ -636,11 +671,9 @@ chooseOpsMethod_ggb <- function(x, y, mx, my, cl, reverse) {
     if (!is.null(o2$ggb_annotations)) actions <- c(actions, "add_annotations")
     if (!is.null(o2$ggb_region_labels)) actions <- c(actions, "add_region_labels")
     if (!is.null(o2$ggb_target_resolution)) actions <- c(actions, "set_target_resolution")
-  } else {
-    # single action in an add step
-    actions <- o2$action
   }
 
+  if (length(components)) actions <- c(actions, "add_components")
   if (is.null(actions)) return(o1) #nothing to do
 
   oc <- o1$clone(deep = TRUE)
@@ -673,6 +706,8 @@ chooseOpsMethod_ggb <- function(x, y, mx, my, cl, reverse) {
       oc$add_region_labels(o2$ggb_region_labels)
     } else if (aa == "set_target_resolution") {
       oc$ggb_target_resolution <- o2$ggb_target_resolution
+    } else if (aa == "add_components") {
+      oc$ggb_plot$components <- c(oc$ggb_plot$components, components)
     } else if (aa == "render") {
       # transform in to patchwork object, forwarding any arguments passed to render(...)
       render_args <- o2$ggb_render_args %||% list()

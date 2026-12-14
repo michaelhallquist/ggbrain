@@ -10,6 +10,13 @@ a \code{ggbrain_plot} R6 class containing fields related to a ggbrain plot objec
 Note that this class is exported only for power users and rarely needs to be called directly
 in typical use of the package. Instead, look at \code{ggbrain()}.
 }
+\section{Public fields}{
+  \if{html}{\out{<div class="r6-fields">}}
+  \describe{
+    \item{\code{components}}{Ordered themes, figure annotations and layout settings.}
+  }
+  \if{html}{\out{</div>}}
+}
 \section{Active bindings}{
   \if{html}{\out{<div class="r6-active-bindings">}}
   \describe{
@@ -150,14 +157,14 @@ a character string is passed, then those layers will be plotted with default sca
   return a plot of all panels as a patchwork object
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{ggbrain_plot$plot(guides = "collect", ...)}
+    \preformatted{ggbrain_plot$plot(guides = NULL, ...)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{guides}}{Passes through to patchwork::plot_layout to control how legends are combined across plots. The default
-is "collect", which collects legends within a given nesting level (removes duplicates).}
+      \item{\code{guides}}{Override \code{\link[patchwork:plot_layout]{patchwork::plot_layout()}} for this rendering.
+The default collects duplicate legends unless the layout says otherwise.}
       \item{\code{...}}{additional arguments. Not used currently}
     }
     \if{html}{\out{</div>}}

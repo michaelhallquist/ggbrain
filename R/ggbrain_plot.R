@@ -228,6 +228,9 @@ ggbrain_plot <- R6::R6Class(
     }
   ),
   public=list(
+    #' @field components Ordered themes, figure annotations and layout settings.
+    components = list(),
+
     #' @description instantiate a new instance of a ggbrain_plot object
     #' @param title overall plot title
     #' @param bg_color background color of plot
@@ -452,6 +455,7 @@ ggbrain_plot <- R6::R6Class(
       theme_sizes <- unique(base_sizes)
       base_themes <- lapply(theme_sizes, ggplot2::theme_void)
       theme_indices <- match(base_sizes, theme_sizes)
+      shared_themes <- Filter(function(x) inherits(x, "theme"), self$components)
 
       # Resolve the region mappings once on each slice. All panels in a montage
       # use the same color for a given category or numeric value.
@@ -565,6 +569,7 @@ ggbrain_plot <- R6::R6Class(
           border_size = pan_i$border_size,
           xlab = pan_i$xlab,
           ylab = pan_i$ylab,
+          shared_themes = shared_themes,
           theme_custom = pan_i$theme_custom,
           annotations = if (length(annotations)) annotations else NULL,
           region_labels = labels_by_slice[[i]],
@@ -579,24 +584,32 @@ ggbrain_plot <- R6::R6Class(
       return(self)
     },
     #' @description return a plot of all panels as a patchwork object
-    #' @param guides Passes through to patchwork::plot_layout to control how legends are combined across plots. The default
-    #'   is "collect", which collects legends within a given nesting level (removes duplicates).
-    #' @param ... additional arguments. Not used currently   
-    plot = function(guides = "collect", ...) {
-      checkmate::assert_string(guides)
-      checkmate::assert_subset(guides, c("collect", "keep", "auto"))
+    #' @param guides Override [patchwork::plot_layout()] for this rendering.
+    #'   The default collects duplicate legends unless the layout says otherwise.
+    #' @param ... additional arguments. Not used currently
+    plot = function(guides = NULL, ...) {
+      checkmate::assert_choice(guides, c("collect", "keep", "auto"), null.ok = TRUE)
 
-      # extract ggplot objects from panels and plot with patchwork wrap_plots
       pp <- patchwork::wrap_plots(lapply(private$pvt_ggbrain_panels, function(x) x$gg)) +
-        patchwork::plot_layout(guides=guides) +
+        patchwork::plot_layout(guides = "collect") +
         patchwork::plot_annotation(
           title = private$pvt_title,
           theme = theme(
             plot.background = ggplot2::element_rect(fill = private$pvt_bg_color, color = NA),
-            plot.title = ggplot2::element_text(hjust = 0.5, vjust = 0, size = 1.4*private$pvt_base_size, color = private$pvt_text_color)
+            text = ggplot2::element_text(color = private$pvt_text_color, size = private$pvt_base_size),
+            plot.title = ggplot2::element_text(hjust = 0.5, vjust = 0, size = 1.4 * private$pvt_base_size),
+            plot.subtitle = ggplot2::element_text(hjust = 0.5)
           )
         )
-      
+
+      # Panels already have shared themes beneath their slice-specific overrides.
+      # Replay the same themes on the figure only, alongside layouts and labels.
+      for (component in self$components) {
+        if (inherits(component, "theme")) component <- patchwork::plot_annotation(theme = component)
+        pp <- pp + component
+      }
+      if (!is.null(guides)) pp <- pp + patchwork::plot_layout(guides = guides)
+
       class(pp) <- c("ggbrain_patchwork", class(pp)) # add ggbrain_patchwork class so that S3 plot method properly captures these objects
       ggplot2::set_last_plot(pp)
       return(invisible(pp))

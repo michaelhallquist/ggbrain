@@ -9,8 +9,9 @@ render(x, ...)
 \arguments{
 \item{x}{A ggbrain specification. Omit \code{x} to use \code{+ render()}.}
 
-\item{...}{Arguments passed to the render method. Use \code{guides = "collect"}
-(the default), \code{"keep"}, or \code{"auto"} as in \code{\link[patchwork:plot_layout]{patchwork::plot_layout()}}.}
+\item{...}{Set \code{guides} to \code{"collect"}, \code{"keep"} or \code{"auto"} to override
+\code{\link[patchwork:plot_layout]{patchwork::plot_layout()}} for this rendering only. With neither option
+set, duplicate legends are collected.}
 }
 \value{
 A visible \code{ggbrain_patchwork} object when given a plot, or a
@@ -22,9 +23,10 @@ one ggplot per slice. Assign the result to use it later without displaying
 it. The original specification stays available for more ggbrain layers.
 }
 \details{
-Use \code{\link[patchwork:plot_annotation]{patchwork::plot_annotation()}} for an overall title. In a rendered
-patchwork, \verb{& theme(...)} styles every panel and \code{+ theme(...)} styles
-only the last panel. To display or save a plot without modifying it, use
+Add figure labels, themes, layouts and annotations directly to \code{\link[=ggbrain]{ggbrain()}}.
+After rendering, \code{+ labs(title = ...)} and \code{+ theme(...)} affect only the
+last panel. Use \code{\link[patchwork:plot_annotation]{patchwork::plot_annotation()}} for a figure title and
+\verb{& theme(...)} to style all panels. To display or save the specification, use
 \code{print(p)} or \code{ggplot2::ggsave("brain.pdf", plot = p)} directly.
 }
 \examples{
@@ -35,7 +37,6 @@ brain <- ggbrain() +
   geom_brain("underlay")
 
 figure <- render(brain)
-figure + patchwork::plot_annotation(title = "Anatomy")
-panels <- brain + render(guides = "keep")
-panels & ggplot2::theme(legend.position = "bottom")
+figure[[1]] + ggplot2::labs(title = "Left hemisphere")
+brain + render(guides = "keep")
 }

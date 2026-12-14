@@ -32,8 +32,9 @@ returns the rendered patchwork invisibly, or \code{NULL} if there are no layers.
 \description{
 A complete ggbrain specification displays automatically at the console and
 in notebook chunks. Use \code{print(x)} inside loops and functions. Printing an
-incomplete specification lists the missing components. Use \code{\link[=render]{render()}} to
-obtain a patchwork object for further styling.
+incomplete specification lists the missing components. Add figure labels,
+themes and layouts directly to the specification, or use \code{\link[=render]{render()}} to
+edit individual panels or combine figures with patchwork.
 }
 \details{
 \code{\link[ggplot2:ggsave]{ggplot2::ggsave()}} accepts the specification directly as its \code{plot} argument.
