@@ -51,7 +51,15 @@
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">annotate_orientation</span><span class="op">(</span>size <span class="op">=</span> <span class="fl">3</span>, color <span class="op">=</span> <span class="cn">NULL</span>, offset <span class="op">=</span> <span class="fl">0</span>, show <span class="op">=</span> <span class="st">"all"</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">annotate_orientation</span><span class="op">(</span></span>
+<span>  size <span class="op">=</span> <span class="fl">3</span>,</span>
+<span>  color <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  offset <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  show <span class="op">=</span> <span class="st">"all"</span>,</span>
+<span>  <span class="va">...</span>,</span>
+<span>  plane <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  slice_index <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -73,12 +81,28 @@ or height (bottom/top).</p></dd>
 
 
 <dt id="arg-show">show<a class="anchor" aria-label="anchor" href="#arg-show"></a></dt>
-<dd><p>Character vector of labels to display. Valid values are any of <code>c("A","P","I","S","L","R")</code>
-or <code>"All"</code> (default) to show all labels.</p></dd>
+<dd><p>Character vector controlling which orientation labels to display (case-insensitive).
+Accepts anatomical directions <code>c("A", "P", "I", "S", "L", "R")</code>, panel-edge keywords
+<code>"horizontal"</code> (left/right edges of each panel: P/A on sagittal, L/R on axial and coronal)
+and <code>"vertical"</code> (bottom/top edges: I/S on sagittal and coronal, P/A on axial), or
+<code>"all"</code> (default) to show all four edges. Keywords and anatomical directions may be combined
+(e.g., <code>c("horizontal", "S")</code>).</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Additional arguments passed to ggplot2::annotate (e.g., fontface)</p></dd>
+
+
+<dt id="arg-plane">plane<a class="anchor" aria-label="anchor" href="#arg-plane"></a></dt>
+<dd><p>Optional character vector restricting orientation labels to specific anatomical planes:
+one or more of <code>"sagittal"</code>, <code>"coronal"</code>, <code>"axial"</code>, <code>"x"</code>, <code>"y"</code>, or <code>"z"</code>
+(case-insensitive). Default <code>NULL</code> applies to all planes.</p></dd>
+
+
+<dt id="arg-slice-index">slice_index<a class="anchor" aria-label="anchor" href="#arg-slice-index"></a></dt>
+<dd><p>Optional integer vector of panel indices (1-based, in slice wrapping order) to
+restrict orientation labels to specific slices (e.g., <code>slice_index = 1</code> to label only the
+first slice of a montage). Default <code>NULL</code> applies to all slices.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -89,8 +113,30 @@ or <code>"All"</code> (default) to show all labels.</p></dd>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Uses RNifti::orientation on the first image in the ggbrain object (cached in the slices object) to infer axis labels and places
 them along the edges of each panel. If orientation cannot be determined, no annotations are added.</p>
+<p>Multiple <code>annotate_orientation()</code> calls can be combined with <code>+</code> to apply different settings
+across planes or slices (for example, <code>annotate_orientation(plane = "sagittal", show = c("P", "A")) + annotate_orientation(plane = "axial", show = c("L", "R"))</code>).</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">t1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"mni_template_2009c_2mm.nii.gz"</span>, package <span class="op">=</span> <span class="st">"ggbrain"</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Mixed-plane plot: show horizontal edges (P/A on sagittal, L/R on axial)</span></span></span>
+<span class="r-in"><span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu"><a href="ggbrain.html">ggbrain</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">t1</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="slices.html">slices</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"x = -35"</span>, <span class="st">"z = 40"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"underlay"</span><span class="op">)</span> <span class="op">+</span></span></span>
+<span class="r-in"><span>  <span class="fu">annotate_orientation</span><span class="op">(</span>show <span class="op">=</span> <span class="st">"horizontal"</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Label only the first slice of a montage</span></span></span>
+<span class="r-in"><span><span class="va">m</span> <span class="op">&lt;-</span> <span class="fu"><a href="ggbrain.html">ggbrain</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">t1</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="slices.html">slices</a></span><span class="op">(</span><span class="fu"><a href="montage.html">montage</a></span><span class="op">(</span><span class="st">"axial"</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"underlay"</span><span class="op">)</span> <span class="op">+</span></span></span>
+<span class="r-in"><span>  <span class="fu">annotate_orientation</span><span class="op">(</span>show <span class="op">=</span> <span class="st">"horizontal"</span>, slice_index <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 
