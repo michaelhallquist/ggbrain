@@ -708,9 +708,8 @@ annotate_coordinates <- function(x="right", y="bottom", ..., placement = c("pane
 #'   geom_brain("underlay")
 #'
 #' figure <- render(brain)
-#' figure + patchwork::plot_annotation(title = "Anatomy")
-#' panels <- brain + render(guides = "keep")
-#' panels & ggplot2::theme(legend.position = "bottom")
+#' figure[[1]] + ggplot2::labs(title = "Left hemisphere")
+#' brain + render(guides = "keep")
 #' @export
 render <- function(x, ...) {
   if (missing(x)) {

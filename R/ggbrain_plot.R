@@ -596,8 +596,9 @@ ggbrain_plot <- R6::R6Class(
           title = private$pvt_title,
           theme = theme(
             plot.background = ggplot2::element_rect(fill = private$pvt_bg_color, color = NA),
-            text = ggplot2::element_text(color = private$pvt_text_color),
-            plot.title = ggplot2::element_text(hjust = 0.5, vjust = 0, size = 1.4 * private$pvt_base_size)
+            text = ggplot2::element_text(color = private$pvt_text_color, size = private$pvt_base_size),
+            plot.title = ggplot2::element_text(hjust = 0.5, vjust = 0, size = 1.4 * private$pvt_base_size),
+            plot.subtitle = ggplot2::element_text(hjust = 0.5)
           )
         )
 

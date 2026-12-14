@@ -332,3 +332,53 @@ test_that("printing and saving retain figure annotations, tags and a shared bott
     unlink(path)
   }
 })
+
+test_that("complete themes resolve inherited figure backgrounds while blank and transparent themes skip them", {
+  p <- rendering_fixture()
+  for (th in list(ggplot2::theme_bw(), ggplot2::theme_gray(),
+                  ggplot2::theme_classic(), ggplot2::theme_dark())) {
+    expect_identical(resolve_patchwork_bg(render(p + th)), "white")
+  }
+  expect_identical(
+    resolve_patchwork_bg(render(p + patchwork::plot_annotation(theme = ggplot2::theme_bw()))),
+    "white"
+  )
+  expect_identical(
+    resolve_patchwork_bg(render(p + ggplot2::theme_bw() + ggplot2::theme(rect = ggplot2::element_rect(fill = "ivory")))),
+    "ivory"
+  )
+  for (th in list(ggplot2::theme_void(),
+                  ggplot2::theme(plot.background = ggplot2::element_blank()),
+                  ggplot2::theme(plot.background = ggplot2::element_rect(fill = NA)),
+                  ggplot2::theme(plot.background = ggplot2::element_rect(fill = "transparent")))) {
+    expect_null(resolve_patchwork_bg(render(p + th)))
+  }
+
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  grid::grid.newpage()
+  grid::grid.draw(p + ggplot2::theme_bw())
+  drawn <- grid::grid.ls(print = FALSE)$name
+  expect_identical(grid::grid.get(drawn[1])$gp$fill, "white")
+})
+
+test_that("figure text inherits base_size and centers subtitles while remaining overridable", {
+  img <- RNifti::asNifti(array(1:8, c(2, 2, 2)))
+  p <- ggbrain(images = list(stat = img), base_size = 20) +
+    slices("k=1") + geom_brain("stat") +
+    ggplot2::labs(title = "Main", subtitle = "Sub", caption = "Cap")
+  r <- render(p)
+  ann <- r$patches$annotation$theme
+  expect_equal(ann$text$size, 20)
+  expect_equal(ann$plot.title$size, 28)
+  expect_equal(ann$plot.title$hjust, 0.5)
+  expect_equal(ann$plot.subtitle$hjust, 0.5)
+
+  resolved <- ggplot2::theme_get() + ann
+  expect_equal(ggplot2::calc_element("plot.subtitle", resolved)$size, 20)
+  expect_equal(ggplot2::calc_element("plot.caption", resolved)$size, 16)
+
+  custom <- render(p + ggplot2::theme(plot.subtitle = ggplot2::element_text(hjust = 0, size = 12)))
+  expect_equal(custom$patches$annotation$theme$plot.subtitle$hjust, 0)
+  expect_equal(custom$patches$annotation$theme$plot.subtitle$size, 12)
+})

@@ -91,8 +91,7 @@ gg_obj <- ggbrain() +
   slices(c("z = 30", "z=40")) +
   geom_brain(definition = "underlay") +
   geom_brain("atlas[atlas < 20]", aes(fill = factor(value)), name = "Parcel number",
-             fill_scale = scale_fill_hue()) +
-  render()
+             fill_scale = scale_fill_hue())
 
 plot(gg_obj)
 ```
@@ -147,8 +146,7 @@ How about we use the labels from the Eickhoff-Zilles macro labels from N27?
 ```{r fig.height=3, fig.width=6}
 gg_obj <- gg_base +
   geom_brain("atlas[atlas < 20]", aes(fill = CA_ML_18_MNI), name = "Eickhoff-Zilles Label",
-             fill_scale = scale_fill_hue()) +
-  render()
+             fill_scale = scale_fill_hue())
 
 plot(gg_obj)
 ```

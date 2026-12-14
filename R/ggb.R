@@ -473,8 +473,9 @@ missing_plot_components <- function(x) {
 #'
 #' A complete ggbrain specification displays automatically at the console and
 #' in notebook chunks. Use `print(x)` inside loops and functions. Printing an
-#' incomplete specification lists the missing components. Use [render()] to
-#' obtain a patchwork object for further styling.
+#' incomplete specification lists the missing components. Add figure labels,
+#' themes and layouts directly to the specification, or use [render()] to
+#' edit individual panels or combine figures with patchwork.
 #'
 #' [ggplot2::ggsave()] accepts the specification directly as its `plot` argument.
 #' When you omit `plot`, it saves [ggplot2::last_plot()]. Both rendering and
@@ -565,13 +566,25 @@ plot.ggbrain_patchwork <- function(x, newpage = is.null(vp), vp = NULL, ...) {
 }
 
 resolve_patchwork_bg <- function(x) {
-  # A complete theme can omit plot.background entirely (theme_void in
-  # ggplot2 3.5). Never borrow the last panel's color for the figure.
-  bg_el <- x$patches$annotation$theme$plot.background
+  ann_theme <- x$patches$annotation$theme
+  if (is.null(ann_theme)) return(NULL)
+  # Resolve inheritance so complete themes that inherit plot.background$fill
+  # from rect (such as theme_bw()) still paint the figure background, while
+  # blank or transparent themes (such as theme_void()) skip it.
+  bg_el <- ggplot2::calc_element("plot.background", ann_theme)
   if (is.null(bg_el) || inherits(bg_el, "element_blank")) return(NULL)
   bg <- bg_el$fill
-  if (is.null(bg) || !length(bg) || is.na(bg[1L]) || !nzchar(bg[1L])) return(NULL)
-  bg[1L]
+  if (is.null(bg) || !length(bg)) return(NULL)
+  if (is.atomic(bg)) {
+    if (is.na(bg[1L]) || (is.character(bg) && !nzchar(bg[1L]))) return(NULL)
+    bg <- bg[1L]
+    transparent <- tryCatch(
+      grDevices::col2rgb(bg, alpha = TRUE)[4L, 1L] == 0L,
+      error = function(e) FALSE
+    )
+    if (isTRUE(transparent)) return(NULL)
+  }
+  bg
 }
 
 # Keep page management separate from drawing. Fixed-aspect panels can leave
