@@ -144,3 +144,33 @@ test_that("annotate_orientation() supports slice_index targeting and validates i
   expect_error(annotate_orientation(slice_index = "1"))
   expect_error(annotate_orientation(slice_index = NA))
 })
+
+test_that("named slices keep orientation and panel settings on the resolved plane", {
+  underlay <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
+  p <- ggbrain() + images(c(underlay = underlay)) +
+    slices(c("2" = "x=0"), title = "Sagittal") +
+    slices(c("1" = "z=0"), title = "Axial") +
+    geom_brain("underlay", show_legend = FALSE) +
+    annotate_orientation(plane = "axial", show = "horizontal")
+
+  pw <- render(p)
+  expect_identical(pw[[1L]]$labels$title, "Sagittal")
+  expect_identical(pw[[2L]]$labels$title, "Axial")
+  expect_equal(nrow(orientation_text_data(pw[[1L]])), 0L)
+  expect_setequal(orientation_text_data(pw[[2L]])$label, c("L", "R"))
+})
+
+test_that("orientation rounds calculated indices before removing duplicates", {
+  underlay <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
+  p <- ggbrain() + images(c(underlay = underlay)) +
+    slices(montage("axial", 3)) +
+    geom_brain("underlay", show_legend = FALSE)
+
+  # The first value is just below 3 in floating-point arithmetic.
+  third <- 0.3 / 0.1
+  pw <- render(p + annotate_orientation(show = "horizontal", slice_index = c(third, 3)) +
+    annotate_coordinates(slice_index = third, placement = "caption"))
+  expect_equal(nrow(orientation_text_data(pw[[2L]])), 0L)
+  expect_equal(nrow(orientation_text_data(pw[[3L]])), 2L)
+  expect_match(pw[[3L]]$labels$caption, "^z = ")
+})

@@ -50,8 +50,10 @@ annotate_orientation <- function(size = 3, color = NULL, offset = 0, show = "all
   show <- normalize_orientation_show(show)
   plane <- normalize_orientation_plane(plane)
   if (!is.null(slice_index)) {
-    checkmate::assert_integerish(slice_index, lower = 1L, min.len = 1L, any.missing = FALSE)
-    slice_index <- unique(as.integer(slice_index))
+    # Round within integerish tolerance before deduplicating panel indices.
+    slice_index <- unique(checkmate::assert_integerish(
+      slice_index, lower = 1L, min.len = 1L, any.missing = FALSE, coerce = TRUE
+    ))
   }
   params <- list(
     size = size,
@@ -100,15 +102,9 @@ orientation_annotations_for_slice <- function(panel_index, slices_obj, size = 3,
   ori <- slices_obj$get_orientation_labels()
   if (is.null(ori)) return(NULL)
 
-  axis <- substr(tolower(trimws(slices_obj$coord_input[[panel_index]])), 1L, 1L)
-  slice_plane <- switch(
-    axis,
-    x = , i = "sagittal",
-    y = , j = "coronal",
-    z = , k = "axial",
-    NA_character_
-  )
-  if (is.na(slice_plane)) return(NULL)
+  # Use the same resolved plane as voxel extraction and crosshairs.
+  slice_plane <- slices_obj$slice_grid[[panel_index]]$plane
+  if (is.null(slice_plane) || is.na(slice_plane)) return(NULL)
 
   plane <- normalize_orientation_plane(plane)
   if (!is.null(plane) && !slice_plane %in% plane) return(NULL)

@@ -426,7 +426,7 @@ ggb <- R6::R6Class(
 
       # Subset by slice index if requested
       if (!is.null(slice_index)) {
-        checkmate::assert_integerish(slice_index, lower = 1, upper = length(slice_data))
+        slice_index <- checkmate::assert_integerish(slice_index, lower = 1, upper = length(slice_data), coerce = TRUE)
         slice_data <- slice_data[slice_index]
       }
 

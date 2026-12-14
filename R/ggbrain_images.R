@@ -1160,7 +1160,7 @@ ggbrain_images <- R6::R6Class(
         stop(glue::glue("The img input to $get_slice() must be one of: {paste(private$pvt_img_names, collapse=', ')}"))
       }
 
-      checkmate::assert_integerish(slice_numbers, lower = 1)
+      slice_numbers <- checkmate::assert_integerish(slice_numbers, lower = 1, coerce = TRUE)
       checkmate::assert_subset(plane, c("sagittal", "coronal", "axial"))
       #return named list of slices for the images requested
       sapply(imgs, function(iname) {
@@ -1275,7 +1275,7 @@ ggbrain_images <- R6::R6Class(
           } else if (coord == "voxel") { #ijk
             coords <- switch(plane, sagittal = slc_range_full$i, coronal = slc_range_full$j, axial = slc_range_full$k)
             checkmate::assert_integerish(number, lower=min(coords), upper=max(coords), len=1L)
-            slc_num <- number
+            slc_num <- round(number)
           }
         }
 
@@ -1289,17 +1289,13 @@ ggbrain_images <- R6::R6Class(
         }
 
         slc_coords <- round(slc_coords, 1) # for display
-        df <- data.frame(coord_label = paste(axis_label, "=", slc_coords), plane = plane, slice_number = slc_num)
-
-        return(df)
+        # Keep each input with its resolved voxel. Vector names need not be positions.
+        data.frame(coord_input = coord_str, coord_label = paste(axis_label, "=", slc_coords),
+                   plane = plane, slice_number = slc_num)
       }
 
       slice_df <- lapply(slices, get_slice_num) %>%
-        bind_rows(.id = "input_index") %>%
-        mutate(
-          input_index = as.integer(input_index),
-          coord_input = slices[input_index]
-        ) %>%
+        bind_rows() %>%
         distinct(plane, slice_number, .keep_all = TRUE) %>% # remove duplicate slice positions
         tibble::remove_rownames() %>% # unneeded labels
         mutate(slice_index = seq_len(n())) %>%
