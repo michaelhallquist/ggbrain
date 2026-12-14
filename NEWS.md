@@ -1,5 +1,10 @@
 # ggbrain 1.0 (28Nov2026)
 
+* Arrange complete figures with `a | b` or `a / b`, including ordinary ggplots
+  on either side. Each montage keeps its titles, tags, slices and legends.
+  Style the combined figure with `+` and share a theme with `&`. Print, save
+  or render the composition directly.
+
 * `annotate_crosshairs(stat = ..., n = ...)` now accepts `n` to restrict crosshairs
   to the `n` largest clusters (matching `cluster_slices()` and `cluster_table()`),
   and `slices()` now accepts `subtitle` alongside `title` for per-panel subtitles.

@@ -47,11 +47,31 @@ styled <- brain +
 ggplot2::ggsave("brain.pdf", plot = styled, width = 8, height = 4)
 ```
 
-`labs()` labels the whole figure. Use `slices(title = ...)` to name individual panels. Shared themes apply to all slices, with `slices(theme_custom = ...)` taking precedence. Use `render(styled)` to edit individual ggplots or combine figures with patchwork.
+`labs()` labels the whole figure. Use `slices(title = ...)` to name individual panels. Shared themes apply to all slices, with `slices(theme_custom = ...)` taking precedence. Use `render(styled)` to edit individual ggplots.
 
 The signed and absolute prediction-error maps share a 2.3 mm grid. Pair them with the anatomy and atlas whose filenames end in `_pe_grid.nii.gz`. The separate 2 mm anatomy and atlas still work together. See the [data notes](inst/extdata/prediction-error-maps.txt) for the source and preparation details.
 
 Supply images on the same voxel grid. ggbrain checks their dimensions, voxel sizes, and voxel-to-world transforms. For a 4D NIfTI file, select a single 1-based volume with `images(c(activation = path), volumes = 3)`.
+
+## Compare complete figures
+
+Use `|` for side-by-side views and `/` to stack figures. Each montage keeps its slice arrangement, title and legends. A regular ggplot can go on either side.
+
+```r
+anatomical <- ggbrain(base_size = 11) +
+  images(c(underlay = anatomy)) +
+  slices(c("z = 0", "z = 20", "z = 40")) +
+  geom_brain("underlay") +
+  ggplot2::labs(title = "Anatomy")
+
+comparison <- (anatomical / styled) +
+  ggplot2::labs(title = "Anatomy and activation") +
+  patchwork::plot_annotation(tag_levels = "I")
+
+ggplot2::ggsave("comparison.pdf", plot = comparison, width = 9, height = 8)
+```
+
+Add layers to the individual plots before arranging them. Use `comparison + ggplot2::theme(...)` to style the outer figure and `comparison & ggplot2::theme(...)` to apply a theme throughout.
 
 ## Use the same clusters for a figure and table
 

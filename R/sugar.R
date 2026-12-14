@@ -5,7 +5,7 @@
 #' Combine images, slices, and layers with `+`. A complete plot displays
 #' automatically at the console. Use `print(p)` in a loop or function, and
 #' save with `ggplot2::ggsave("brain.pdf", plot = p)`. See [the plot methods][plot.ggb] for
-#' drawing behavior and [render()] for patchwork composition.
+#' drawing behavior and [figure composition][ggbrain_composition] for arranging plots.
 #'
 #' @section Styling a figure:
 #' Add any of the following with `+` before or after the brain layers. Each
@@ -26,8 +26,9 @@
 #' * [patchwork::plot_layout()] arranges the selected slices. Legends are
 #'   collected by default. Set `guides = "keep"` to keep them separate.
 #'
-#' Use [render()] to access individual ggplots or combine figures with
-#' patchwork operators. After rendering, patchwork's own addition rules apply.
+#' Arrange complete figures with `a | b` or `a / b`. See
+#' [figure composition][ggbrain_composition]. Use [render()] to access the
+#' individual ggplots. After rendering, patchwork's own addition rules apply.
 #' @param images a character vector or existing ggbrain_images object defining which
 #'   images should be included in this plot
 #' @param slices a set of slices to be added to the plot
@@ -687,20 +688,24 @@ annotate_coordinates <- function(x="right", y="bottom", ..., placement = c("pane
 
 #' Render a ggbrain plot for use with ggplot2 and patchwork
 #'
-#' Both `render(p)` and `p + render()` return a visible patchwork containing
-#' one ggplot per slice. Assign the result to use it later without displaying
-#' it. The original specification stays available for more ggbrain layers.
+#' Both `render(p)` and `p + render()` return a visible patchwork. A single
+#' specification produces one ggplot per slice. In a [composition][ggbrain_composition],
+#' each complete montage occupies one position with its own annotations and
+#' legends. To edit individual slices, render the original specification.
+#' Assign the result to use it later without displaying it.
 #'
 #' Add figure labels, themes, layouts and annotations directly to [ggbrain()].
-#' After rendering, `+ labs(title = ...)` and `+ theme(...)` affect only the
-#' last panel. Use [patchwork::plot_annotation()] for a figure title and
-#' `& theme(...)` to style all panels. To display or save the specification, use
+#' After rendering a single montage, `+ labs(title = ...)` and `+ theme(...)`
+#' affect only the last panel. Use [patchwork::plot_annotation()] for a figure
+#' title. Apply shared themes to a composition with `&` before rendering,
+#' while its individual plots are still accessible. To display or save it, use
 #' `print(p)` or `ggplot2::ggsave("brain.pdf", plot = p)` directly.
 #'
-#' @param x A ggbrain specification. Omit `x` to use `+ render()`.
+#' @param x A ggbrain specification or composition. Omit `x` to use `+ render()`.
 #' @param ... Set `guides` to `"collect"`, `"keep"` or `"auto"` to override
-#'   [patchwork::plot_layout()] for this rendering only. With neither option
-#'   set, duplicate legends are collected.
+#'   [patchwork::plot_layout()] for this rendering only. By default each montage
+#'   collects its duplicate legends. On a composition this option controls
+#'   the outer layout and leaves each montage's internal legends intact.
 #' @return A visible `ggbrain_patchwork` object when given a plot, or a
 #'   component for a ggbrain addition chain when `x` is omitted.
 #' @examples
@@ -713,6 +718,7 @@ annotate_coordinates <- function(x="right", y="bottom", ..., placement = c("pane
 #' figure <- render(brain)
 #' figure[[1]] + ggplot2::labs(title = "Left hemisphere")
 #' brain + render(guides = "keep")
+#' @order 1
 #' @export
 render <- function(x, ...) {
   if (missing(x)) {
@@ -720,7 +726,9 @@ render <- function(x, ...) {
     ret$ggb_render_args <- list(...)
     ret
   } else {
-    if (!inherits(x, "ggb")) stop("Must pass a ggbrain object to render")
+    if (!inherits(x, c("ggb", "ggbrain_composition"))) {
+      stop("Must pass a ggbrain specification or composition to render()", call. = FALSE)
+    }
     UseMethod("render") # pass to S3
   }
 }
