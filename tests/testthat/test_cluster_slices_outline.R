@@ -54,6 +54,59 @@ test_that("slice_to_outline preserves group key columns", {
   expect_true(all(na.omit(res$.ggbrain_colour) == "netA"))
 })
 
+test_that("sparse outlines preserve coordinates and mapped columns when groups disappear", {
+  mask <- matrix(NA_real_, 5, 7)
+  mask[2:4, 3:5] <- 1
+  mask[1, 1] <- 2
+  df <- mat2df(mask)
+  layer <- ggbrain_layer_outline$new(
+    definition = "atlas", alpha = 0.25,
+    mapping = ggplot2::aes(group = value, colour = factor(value))
+  )
+  trace_outline <- layer$.__enclos_env__$private$slice_to_outline
+
+  edges <- trace_outline(df, blur_sigma = NULL)
+  expect_identical(edges$dim1, c(2, 3, 4, 2, 4, 2, 3, 4, 1))
+  expect_identical(edges$dim2, c(3, 3, 3, 4, 4, 5, 5, 5, 1))
+  expect_identical(edges$.ggbrain_group, c(rep(1, 8), 2))
+  expect_identical(edges$alpha, I(rep(0.25, 9)))
+
+  eroded <- trace_outline(df, blur_sigma = NULL, dil_ero = -1L)
+  expect_equal(eroded$dim1, 3)
+  expect_equal(eroded$dim2, 4)
+  expect_identical(eroded$.ggbrain_colour, factor("1", levels = c("1", "2")))
+
+  layer$alpha <- 0
+  empty <- trace_outline(df, blur_sigma = 0.8)
+  expect_identical(nrow(empty), 0L)
+  expect_identical(names(empty), names(edges))
+  expect_identical(levels(empty$.ggbrain_colour), levels(edges$.ggbrain_colour))
+})
+
+test_that("outline blurring applies its cutoff before scaling opacity", {
+  mask <- matrix(NA_real_, 9, 11)
+  mask[5, 6] <- 1
+  df <- mat2df(mask)
+  layer <- ggbrain_layer_outline$new(definition = "region", colour = "red")
+  trace_outline <- layer$.__enclos_env__$private$slice_to_outline
+  full <- trace_outline(df, blur_sigma = 0.8)
+  expect_true(any(full$value < 1))
+  expect_true(all(full$value >= 0.05))
+
+  layer$alpha <- 0.01
+  faint <- trace_outline(df, blur_sigma = 0.8)
+  expect_identical(faint$dim1, full$dim1)
+  expect_identical(faint$dim2, full$dim2)
+  expect_equal(faint$value, full$value * 0.01)
+  expect_identical(faint$alpha, I(faint$value))
+
+  layer$alpha <- 1e-6
+  boundary <- trace_outline(df, blur_sigma = 0.8)
+  expect_equal(boundary$dim1, 5)
+  expect_equal(boundary$dim2, 6)
+  expect_equal(boundary$value, 1e-6)
+})
+
 test_that("outline layer errors when requested grouping column is missing", {
   layer <- ggbrain_layer_outline$new(
     definition = "test_outline",

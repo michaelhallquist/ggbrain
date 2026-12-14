@@ -99,6 +99,7 @@ ggbrain_layer_outline <- R6::R6Class(
         df_split <- split(df, df$.ggbrain_group, drop = TRUE)
       }
 
+      base_alpha <- private$pvt_alpha %||% 1
       df_melt <- dplyr::bind_rows(lapply(df_split, function(dd) {
         if (!is.null(mapping$colour)) {
           stroke <- unique(dd$.ggbrain_colour)
@@ -135,22 +136,23 @@ ggbrain_layer_outline <- R6::R6Class(
           res <- imager::as.cimg(b) # just convert boundary into 1/0 image
         }
 
-        # scale antialiasing of outline by base alpha transparency requested
-        base_alpha <- ifelse(is.null(private$pvt_alpha), 1, private$pvt_alpha)
-
-        # need to protect value in AsIs I() notation to get simple alpha mapping in ggplot2
-        # https://www.andrea-rau.com/post/alpha-transparency-in-ggplot2/
-        # isoblur generates some tiny values! If alpha is less than 5%, treat it as NA/empty
-        ret_raw <- mat2df(as.matrix(res)[rows, cols, drop = FALSE])
-        mask_val <- ifelse(ret_raw$value < .05, 0, ret_raw$value) * base_alpha
-        zvals <- mask_val < 1e-6
-        ret <- data.frame(dim1 = ret_raw$dim1, dim2 = ret_raw$dim2, alpha = I(mask_val))
-
-        ret$value <- mask_val
-        if (!is.null(mapping$colour)) ret$.ggbrain_colour <- stroke
-        if (!is.null(groups)) ret$.ggbrain_group <- dd$.ggbrain_group[1L]
-
-        ret[!zvals, , drop = FALSE]
+        # Apply the blur cutoff before scaling opacity. Only visible pixels
+        # need coordinates and group metadata in the output data frame.
+        mask <- as.matrix(res)[rows, cols, drop = FALSE]
+        pixels <- which(mask >= 0.05)
+        alpha <- mask[pixels] * base_alpha
+        visible <- alpha >= 1e-6
+        coords <- arrayInd(pixels[visible], dim(mask))
+        alpha <- alpha[visible]
+        ret <- data.frame(
+          dim1 = as.numeric(coords[, 1L]),
+          dim2 = as.numeric(coords[, 2L]),
+          alpha = I(alpha),
+          value = alpha
+        )
+        if (!is.null(mapping$colour)) ret$.ggbrain_colour <- rep(stroke, nrow(ret))
+        if (!is.null(groups)) ret$.ggbrain_group <- rep(dd$.ggbrain_group[1L], nrow(ret))
+        ret
       }))
 
       # handle alpha layering -- convert to an alpha mapping internally for antialiasing without erasing pvt_alpha
