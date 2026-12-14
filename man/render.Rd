@@ -2,44 +2,40 @@
 % Please edit documentation in R/sugar.R
 \name{render}
 \alias{render}
-\title{Function to convert \code{ggb} object to ggplot/patchwork object}
+\title{Render a ggbrain plot for use with ggplot2 and patchwork}
 \usage{
 render(x, ...)
 }
 \arguments{
-\item{x}{optional. A \code{ggb} object to be rendered into a \verb{ggbrain_patchwork object}.}
+\item{x}{A ggbrain specification. Omit \code{x} to use \code{+ render()}.}
 
-\item{...}{additional arguments passed to the $render method of \code{x}.}
+\item{...}{Arguments passed to the render method. Use \code{guides = "collect"}
+(the default), \code{"keep"}, or \code{"auto"} as in \code{\link[patchwork:plot_layout]{patchwork::plot_layout()}}.}
 }
 \value{
-a \code{ggbrain_patchwork} object of the rendered ggbrain plot
+A visible \code{ggbrain_patchwork} object when given a plot, or a
+component for a ggbrain addition chain when \code{x} is omitted.
 }
 \description{
-Function to convert \code{ggb} object to ggplot/patchwork object
+Both \code{render(p)} and \code{p + render()} return a visible patchwork containing
+one ggplot per slice. Assign the result to use it later without displaying
+it. The original specification stays available for more ggbrain layers.
 }
 \details{
-If no \code{x} argument is passed in, this function can be used in a ggbrain addition chain to render a plot
-to a ggplot-friendly object before additional ggplot or patchwork calls are added such as \code{theme()}.
-
-Or if \code{x} is passed in as an argument, return the rendered plot as a \code{ggbrain_patchwork} object.
+Use \code{\link[patchwork:plot_annotation]{patchwork::plot_annotation()}} for an overall title. In a rendered
+patchwork, \verb{& theme(...)} styles every panel and \code{+ theme(...)} styles
+only the last panel. To display or save a plot without modifying it, use
+\code{print(p)} or \code{ggplot2::ggsave("brain.pdf", plot = p)} directly.
 }
 \examples{
-  t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
-  
-  # version where render is added to the object in a ggplot-style chain
-  gg_obj <- ggbrain() +
-    images(c(underlay = t1)) + 
-    slices(c("x = 25\%", "x = 75\%")) +
-    geom_brain("underlay") + 
-    render() + # convert to ggplot-friendly object
-    ggplot2::theme(text=ggplot2::element_text(family="Serif"))
-    
- # version where a ggbrain object is created in one step, then rendered in another
- brain_obj <- ggbrain() +
-    images(c(underlay = t1)) + 
-    slices(c("x = 25\%", "x = 75\%")) +
-    geom_brain("underlay")
-    
- gg_obj <- render(brain_obj) + patchwork::plot_annotation(title="Overall title")
- 
+t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
+brain <- ggbrain() +
+  images(c(underlay = t1)) +
+  slices(c("x = 25\%", "x = 75\%")) +
+  geom_brain("underlay")
+
+figure <- render(brain)
+figure + patchwork::plot_annotation(title = "Anatomy")
+panels <- brain + render(guides = "keep")
+panels & ggplot2::theme(legend.position = "bottom")
 }

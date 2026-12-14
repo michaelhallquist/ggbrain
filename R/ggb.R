@@ -310,9 +310,8 @@ ggb <- R6::R6Class(
       self$ggb_region_labels <- c(self$ggb_region_labels, labels)
     },
 
-    #' @description this method converts the ggb object into a compiled ggplot2 object that can then be passed to other
-    #'   functions from cowplot, ggplot2, and patchwork. Once the object is rendered, it no longer retains the underlying ggb
-    #'   fields that contain the elemental data.
+    #' @description Compile a plot into a patchwork of ggplot2 panels. The original
+    #'   specification remains available for further ggbrain additions.
     #' @param guides Passes through to patchwork::plot_layout to control how legends are combined across plots. The default
     #'   is "collect", which collects legends within a given nesting level (removes duplicates).
     render = function(guides = "collect") {
@@ -457,30 +456,71 @@ ggb <- R6::R6Class(
   )
 )
 
-#' S3 method to allow for plot(x) syntax with ggbrain (ggb) objects
-#' 
-#' @param x the \code{ggb} object to be plotted
-#' @param ... additional arguments passed to the plot method
-#' @details
-#'   This will plot the ggbrain object to the current graphics device
-#' @return The rendered ggbrain_patchwork object, invisibly, or NULL when there are no layers.
-#' @export
-plot.ggb <- function(x, ...) {
-  p <- x$plot(...) # convert to ggbrain_patchwork object
-  if (!is.null(p)) plot(p, ...) # pass through to ggbrain_patchwork plotting function (that handles background color)
-  invisible(p) # return the ggbrain_patchwork object, for further modification -- matches ggplot2 approach
+# Both complete plots and individual components have class ggb. Check only
+# structural requirements here so errors in complete plots still reach users.
+missing_plot_components <- function(x) {
+  images <- x$ggb_images
+  c(
+    if (is.null(images) || !length(images$get_image_names())) "images()",
+    if (!length(x$ggb_slices) && !length(images$slices)) "slices()",
+    if (!length(x$ggb_layers)) "geom_brain() or geom_outline()"
+  )
 }
 
-#' S3 method to allow for render(x) syntax with ggbrain (ggb) objects
+#' Display or save a ggbrain plot
+#'
+#' A complete ggbrain specification displays automatically at the console and
+#' in notebook chunks. Use `print(x)` inside loops and functions. Printing an
+#' incomplete specification lists the missing components. Use [render()] to
+#' obtain a patchwork object for further styling.
+#'
+#' [ggplot2::ggsave()] accepts the specification directly as its `plot` argument.
+#' [grid::grid.draw()] draws inside the current viewport without starting a page.
+#' @rdname plot.ggb
+#' @param x A plot specification created with [ggbrain()].
+#' @param ... Arguments passed to [render()], such as `guides = "keep"`.
+#' @return `print()` returns the original specification invisibly. `plot()`
+#'   returns the rendered patchwork invisibly, or `NULL` if there are no layers.
+#'   `grid.draw()` returns invisibly.
+#' @export
+plot.ggb <- function(x, ...) {
+  p <- x$plot(...)
+  if (!is.null(p)) plot(p)
+  invisible(p)
+}
+
+#' @rdname plot.ggb
+#' @export
+print.ggb <- function(x, ...) {
+  needed <- missing_plot_components(x)
+  if (length(needed)) {
+    cat("<ggbrain> Add ", paste(needed, collapse = ", "), " to draw this plot.\n", sep = "")
+  } else {
+    plot(x, ...)
+  }
+  invisible(x)
+}
+
+#' @rdname plot.ggb
+#' @param recording Whether grid should record the drawing on its display list.
+#' @importFrom grid grid.draw
+#' @export
+grid.draw.ggb <- function(x, recording = TRUE) {
+  needed <- missing_plot_components(x)
+  if (length(needed)) {
+    stop("Cannot draw an incomplete ggbrain plot. Add ", paste(needed, collapse = ", "), ".", call. = FALSE)
+  }
+  draw_ggbrain_patchwork(x$render(), recording)
+}
+
+#' Render a ggbrain specification as a patchwork
 #' 
 #' @param x the \code{ggb} object to be rendered to a \code{ggbrain_patchwork} object
 #' @param ... additional arguments passed to the render method
-#' @return the ggbrain_patchwork object that can be handed off to patchwork and ggplot2
-#'   functions.
+#' @return A visible `ggbrain_patchwork` object. See [render()] for examples.
 #' @export
 render.ggb <- function(x, ...) {
-  p <- x$render(...)
-  invisible(p)
+  x$render(...)
 }
 
 #' S3 method to allow for plot() syntax with rendered ggbrain patchwork objects
@@ -488,15 +528,22 @@ render.ggb <- function(x, ...) {
 #' @param x the \code{ggbrain_patchwork} object to be plotted
 #' @param ... additional arguments. Not currently used
 #' @return \code{patchworkGrob} object, invisibly
-#' @importFrom grid grid.newpage grid.rect grid.draw gpar
+#' @importFrom grid grid.newpage rectGrob gpar
 #' @importFrom patchwork patchworkGrob
 #' @export
 plot.ggbrain_patchwork <- function(x, ...) {
   grid.newpage()
-  grid.rect(gp = gpar(fill = x$theme$plot.background$fill, col = NA))  # use plot background from object
-  grob_obj <- patchworkGrob(x)
-  grid.draw(grob_obj)  # Draws the plot on top of the background rectangle
-  invisible(grob_obj) # return the patchwork grob in case it's of interest
+  draw_ggbrain_patchwork(x)
+}
+
+# Keep page management separate from drawing. Fixed-aspect panels can leave
+# margins, which should use the figure background even if the last slice differs.
+draw_ggbrain_patchwork <- function(x, recording = TRUE) {
+  grob <- patchworkGrob(x)
+  bg <- x$patches$annotation$theme$plot.background$fill %||% x$theme$plot.background$fill
+  grid.draw(rectGrob(gp = gpar(fill = bg, col = NA)), recording = recording)
+  grid.draw(grob, recording = recording)
+  invisible(grob)
 }
 
 #' default S3 method for ggbrain_patchwork objects (post-render)

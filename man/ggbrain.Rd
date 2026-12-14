@@ -2,7 +2,7 @@
 % Please edit documentation in R/sugar.R
 \name{ggbrain}
 \alias{ggbrain}
-\title{create ggb container object for a given plot}
+\title{Create a ggbrain plot}
 \usage{
 ggbrain(
   images = NULL,
@@ -33,5 +33,8 @@ a \code{ggb} object containing basic information for a \code{ggbrain} plot such 
 text color, and font size
 }
 \description{
-create ggb container object for a given plot
+Combine images, slices, and layers with \code{+}. A complete plot displays
+automatically at the console. Use \code{print(p)} in a loop or function, and
+save with \code{ggplot2::ggsave("brain.pdf", plot = p)}. See \link[=plot.ggb]{the plot methods} for
+drawing behavior and \code{\link[=render]{render()}} for patchwork composition.
 }

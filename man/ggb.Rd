@@ -223,9 +223,8 @@ internally by ggbrain_images$get_slices() in the $slice_labels field.}
 \if{html}{\out{<a id="method-ggb-render"></a>}}
 \if{latex}{\out{\hypertarget{method-ggb-render}{}}}
 \subsection{\code{ggb$render()}}{
-  this method converts the ggb object into a compiled ggplot2 object that can then be passed to other
-functions from cowplot, ggplot2, and patchwork. Once the object is rendered, it no longer retains the underlying ggb
-fields that contain the elemental data.
+  Compile a plot into a patchwork of ggplot2 panels. The original
+specification remains available for further ggbrain additions.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{ggb$render(guides = "collect")}

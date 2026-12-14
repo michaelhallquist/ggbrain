@@ -2,21 +2,35 @@
 % Please edit documentation in R/ggb.R
 \name{plot.ggb}
 \alias{plot.ggb}
-\title{S3 method to allow for plot(x) syntax with ggbrain (ggb) objects}
+\alias{print.ggb}
+\alias{grid.draw.ggb}
+\title{Display or save a ggbrain plot}
 \usage{
 \method{plot}{ggb}(x, ...)
+
+\method{print}{ggb}(x, ...)
+
+\method{grid.draw}{ggb}(x, recording = TRUE)
 }
 \arguments{
-\item{x}{the \code{ggb} object to be plotted}
+\item{x}{A plot specification created with \code{\link[=ggbrain]{ggbrain()}}.}
 
-\item{...}{additional arguments passed to the plot method}
+\item{...}{Arguments passed to \code{\link[=render]{render()}}, such as \code{guides = "keep"}.}
+
+\item{recording}{Whether grid should record the drawing on its display list.}
 }
 \value{
-The rendered ggbrain_patchwork object, invisibly, or NULL when there are no layers.
+\code{print()} returns the original specification invisibly. \code{plot()}
+returns the rendered patchwork invisibly, or \code{NULL} if there are no layers.
+\code{grid.draw()} returns invisibly.
 }
 \description{
-S3 method to allow for plot(x) syntax with ggbrain (ggb) objects
+A complete ggbrain specification displays automatically at the console and
+in notebook chunks. Use \code{print(x)} inside loops and functions. Printing an
+incomplete specification lists the missing components. Use \code{\link[=render]{render()}} to
+obtain a patchwork object for further styling.
 }
 \details{
-This will plot the ggbrain object to the current graphics device
+\code{\link[ggplot2:ggsave]{ggplot2::ggsave()}} accepts the specification directly as its \code{plot} argument.
+\code{\link[grid:grid.draw]{grid::grid.draw()}} draws inside the current viewport without starting a page.
 }
