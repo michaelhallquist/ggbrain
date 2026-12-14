@@ -5,6 +5,15 @@
   Style the combined figure with `+` and share a theme with `&`. Print, save
   or render the composition directly.
 
+* `annotate_crosshairs(stat = ..., n = ...)` now accepts `n` to restrict crosshairs
+  to the `n` largest clusters (matching `cluster_slices()` and `cluster_table()`),
+  and `slices()` now accepts `subtitle` alongside `title` for per-panel subtitles.
+* `annotate_orientation()` now supports panel-edge keywords (`show = "horizontal"`
+  and `show = "vertical"`), plane filtering (`plane = "sagittal"`, `"coronal"`,
+  `"axial"`, or `"x"`, `"y"`, `"z"`), and panel targeting (`slice_index = ...`).
+* Named slice coordinates now keep each panel's settings and orientation labels
+  aligned with its image. Calculated slice indices within integer tolerance
+  round to the nearest index before lookup.
 * ggbrain now requires R 4.3.0 for operator dispatch and patchwork 1.3.0
   for clearing individual figure labels with `NULL`.
 * Add `labs(title = ..., subtitle = ..., caption = ...)`, `ggtitle()`,

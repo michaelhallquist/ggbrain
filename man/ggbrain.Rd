@@ -45,7 +45,7 @@ addition returns a new specification that you can extend or save directly.
 \itemize{
 \item \code{\link[ggplot2:labs]{ggplot2::labs()}} accepts \code{title}, \code{subtitle} and \code{caption} for the whole
 figure. \code{\link[ggplot2:ggtitle]{ggplot2::ggtitle()}} is shorthand for the title and subtitle.
-Use \code{\link[=slices]{slices()}} for panel titles and axes, and name the scale on the
+Use \code{\link[=slices]{slices()}} for panel titles, subtitles and axes, and name the scale on the
 relevant layer for a legend title.
 \item \code{\link[patchwork:plot_annotation]{patchwork::plot_annotation()}} also sets figure text and can tag panels.
 Each supplied field replaces its previous value, including the initial

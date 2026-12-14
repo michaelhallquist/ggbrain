@@ -16,6 +16,7 @@ ggbrain_panel <- R6::R6Class(
     ggobj = NULL,
     pvt_layer_objs = NULL, # list of layers
     pvt_title = NULL,
+    pvt_subtitle = NULL,
     pvt_addl = list(), # any custom additional objects to add, as a list
     pvt_base_size = 14, # font size
     pvt_bg_color = "gray10", # nearly black
@@ -50,6 +51,7 @@ ggbrain_panel <- R6::R6Class(
             linewidth = border_size
           ),
           plot.title = ggplot2::element_text(size = ggplot2::rel(1.1), hjust = 0.5, vjust = 1, margin = margin(t = half_line / 2, b = half_line / 2)),
+          plot.subtitle = ggplot2::element_text(size = ggplot2::rel(0.9), hjust = 0.5, vjust = 1, margin = margin(t = 0, b = half_line / 2)),
           panel.background = element_rect(fill = private$pvt_bg_color, color = NA),
           text = element_text(color = private$pvt_text_color),
           legend.spacing.y = unit(0.1, "lines"),
@@ -77,8 +79,11 @@ ggbrain_panel <- R6::R6Class(
       # always start with default panel theme
       gg <- gg + private$pvt_default_theme + private$pvt_theme_custom
 
-      if (!is.null(private$pvt_title)) {
-        gg <- gg + ggplot2::ggtitle(private$pvt_title)
+      title_labs <- list()
+      if (!is.null(private$pvt_title)) title_labs$title <- private$pvt_title
+      if (!is.null(private$pvt_subtitle)) title_labs$subtitle <- private$pvt_subtitle
+      if (length(title_labs)) {
+        gg <- gg + do.call(ggplot2::labs, title_labs)
       }
 
       if (!is.null(private$pvt_xlab)) {
@@ -316,7 +321,8 @@ ggbrain_panel <- R6::R6Class(
 
     #' @description create a new ggbrain_panel object
     #' @param layers a list of ggbrain_layer objects to form the panel
-    #' @param title a title for the panel added to the ggplot object using ggtitle()
+    #' @param title a title for the panel added to the ggplot object using `ggplot2::labs()`
+    #' @param subtitle an optional subtitle for the panel added to the ggplot object using `ggplot2::labs()`
     #' @param bg_color the color used for the background of the plot. Default: 'gray10' (nearly black)
     #' @param text_color the color used for text displayed on the plot. If NULL (default), a contrasting
     #'   color is chosen based on the panel background.
@@ -342,7 +348,8 @@ ggbrain_panel <- R6::R6Class(
     initialize = function(
       layers = NULL, title = NULL, bg_color = NULL, text_color = NULL, border_color = NULL, border_size = NULL,
       xlab = NULL, ylab = NULL, theme_custom = NULL, annotations = NULL, region_labels = NULL, base_size = NULL,
-      clip = NULL, pixel_aspect = 1, base_theme = NULL, label_color_scale = NULL, shared_themes = list()
+      clip = NULL, pixel_aspect = 1, base_theme = NULL, label_color_scale = NULL, shared_themes = list(),
+      subtitle = NULL
     ) {
       # convert singleton layer object into a list
       if (checkmate::test_class(layers, "ggbrain_layer")) {
@@ -364,6 +371,11 @@ ggbrain_panel <- R6::R6Class(
       if (!is.null(title)) {
         checkmate::assert_string(title)
         private$pvt_title <- title
+      }
+
+      if (!is.null(subtitle)) {
+        checkmate::assert_string(subtitle)
+        private$pvt_subtitle <- subtitle
       }
 
       if (!is.null(bg_color)) {

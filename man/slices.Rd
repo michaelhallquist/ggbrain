@@ -14,7 +14,8 @@ slices(
   xlab = NULL,
   ylab = NULL,
   theme_custom = NULL,
-  clip = NULL
+  clip = NULL,
+  subtitle = NULL
 )
 }
 \arguments{
@@ -22,7 +23,7 @@ slices(
 Can also be a \code{cluster_slices_spec} object from \code{cluster_slices()}, which will
 select locations from a named cluster statistic.}
 
-\item{title}{a title for the slice panels added to the ggplot object using \code{ggtitle()}}
+\item{title}{a title for the slice panels added to the ggplot object using \code{ggplot2::labs()}}
 
 \item{bg_color}{the color used for the background of the panels. Default: \code{'gray10'} (nearly black)}
 
@@ -45,6 +46,8 @@ precedence over shared themes added to the \code{\link[=ggbrain]{ggbrain()}} spe
 \item{clip}{Controls whether panel drawing is clipped to the panel box (\code{"off"} or \code{"on"}).
 Default is \code{NULL}, which uses the panel default (\code{"off"}). Set \code{clip = "on"} to
 clip annotations strictly to each panel's coordinate box.}
+
+\item{subtitle}{an optional subtitle for the slice panels added to the ggplot object using \code{ggplot2::labs()}}
 }
 \value{
 a \code{ggb} object with the relevant slices and an action of 'add_slices'

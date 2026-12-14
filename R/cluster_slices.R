@@ -25,9 +25,7 @@
 cluster_slices <- function(stat, n = 10, plane = "axial",
                            at = c("center_of_mass", "peak", "nearest")) {
   checkmate::assert_string(stat, min.chars = 1L)
-  if (!identical(n, Inf) && !checkmate::test_count(n, positive = TRUE)) {
-    stop("n must be a positive integer or Inf.")
-  }
+  n <- validate_cluster_n(n)
   plane <- tolower(plane)
   checkmate::assert_choice(plane, c("axial", "sagittal", "coronal", "x", "y", "z"))
   axis <- switch(plane, sagittal = , x = "i", coronal = , y = "j", "k")
@@ -69,7 +67,8 @@ nearest_cluster_voxels <- function(labels, centers, affine_mm) {
 
 resolve_slices <- function(slices, locations) {
   # Expand selectors in place so explicit and selected panels keep their order.
-  do.call(c, lapply(slices, function(panel) {
+  # Coordinate names such as "recursive" must not become arguments to c().
+  do.call(c, lapply(unname(slices), function(panel) {
     spec <- panel$coordinate
     if (!inherits(spec, "cluster_slices_spec")) return(list(panel))
     points <- locations(spec$stat, spec$at)

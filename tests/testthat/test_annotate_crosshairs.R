@@ -187,3 +187,60 @@ test_that("nearest-neighbour crosshairs intersect the displayed cluster peak", {
     expect_true(all(abs(c(x, y) - colMeans(peak_pixels)) <= .5))
   }
 })
+
+test_that("annotate_crosshairs(stat = ..., n = ...) limits crosshairs to the n largest clusters", {
+  # Two disjoint clusters peaking on the same axial slice (k = 2):
+  # cluster 1 has 4 voxels peaking at (2, 2, 2), cluster 2 has 2 voxels peaking at (5, 5, 2)
+  a <- array(0, c(6, 6, 3))
+  a[2:3, 2:3, 2] <- 3
+  a[2, 2, 2] <- 9
+  a[5:6, 5, 2] <- 4
+  a[5, 5, 2] <- 8
+  img <- ggbrain_images$new(list(
+    underlay = RNifti::asNifti(array(1, dim(a))),
+    a = RNifti::asNifti(a)
+  ))
+  base <- ggbrain(images = img) +
+    define(clusters := cluster_voxels(a, nn = 1)) +
+    slices("k = 2") +
+    geom_brain("underlay", show_legend = FALSE)
+
+  # Default n = Inf marks both clusters (4 segments = 2 crosshairs)
+  seg_all <- crosshair_segment_data(render(base + annotate_crosshairs(stat = "clusters"))[[1L]])
+  expect_equal(nrow(seg_all), 4L)
+  expect_setequal(seg_all$x[seg_all$x == seg_all$xend], c(2, 5))
+  expect_setequal(seg_all$y[seg_all$y == seg_all$yend], c(2, 5))
+
+  # n = 1 marks only the largest cluster (peak at x = 2, y = 2)
+  seg_top1 <- crosshair_segment_data(render(base + annotate_crosshairs(stat = "clusters", n = 1))[[1L]])
+  expect_equal(nrow(seg_top1), 2L)
+  expect_equal(seg_top1$x[seg_top1$x == seg_top1$xend], 2)
+  expect_equal(seg_top1$y[seg_top1$y == seg_top1$yend], 2)
+
+  # n = 2 and n > total clusters mark both without warning
+  expect_silent(seg_top2 <- crosshair_segment_data(render(base + annotate_crosshairs(stat = "clusters", n = 2))[[1L]]))
+  expect_equal(nrow(seg_top2), 4L)
+  expect_silent(seg_top5 <- crosshair_segment_data(render(base + annotate_crosshairs(stat = "clusters", n = 5))[[1L]]))
+  expect_equal(nrow(seg_top5), 4L)
+
+  # Works with at = "center_of_mass" and empty cluster results
+  seg_com <- crosshair_segment_data(render(base + annotate_crosshairs(stat = "clusters", at = "center_of_mass", n = 1))[[1L]])
+  expect_equal(nrow(seg_com), 2L)
+
+  empty_spec <- ggbrain(images = img) +
+    define(none := cluster_voxels(a, min_clust_size = 50, nn = 1)) +
+    slices("k = 2") +
+    geom_brain("underlay", show_legend = FALSE) +
+    annotate_crosshairs(stat = "none", n = 1)
+  expect_equal(nrow(crosshair_segment_data(render(empty_spec)[[1L]])), 0L)
+
+  # Input validation
+  expect_error(annotate_crosshairs(stat = "clusters", n = 0), "positive integer or Inf")
+  expect_error(annotate_crosshairs(stat = "clusters", n = -2), "positive integer or Inf")
+  expect_error(annotate_crosshairs(stat = "clusters", n = 1.5), "positive integer or Inf")
+  expect_error(annotate_crosshairs(stat = "clusters", n = "1"), "positive integer or Inf")
+  expect_error(annotate_crosshairs(stat = "clusters", n = NA), "positive integer or Inf")
+  expect_error(annotate_crosshairs(c(x = 1, y = 1, z = 1), n = 1), "Supply a named 'stat'")
+  expect_error(annotate_crosshairs(n = 1), "Supply a named 'stat'")
+  expect_no_error(annotate_crosshairs(c(x = 1, y = 1, z = 1), n = Inf))
+})

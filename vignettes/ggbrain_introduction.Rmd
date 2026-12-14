@@ -160,6 +160,7 @@ gg_obj <- gg_obj + slices(c("x = 25%", "y = 50%", "z = 90%"))
 If you would like to alter specific aesthetic elements of the slices such as the panel title, border, or axis labels, these can be added as arguments to `slices()`. Aesthetic arguments that will alter the appearance of the relevant slices include:
 
 -   `title`: The panel title
+-   `subtitle`: The panel subtitle
 -   `bg_color`: The background color of the panel
 -   `text_color`: The color of text on the panel
 -   `border_color`: The color of a border around the panel
@@ -551,7 +552,7 @@ brain_plot
 Use `labs()` for the figure title, subtitle and caption. Each field you
 supply replaces the previous value, including a title supplied to `ggbrain()`.
 For example, `styled + labs(subtitle = NULL)` removes only the subtitle.
-Use `slices(title = ...)` for individual panel titles.
+Use `slices(title = ..., subtitle = ...)` for individual panel titles and subtitles.
 
 ```{r, fig.width=6, fig.height=5}
 styled <- brain_plot +
