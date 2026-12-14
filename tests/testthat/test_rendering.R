@@ -126,10 +126,15 @@ test_that("displaying or rendering updates ggplot2::last_plot() for default ggsa
 
   default_pdf <- file.path(directory, "default.pdf")
   explicit_pdf <- file.path(directory, "explicit.pdf")
-  ggplot2::ggsave(default_pdf, width = 5, height = 3)
-  ggplot2::ggsave(explicit_pdf, plot = modified, width = 5, height = 3)
-  expect_gt(file.size(default_pdf), 0)
-  expect_gt(file.size(explicit_pdf), 0)
+  # An empty patchwork wrapper also produces a nonempty PDF. Check that
+  # the figure-level title actually made it into both files.
+  ggplot2::ggsave(default_pdf, width = 5, height = 3, compress = FALSE, useKerning = FALSE)
+  ggplot2::ggsave(explicit_pdf, plot = modified, width = 5, height = 3,
+                  compress = FALSE, useKerning = FALSE)
+  for (path in c(default_pdf, explicit_pdf)) {
+    contents <- readBin(path, "raw", file.size(path))
+    expect_length(grepRaw("Saved from last_plot", contents, fixed = TRUE), 1L)
+  }
 })
 
 test_that("rendered patchwork grid.draw, newpage/vp, and blank/NULL figure backgrounds work", {
@@ -194,4 +199,30 @@ test_that("standalone components combine with images() and render() prints a ded
   expect_output(print(render()), "\\+ render\\(\\)")
   expect_output(print(render(guides = "keep")), "\\+ render\\(\\)")
   expect_error(grid::grid.draw(render()), "render\\(\\) component")
+})
+
+test_that("drawing restores the caller's viewport across branches and failed lookups", {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  p <- rendering_fixture()
+  rendered <- render(p)
+  grid::grid.newpage()
+  grid::pushViewport(grid::viewport(name = "outer"), grid::viewport(name = "target"))
+  grid::upViewport(0)
+  grid::pushViewport(grid::viewport(name = "caller"), grid::viewport(name = "cell"))
+  before <- grid::current.vpPath()
+
+  for (x in list(p, rendered)) {
+    print(x, vp = "target")
+    expect_identical(grid::current.vpPath(), before)
+    plot(x, vp = grid::viewport(name = "child"))
+    expect_identical(grid::current.vpPath(), before)
+    print(x, newpage = FALSE)
+    expect_identical(grid::current.vpPath(), before)
+    expect_error(plot(x, vp = "absent"), "absent")
+    expect_identical(grid::current.vpPath(), before)
+  }
+  grid::upViewport(0)
+  print(rendered, vp = "target")
+  expect_null(grid::current.vpPath())
 })

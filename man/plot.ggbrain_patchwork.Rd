@@ -4,7 +4,7 @@
 \alias{plot.ggbrain_patchwork}
 \alias{print.ggbrain_patchwork}
 \alias{grid.draw.ggbrain_patchwork}
-\title{S3 method to allow for plot() syntax with rendered ggbrain patchwork objects}
+\title{Draw a rendered ggbrain patchwork}
 \usage{
 \method{plot}{ggbrain_patchwork}(x, newpage = is.null(vp), vp = NULL, ...)
 
@@ -13,11 +13,12 @@
 \method{grid.draw}{ggbrain_patchwork}(x, recording = TRUE)
 }
 \arguments{
-\item{x}{the \code{ggbrain_patchwork} object to be plotted}
+\item{x}{A \code{ggbrain_patchwork} object returned by \code{\link[=render]{render()}}.}
 
-\item{newpage}{Draw new (empty) page first? Defaults to \code{is.null(vp)}.}
+\item{newpage}{Start a new page before drawing. Defaults to \code{is.null(vp)}.}
 
-\item{vp}{Optional viewport (or viewport name) to draw into.}
+\item{vp}{Optional viewport or viewport name. Drawing returns to the
+caller's viewport when finished.}
 
 \item{...}{additional arguments. Not currently used}
 
@@ -27,7 +28,7 @@
 \code{patchworkGrob} object, invisibly
 }
 \description{
-S3 method to allow for plot() syntax with rendered ggbrain patchwork objects
-
-default S3 method for ggbrain_patchwork objects (post-render)
+Use \code{\link[grid:grid.draw]{grid::grid.draw()}} to draw in the current viewport. For an export
+with a blank figure background, also pass \code{bg = "transparent"} to
+\code{\link[ggplot2:ggsave]{ggplot2::ggsave()}} so the device does not inherit the last panel's color.
 }

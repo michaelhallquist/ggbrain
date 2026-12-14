@@ -6,9 +6,9 @@
 \alias{grid.draw.ggb}
 \title{Display or save a ggbrain plot}
 \usage{
-\method{plot}{ggb}(x, ...)
+\method{plot}{ggb}(x, ..., newpage = is.null(vp), vp = NULL)
 
-\method{print}{ggb}(x, ...)
+\method{print}{ggb}(x, ..., newpage = is.null(vp), vp = NULL)
 
 \method{grid.draw}{ggb}(x, recording = TRUE)
 }
@@ -16,6 +16,11 @@
 \item{x}{A plot specification created with \code{\link[=ggbrain]{ggbrain()}}.}
 
 \item{...}{Arguments passed to \code{\link[=render]{render()}}, such as \code{guides = "keep"}.}
+
+\item{newpage}{Start a new page before drawing. Defaults to \code{is.null(vp)}.}
+
+\item{vp}{Optional viewport or viewport name. Drawing returns to the
+caller's viewport when finished.}
 
 \item{recording}{Whether grid should record the drawing on its display list.}
 }
@@ -31,7 +36,8 @@ incomplete specification lists the missing components. Use \code{\link[=render]{
 obtain a patchwork object for further styling.
 }
 \details{
-\code{\link[ggplot2:ggsave]{ggplot2::ggsave()}} accepts the specification directly as its \code{plot} argument,
-or saves the last displayed plot when \code{plot} is omitted.
+\code{\link[ggplot2:ggsave]{ggplot2::ggsave()}} accepts the specification directly as its \code{plot} argument.
+When you omit \code{plot}, it saves \code{\link[ggplot2:last_plot]{ggplot2::last_plot()}}. Both rendering and
+displaying a complete figure set the last plot to the full patchwork.
 \code{\link[grid:grid.draw]{grid::grid.draw()}} draws inside the current viewport without starting a page.
 }

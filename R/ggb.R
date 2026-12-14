@@ -478,25 +478,29 @@ missing_plot_components <- function(x) {
 #' incomplete specification lists the missing components. Use [render()] to
 #' obtain a patchwork object for further styling.
 #'
-#' [ggplot2::ggsave()] accepts the specification directly as its `plot` argument,
-#' or saves the last displayed plot when `plot` is omitted.
+#' [ggplot2::ggsave()] accepts the specification directly as its `plot` argument.
+#' When you omit `plot`, it saves [ggplot2::last_plot()]. Both rendering and
+#' displaying a complete figure set the last plot to the full patchwork.
 #' [grid::grid.draw()] draws inside the current viewport without starting a page.
 #' @rdname plot.ggb
 #' @param x A plot specification created with [ggbrain()].
 #' @param ... Arguments passed to [render()], such as `guides = "keep"`.
+#' @param newpage Start a new page before drawing. Defaults to `is.null(vp)`.
+#' @param vp Optional viewport or viewport name. Drawing returns to the
+#'   caller's viewport when finished.
 #' @return `print()` returns the original specification invisibly. `plot()`
 #'   returns the rendered patchwork invisibly, or `NULL` if there are no layers.
 #'   `grid.draw()` returns invisibly.
 #' @export
-plot.ggb <- function(x, ...) {
+plot.ggb <- function(x, ..., newpage = is.null(vp), vp = NULL) {
   p <- x$plot(...)
-  if (!is.null(p)) plot(p)
+  if (!is.null(p)) plot(p, newpage = newpage, vp = vp)
   invisible(p)
 }
 
 #' @rdname plot.ggb
 #' @export
-print.ggb <- function(x, ...) {
+print.ggb <- function(x, ..., newpage = is.null(vp), vp = NULL) {
   if (identical(x$action, "render")) {
     cat("<ggbrain> Add to a ggbrain plot with '+ render()' to return a patchwork.\n")
     return(invisible(x))
@@ -505,7 +509,7 @@ print.ggb <- function(x, ...) {
   if (length(needed)) {
     cat("<ggbrain> Add ", paste(needed, collapse = ", "), " to draw this plot.\n", sep = "")
   } else {
-    plot(x, ...)
+    plot(x, ..., newpage = newpage, vp = vp)
   }
   invisible(x)
 }
@@ -535,11 +539,13 @@ render.ggb <- function(x, ...) {
   x$render(...)
 }
 
-#' S3 method to allow for plot() syntax with rendered ggbrain patchwork objects
-#' 
-#' @param x the \code{ggbrain_patchwork} object to be plotted
-#' @param newpage Draw new (empty) page first? Defaults to `is.null(vp)`.
-#' @param vp Optional viewport (or viewport name) to draw into.
+#' Draw a rendered ggbrain patchwork
+#'
+#' Use [grid::grid.draw()] to draw in the current viewport. For an export
+#' with a blank figure background, also pass `bg = "transparent"` to
+#' [ggplot2::ggsave()] so the device does not inherit the last panel's color.
+#' @param x A `ggbrain_patchwork` object returned by [render()].
+#' @inheritParams plot.ggb
 #' @param ... additional arguments. Not currently used
 #' @return \code{patchworkGrob} object, invisibly
 #' @importFrom grid grid.newpage rectGrob gpar pushViewport seekViewport upViewport
@@ -548,12 +554,14 @@ render.ggb <- function(x, ...) {
 plot.ggbrain_patchwork <- function(x, newpage = is.null(vp), vp = NULL, ...) {
   if (isTRUE(newpage)) grid.newpage()
   if (!is.null(vp)) {
-    if (is.character(vp)) {
-      seekViewport(vp)
-    } else {
-      pushViewport(vp)
-    }
-    on.exit(upViewport(), add = TRUE)
+    # seekViewport() starts at the root, even if the lookup fails. Its
+    # destination need not be a direct child of the caller's viewport.
+    previous <- grid::current.vpPath()
+    on.exit({
+      upViewport(0)
+      if (!is.null(previous)) grid::downViewport(previous, strict = TRUE)
+    }, add = TRUE)
+    if (is.character(vp)) seekViewport(vp) else pushViewport(vp)
   }
   draw_ggbrain_patchwork(x)
 }
