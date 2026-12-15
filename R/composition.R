@@ -21,8 +21,11 @@
 #' subtitles, and captions align to the outer cell edges across rows and
 #' columns regardless of slice aspect ratio. Outer tags label whole montages.
 #' Use `plot_layout(guides = "collect")` (or `render(x, guides = "collect")`) to
-#' collect and deduplicate matching legends across composed montages; pair with
-#' `& theme(legend.position = ...)` to position and orient collected legends.
+#' collect and deduplicate matching legends across composed montages. The outer
+#' legend position and direction orient collected colour bars, even if children
+#' used different positions. For example, use `+ theme(legend.position = "bottom")`
+#' to put the collected legends below the figure. A montage with a blank legend
+#' background carries its slice background behind the collected legend.
 #' Children that explicitly set `plot_layout(guides = "keep")` keep their
 #' internal legends.
 #'
@@ -180,10 +183,22 @@ as_ggbrain_patchwork <- function(pp) {
   pp
 }
 
-effective_legend_position <- function(components) {
-  themes <- Filter(function(el) inherits(el, "theme"), components)
-  if (!length(themes)) return(NULL)
-  Reduce(`+`, themes)$legend.position
+# Apply inherited themes last, except where a child has explicitly hidden its
+# legend. A complete theme or a later position can reset an earlier choice.
+inherit_figure_themes <- function(components, themes) {
+  if (!length(themes)) return(components)
+  current <- ggplot2::theme()
+  for (el in components) {
+    if (inherits(el, "plot_annotation")) {
+      if (is.null(el$theme)) current <- ggplot2::theme()
+      el <- el$theme
+    }
+    if (inherits(el, "theme")) current <- current + el
+  }
+  if (identical(current$legend.position, "none")) {
+    themes <- c(themes, list(ggplot2::theme(legend.position = "none")))
+  }
+  c(components, themes)
 }
 
 # Patchwork 1.3.0 predates ggplot2's S7 dispatch for &. Use the public
@@ -191,6 +206,12 @@ effective_legend_position <- function(components) {
 theme_compiled_figure <- function(x, themes) {
   if (!length(themes)) return(x)
   if (!inherits(x, "patchwork")) {
+    # A compiled composition stores its montages inside wrap_elements().
+    if (inherits(x, "ggbrain_wrapped_patch")) {
+      grobs <- attr(x, "grobs")
+      grobs$panel <- theme_compiled_figure(grobs$panel, themes)
+      attr(x, "grobs") <- grobs
+    }
     hidden <- identical(x$theme$legend.position, "none")
     x <- x + themes
     if (hidden) x <- x + ggplot2::theme(legend.position = "none")
@@ -205,6 +226,82 @@ theme_compiled_figure <- function(x, themes) {
     x <- apply_figure_components(x, list(ggplot2::theme(legend.position = "none")), NULL)
   }
   x
+}
+
+# A direction supplied directly to guide_colourbar() takes precedence over
+# theme settings. Override only the local copy, retaining breaks, order, etc.
+align_colour_bars <- function(plot) {
+  guides <- plot$guides$guides
+  for (scale in plot$scales$scales) {
+    if (!inherits(scale$guide, "GuideColourbar")) next
+    for (aes in scale$aesthetics) {
+      if (is.null(guides[[aes]])) guides[[aes]] <- scale$guide
+    }
+  }
+  overrides <- list()
+  for (aes in names(guides)) {
+    guide <- guides[[aes]]
+    if (!inherits(guide, "GuideColourbar")) next
+    params <- guide$params
+    if (is.null(params$direction) && is.null(params$position)) next
+    params$direction <- params$position <- NULL
+    overrides[[aes]] <- ggplot2::ggproto(NULL, guide, params = params)
+  }
+  if (length(overrides)) plot <- plot + ggplot2::guides(overrides)
+  plot
+}
+
+# Patchwork compares already drawn guides. Train each participating plot at
+# the destination position so horizontal and vertical colour bars agree.
+align_collected_guides <- function(pp, legend_theme) {
+  if (identical(pp$patches$layout$guides, "keep")) return(pp)
+  if (identical(pp$patches$annotation$theme$legend.position, "none")) {
+    legend_theme <- ggplot2::theme(legend.position = "none")
+  }
+  montage <- isTRUE(attr(pp, "ggbrain_montage"))
+  # The intermediate guide box also determines the viewport of each key.
+  pp <- pp + patchwork::plot_annotation(theme = legend_theme)
+  for (i in seq_len(length(pp))) {
+    child <- pp[[i]]
+    if (inherits(child, "patchwork")) {
+      # Layout-only groups are native patchworks. Let their guides pass up
+      # to this collector instead of assembling a second guide box locally.
+      if (identical(child$patches$layout$guides, "collect")) {
+        child <- child + patchwork::plot_layout(guides = "auto")
+      }
+      child <- align_collected_guides(child, legend_theme)
+    } else if (inherits(child, "ggbrain_wrapped_patch")) {
+      grobs <- attr(child, "grobs")
+      grobs$panel <- align_collected_guides(grobs$panel, legend_theme)
+      attr(child, "grobs") <- grobs
+    } else if (!inherits(child, "patch") && !identical(child$theme$legend.position, "none")) {
+      child <- align_colour_bars(child + legend_theme)
+      # A transparent guide from a dark slice can land over a light chart.
+      # Carry its original backdrop unless the guide already has its own.
+      if (montage && inherits(ggplot2::calc_element("legend.background", child$theme), "element_blank")) {
+        bg <- ggplot2::calc_element("plot.background", child$theme)$fill
+        if (!is.null(bg)) {
+          backdrop <- ggplot2::theme(legend.background = ggplot2::element_rect(fill = bg, colour = NA))
+          if (identical(child$theme$legend.margin, ggplot2::margin())) {
+            backdrop$legend.margin <- ggplot2::margin(3, 4, 3, 4)
+          }
+          child <- child + backdrop
+        }
+      }
+    }
+    pp[[i]] <- child
+  }
+  pp
+}
+
+prepare_composition_guides <- function(pp) {
+  if (!identical(pp$patches$layout$guides, "collect")) return(pp)
+  outer <- ggplot2::theme_get() + pp$patches$annotation$theme
+  settings <- ggplot2::theme(legend.position = outer$legend.position, legend.direction = outer$legend.direction)
+  if (identical(attr(pp, "ggbrain_guide_theme"), settings)) return(pp)
+  pp <- align_collected_guides(pp, settings)
+  attr(pp, "ggbrain_guide_theme") <- settings
+  pp
 }
 
 extract_patchwork_guides <- function(gt) {
@@ -297,12 +394,7 @@ composition_child <- function(x, themes) {
     }
   } else if (inherits(x, "ggb")) {
     child <- x$clone(deep = TRUE)
-    hidden <- identical(effective_legend_position(child$ggb_plot$components), "none")
-    child$ggb_plot$components <- c(
-      child$ggb_plot$components,
-      themes,
-      if (hidden && length(themes)) list(ggplot2::theme(legend.position = "none"))
-    )
+    child$ggb_plot$components <- inherit_figure_themes(child$ggb_plot$components, themes)
     pp <- child$render()
   } else {
     pp <- theme_compiled_figure(x, themes)
@@ -338,15 +430,10 @@ composition_child <- function(x, themes) {
 }
 
 build_composition <- function(x, themes = list(), guides = NULL) {
-  shared_hidden <- identical(effective_legend_position(x$shared), "none")
-  child_themes <- c(
-    x$shared,
-    themes,
-    if (shared_hidden && length(themes)) list(ggplot2::theme(legend.position = "none"))
-  )
+  child_themes <- inherit_figure_themes(x$shared, themes)
   plots <- lapply(x$plots, composition_child, themes = child_themes)
   pp <- patchwork::wrap_plots(plots)
-  pp <- apply_figure_components(pp, c(x$components, themes), guides)
+  pp <- apply_figure_components(pp, inherit_figure_themes(x$components, themes), guides)
   layout <- pp$patches$layout
   if (is.null(layout$nrow) && is.null(layout$ncol) && is.null(layout$design)) {
     if (identical(x$direction, "column")) {
@@ -355,7 +442,7 @@ build_composition <- function(x, themes = list(), guides = NULL) {
       pp <- pp + patchwork::plot_layout(nrow = 1)
     }
   }
-  pp
+  prepare_composition_guides(pp)
 }
 
 #' @rdname render

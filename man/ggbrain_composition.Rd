@@ -50,8 +50,11 @@ annotations or theme stays together when nested, and montage titles,
 subtitles, and captions align to the outer cell edges across rows and
 columns regardless of slice aspect ratio. Outer tags label whole montages.
 Use \code{plot_layout(guides = "collect")} (or \code{render(x, guides = "collect")}) to
-collect and deduplicate matching legends across composed montages; pair with
-\verb{& theme(legend.position = ...)} to position and orient collected legends.
+collect and deduplicate matching legends across composed montages. The outer
+legend position and direction orient collected colour bars, even if children
+used different positions. For example, use \code{+ theme(legend.position = "bottom")}
+to put the collected legends below the figure. A montage with a blank legend
+background carries its slice background behind the collected legend.
 Children that explicitly set \code{plot_layout(guides = "keep")} keep their
 internal legends.
 

@@ -644,6 +644,8 @@ place_slice_captions_above_bottom_guides <- function(gt) {
 }
 
 ggbrain_patchwork_grob <- function(x) {
+  # A plot_layout() added after render() can also request outer collection.
+  if (!isTRUE(attr(x, "ggbrain_montage"))) x <- prepare_composition_guides(x)
   gt <- patchworkGrob(collect_panel_guides(x))
   if (isTRUE(attr(x, "ggbrain_montage"))) {
     gt <- place_slice_captions_above_bottom_guides(gt)

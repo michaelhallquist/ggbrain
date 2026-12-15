@@ -399,3 +399,66 @@ test_that("composition & themes preserve explicit child legend.position = 'none'
   bot_a <- f$a + ggplot2::theme(legend.position = "bottom")
   expect_false("Intensity" %in% composition_labels(render((bot_a / f$b) & ggplot2::theme(legend.position = "none"))))
 })
+
+test_that("outer collection orients colour bars before comparing them and preserves contrast", {
+  f <- composition_fixture()
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  bottom <- ggplot2::theme(legend.position = "bottom")
+  mixed <- (f$a + bottom) | f$b
+  for (position in c("right", "bottom")) {
+    r <- render(mixed + ggplot2::theme(legend.position = position), guides = "collect")
+    gt <- patchwork::patchworkGrob(r)
+    box <- gt$grobs[[which(gt$layout$name == "guide-box")]]
+    expect_equal(sum(box$layout$name == "guides"), 1L)
+    wide <- grid::convertWidth(sum(box$widths), "mm", TRUE) >
+      grid::convertHeight(sum(box$heights), "mm", TRUE)
+    expect_identical(wide, position == "bottom")
+  }
+  expect_equal(sum(composition_labels(render(mixed, guides = "collect")) == "Intensity"), 1L)
+  expect_no_error(plot(render(mixed) + patchwork::plot_layout(guides = "collect")))
+  expect_false("Intensity" %in% composition_labels(render(
+    mixed + ggplot2::theme(legend.position = "none"), guides = "collect"
+  )))
+
+  # Explicit colour bar directions are local to the source plot.
+  horizontal <- ggplot2::guide_colourbar(direction = "horizontal")
+  compiled <- render(f$b)
+  compiled[[1]] <- compiled[[1]] + ggplot2::guides(fill = horizontal)
+  expect_equal(sum(composition_labels(render(compiled | f$b, guides = "collect")) == "Intensity"), 1L)
+  expect_identical(horizontal$params$direction, "horizontal")
+
+  # The default light text must travel with its background onto a white chart.
+  background <- function(brain) {
+    gt <- patchwork::patchworkGrob(render(brain | f$g, guides = "collect"))
+    box <- gt$grobs[[which(gt$layout$name == "guide-box")]]
+    guide <- box$grobs[[which(box$layout$name == "guides")]]
+    bg <- which(guide$layout$name == "background")
+    if (length(bg)) guide$grobs[[bg]]$gp$fill
+  }
+  expect_identical(background(f$b), "navy")
+  custom <- ggplot2::theme(legend.background = ggplot2::element_rect(fill = "purple"))
+  expect_identical(background(f$b + custom), "purple")
+})
+
+test_that("nested guide collection is independent of titles and preserves group suppression", {
+  f <- composition_fixture()
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  group <- (f$a | f$b) + patchwork::plot_layout(guides = "collect")
+  hide <- ggplot2::theme(legend.position = "none")
+  bottom <- ggplot2::theme(legend.position = "bottom")
+  nleg <- function(x, ...) sum(composition_labels(render(x, ...)) == "Intensity")
+
+  expect_equal(nleg(group / f$b, guides = "collect"), 1L)
+  expect_equal(nleg((group + ggplot2::labs(title = "Group")) / f$b, guides = "collect"), 1L)
+  expect_equal(nleg(group / f$b), 2L)
+  kept <- (f$a + patchwork::plot_layout(guides = "keep") + bottom) | f$b
+  expect_equal(nleg(kept, guides = "collect"), 3L)
+  for (suppressed in list(group + hide, group + patchwork::plot_annotation(theme = hide))) {
+    expect_equal(nleg((suppressed / f$b) & bottom), 1L)
+  }
+  compiled <- render(f$a | f$b)
+  expect_equal(nleg((compiled / f$b) & hide), 0L)
+  expect_equal(sum(composition_labels(compiled) == "Intensity"), 2L)
+})
