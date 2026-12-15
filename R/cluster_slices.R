@@ -65,6 +65,24 @@ nearest_cluster_voxels <- function(labels, centers, affine_mm) {
   arrayInd(selected, dim(labels))
 }
 
+resolve_cluster_slice_text <- function(val, arg_name, unique_selected, selected, requested_n) {
+  m <- length(unique_selected)
+  if (is.null(val)) return(rep(list(NULL), m))
+  if (length(val) == 1L) {
+    out <- if (is.na(val)) NULL else val
+    return(rep(list(out), m))
+  }
+  if (length(val) == m) {
+    picked <- val
+  } else if (length(val) == length(selected) || (is.finite(requested_n) && length(val) == requested_n)) {
+    picked <- val[match(unique_selected, selected)]
+  } else {
+    stop(sprintf("%s must have length 1 or match the number of resolved slices (%d), not %d.",
+                 arg_name, m, length(val)), call. = FALSE)
+  }
+  lapply(picked, function(x) if (is.na(x)) NULL else x)
+}
+
 resolve_slices <- function(slices, locations) {
   # Expand selectors in place so explicit and selected panels keep their order.
   # Coordinate names such as "recursive" must not become arguments to c().
@@ -78,9 +96,16 @@ resolve_slices <- function(slices, locations) {
       warning(sprintf("Only 0 cluster(s) found for '%s'.", spec$stat))
     }
     selected <- if (is.finite(spec$n)) head(points[[spec$axis]], spec$n) else points[[spec$axis]]
-    lapply(unique(selected), function(index) {
-      panel$coordinate <- sprintf("%s = %d", spec$axis, index)
-      panel
+    unique_selected <- unique(selected)
+    if (!length(unique_selected)) return(list())
+    titles <- resolve_cluster_slice_text(panel$title, "title", unique_selected, selected, spec$n)
+    subtitles <- resolve_cluster_slice_text(panel$subtitle, "subtitle", unique_selected, selected, spec$n)
+    lapply(seq_along(unique_selected), function(i) {
+      out <- panel
+      out$coordinate <- sprintf("%s = %d", spec$axis, unique_selected[i])
+      out$title <- titles[[i]]
+      out$subtitle <- subtitles[[i]]
+      out
     })
   }))
 }

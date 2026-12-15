@@ -72,14 +72,13 @@ ggbrain_panel <- R6::R6Class(
       }
       blank_gg <- ggplot(data = grid_df, mapping = aes(x = dim1, y = dim2))
 
+      plan <- plan_panel_guide_orders(private$pvt_layer_objs, private$pvt_region_labels)
+
       # Add layers in drawing order. A saved build already contains the raster data.
-      if (is.null(prepared)) {
-        gg <- Reduce("+", to_plot, init = blank_gg)
-      } else {
-        gg <- blank_gg
-        for (i in which(!empty)) {
-          gg <- private$pvt_layer_objs[[i]]$add_to_gg(gg, prepared[[i]])
-        }
+      gg <- blank_gg
+      for (i in which(!empty)) {
+        prep_i <- if (is.null(prepared)) NULL else prepared[[i]]
+        gg <- private$pvt_layer_objs[[i]]$add_to_gg(gg, prep_i, guide_order = plan$layers[[i]])
       }
       if (length(gg$layers) == 0L && nrow(grid_df) > 0L) {
         gg <- gg + ggplot2::geom_blank()
@@ -116,7 +115,9 @@ ggbrain_panel <- R6::R6Class(
       # between two default layers. Fixed colors never open a new scale.
       active <- NULL
       default_legend_shown <- FALSE
-      for (label in private$pvt_region_labels) {
+      for (j in seq_along(private$pvt_region_labels)) {
+        label <- private$pvt_region_labels[[j]]
+        apply_implicit_default_order <- FALSE
         if (length(label$mapped_colors)) {
           custom <- !is.null(label$color_scale)
           if (custom || !identical(active, "default")) {
@@ -130,8 +131,14 @@ ggbrain_panel <- R6::R6Class(
                 } else {
                   scale <- list(scale, ggplot2::guides(colour = "none"))
                 }
+              } else if (!is.null(plan$default_label)) {
+                scale <- set_default_guide_order(scale, plan$default_label)
               }
               gg <- gg + scale
+            } else if (!custom && !default_legend_shown && !is.null(plan$default_label) &&
+                       !isFALSE(label$show_legend) && !isFALSE(label$addl_args[["show.legend"]]) &&
+                       !inherits(label$mapped_colors, "AsIs") && !is_untyped_na(label$mapped_colors)) {
+              apply_implicit_default_order <- TRUE
             }
             active <- if (custom) "custom" else "default"
           }
@@ -139,7 +146,15 @@ ggbrain_panel <- R6::R6Class(
             default_legend_shown <- TRUE
           }
         }
-        gg <- gg + label
+        gg <- label$add_to_gg(gg, guide_order = plan$labels[[j]])
+        if (apply_implicit_default_order) {
+          default_guide <- if (is_discrete_colour(label$mapped_colors)) {
+            ggplot2::guide_legend(order = plan$default_label)
+          } else {
+            ggplot2::guide_colourbar(order = plan$default_label)
+          }
+          gg <- gg + ggplot2::guides(colour = default_guide)
+        }
       }
 
       # A rendered montage can later inherit shared themes in a composition.

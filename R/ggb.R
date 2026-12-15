@@ -676,6 +676,14 @@ figure_component <- function(x) {
     }
     return(do.call(patchwork::plot_annotation, as.list(x), quote = TRUE))
   }
+  if (inherits(x, c("Guides", "guides", "ggplot2::Guides"))) {
+    stop(
+      "Cannot add guides() directly to a ggbrain object because brain layers use separate internal scales. ",
+      "Use theme(legend.position = \"none\") to hide all legends, show_legend = FALSE to hide one layer, ",
+      "or set guide = ... on the layer's fill_scale or color_scale. Call render() first to edit individual panels.",
+      call. = FALSE
+    )
+  }
   if (inherits(x, c("theme", "ggbrain_scoped_theme", "plot_annotation", "plot_layout"))) return(x)
   stop(
     "Cannot add an object of class '", paste(class(x), collapse = "/"),

@@ -50,7 +50,14 @@ collecting_guides <- function(parent, duplicate) {
 
 standard_colourbar <- function(guide) {
   # Custom guides can use drawing methods or state outside the trained params.
+  # ggnewscale wraps renamed guides with an available_aes-only ggproto layer.
+  fields <- ls(guide, all.names = TRUE)
+  if (identical(class(guide)[1L], "GuideColourbar") &&
+      setequal(fields, c("available_aes", "super")) &&
+      any(grepl("_ggnewscale_", guide$available_aes, fixed = TRUE))) {
+    return(standard_colourbar(guide$super()))
+  }
   identical(class(guide)[1L], "GuideColourbar") &&
     identical(guide$super(), ggplot2::GuideColourbar) &&
-    all(ls(guide, all.names = TRUE) %in% c("super", "params", "available_aes"))
+    all(fields %in% c("super", "params", "available_aes"))
 }

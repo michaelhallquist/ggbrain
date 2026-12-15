@@ -96,3 +96,102 @@ test_that("slices() supports panel subtitles independently and alongside titles 
   expect_error(slices("k = 1", subtitle = c("a", "b")))
   expect_error(slices("k = 1", subtitle = 123))
 })
+
+test_that("slices() supports per-slice title and subtitle vectors for coordinates, montage(), and cluster_slices()", {
+  arr <- array(seq_len(64), dim = c(4, 4, 4))
+  img <- ggbrain_images$new(images = list(test = RNifti::asNifti(arr)))
+
+  # Explicit coordinate vector with matching title/subtitle vectors and NA omissions
+  p_vec <- ggbrain(images = img) +
+    slices(
+      c(low = "k = 1", mid = "k = 2", high = "k = 4"),
+      title = c("Inferior", NA_character_, "Superior"),
+      subtitle = c("Sub 1", "Sub 2", NA_character_)
+    ) +
+    geom_brain("test", show_legend = FALSE)
+
+  expect_identical(names(p_vec$ggb_slices), c("low", "mid", "high"))
+  pw_vec <- render(p_vec)
+  expect_identical(pw_vec[[1L]]$labels$title, "Inferior")
+  expect_identical(pw_vec[[1L]]$labels$subtitle, "Sub 1")
+  expect_null(pw_vec[[2L]]$labels$title)
+  expect_identical(pw_vec[[2L]]$labels$subtitle, "Sub 2")
+  expect_identical(pw_vec[[3L]]$labels$title, "Superior")
+  expect_null(pw_vec[[3L]]$labels$subtitle)
+
+  # Mixing scalar title with vector subtitle (and ggbrain_build() parity)
+  p_mix <- ggbrain(images = img) +
+    slices(c("k = 1", "k = 3"), title = "Shared", subtitle = c("A", "B")) +
+    geom_brain("test", show_legend = FALSE)
+  b_mix <- ggbrain_build(p_mix)
+  expect_identical(b_mix$panels[[1L]]$title, "Shared")
+  expect_identical(b_mix$panels[[2L]]$title, "Shared")
+  expect_identical(b_mix$panels[[1L]]$subtitle, "A")
+  expect_identical(b_mix$panels[[2L]]$subtitle, "B")
+
+  # Works with montage()
+  p_mon <- ggbrain(images = img) +
+    slices(montage("axial", 3), title = c("S1", "S2", "S3"), subtitle = c("10%", "50%", "90%")) +
+    geom_brain("test", show_legend = FALSE)
+  pw_mon <- render(p_mon)
+  expect_identical(vapply(1:3, function(i) pw_mon[[i]]$labels$title, character(1L)), c("S1", "S2", "S3"))
+  expect_identical(vapply(1:3, function(i) pw_mon[[i]]$labels$subtitle, character(1L)), c("10%", "50%", "90%"))
+
+  # Works with cluster_slices() on distinct planes, shared planes, and fewer clusters than n
+  cl_arr <- array(0, dim = c(8, 8, 5))
+  cl_arr[1:2, 1:2, 1] <- 10 # largest (4 voxels, k = 1)
+  cl_arr[6:7, 6:7, 1] <- 8  # 2nd largest (3 voxels? make 3 voxels, shares k = 1)
+  cl_arr[7, 7, 1] <- 0
+  cl_arr[3:4, 3, 4] <- 6    # 3rd largest (2 voxels, k = 4)
+  img_cl <- ggbrain_images$new(images = list(stat = RNifti::asNifti(cl_arr)))
+
+  # Two distinct clusters on k = 1 and k = 4 with matching vector length 2
+  p_cl2 <- ggbrain(images = img_cl) +
+    define(cl := cluster_voxels(stat, nn = 1)) +
+    slices(cluster_slices("cl", n = 3, at = "peak"),
+           title = c("Plane 1", "Plane 4"),
+           subtitle = c("k = 1", NA_character_)) +
+    geom_brain("stat")
+  pw_cl2 <- render(p_cl2)
+  expect_identical(pw_cl2[[1L]]$labels$title, "Plane 1")
+  expect_identical(pw_cl2[[1L]]$labels$subtitle, "k = 1")
+  expect_identical(pw_cl2[[2L]]$labels$title, "Plane 4")
+  expect_null(pw_cl2[[2L]]$labels$subtitle)
+
+  # Vector matching requested cluster count n = 3 aligns each unique plane to its primary cluster (1 and 3)
+  p_cl3 <- ggbrain(images = img_cl) +
+    define(cl := cluster_voxels(stat, nn = 1)) +
+    slices(cluster_slices("cl", n = 3, at = "peak"),
+           title = c("Cluster 1", "Cluster 2", "Cluster 3"),
+           subtitle = c("Sub 1", "Sub 2", "Sub 3")) +
+    geom_brain("stat")
+  pw_cl3 <- render(p_cl3)
+  expect_identical(pw_cl3[[1L]]$labels$title, "Cluster 1")
+  expect_identical(pw_cl3[[1L]]$labels$subtitle, "Sub 1")
+  expect_identical(pw_cl3[[2L]]$labels$title, "Cluster 3")
+  expect_identical(pw_cl3[[2L]]$labels$subtitle, "Sub 3")
+
+  # Vector matching requested n = 4 when only 3 clusters exist (warns about fewer clusters, maps primary clusters)
+  p_cl4 <- ggbrain(images = img_cl) +
+    define(cl := cluster_voxels(stat, nn = 1)) +
+    slices(cluster_slices("cl", n = 4, at = "peak"),
+           title = c("C1", "C2", "C3", "C4")) +
+    geom_brain("stat")
+  expect_warning(pw_cl4 <- render(p_cl4), "Only 3 cluster")
+  expect_identical(pw_cl4[[1L]]$labels$title, "C1")
+  expect_identical(pw_cl4[[2L]]$labels$title, "C3")
+
+  # Validation errors
+  expect_error(slices(c("k = 1", "k = 2"), title = c("A", "B", "C")), "length 1 or match the number of slices")
+  expect_error(slices(c("k = 1", "k = 2"), subtitle = character(0)))
+  expect_error(slices(c("k = 1", "k = 2"), title = NA_character_), "cannot be NA")
+  expect_error(slices(c("k = 1", "k = 2"), title = 1:2))
+  expect_error(slices(cluster_slices("cl", n = 2), title = c("A", "B", "C")), "at most 2")
+  expect_error(
+    render(ggbrain(images = img_cl) +
+             define(cl := cluster_voxels(stat, nn = 1)) +
+             slices(cluster_slices("cl", n = Inf, at = "peak"), title = c("A", "B", "C", "D")) +
+             geom_brain("stat")),
+    "match the number of resolved slices"
+  )
+})

@@ -85,8 +85,27 @@ ggbrain_layer_outline <- R6::R6Class(
 
     validate_layer = function() {
       if (!is.null(private$pvt_mapping$colour)) {
-        private$pvt_data$.ggbrain_colour <- private$resolve_missing(mapped_fill_values(self, private$pvt_data))
-        private$pvt_categorical_fill <- is_discrete_colour(private$pvt_data$.ggbrain_colour)
+        vals <- private$resolve_missing(mapped_fill_values(self, private$pvt_data))
+        is_asis <- inherits(vals, "AsIs")
+        if (is_asis) {
+          vals <- I(rep_len(unclass(vals), nrow(private$pvt_data)))
+        } else if (length(vals) != nrow(private$pvt_data)) {
+          vals <- rep_len(vals, nrow(private$pvt_data))
+        }
+        if (is_asis && !private$pvt_default_scale && !is.null(private$pvt_fill_scale)) {
+          stop("Use either literal colors in I() or color_scale, not both.", call. = FALSE)
+        }
+        discrete <- is_asis || is_discrete_colour(vals)
+        private$check_limit_type(private$pvt_limits, discrete)
+        if (!is_asis && !private$pvt_default_scale && !is.null(private$pvt_fill_scale) &&
+            discrete != inherits(private$pvt_fill_scale, "ScaleDiscrete")) {
+          stop("Mapped color and color_scale must both be continuous or both be discrete.", call. = FALSE)
+        }
+        private$pvt_data$.ggbrain_colour <- vals
+        private$pvt_identity_fill <- is_asis
+        private$pvt_categorical_fill <- !is_asis && is_discrete_colour(vals)
+      } else {
+        private$pvt_identity_fill <- FALSE
       }
       super$validate_layer()
     },
@@ -110,7 +129,16 @@ ggbrain_layer_outline <- R6::R6Class(
       max_dim2 <- max(df$dim2)
       mapping <- private$pvt_mapping
       # Re-evaluate on cleaned slice data so holes inherit their imputed parcel.
-      if (!is.null(mapping$colour)) df$.ggbrain_colour <- mapped_fill_values(self, df)
+      if (!is.null(mapping$colour)) {
+        col_vals <- mapped_fill_values(self, df)
+        if (inherits(col_vals, "AsIs")) {
+          df$.ggbrain_colour <- I(rep_len(unclass(col_vals), nrow(df)))
+        } else if (length(col_vals) != nrow(df)) {
+          df$.ggbrain_colour <- rep_len(col_vals, nrow(df))
+        } else {
+          df$.ggbrain_colour <- col_vals
+        }
+      }
       groups <- outline_groups(mapping, df)
       keep <- !is.na(df$value)
       if (!is.null(groups)) {
@@ -133,6 +161,7 @@ ggbrain_layer_outline <- R6::R6Class(
             stop("Outline group '", as.character(dd$.ggbrain_group[1L]),
                  "' has multiple color values on this slice. Map one color per group.", call. = FALSE)
           }
+          if (inherits(dd$.ggbrain_colour, "AsIs")) stroke <- I(stroke)
         }
         # convert to a 0/1 matrix where 1s denote present voxels
         slc_mat <- as.matrix(Matrix::sparseMatrix(i = dd$dim1, j = dd$dim2, x = 1, dims = c(max_dim1, max_dim2)))
@@ -176,7 +205,13 @@ ggbrain_layer_outline <- R6::R6Class(
           alpha = I(alpha),
           value = alpha
         )
-        if (!is.null(mapping$colour)) ret$.ggbrain_colour <- rep(stroke, nrow(ret))
+        if (!is.null(mapping$colour)) {
+          ret$.ggbrain_colour <- if (inherits(stroke, "AsIs")) {
+            I(rep(unclass(stroke), nrow(ret)))
+          } else {
+            rep(stroke, nrow(ret))
+          }
+        }
         if (!is.null(groups)) ret$.ggbrain_group <- rep(dd$.ggbrain_group[1L], nrow(ret))
         ret
       }))
@@ -203,6 +238,9 @@ ggbrain_layer_outline <- R6::R6Class(
       unknown <- setdiff(names(value), c("group", "colour"))
       if (length(unknown)) stop("Unsupported outline aesthetic: ", paste(unknown, collapse = ", "),
                                 ". Use aes(group = ..., color = ...).", call. = FALSE)
+      if (is.null(value$colour) && !is.null(private$pvt_fill_scale) && !isTRUE(private$pvt_default_scale)) {
+        stop("color_scale requires a mapping in aes(color = ...).", call. = FALSE)
+      }
       private$pvt_mapping <- value
       private$refresh_scale_name()
       private$pvt_fill_column <- if (!is.null(value$colour)) ".ggbrain_colour"
@@ -210,8 +248,14 @@ ggbrain_layer_outline <- R6::R6Class(
         private$pvt_fill <- NULL
         private$pvt_has_fill <- TRUE
         if (is.null(private$pvt_size)) private$pvt_size <- 1L
-      } else if (is.null(private$pvt_fill)) {
-        self$color <- "cyan"
+      } else {
+        private$pvt_identity_fill <- FALSE
+        if (isTRUE(private$pvt_default_scale)) {
+          private$pvt_fill_scale <- NULL
+          private$pvt_default_scale <- FALSE
+          private$pvt_bisided <- FALSE
+        }
+        if (is.null(private$pvt_fill)) self$color <- "cyan"
       }
       if (!self$is_empty()) private$validate_layer()
     },
@@ -220,11 +264,20 @@ ggbrain_layer_outline <- R6::R6Class(
     colour = function(value) {
       if (missing(value)) return(private$pvt_fill)
       checkmate::assert_string(value)
+      if (!is.null(private$pvt_fill_scale) && !isTRUE(private$pvt_default_scale)) {
+        stop("Supply either a fixed color or color_scale.", call. = FALSE)
+      }
       private$pvt_fill <- value
       private$pvt_mapping$colour <- NULL
       private$pvt_map_fill <- FALSE
       private$pvt_categorical_fill <- FALSE
+      private$pvt_identity_fill <- FALSE
       private$pvt_fill_column <- NULL
+      if (isTRUE(private$pvt_default_scale)) {
+        private$pvt_fill_scale <- NULL
+        private$pvt_default_scale <- FALSE
+        private$pvt_bisided <- FALSE
+      }
       private$pvt_has_fill <- TRUE
       if (is.null(private$pvt_size)) private$pvt_size <- 1L
     },
@@ -247,6 +300,12 @@ ggbrain_layer_outline <- R6::R6Class(
       }
       if (!inherits(value, "Scale") || !"colour" %in% value$aesthetics) {
         stop("color_scale must be a ggplot2 scale_color_*() scale.", call. = FALSE)
+      }
+      if (is.null(private$pvt_mapping$colour)) {
+        stop("color_scale requires a mapping in aes(color = ...).", call. = FALSE)
+      }
+      if (isTRUE(private$pvt_identity_fill)) {
+        stop("Use either literal colors in I() or color_scale, not both.", call. = FALSE)
       }
       private$set_scale(outline_scale_aesthetic(value, "fill"))
     },
@@ -322,6 +381,9 @@ ggbrain_layer_outline <- R6::R6Class(
 
       if (!is.null(colour) && !is.null(mapping$colour)) {
         stop("Choose either a fixed color or aes(color = ...).", call. = FALSE)
+      }
+      if (!is.null(colour) && !is.null(colour_scale)) {
+        stop("Supply either a fixed color or color_scale.", call. = FALSE)
       }
       if (!is.null(colour)) self$colour <- colour
       if (!is.null(mapping)) self$mapping <- mapping

@@ -220,6 +220,10 @@ test_that("invalid composition operands give actionable errors", {
   expect_error(compiled + (f$a | f$b), "Use \\| or /")
   expect_error((f$a | f$b) & ggplot2::labs(title = "Bad"), "theme")
   expect_error((f$a / f$b) + ggplot2::labs(fill = "Bad"), "layer scales")
+  expect_error(
+    (f$a | f$b) + ggplot2::guides(fill = "none"),
+    "Cannot add guides\\(\\) directly.*separate internal scales"
+  )
   expect_error(render(f$a | f$b, guides = "bad"), "guides")
 })
 

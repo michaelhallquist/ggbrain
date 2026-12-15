@@ -54,6 +54,179 @@ is_waiver <- function(x) {
   inherits(x, "waiver")
 }
 
+guide_explicit_order <- function(g) {
+  if (!inherits(g, "Guide")) return(0L)
+  ord <- g$params$order
+  if (is.numeric(ord) && length(ord) == 1L && is.finite(ord) && ord > 0) as.integer(ord) else 0L
+}
+
+guide_is_suppressed <- function(g) {
+  identical(g, "none") || isFALSE(g)
+}
+
+scale_explicit_guide_orders <- function(scale) {
+  if (is.null(scale)) return(integer(0))
+  if (inherits(scale, "ScaleBisided")) {
+    return(c(
+      scale_explicit_guide_orders(scale$pos_scale),
+      scale_explicit_guide_orders(scale$neg_scale)
+    ))
+  }
+  if (is.list(scale) && !inherits(scale, "Scale") && length(scale) == 1L && inherits(scale[[1L]], "Scale")) {
+    return(scale_explicit_guide_orders(scale[[1L]]))
+  }
+  if (!inherits(scale, "Scale")) return(integer(0))
+  ord <- guide_explicit_order(scale$guide)
+  if (ord > 0L) ord else integer(0)
+}
+
+set_default_guide_order <- function(scale, order) {
+  if (is.null(scale) || is.null(order) || is.na(order) || order < 1L || order > 98L) {
+    return(scale)
+  }
+  if (is.list(scale) && !inherits(scale, "Scale") && length(scale) == 1L && inherits(scale[[1L]], "Scale")) {
+    return(list(set_default_guide_order(scale[[1L]], order)))
+  }
+  if (!inherits(scale, "Scale")) return(scale)
+  g <- scale$guide
+  if (is.null(g) || guide_is_suppressed(g) || is.function(g)) return(scale)
+
+  order <- as.integer(order)
+  new_guide <- NULL
+  if (inherits(g, "Guide")) {
+    if (guide_explicit_order(g) > 0L) return(scale)
+    params <- g$params
+    params$order <- order
+    fields <- ls(g, all.names = TRUE)
+    if (all(c("super", "params") %in% fields) && all(fields %in% c("super", "params", "available_aes"))) {
+      new_guide <- ggplot2::ggproto(NULL, g$super(), params = params, available_aes = g$available_aes)
+    } else {
+      new_guide <- ggplot2::ggproto(NULL, g, params = params)
+    }
+  } else if (is_waiver(g)) {
+    new_guide <- if (inherits(scale, "ScaleDiscrete")) {
+      ggplot2::guide_legend(order = order)
+    } else if (inherits(scale, "ScaleBinned")) {
+      ggplot2::guide_coloursteps(order = order)
+    } else if (inherits(scale, "ScaleContinuous")) {
+      ggplot2::guide_colourbar(order = order)
+    }
+  } else if (is.character(g) && length(g) == 1L) {
+    new_guide <- switch(
+      g,
+      legend = ggplot2::guide_legend(order = order),
+      colourbar = ,
+      colorbar = ggplot2::guide_colourbar(order = order),
+      coloursteps = ,
+      colorsteps = ggplot2::guide_coloursteps(order = order),
+      bins = ggplot2::guide_bins(order = order),
+      NULL
+    )
+  }
+
+  if (is.null(new_guide)) return(scale)
+  scale <- scale$clone()
+  scale$guide <- new_guide
+  scale
+}
+
+# Assign canonical bottom-to-top default legend orders (<= 98) across a panel's
+# layers and region labels so ggnewscale layers follow layer order rather than
+# ggplot2's guide hash. Explicit user orders (1..98) are preserved and precede defaults.
+plan_panel_guide_orders <- function(layers, region_labels = NULL) {
+  n_layers <- length(layers)
+  n_labels <- length(region_labels)
+  empty_plan <- list(
+    layers = replicate(n_layers, list(), simplify = FALSE),
+    labels = vector("list", n_labels),
+    default_label = NULL
+  )
+
+  explicit_orders <- integer(0)
+  layer_slots <- vector("list", n_layers)
+  label_slots <- vector("list", n_labels)
+  default_label_slot <- NULL
+  next_slot <- 0L
+  alloc <- function() {
+    next_slot <<- next_slot + 1L
+    next_slot
+  }
+
+  for (i in seq_len(n_layers)) {
+    layer <- layers[[i]]
+    if (isFALSE(layer$show_legend)) next
+
+    priv <- layer$.__enclos_env__$private
+    scale <- layer$fill_scale
+    explicit_scale <- !is.null(scale) && !isTRUE(priv$pvt_default_scale)
+    if (explicit_scale) {
+      explicit_orders <- c(explicit_orders, scale_explicit_guide_orders(scale))
+    }
+    slots <- list()
+
+    has_mapped_fill <- if (inherits(layer, "ggbrain_layer_outline")) {
+      !is.null(layer$mapping$colour)
+    } else {
+      !is.null(layer$mapping$fill)
+    }
+
+    if (has_mapped_fill) {
+      if (!explicit_scale) {
+        # Auto-selected scales can vary across slices (e.g. one-sided vs bisided,
+        # empty slices, or I() literal colors); reserve a fixed 2-slot budget so
+        # every slice in a montage gets identical order numbers.
+        slots$fill <- alloc()
+        slots$neg <- alloc()
+      } else if (inherits(scale, "ScaleBisided")) {
+        if (!guide_is_suppressed(scale$pos_scale$guide) && guide_explicit_order(scale$pos_scale$guide) == 0L) {
+          slots$fill <- alloc()
+        }
+        if (!guide_is_suppressed(scale$neg_scale$guide) && guide_explicit_order(scale$neg_scale$guide) == 0L) {
+          slots$neg <- alloc()
+        }
+      } else if (!guide_is_suppressed(scale$guide) && guide_explicit_order(scale$guide) == 0L) {
+        slots$fill <- alloc()
+      }
+    }
+
+    if (inherits(layer, "ggbrain_layer_brain") &&
+        (!is.null(layer$mapping$alpha) || !is.null(priv$alpha_cutoff))) {
+      slots$alpha <- alloc()
+    }
+
+    layer_slots[[i]] <- slots
+  }
+
+  for (j in seq_len(n_labels)) {
+    label <- region_labels[[j]]
+    if (is.null(label$mapping$colour) || isFALSE(label$show_legend) || isFALSE(label$addl_args[["show.legend"]])) {
+      next
+    }
+    scale <- label$color_scale
+    if (!is.null(scale)) {
+      explicit_orders <- c(explicit_orders, scale_explicit_guide_orders(scale))
+      if (!guide_is_suppressed(scale$guide) && guide_explicit_order(scale$guide) == 0L) {
+        label_slots[[j]] <- alloc()
+      }
+    } else if (is.null(default_label_slot)) {
+      default_label_slot <- alloc()
+    }
+  }
+
+  max_explicit <- max(c(0L, explicit_orders[explicit_orders < 99L]))
+  if (next_slot == 0L || max_explicit + next_slot > 98L) {
+    return(empty_plan)
+  }
+
+  base <- 98L - next_slot
+  shift <- function(slot) if (is.null(slot)) NULL else base + slot
+  list(
+    layers = lapply(layer_slots, function(slots) lapply(slots, shift)),
+    labels = lapply(label_slots, shift),
+    default_label = shift(default_label_slot)
+  )
+}
+
 default_statistic_scale <- function(values) {
   values <- values[is.finite(values)]
   has_neg <- any(values < 0)
@@ -769,6 +942,12 @@ ggbrain_layer <- R6::R6Class(
       else stop("Cannot set categorical_fill field")
     },
 
+    #' @field identity_fill read-only logical indicating whether the layer maps literal AsIs colors via `I()`
+    identity_fill = function(value) {
+      if (missing(value)) private$pvt_identity_fill
+      else stop("Cannot set identity_fill field", call. = FALSE)
+    },
+
     #' @field fill_column read-only access to layer fill column
     fill_column = function(value) {
       if (missing(value)) private$pvt_fill_column
@@ -1075,7 +1254,8 @@ ggbrain_layer <- R6::R6Class(
     #' @description method to add this layer to an existing ggplot object
     #' @param base_gg the ggplot object to which we add the layer
     #' @param prepared Optional raster data returned by `prepare_data()`.
-    add_to_gg = function(base_gg, prepared = NULL) {
+    #' @param guide_order Optional internal list of default legend order slots (`fill`, `neg`, `alpha`).
+    add_to_gg = function(base_gg, prepared = NULL, guide_order = NULL) {
       # skip out if no data exist in this layer
       if (self$is_empty()) {
         warning(glue::glue("No data in layer {self$name}! Not adding to ggplot object."))
@@ -1119,6 +1299,17 @@ ggbrain_layer <- R6::R6Class(
 
       # only add fills if a fill setting/mapping exists
       if (isTRUE(private$pvt_map_fill)) {
+        if (isTRUE(private$pvt_show_legend)) {
+          if (isTRUE(pdata$bisided)) {
+            pos_order <- if (!is.null(guide_order)) guide_order$fill else if (has_df && has_pos_df) n_scales + 1L
+            neg_order <- if (!is.null(guide_order)) guide_order$neg else if (has_df && has_pos_df) n_scales + 2L
+            fill_scale_pos <- set_default_guide_order(fill_scale_pos, pos_order)
+            fill_scale <- set_default_guide_order(fill_scale, neg_order)
+          } else if (!is.null(guide_order)) {
+            fill_scale <- set_default_guide_order(fill_scale, guide_order$fill)
+          }
+        }
+
         if (has_df) {
           first_args <- raster_args
           if (has_pos_df && !is.null(private$pvt_alpha_column)) {
@@ -1132,13 +1323,6 @@ ggbrain_layer <- R6::R6Class(
         if (isTRUE(private$pvt_bisided) && isTRUE(has_pos_df)) {
           ret <- private$add_raster(ret, df_pos, pdata$vcol, n_layers, raster_args, fill_scale_pos)
           n_layers <- n_layers + 1
-
-          # if bisided has both positive and negative layers/data, we need to control color bar order
-          if (isTRUE(private$pvt_show_legend) && has_df && has_pos_df) {
-            # force color bar order: +1 is negative, +2 is positive. Lower orders are positioned lower on legend
-            ret$scales$scales[[n_scales + 1]]$guide <- guide_colorbar(order = n_scales + 2, available_aes = c("any")) #available_aes = c("fill", "fill_new"))
-            ret$scales$scales[[n_scales + 2]]$guide <- guide_colorbar(order = n_scales + 1, available_aes = c("any")) #available_aes = c("fill", "fill_new"))
-          }
         }
       } else {
         # fixed fill color (drop scale)
