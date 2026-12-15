@@ -92,6 +92,19 @@ test_that("resampling uses in-plane spacing and retains fractional world coordin
   expect_identical(dim(p$get_slice_data("map", as_matrix = TRUE)[[1]]), c(7L, 6L))
 })
 
+test_that("reduced continuous grids locate crosshairs at the centers of averaged bins", {
+  ramp <- RNifti::asNifti(array(rep(1:8, 16), c(8, 8, 2)))
+  p <- ggbrain() + images(list(a = ramp)) + slices("k=1") + geom_brain("a") +
+    target_resolution(2) + annotate_crosshairs(c(x = 2, y = 4, z = 0), gap = 0)
+  fig <- render(p)
+  sl <- p$ggb_plot$slices
+  expect_equal(sl$slice_grid[[1]]$dim1_vox, c(1.5, 3.5, 5.5, 7.5))
+  expect_equal(sl$slice_grid[[1]]$dim1_vox, sl$slice_matrix[[1]]$a[, 1])
+  lines <- Filter(function(d) "xend" %in% names(d), ggplot2::ggplot_build(fig[[1]])$data)
+  expect_equal(lines[[1]]$x, 1.75)
+  expect_equal(lines[[2]]$y, 2.75)
+})
+
 test_that("permuted axes are identified before reporting anatomical coordinates", {
   volume <- RNifti::asNifti(array(1, c(4, 5, 6)))
   affine <- diag(4)[c(2, 1, 3, 4), ]

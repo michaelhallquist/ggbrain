@@ -51,7 +51,7 @@ test_that("filtered membership retains IDs and metadata through display resampli
 test_that("statistic peaks are available on independently selected slices", {
   p <- cluster_example() + slices(c("k = 2", "k = 3", "k = 4")) +
     geom_brain("clusters", mapping = ggplot2::aes(fill = side, alpha = voxels), alpha_cutoff = 4) +
-    annotate_crosshairs(stat = "clusters", at = "peak")
+    annotate_crosshairs(stat = "clusters", at = "peak", gap = 0)
   fig <- render(p)
   segments <- function(i) {
     layers <- ggplot2::ggplot_build(fig[[i]])$data

@@ -283,6 +283,7 @@ ggbrain_panel <- R6::R6Class(
             return(private$padded_coordinate_label(this_ann, x_edge, y_edge, df))
           }
 
+          if (identical(this_ann$geom, "outlined_crosshair")) this_ann$geom <- GeomOutlinedCrosshair
           do.call(ggplot2::annotate, this_ann)
         })
       }))

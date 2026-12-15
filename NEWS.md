@@ -1,3 +1,14 @@
+# ggbrain (development version)
+
+* `annotate_crosshairs()` now draws solid lines with a 6 mm clear radius
+  around the focus, a line width of 0.65 and a contrasting outline of 0.15
+  on each side. For the previous style, use `linetype = "dashed"`,
+  `gap = 0`, `linewidth = 0.4` and `outline_width = 0`.
+  Crosshairs retain fractional display positions and center on repeated
+  pixels after nearest-neighbor resizing.
+* Downsampled continuous slices use the centers of the averaged bins for
+  coordinate lookup and alignment of categorical overlays.
+
 # ggbrain 1.0 (28Nov2026)
 
 * `annotate_coordinates()` now accepts `slice_index`, `plane`, and `coord`

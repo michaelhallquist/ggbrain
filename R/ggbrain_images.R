@@ -44,10 +44,13 @@ resampled_dimensions <- function(extent, resolution) {
 }
 
 # Nearest-neighbour resizing uses the source index at the start of each output
-# bin (the CImg convention). Continuous interpolation aligns the end centres.
+# bin (the CImg convention). Continuous methods align the end centres when
+# enlarging an axis, but average over equal-width bins when shrinking it.
 resample_axis <- function(n, size, method) {
   if (method == 1L) {
     1L + floor((seq_len(size) - 1) * n / size)
+  } else if (size < n) {
+    0.5 + (seq_len(size) - 0.5) * n / size
   } else {
     seq(1, n, length.out = size)
   }
@@ -1125,6 +1128,8 @@ ggbrain_images <- R6::R6Class(
           slice_number = slice_df$slice_number[idx],
           coord_inputs = slice_df$coord_inputs[[idx]],
           slice_coord_world = slice_coord,
+          pixel_spacing = smap$pixel_spacing,
+          nearest = !is.null(target_resolution) && resample_interpolation == 1L,
           pixel_aspect = unname(smap$pixel_spacing[2L] / smap$pixel_spacing[1L]),
           voxel_bounds = smap$voxel_bounds,
           dim1_vox = smap$row_idx,
