@@ -41,6 +41,32 @@ outline_scale_aesthetic <- function(scale, aesthetic) {
   scale
 }
 
+# Draw discrete outline legend keys as hollow stroked squares instead of solid tiles.
+outline_key_glyph <- function(alpha = NULL) {
+  # An NA alpha leaves any opacity encoded in the scale's RGBA colour intact.
+  default_alpha <- alpha %||% NA_real_
+  function(data, params, size) {
+    # A later alpha scale can rename the blur aesthetic past show.legend's "alpha" exclusion.
+    if (!is.null(data$ggbrain_opacity_fill)) return(ggplot2::draw_key_blank(data, params, size))
+    col <- data$fill %||% data$colour %||% "black"
+    alp <- data$alpha
+    if (is.null(alp) || is.na(alp)) alp <- default_alpha
+    key_dim <- if (length(size) && all(is.finite(size))) min(size) else 6
+    lwd_mm <- min(1.0, key_dim / 5)
+    grid::rectGrob(
+      width = grid::unit(0.78, "npc"),
+      height = grid::unit(0.78, "npc"),
+      gp = grid::gpar(
+        col = ggplot2::alpha(col, alp),
+        fill = NA,
+        lwd = lwd_mm * ggplot2::.pt,
+        lty = data$linetype %||% 1,
+        linejoin = "mitre"
+      )
+    )
+  }
+}
+
 #' @title R6 class for a single layer of a ggbrain panel using outline geom
 #' @details 
 #'   Note that this class is exported only for power users and rarely needs to be called directly

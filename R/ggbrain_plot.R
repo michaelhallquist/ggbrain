@@ -27,7 +27,7 @@ ggbrain_plot <- R6::R6Class(
     pvt_base_size = 14, # font size
 
     # compile all annotations into a slice-wise list that can be added to each panel
-    compiled_annotations = function() {
+    compiled_annotations = function(slice_df) {
       if (is.null(private$pvt_annotations)) return(NULL) # nothing to add
       all_ann <- dplyr::bind_rows(lapply(private$pvt_annotations, function(adf) {
         stopifnot(inherits(adf, "data.frame")) # sanity check
@@ -43,6 +43,18 @@ ggbrain_plot <- R6::R6Class(
           adf$slice_index <- checkmate::assert_integerish(
             adf$slice_index, lower = 1L, upper = private$pvt_nslices, coerce = TRUE
           )
+          # Apply each selected orientation rule to its whole plane for scale
+          # training. Only the requested slices will actually draw the text.
+          if ("orientation_params" %in% names(adf)) {
+            selected <- slice_df$slice_index %in% adf$slice_index
+            siblings <- slice_df$slice_index[!selected & slice_df$plane %in% slice_df$plane[selected]]
+            if (length(siblings)) {
+              padding <- adf[rep(1L, length(siblings)), , drop = FALSE]
+              padding$slice_index <- siblings
+              padding$orientation_padding <- TRUE
+              adf <- dplyr::bind_rows(adf, padding)
+            }
+          }
         }
 
         # fill in coord_label from slice data
@@ -350,7 +362,7 @@ ggbrain_plot <- R6::R6Class(
       }
 
       # get a list of the same length as the slice data that contains annotations for each slice
-      all_annotations <- private$compiled_annotations()
+      all_annotations <- private$compiled_annotations(slice_df)
 
       # Prepare each layer once. Train scales on exactly the pixels that will
       # be drawn, including expression results and any spatial cleanup.
@@ -532,6 +544,8 @@ ggbrain_plot <- R6::R6Class(
           }
 
           if ("orientation_params" %in% names(ann_list)) {
+            padding_only <- isTRUE(ann_list[["orientation_padding"]])
+            ann_list$orientation_padding <- NULL
             has_ori <- which(!vapply(ann_list$orientation_params, is.null, logical(1)))
             ori_ann <- NULL
             `%||%` <- function(a, b) if (is.null(a) || length(a) == 0) b else a
@@ -560,6 +574,7 @@ ggbrain_plot <- R6::R6Class(
             ann_list$orientation_params <- NULL
             if (ncol(ann_list) == 0L) ann_list <- ann_list[0, , drop = FALSE]
             if (!is.null(ori_ann) && nrow(ori_ann) > 0L) {
+              if (padding_only) return(tibble::tibble(geom = "blank", x = ori_ann$x, y = ori_ann$y))
               ann_list <- dplyr::bind_rows(ann_list, ori_ann)
             }
           }

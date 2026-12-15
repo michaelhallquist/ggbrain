@@ -11,6 +11,12 @@
   legends, and `annotate_coordinates(placement = "caption")` now sits directly
   beneath its slice panels above any bottom legend.
 
+* `annotate_orientation()` now anchors edge labels to the outer pixel boundaries
+  of each slice rather than pixel centers and defaults to `offset = "3%"` so
+  markers no longer touch or clip into the edge of the brain.
+* `geom_outline()` now draws hollow stroked boxes in discrete legends instead of
+  solid filled squares, visually distinguishing contours from filled `geom_brain()`
+  layers.
 * Arrange complete figures with `a | b` or `a / b`, including ordinary ggplots
   on either side. Each montage keeps its titles, tags, slices and legends.
   Style the combined figure with `+` and share a theme with `&`. Print, save

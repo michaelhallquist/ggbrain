@@ -487,7 +487,7 @@ geom_brain <- function(definition = NULL, mapping = NULL, name = NULL, fill = NU
 #' @param limits Numeric bounds for a continuous scale or category names in the
 #'   desired order for a discrete scale.
 #' @param breaks if provided, a function to draw the breaks on the color scale
-#' @param show_legend if TRUE, show the stroke color scale in the plot legend
+#' @param show_legend if TRUE, show the stroke color scale in the plot legend. Discrete outline legends display hollow stroked boxes to distinguish contours from filled layers.
 #' @param interpolate retained for the common raster layer interface. Boundary pixels are drawn as tiles.
 #' @param unify_scales if TRUE, when this layer is reused across panels, unify the scales to match
 #' @param alpha a number between 0 and 1 that sets the alpha transparency of this layer. Default: 1

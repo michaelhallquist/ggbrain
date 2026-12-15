@@ -1,5 +1,12 @@
 is_untyped_na <- function(x) is.logical(x) && all(is.na(x))
 
+# ggnewscale renames the raster fill when another mapped layer follows it.
+# Keep the opacity guide's swatch independent of that aesthetic until drawing.
+draw_brain_key <- function(data, params, size) {
+  if (!is.null(data$ggbrain_opacity_fill)) data$fill <- data$ggbrain_opacity_fill
+  ggplot2::draw_key_polygon(data, params, size)
+}
+
 # Preserve explicit factor order, including levels absent from a slice.
 shared_fill_levels <- function(values) {
   values <- Filter(Negate(is_untyped_na), values)
@@ -284,7 +291,10 @@ ggbrain_layer_brain <- R6::R6Class(
       # Keep independent layers' alpha guides from merging and overprinting their swatches.
       swatch_fill <- private$pvt_fill %||% "grey35"
       guide <- if (self$show_legend) {
-        ggplot2::guide_legend(order = length(gg$layers), override.aes = list(fill = swatch_fill))
+        ggplot2::guide_legend(
+          order = length(gg$layers),
+          override.aes = list(fill = swatch_fill, ggbrain_opacity_fill = swatch_fill)
+        )
       } else "none"
       gg + ggplot2::scale_alpha_identity(name = title, limits = c(0, 1), breaks = breaks,
                                          labels = labels, guide = guide)

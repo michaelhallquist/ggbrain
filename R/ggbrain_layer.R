@@ -320,6 +320,7 @@ ggbrain_layer <- R6::R6Class(
       
       voxel_alpha <- !use_tile && !is.null(private$pvt_alpha_column)
       if (voxel_alpha) {
+        if (is.null(raster_args$key_glyph)) raster_args$key_glyph <- draw_brain_key
         # Keep missing pixels in the raster grid with zero opacity.
         alpha_col <- private$pvt_alpha_column
         df[[alpha_col]][is.na(df[[value_col]]) | is.na(df[[alpha_col]])] <- 0
@@ -371,9 +372,18 @@ ggbrain_layer <- R6::R6Class(
 
       # switch to geom_tile for outline layers -- it's about 20% slower but gets rid of spurious warnings
       geom_fun <- if (use_tile) ggplot2::geom_tile else ggplot2::geom_raster
-      
-      if (use_tile && !is.null(raster_args$interpolate)) {
-        raster_args$interpolate <- NULL # geom_tile has no interpolate argument
+
+      if (use_tile) {
+        # Blur maps tile opacity internally. It must not draw in a brain layer's alpha guide.
+        raster_args$show.legend["alpha"] <- FALSE
+        if (!is.null(raster_args$interpolate)) {
+          raster_args$interpolate <- NULL # geom_tile has no interpolate argument
+        }
+        if (is.null(raster_args$key_glyph)) {
+          # With blur, boundary tiles have an explicit opacity even when alpha is NULL.
+          key_alpha <- if (is.null(private$pvt_alpha_column)) private$pvt_alpha else private$pvt_alpha %||% 1
+          raster_args$key_glyph <- outline_key_glyph(key_alpha)
+        }
       }
       robj <- do.call(geom_fun, raster_args)
 
