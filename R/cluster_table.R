@@ -238,12 +238,22 @@ summarize_clusters <- function(
   include_source <- !is.null(source_label)
 
   cluster_info <- analysis$info
+  # Apply the same hierarchy to main rows, subpeaks and atlas overlaps,
+  # including zero-row results.
+  add_hierarchy <- function(tbl) {
+    if ("parent_index" %in% names(cluster_info)) {
+      for (key in c("parent_index", "subcluster_index", "subcluster_id")) {
+        tbl[[key]] <- cluster_info[[key]][tbl$cluster_index]
+      }
+    }
+    tbl
+  }
   labeled_volume <- analysis$labels
   contrast_values <- analysis$values
   if (nrow(cluster_info) == 0L || is.null(labeled_volume)) {
     return(list(
-      clusters = empty_cluster_table(has_atlas = has_atlas, subpeaks = subpeaks, include_source = include_source),
-      overlap = empty_overlap_table(include_source = include_source),
+      clusters = add_hierarchy(empty_cluster_table(has_atlas, subpeaks, include_source)),
+      overlap = add_hierarchy(empty_overlap_table(include_source)),
       xform_code = attr(analysis$affine_mm, "code")
     ))
   }
@@ -372,11 +382,15 @@ summarize_clusters <- function(
     empty_overlap_table(include_source = include_source)
   }
 
-  list(clusters = clusters_tbl, overlap = overlap_tbl, xform_code = attr(affine_mm, "code"))
+  list(clusters = add_hierarchy(clusters_tbl), overlap = add_hierarchy(overlap_tbl),
+       xform_code = attr(affine_mm, "code"))
 }
 
 # Internal helper: build a concise APA-style footnote summarizing clustering rules
-build_cluster_table_note <- function(specs, xform_codes, atlas = NULL, subpeaks = FALSE, min_peak_dist = 12) {
+build_cluster_table_note <- function(specs, xform_codes, atlas = NULL, subpeaks = FALSE, min_peak_dist = 12,
+                                     all_specs = specs) {
+  subdivisions <- Filter(function(s) inherits(s, "ggbrain_subcluster_spec"), specs)
+  for (nm in names(subdivisions)) specs[[nm]] <- all_specs[[subdivisions[[nm]]$parent]]
   nn_vals <- unique(vapply(specs, function(s) as.integer(s$nn), integer(1L)))
   sided_vals <- unique(vapply(specs, function(s) as.character(s$sided), character(1L)))
   min_k_vals <- unique(vapply(specs, function(s) as.integer(s$min_clust_size), integer(1L)))
@@ -403,6 +417,22 @@ build_cluster_table_note <- function(specs, xform_codes, atlas = NULL, subpeaks 
     parts <- c(parts, "Clusters were defined via 3D connected-component labeling.")
   }
 
+  for (nm in names(subdivisions)) {
+    s <- subdivisions[[nm]]
+    selected <- if (is.null(s$parents)) {
+      "all parents"
+    } else {
+      sprintf("parent %s %s", if (length(s$parents) == 1L) "index" else "indices",
+              paste(s$parents, collapse = ", "))
+    }
+    parts <- c(parts, sprintf(
+      paste0("Descriptive watershed regions '%s' within '%s' (%s) use absolute values of %s, ",
+             "minimum prominence %g, seed separation %g mm and minimum region size %d %s ",
+             "(smaller parents retained intact)."),
+      nm, s$parent, selected, s$stat %||% "the parent statistic", s$min_prominence, s$min_peak_dist,
+      s$min_size, if (s$min_size == 1L) "voxel" else "voxels"
+    ))
+  }
   valid_codes <- unique(xform_codes[!is.na(xform_codes) & xform_codes > 0L])
   coord_label <- if (length(valid_codes) == 1L && valid_codes == 4L) {
     "MNI152 world space (mm; RAS+)"
@@ -441,7 +471,7 @@ build_cluster_table_note <- function(specs, xform_codes, atlas = NULL, subpeaks 
 #' @param x A `ggb` object created with [ggbrain()] (e.g., `ggbrain() + images(...) + ...`).
 #'   `cluster_table()` does not modify `x`, so plot specifications remain directly plottable with
 #'   `plot(x)` or [render()].
-#' @param stat Name assigned by [define()] to a [cluster_voxels()] result. By default, report every
+#' @param stat Name assigned by [define()] to a [cluster_voxels()] or [subcluster_voxels()] result. By default, report every
 #'   statistic once. Multiple results are distinguished by `cluster_source`.
 #' @param n Maximum number of clusters per statistic, in decreasing size order.
 #'   Defaults to all retained clusters. This limit is independent of slice and
@@ -469,6 +499,9 @@ build_cluster_table_note <- function(specs, xform_codes, atlas = NULL, subpeaks 
 #'
 #' @details
 #' Define membership with [define()] and [cluster_voxels()] before calling `cluster_table()`.
+#' For [subcluster_voxels()], the cluster and overlap tables also include
+#' `parent_index`, `subcluster_index` and `subcluster_id`. Formatted tables
+#' display the hierarchical ID in the Cluster column.
 #' No rendering, layers or slice selection are required. The `cluster_index`
 #' is the integer value of the named cluster image and matches its `cluster_id`.
 #'
@@ -614,6 +647,7 @@ cluster_table <- function(
   xform_codes <- vapply(results, function(r) as.integer(r$xform_code %||% 0L), integer(1L))
   attr(clusters_tbl, "table_note") <- build_cluster_table_note(
     specs = x$ggb_cluster_stats[requested],
+    all_specs = x$ggb_cluster_stats,
     xform_codes = xform_codes,
     atlas = atlas,
     subpeaks = subpeaks,
@@ -830,7 +864,12 @@ format_cluster_table <- function(
   if ("cluster_source" %in% names(x)) {
     out[["Source"]] <- blank_if(x$cluster_source, is_sub)
   }
-  out[["Cluster"]] <- blank_if(x$cluster_index, is_sub)
+  display_id <- as.character(x$cluster_index)
+  if ("subcluster_id" %in% names(x)) {
+    child <- !is.na(x$subcluster_id)
+    display_id[child] <- as.character(x$subcluster_id[child])
+  }
+  out[["Cluster"]] <- blank_if(display_id, is_sub)
 
   if ("peak_label" %in% names(x)) {
     reg <- blank_if(x$peak_label, rep(FALSE, n))

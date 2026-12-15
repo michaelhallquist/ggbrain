@@ -8,6 +8,12 @@
   pixels after nearest-neighbor resizing.
 * Downsampled continuous slices use the centers of the averaged bins for
   coordinate lookup and alignment of categorical overlays.
+* `subcluster_voxels()` partitions selected 3D components by a peak-seeded
+  watershed. Subcluster IDs link plots, slices, crosshairs and atlas tables
+  to their original parents. A single `define()` can now contain several
+  unquoted assignments.
+* Default discrete scales use an HCL palette above 12 levels so larger
+  cluster and atlas maps retain every category.
 
 # ggbrain 1.0 (28Nov2026)
 

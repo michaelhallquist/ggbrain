@@ -182,3 +182,7 @@ sort_mat <- function(x, col) {
     .Call(`_ggbrain_sort_mat`, x, col)
 }
 
+watershed_3d_cpp <- function(labels, values, xyz, nn, min_prominence, min_dist, min_size) {
+    .Call(`_ggbrain_watershed_3d_cpp`, labels, values, xyz, nn, min_prominence, min_dist, min_size)
+}
+

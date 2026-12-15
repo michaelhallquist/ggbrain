@@ -78,7 +78,7 @@ merge_contrast_definitions <- function(existing, updates, as_list = FALSE) {
 
 # Resolve dependencies lazily and share volume and lookup caches across a batch.
 # The cluster interface below accepts numeric/logical results only.
-volume_evaluator <- function(img_obj, contrasts, allow_categories = FALSE) {
+volume_evaluator <- function(img_obj, contrasts, allow_categories = FALSE, na_to_zero = TRUE) {
   previous <- attr(contrasts, "previous")
   if (is.null(contrasts)) {
     contrasts <- list()
@@ -114,7 +114,7 @@ volume_evaluator <- function(img_obj, contrasts, allow_categories = FALSE) {
   get_prior <- function(name) {
     if (!name %in% names(previous)) return(NULL)
     if (!exists(name, envir = prior_cache, inherits = FALSE)) {
-      p <- volume_evaluator(img_obj, previous[[name]], allow_categories)(name)
+      p <- volume_evaluator(img_obj, previous[[name]], allow_categories, na_to_zero = na_to_zero)(name)
       reference_images <<- union(reference_images, p$reference_image)
       assign(name, p, envir = prior_cache)
     }
@@ -228,7 +228,7 @@ volume_evaluator <- function(img_obj, contrasts, allow_categories = FALSE) {
   get_image <- function(name) {
     if (!exists(name, envir = image_cache, inherits = FALSE)) {
       value <- as.array(img_obj$get_images(name, drop = TRUE))
-      value[is.na(value)] <- 0
+      if (isTRUE(na_to_zero)) value[is.na(value)] <- 0
       assign(name, value, envir = image_cache)
     }
     if (!name %in% reference_images) reference_images <<- c(reference_images, name)
@@ -254,7 +254,7 @@ volume_evaluator <- function(img_obj, contrasts, allow_categories = FALSE) {
         base_vec <- as.vector(base_arr)
         idx <- match(base_vec, lb$value)
         # Background (0) never joins a lookup row, matching 2D slice_data behavior
-        idx[abs(base_vec) < zero_tol] <- NA_integer_
+        idx[!is.na(base_vec) & abs(base_vec) < zero_tol] <- NA_integer_
         mapped <- col_vals[idx]
         dim(mapped) <- expected_dims
         assign(key, mapped, envir = image_cache)

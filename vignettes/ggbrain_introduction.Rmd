@@ -240,6 +240,37 @@ large_view <- analysis +
 
 Within a layer, use unprefixed columns such as `aes(fill = voxels)` or `aes(fill = side, alpha = voxels)` with `alpha_cutoff = 100`. In expressions, the prefix in `regions.voxels` identifies the source. A plot can define several cluster analyses. With no source specified, `cluster_table()` reports each once and identifies it in `cluster_source` when there are several. To compare connectivity or sidedness, name each analysis in its own `define()` call.
 
+### Subdivide a large connected component
+
+A narrow bridge can connect several peaks within one corrected component. To see the surrounding territory of each peak, keep the corrected mask and grow regions using the original statistic. This example partitions only the largest component of the absolute prediction-error map.
+
+```{r watershed_regions, fig.width=7.2, fig.height=4}
+parts <- ggbrain() +
+  images(c(underlay = pe_underlay, corrected = abspe_corrected,
+           raw_z = abspe_unthresholded)) +
+  define(
+    clusters := cluster_voxels(corrected, nn = 1, min_clust_size = 20),
+    regions := subcluster_voxels(clusters, stat = raw_z, parents = 1,
+                                 min_prominence = 3, min_peak_dist = 12,
+                                 min_size = 50)
+  )
+
+regions <- cluster_table(parts, stat = "regions")
+regions[c("subcluster_id", "voxels", "peak_value", "peak_x", "peak_y", "peak_z")]
+stopifnot(sum(regions$voxels) == cluster_table(parts, "clusters", n = 1)$voxels)
+
+region_view <- parts +
+  slices(cluster_slices("regions", n = 4, at = "peak")) +
+  geom_brain("underlay") +
+  geom_brain("regions", aes(fill = subcluster_id)) +
+  annotate_crosshairs(stat = "regions", n = 4)
+plot(region_view)
+```
+
+Prominence measures how far the absolute statistic must fall to reach a stronger peak inside the same parent. Increasing the minimum prominence suppresses shallow peaks. Here the seeds are at least 12 mm apart. Regions smaller than 50 voxels merge with neighbors, preserving the full extent of Component 1. The resulting regions describe the map and have no separate significance tests.
+
+Use `subcluster_id` for labels such as 1a and 1b. The number identifies the parent and the letters rank its regions by decreasing voxel count. For multiple parents, `cluster_index` ranks all regions together. Omit `parents` to partition every component. To report local maxima without assigning territories, use `cluster_table(analysis, "regions", subpeaks = TRUE)`.
+
 ### Inspect the montage before drawing
 
 Which cluster IDs actually appear on the second panel? Build the montage once and compare the IDs in the layer with the full set of clusters. The panel number follows display order. The `slice_number` column gives the corresponding native plane index.
