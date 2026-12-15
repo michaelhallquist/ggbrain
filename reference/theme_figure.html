@@ -89,12 +89,16 @@ order.</p></dd>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Both functions compose with <code>+</code> on <code><a href="ggbrain.html">ggbrain()</a></code> specifications and reusable
 components, and on <a href="ggbrain_composition.html">figure compositions</a>.</p><ul><li><p>On a montage, <code>theme_figure()</code> is equivalent to
-<code>patchwork::plot_annotation(theme = ...)</code> and never touches slice panels.</p></li>
+<code>patchwork::plot_annotation(theme = ...)</code> for figure framing (titles,
+subtitles, captions, backgrounds, margins) and also styles collected
+legends (<code>legend.*</code> elements) without overwriting per-slice titles or panel
+themes.</p></li>
 <li><p>On a montage, <code>theme_slices()</code> applies to every slice panel in addition
 order (beneath any per-slice <code>slices(..., theme_custom = ...)</code> override)
 and never touches the figure annotation.</p></li>
 <li><p>On a composition, <code>+ theme_figure()</code> styles the outer composition
-annotation, <code>&amp; theme_figure()</code> styles the outer and child figure
+annotation (and collected legends when <code>plot_layout(guides = "collect")</code> is
+active), <code>&amp; theme_figure()</code> styles the outer and child figure
 annotations without touching slice panels, and <code>+ theme_slices()</code> or
 <code>&amp; theme_slices()</code> styles slice panels across child montages without
 touching montage or outer figure titles.</p></li>

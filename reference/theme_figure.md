@@ -41,8 +41,10 @@ specifications and reusable components, and on [figure
 compositions](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_composition.md).
 
 - On a montage, `theme_figure()` is equivalent to
-  `patchwork::plot_annotation(theme = ...)` and never touches slice
-  panels.
+  `patchwork::plot_annotation(theme = ...)` for figure framing (titles,
+  subtitles, captions, backgrounds, margins) and also styles collected
+  legends (`legend.*` elements) without overwriting per-slice titles or
+  panel themes.
 
 - On a montage, `theme_slices()` applies to every slice panel in
   addition order (beneath any per-slice
@@ -50,10 +52,12 @@ compositions](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_compo
   figure annotation.
 
 - On a composition, `+ theme_figure()` styles the outer composition
-  annotation, `& theme_figure()` styles the outer and child figure
-  annotations without touching slice panels, and `+ theme_slices()` or
-  `& theme_slices()` styles slice panels across child montages without
-  touching montage or outer figure titles.
+  annotation (and collected legends when
+  `plot_layout(guides = "collect")` is active), `& theme_figure()`
+  styles the outer and child figure annotations without touching slice
+  panels, and `+ theme_slices()` or `& theme_slices()` styles slice
+  panels across child montages without touching montage or outer figure
+  titles.
 
 ## Examples
 

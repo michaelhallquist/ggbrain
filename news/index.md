@@ -2,6 +2,15 @@
 
 ## ggbrain 1.0 (28Nov2026)
 
+- [`theme_figure()`](https://michaelhallquist.github.io/ggbrain/reference/theme_figure.md)
+  (and `plot_annotation(theme = ...)`) now propagates explicit
+  `legend.*` styling elements (such as `legend.text`, `legend.title`,
+  `legend.key.size`, and `legend.margin`) alongside `legend.position`
+  and `legend.direction` to collected legends on both standalone
+  montages and composed figures with `plot_layout(guides = "collect")`,
+  while leaving slice titles, captions, backgrounds, and uncollected
+  (`guides = "keep"`) legends untouched.
+
 - Multi-layer montages now default legend ordering to bottom-to-top
   layer order
   ([`geom_brain()`](https://michaelhallquist.github.io/ggbrain/reference/geom_brain.md)
