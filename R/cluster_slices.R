@@ -4,7 +4,7 @@
 #' Clusters are ranked by decreasing voxel count. Clusters on the same plane
 #' share a panel. Slice selection does not filter layers, crosshairs or reports.
 #'
-#' @param stat Name assigned by [define()] to a [cluster_voxels()] result.
+#' @param stat Name assigned by [define()] to a [cluster_voxels()] or [subcluster_voxels()] result.
 #' @param n Maximum number of clusters to use for slice selection (positive integer or `Inf`).
 #' @param plane One of `"axial"`, `"sagittal"`, `"coronal"` or `"z"`, `"x"`, `"y"`.
 #' @param at Use the center of mass rounded to the nearest native voxel

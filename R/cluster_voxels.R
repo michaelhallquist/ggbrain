@@ -23,7 +23,7 @@
 #' @param sided Separate positive and negative components (\code{"bisided"}) or
 #'   connect adjacent voxels regardless of sign (\code{"two_sided"}).
 #' @return A deferred clustering specification for \code{define(regions := cluster_voxels(x))}.
-#' @seealso \code{\link{cluster_slices}()}, \code{\link{annotate_crosshairs}()}
+#' @seealso \code{\link{subcluster_voxels}()}, \code{\link{cluster_slices}()}, \code{\link{annotate_crosshairs}()}
 #' @examples
 #' path <- system.file("extdata", "signed_pe_ptfce_fwe_p05.nii.gz", package = "ggbrain")
 #' brain <- ggbrain() + images(c(z = path)) +
@@ -98,23 +98,41 @@ resolve_cluster_stats <- function(x, img) {
   stats <- list()
   for (nm in intersect(names(ordered), names(specs))) {
     sp <- specs[[nm]]
-    result <- compute_clusters_3d(img, sp$definition, x$ggb_contrasts, sp$min_clust_size, sp$nn, sp$sided)
+    if (inherits(sp, "ggbrain_subcluster_spec")) {
+      parent_spec <- specs[[sp$parent]]
+      if (is.null(parent_spec) || inherits(parent_spec, "ggbrain_subcluster_spec")) {
+        stop("Parent '", sp$parent, "' must name a cluster_voxels() definition.")
+      }
+      result <- compute_subclusters_3d(img, sp, stats[[sp$parent]], x$ggb_contrasts, parent_spec$nn)
+    } else {
+      result <- compute_clusters_3d(img, sp$definition, x$ggb_contrasts, sp$min_clust_size, sp$nn, sp$sided)
+    }
     info <- result$info
     info <- info[order(-info$size, info$cluster_id), , drop = FALSE]
     # Translate component IDs to the same size ranks used in reports and slices.
     result$labels <- array(match(as.vector(result$labels), info$cluster_id), dim = img$dim())
     info$cluster_id <- seq_len(nrow(info))
+    if ("parent_index" %in% names(info)) {
+      info$subcluster_index <- as.integer(stats::ave(info$cluster_id, info$parent_index, FUN = seq_along))
+      info$subcluster_id <- if (nrow(info)) {
+        paste0(info$parent_index, subcluster_suffix(info$subcluster_index))
+      } else character()
+    }
     result$info <- info
     result$affine_mm <- nifti_affine_mm(img$get_headers(result$reference_image, drop = TRUE))
     result$report <- summarize_clusters(result)
     lookup <- as.data.frame(result$report$clusters)
     lookup$value <- lookup$rank <- lookup$cluster_index
     lookup$cluster_id <- factor(lookup$rank)
-    labels <- sprintf("%d: %d %s", lookup$rank, lookup$voxels,
+    display_id <- lookup$subcluster_id %||% lookup$rank
+    if (!is.null(lookup$subcluster_id)) {
+      lookup$subcluster_id <- factor(display_id, levels = display_id)
+    }
+    labels <- sprintf("%s: %d %s", display_id, lookup$voxels,
                       ifelse(lookup$voxels == 1L, "voxel", "voxels"))
     lookup$cluster_label <- factor(labels, levels = labels)
-    lookup$label <- as.character(lookup$rank)
-    attr(lookup, "categorical_fill_column") <- "cluster_id"
+    lookup$label <- as.character(display_id)
+    attr(lookup, "categorical_fill_column") <- if (is.null(lookup$subcluster_id)) "cluster_id" else "subcluster_id"
     img$add_array_as_image(result$labels, name = nm,
                            reference = img$get_images(result$reference_image, drop = TRUE))
     do.call(img$add_labels, setNames(list(lookup), nm))

@@ -52,5 +52,5 @@ p <- brain + slices(cluster_slices(stat = "regions", n = 3, at = "peak")) +
   geom_brain("regions")
 }
 \seealso{
-\code{\link{cluster_slices}()}, \code{\link{annotate_crosshairs}()}
+\code{\link{subcluster_voxels}()}, \code{\link{cluster_slices}()}, \code{\link{annotate_crosshairs}()}
 }
