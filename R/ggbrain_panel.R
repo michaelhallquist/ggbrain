@@ -113,7 +113,14 @@ ggbrain_panel <- R6::R6Class(
       # A custom text scale gets its own color aesthetic. Default mappings share
       # a common color domain; suppress duplicate legends if a custom layer sits
       # between two default layers. Fixed colors never open a new scale.
-      active <- NULL
+      # If a preceding layer (e.g., geom_outline(method = "contour")) already
+      # registered a colour scale, open a fresh colour slot before mapping labels.
+      has_layer_colour <- any(vapply(
+        gg$scales$scales,
+        function(s) "colour" %in% s$aesthetics,
+        logical(1)
+      ))
+      active <- if (has_layer_colour) "layer" else NULL
       default_legend_shown <- FALSE
       for (j in seq_along(private$pvt_region_labels)) {
         label <- private$pvt_region_labels[[j]]
@@ -283,6 +290,7 @@ ggbrain_panel <- R6::R6Class(
             return(private$padded_coordinate_label(this_ann, x_edge, y_edge, df))
           }
 
+          if (identical(this_ann$geom, "outlined_crosshair")) this_ann$geom <- GeomOutlinedCrosshair
           do.call(ggplot2::annotate, this_ann)
         })
       }))

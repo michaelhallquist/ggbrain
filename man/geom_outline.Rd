@@ -23,7 +23,10 @@ geom_outline(
   trim_threads = NULL,
   dil_ero = 0L,
   colour = NULL,
-  colour_scale = NULL
+  colour_scale = NULL,
+  method = c("raster", "contour"),
+  linewidth = NULL,
+  linetype = NULL
 )
 }
 \arguments{
@@ -48,7 +51,7 @@ Setting a fixed color outside \code{aes()} never creates a legend, matching \cod
 \code{aes(color = ...)} and cannot be combined with a fixed \code{color} or literal
 \code{aes(color = I(...))} colors.}
 
-\item{size}{the size of outlines to be drawn in pixel units. Default: 1}
+\item{size}{the size of outlines to be drawn in pixel units when \code{method = "raster"}. Default: 1}
 
 \item{limits}{Numeric bounds for a continuous scale or category names in the
 desired order for a discrete scale.}
@@ -67,7 +70,7 @@ contours from filled layers.}
 \item{alpha}{a number between 0 and 1 that sets the alpha transparency of this layer. Default: 1}
 
 \item{blur_edge}{the standard deviation (sigma) of a Gaussian kernel applied to the edge of this layer to
-smooth it. This makes the layer less jagged in appearance and is akin to antialiasing.}
+smooth it when \code{method = "raster"}. This makes the layer less jagged in appearance and is akin to antialiasing.}
 
 \item{fill_holes}{An optional positive integer specifying the size of holes (in pixels) inside clusters
 to be filled by nearest neighbor imputation. Default: 0.}
@@ -82,6 +85,18 @@ to display. Specks are small clusters that may be distracting and contribute to 
 \item{colour}{Alternate spelling of \code{color}.}
 
 \item{colour_scale}{Alternate spelling of \code{color_scale}.}
+
+\item{method}{Outline algorithm: \code{"raster"} (default) traces pixel-aligned
+boundary tiles, whereas \code{"contour"} traces smooth marching-squares vector
+paths via \code{\link[grDevices:contourLines]{grDevices::contourLines()}} and draws them with \code{\link[ggplot2:geom_path]{ggplot2::geom_path()}}.
+Use \code{"contour"} for resolution-independent hairlines, dashed/dotted strokes,
+or crisp vector outlines on coarse voxel grids; use \code{"raster"} for
+watertight pixel boundaries between adjacent atlas parcels.}
+
+\item{linewidth}{Stroke width in mm when \code{method = "contour"}. Default: \code{0.5}.}
+
+\item{linetype}{Line type (e.g., \code{"solid"}, \code{"dashed"}, \code{"dotted"}) when
+\code{method = "contour"}. Default: \code{"solid"}.}
 }
 \value{
 a ggb object populated with the geom_outline layer and the action of 'add_layers'
@@ -117,6 +132,19 @@ For literal per-group colors without a scale or legend, use \code{aes(color = I(
     slices(c("x = 25\%", "x = 75\%")) +
     geom_brain("underlay") +
     geom_outline(definition="overlay[overlay > 2]", color="cyan")
+
+  # Smooth marching-squares vector contours with dashed linetype
+  gg_contour <- ggbrain() +
+    images(c(underlay = t1, overlay = signed_pe)) +
+    slices(c("x = 25\%", "x = 75\%")) +
+    geom_brain("underlay") +
+    geom_outline(
+      "overlay[overlay > 2]",
+      color = "black",
+      method = "contour",
+      linewidth = 0.4,
+      linetype = "dashed"
+    )
 
   # Single-color outline with a hollow legend key (standard ggplot2 pattern)
   gg_keyed <- ggbrain() +

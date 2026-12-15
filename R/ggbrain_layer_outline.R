@@ -56,15 +56,18 @@ outline_scale_aesthetic <- function(scale, aesthetic) {
 }
 
 # Draw discrete outline legend keys as hollow stroked squares instead of solid tiles.
-outline_key_glyph <- function(alpha = NULL) {
+outline_key_glyph <- function(alpha = NULL, linetype = NULL) {
   # An NA alpha leaves any opacity encoded in the scale's RGBA colour intact.
   default_alpha <- alpha %||% NA_real_
+  default_linetype <- linetype %||% 1
   function(data, params, size) {
     # A later alpha scale can rename the blur aesthetic past show.legend's "alpha" exclusion.
     if (!is.null(data$ggbrain_opacity_fill)) return(ggplot2::draw_key_blank(data, params, size))
-    col <- data$fill %||% data$colour %||% "black"
+    col <- if (!is.null(data$fill) && !is.na(data$fill)) data$fill else data$colour %||% "black"
     alp <- data$alpha
     if (is.null(alp) || is.na(alp)) alp <- default_alpha
+    lty <- data$linetype
+    if (is.null(lty) || is.na(lty)) lty <- default_linetype
     key_dim <- if (length(size) && all(is.finite(size))) min(size) else 6
     lwd_mm <- min(1.0, key_dim / 5)
     grid::rectGrob(
@@ -74,7 +77,7 @@ outline_key_glyph <- function(alpha = NULL) {
         col = ggplot2::alpha(col, alp),
         fill = NA,
         lwd = lwd_mm * ggplot2::.pt,
-        lty = data$linetype %||% 1,
+        lty = lty,
         linejoin = "mitre"
       )
     )
@@ -96,6 +99,75 @@ ggbrain_layer_outline <- R6::R6Class(
   private = list(
     pvt_size = NULL,
     pvt_dil_ero = 0L, # number of pixels to dilate or erode outline
+    pvt_method = "raster", # "raster" (pixel boundary tiles) or "contour" (marching-squares vector paths)
+    pvt_linewidth = 0.5, # stroke width in mm for method = "contour"
+    pvt_linetype = "solid", # stroke linetype for method = "contour"
+
+    add_raster = function(gg, df, value_col, n_layers, raster_args, fill_scale = NULL) {
+      if (!identical(private$pvt_method, "contour")) {
+        return(super$add_raster(gg, df, value_col, n_layers, raster_args, fill_scale))
+      }
+      private$add_contour(gg, df, value_col, n_layers, raster_args, fill_scale)
+    },
+
+    add_contour = function(gg, df, value_col, n_layers, raster_args, fill_scale = NULL) {
+      if (is.null(df) || nrow(df) == 0L) return(gg)
+      df <- df[!is.na(df$value) & !is.na(df[[value_col]]), , drop = FALSE]
+      if (nrow(df) == 0L) return(gg)
+
+      path_args <- list(
+        linewidth = private$pvt_linewidth,
+        linetype = private$pvt_linetype,
+        lineend = "round",
+        linejoin = "round",
+        na.rm = TRUE
+      )
+      if (!is.null(raster_args$alpha)) path_args$alpha <- raster_args$alpha
+
+      if (!is.null(fill_scale)) {
+        colour_scale <- outline_scale_aesthetic(fill_scale, "colour")
+        has_colour_scale <- any(vapply(
+          gg$scales$scales,
+          function(s) "colour" %in% s$aesthetics,
+          logical(1)
+        ))
+        if (has_colour_scale) {
+          gg <- gg + ggnewscale::new_scale_colour()
+        }
+
+        new_val <- paste0("value", n_layers + 1L)
+        new_val <- make.unique(c(names(df), new_val))[ncol(df) + 1L]
+        names(df)[match(value_col, names(df))] <- new_val
+
+        path_args$data <- df
+        path_args$mapping <- do.call(ggplot2::aes, list(
+          x = rlang::sym("dim1"),
+          y = rlang::sym("dim2"),
+          group = rlang::sym(".ggbrain_contour_id"),
+          colour = rlang::sym(new_val)
+        ))
+        path_args$key_glyph <- outline_key_glyph(private$pvt_alpha, linetype = private$pvt_linetype)
+        path_args$show.legend <- c(colour = isTRUE(private$pvt_show_legend))
+
+        gg <- gg + do.call(ggplot2::geom_path, path_args) + colour_scale
+        if (!isTRUE(private$pvt_show_legend)) {
+          gg <- gg + ggplot2::guides(colour = "none")
+        }
+      } else {
+        path_args$data <- df
+        path_args$mapping <- do.call(ggplot2::aes, list(
+          x = rlang::sym("dim1"),
+          y = rlang::sym("dim2"),
+          group = rlang::sym(".ggbrain_contour_id")
+        ))
+        path_args$colour <- private$pvt_fill
+        path_args$show.legend <- FALSE
+
+        gg <- gg + do.call(ggplot2::geom_path, path_args)
+      }
+
+      gg
+    },
 
     map_colour = function(mapping, scale = if (!private$pvt_default_scale) private$pvt_fill_scale) {
       if (is.null(mapping$colour)) return(NULL)
@@ -160,7 +232,9 @@ ggbrain_layer_outline <- R6::R6Class(
       }
 
       base_alpha <- private$pvt_alpha %||% 1
-      df_melt <- dplyr::bind_rows(lapply(df_split, function(dd) {
+      use_contour <- identical(private$pvt_method, "contour")
+      df_melt <- dplyr::bind_rows(lapply(seq_along(df_split), function(group_idx) {
+        dd <- df_split[[group_idx]]
         if (!is.null(mapping$colour)) {
           stroke <- unique(dd$.ggbrain_colour)
           if (length(stroke) != 1L) {
@@ -187,29 +261,61 @@ ggbrain_layer_outline <- R6::R6Class(
         rows <- seq_len(max_dim1) + 1L
         cols <- seq_len(max_dim2) + 1L
         padded[rows, cols] <- slc_img
-        b <- imager::boundary(imager::as.cimg(padded), depth = private$pvt_size)
-        if (!is.null(blur_sigma)) {
-          orig <- imager::as.cimg(b)
-          res <- imager::isoblur(orig, sigma = blur_sigma)
-          res[b] <- 1 # always keep original boundary as alpha 1.0 (don't blur in 0 pixels)
-        } else {
-          res <- imager::as.cimg(b) # just convert boundary into 1/0 image
-        }
 
-        # Apply the blur cutoff before scaling opacity. Only visible pixels
-        # need coordinates and group metadata in the output data frame.
-        mask <- as.matrix(res)[rows, cols, drop = FALSE]
-        pixels <- which(mask >= 0.05)
-        alpha <- mask[pixels] * base_alpha
-        visible <- alpha >= 1e-6
-        coords <- arrayInd(pixels[visible], dim(mask))
-        alpha <- alpha[visible]
-        ret <- data.frame(
-          dim1 = as.numeric(coords[, 1L]),
-          dim2 = as.numeric(coords[, 2L]),
-          alpha = I(alpha),
-          value = alpha
-        )
+        if (use_contour) {
+          # Marching-squares isolines at 0.5 on the 1-pixel zero-padded grid
+          # align directly with raster tile coordinates (pixel centers at 1..N).
+          lines <- grDevices::contourLines(
+            x = seq_len(max_dim1 + 2L) - 1,
+            y = seq_len(max_dim2 + 2L) - 1,
+            z = padded,
+            levels = 0.5
+          )
+          if (length(lines) == 0L) {
+            ret <- data.frame(
+              dim1 = numeric(0),
+              dim2 = numeric(0),
+              value = numeric(0),
+              .ggbrain_contour_id = character(0),
+              stringsAsFactors = FALSE
+            )
+          } else {
+            ret <- dplyr::bind_rows(lapply(seq_along(lines), function(k) {
+              n_pts <- length(lines[[k]]$x)
+              data.frame(
+                dim1 = as.numeric(lines[[k]]$x),
+                dim2 = as.numeric(lines[[k]]$y),
+                value = rep(1, n_pts),
+                .ggbrain_contour_id = rep(paste0(group_idx, "_", k), n_pts),
+                stringsAsFactors = FALSE
+              )
+            }))
+          }
+        } else {
+          b <- imager::boundary(imager::as.cimg(padded), depth = private$pvt_size)
+          if (!is.null(blur_sigma)) {
+            orig <- imager::as.cimg(b)
+            res <- imager::isoblur(orig, sigma = blur_sigma)
+            res[b] <- 1 # always keep original boundary as alpha 1.0 (don't blur in 0 pixels)
+          } else {
+            res <- imager::as.cimg(b) # just convert boundary into 1/0 image
+          }
+
+          # Apply the blur cutoff before scaling opacity. Only visible pixels
+          # need coordinates and group metadata in the output data frame.
+          mask <- as.matrix(res)[rows, cols, drop = FALSE]
+          pixels <- which(mask >= 0.05)
+          alpha <- mask[pixels] * base_alpha
+          visible <- alpha >= 1e-6
+          coords <- arrayInd(pixels[visible], dim(mask))
+          alpha <- alpha[visible]
+          ret <- data.frame(
+            dim1 = as.numeric(coords[, 1L]),
+            dim2 = as.numeric(coords[, 2L]),
+            alpha = I(alpha),
+            value = alpha
+          )
+        }
         if (!is.null(mapping$colour)) {
           strokes <- rep(stroke, nrow(ret))
           ret$.ggbrain_colour <- if (inherits(dd$.ggbrain_colour, "AsIs")) I(strokes) else strokes
@@ -219,7 +325,7 @@ ggbrain_layer_outline <- R6::R6Class(
       }))
 
       # handle alpha layering -- convert to an alpha mapping internally for antialiasing without erasing pvt_alpha
-      if (!is.null(blur_sigma)) {
+      if (!use_contour && !is.null(blur_sigma)) {
         private$pvt_alpha_column <- "alpha"
       } else {
         private$pvt_alpha_column <- NULL
@@ -251,7 +357,7 @@ ggbrain_layer_outline <- R6::R6Class(
       if (!is.null(value$colour)) {
         private$pvt_fill <- NULL
         private$pvt_has_fill <- TRUE
-        if (is.null(private$pvt_size)) private$pvt_size <- 1L
+        if (identical(private$pvt_method, "raster") && is.null(private$pvt_size)) private$pvt_size <- 1L
       } else {
         private$pvt_identity_fill <- FALSE
         if (isTRUE(private$pvt_default_scale)) {
@@ -286,7 +392,7 @@ ggbrain_layer_outline <- R6::R6Class(
         private$pvt_bisided <- FALSE
       }
       private$pvt_has_fill <- TRUE
-      if (is.null(private$pvt_size)) private$pvt_size <- 1L
+      if (identical(private$pvt_method, "raster") && is.null(private$pvt_size)) private$pvt_size <- 1L
     },
 
     #' @field color Fixed stroke color.
@@ -340,6 +446,44 @@ ggbrain_layer_outline <- R6::R6Class(
         checkmate::assert_integerish(value, len=1L, lower = -1e3, upper = 1e3)
         private$pvt_dil_ero <- as.integer(value)
       }
+    },
+
+    #' @field method controls the outline algorithm: `"raster"` (pixel-aligned boundary tiles)
+    #'   or `"contour"` (marching-squares vector paths via `grDevices::contourLines()`).
+    method = function(value) {
+      if (missing(value)) {
+        private$pvt_method
+      } else {
+        checkmate::assert_choice(value, c("raster", "contour"))
+        private$pvt_method <- value
+        if (identical(value, "raster") && is.null(private$pvt_size)) {
+          private$pvt_size <- 1L
+        }
+      }
+    },
+
+    #' @field linewidth stroke width in mm when `method = "contour"`.
+    linewidth = function(value) {
+      if (missing(value)) {
+        private$pvt_linewidth
+      } else {
+        checkmate::assert_number(value, lower = 0, finite = TRUE)
+        if (value <= 0) stop("linewidth must be strictly positive.", call. = FALSE)
+        private$pvt_linewidth <- value
+      }
+    },
+
+    #' @field linetype ggplot2 line type (e.g., `"solid"`, `"dashed"`, `"dotted"`) when `method = "contour"`.
+    linetype = function(value) {
+      if (missing(value)) {
+        private$pvt_linetype
+      } else {
+        if (!((is.character(value) && length(value) == 1L && !is.na(value)) ||
+              (is.numeric(value) && length(value) == 1L && is.finite(value) && value >= 0))) {
+          stop("linetype must be a single ggplot2 line type string or non-negative integer.", call. = FALSE)
+        }
+        private$pvt_linetype <- value
+      }
     }
   ),
   public = list(
@@ -354,26 +498,52 @@ ggbrain_layer_outline <- R6::R6Class(
     #' @param interpolate passes to geom_raster and controls whether the fill is interpolated over continuous space
     #' @param unify_scales if TRUE, when this layer is reused across panels, unify the scales to match
     #' @param alpha a number between 0 and 1 that sets the alpha transparency of this layer. Default: 1
-    #' @param size controls the thickness of outlines
+    #' @param size controls the thickness of outlines in pixel units when `method = "raster"`
     #' @param blur_edge the standard deviation (sigma) of a Gaussian kernel applied to the edge of this layer to
-    #'   smooth it. This makes the layer less jagged in appearance and is akin to antialiasing.
+    #'   smooth it when `method = "raster"`. This makes the layer less jagged in appearance and is akin to antialiasing.
     #' @param fill_holes the size of holes (in pixels) inside clusters to be filled by nearest neighbor imputation prior to display
     #' @param remove_specks the size of specks (in pixels) to be removed from each slice prior to display
     #' @param trim_threads the minimum number of neighboring pixels (including diagonals) that must be present to keep a pixel
     #' @param dil_ero the number of pixels to dilate (> 0) or erode (<0) the outline.
+    #' @param method outline algorithm: `"raster"` (default) draws pixel-aligned boundary tiles,
+    #'   whereas `"contour"` traces smooth marching-squares vector paths via `grDevices::contourLines()`.
+    #' @param linewidth stroke width in mm when `method = "contour"`. Default: 0.5.
+    #' @param linetype line type when `method = "contour"`. Default: `"solid"`.
     #' @param data the data.frame containing image data for this layer. Must contain "dim1", "dim2",
     #'   and "value" as columns
 
     initialize = function(name = NULL, definition = NULL, limits = NULL, breaks = NULL,
       show_legend = TRUE, interpolate = NULL, unify_scales = TRUE, alpha = NULL, mapping = ggplot2::aes(),
       colour = NULL, colour_scale = NULL, size = NULL, blur_edge=NULL, fill_holes = NULL, remove_specks = NULL,
-      trim_threads = NULL, dil_ero = NULL, data = NULL, color = NULL, color_scale = NULL) {
+      trim_threads = NULL, dil_ero = NULL, data = NULL, color = NULL, color_scale = NULL,
+      method = "raster", linewidth = NULL, linetype = NULL) {
+
+      checkmate::assert_choice(method, c("raster", "contour"))
+      if (identical(method, "contour")) {
+        if (!is.null(size)) {
+          stop("size (pixel width) applies only when method = 'raster'. For method = 'contour', use linewidth.",
+               call. = FALSE)
+        }
+        if (!is.null(blur_edge)) {
+          stop("blur_edge applies only when method = 'raster'; vector contours are anti-aliased natively.",
+               call. = FALSE)
+        }
+      } else {
+        if (!is.null(linewidth) || !is.null(linetype)) {
+          stop("linewidth and linetype apply only when method = 'contour'. For method = 'raster', use size.",
+               call. = FALSE)
+        }
+      }
 
       # common initialization steps
       super$initialize(
         name, definition, limits, breaks, show_legend, interpolate, unify_scales,
         alpha, blur_edge, fill_holes, remove_specks, trim_threads, data = NULL
       )
+
+      self$method <- method
+      if (!is.null(linewidth)) self$linewidth <- linewidth
+      if (!is.null(linetype)) self$linetype <- linetype
 
       # outline-specific initialization
       if (!is.null(colour) && !is.null(color)) {
@@ -395,9 +565,9 @@ ggbrain_layer_outline <- R6::R6Class(
       if (!is.null(mapping)) self$mapping <- mapping
       if (!is.null(colour_scale)) self$colour_scale <- colour_scale
       if (!is.null(size)) self$size <- size
-      
+
       if (!is.null(dil_ero)) self$dil_ero <- dil_ero
-      
+
       # set default color of fixed outline if none provided
       if (isFALSE(private$pvt_has_fill) && is.null(self$mapping$colour)) {
         self$colour <- "cyan"
