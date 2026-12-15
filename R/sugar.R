@@ -22,7 +22,10 @@
 #' * [ggplot2::theme()] applies to every panel and the figure in addition
 #'   order. Complete themes such as [ggplot2::theme_minimal()] replace earlier
 #'   settings. A slice's `theme_custom` takes precedence over shared themes.
-#'   Use `plot_annotation(theme = ...)` to style only the figure.
+#'   Use [theme_figure()] (or `patchwork::plot_annotation(theme = ...)`) to style
+#'   only the overall figure/montage without affecting slice titles or panels,
+#'   and [theme_slices()] to style all slice panels without affecting the
+#'   overall figure title, subtitle, or caption.
 #' * [patchwork::plot_layout()] arranges the selected slices. Legends are
 #'   collected by default. Set `guides = "keep"` to keep them separate.
 #'
@@ -633,25 +636,154 @@ geom_region_label_repel <- function(image, mapping = NULL, min_px = 1L, ...,
   ggb$new(region_labels = l_obj, action = "add_region_labels")
 }
 
-#' Adds custom annotations to a single panel on the ggbrain plot
-#' @param slice_index the slice number to which this annotation is added. These are numbered in the wrapping order from
-#'   patchwork::wrap_plots, which will normally go from top-left to bottom-right.
-#' @param ... Additional parameters passed to ggplot2::annotate such as \code{label} or \code{geom}
-#' @details 
+parse_slice_coord_spec <- function(coord_str, error = TRUE) {
+  fail <- function(msg) {
+    if (isTRUE(error)) stop(msg, call. = FALSE)
+    return(NULL)
+  }
+  if (!checkmate::test_string(coord_str)) {
+    return(fail("Slice coordinate specifications must be non-missing character strings."))
+  }
+  m <- regexec("^\\s*([ijkxyz])\\s*=\\s*(.+?)\\s*$", coord_str, ignore.case = TRUE, perl = TRUE)
+  parts <- regmatches(coord_str, m)[[1L]]
+  if (length(parts) != 3L) {
+    return(fail(paste0(
+      "Invalid slice coordinate '", coord_str,
+      "'. Expected form '<axis> = <value>' (e.g., 'x = -35.1', 'z = 48.5', 'x = 25%', or 'k = 1')."
+    )))
+  }
+  axis <- tolower(parts[2L])
+  raw_val <- parts[3L]
+  plane <- switch(
+    axis,
+    i = , x = "sagittal",
+    j = , y = "coronal",
+    k = , z = "axial"
+  )
+
+  if (grepl("%$", raw_val)) {
+    num_str <- trimws(sub("%$", "", raw_val))
+    num <- suppressWarnings(as.numeric(num_str))
+    if (is.na(num) || !is.finite(num) || num < 0 || num > 100) {
+      return(fail(paste0("Invalid percentage coordinate '", coord_str, "'. Percentage must be between 0% and 100%.")))
+    }
+    return(list(axis = axis, plane = plane, kind = "pct", value = num))
+  }
+
+  num <- suppressWarnings(as.numeric(raw_val))
+  if (is.na(num) || !is.finite(num)) {
+    return(fail(paste0("Invalid numeric value in slice coordinate '", coord_str, "'.")))
+  }
+
+  if (axis %in% c("i", "j", "k")) {
+    if (abs(num - round(num)) > sqrt(.Machine$double.eps) || num < 1) {
+      return(fail(paste0("Voxel index coordinate '", coord_str, "' must be a positive integer.")))
+    }
+    return(list(axis = axis, plane = plane, kind = "voxel", value = as.integer(round(num))))
+  }
+
+  list(axis = axis, plane = plane, kind = "world", value = num)
+}
+
+parse_slice_coord_targets <- function(coord) {
+  if (is.null(coord)) return(NULL)
+  checkmate::assert_character(coord, min.len = 1L, any.missing = FALSE)
+  lapply(coord, parse_slice_coord_spec, error = TRUE)
+}
+
+match_slice_coord_targets <- function(slice_df, coord_targets) {
+  if (is.null(coord_targets) || nrow(slice_df) == 0L) return(integer(0))
+  specs <- lapply(seq_len(nrow(slice_df)), function(i) {
+    inputs <- slice_df$slice_grid[[i]]$coord_inputs %||% slice_df$coord_input[i]
+    lapply(unique(c(inputs, slice_df$coord_label[i])), parse_slice_coord_spec, error = FALSE)
+  })
+  world_vals <- vapply(seq_len(nrow(slice_df)), function(i) {
+    sg <- slice_df$slice_grid[[i]]
+    if (is.list(sg) && !is.null(sg$slice_coord_world) && length(sg$slice_coord_world) == 1L) {
+      as.numeric(sg$slice_coord_world)
+    } else {
+      NA_real_
+    }
+  }, numeric(1L))
+
+  matched <- rep(FALSE, nrow(slice_df))
+  for (target in coord_targets) {
+    same_plane <- slice_df$plane == target$plane
+    if (!any(same_plane)) next
+
+    if (identical(target$kind, "voxel")) {
+      hit <- same_plane & !is.na(slice_df$slice_number) & (slice_df$slice_number == target$value)
+    } else {
+      matches <- function(sp) {
+        !is.null(sp) && identical(sp$kind, target$kind) && identical(sp$plane, target$plane) &&
+          abs(sp$value - target$value) <= 1e-6
+      }
+      hit <- vapply(specs, function(row) any(vapply(row, matches, logical(1L))), logical(1L))
+      if (identical(target$kind, "world")) {
+        hit <- hit | (!is.na(world_vals) & abs(world_vals - target$value) <= 1e-4)
+      }
+      hit <- same_plane & hit
+    }
+    matched <- matched | hit
+  }
+  slice_df$slice_index[matched]
+}
+
+#' Adds custom annotations to one or more panels on the ggbrain plot
+#' @param slice_index Optional integer vector of slice indices (1-based, in slice wrapping order)
+#'   to which this annotation is added. Default \code{NULL} does not restrict by index.
+#' @param ... Additional parameters passed to [ggplot2::annotate()] such as \code{label}, \code{geom},
+#'   \code{x}, \code{y}, \code{xmin}, \code{xmax}, etc.
+#' @param plane Optional character vector restricting the annotation to specific anatomical planes:
+#'   one or more of \code{"sagittal"}, \code{"coronal"}, \code{"axial"}, \code{"x"}, \code{"y"}, or \code{"z"}
+#'   (case-insensitive). Default \code{NULL} does not restrict by plane.
+#' @param coord Optional character vector of slice coordinates restricting the annotation to matching
+#'   slices (e.g., \code{"x = -35.1"}, \code{c("x = -35.1", "z = 48.5")}, \code{"x = 25\%"}, or
+#'   \code{"k = 1"}). World coordinates match normalized slice inputs, rounded coordinate labels, or
+#'   exact slice world positions; voxel coordinates (\code{i}, \code{j}, \code{k}) match the resolved
+#'   slice number on that plane. Default \code{NULL} does not restrict by coordinate.
+#' @details
+#'   Target slices by position (\code{slice_index}), anatomical \code{plane}, or slice \code{coord}.
+#'   Combining selectors intersects them (for example, \code{plane = "sagittal", slice_index = c(1, 2)}
+#'   annotates sagittal slices among panels 1 and 2). Omitting all three selectors applies the
+#'   annotation to every slice.
+#'
 #'   For annotation coordinates such as `x`, `y`, or `xmin`, you may pass in a number. In this case, the value specifies the pixel
 #'     position along the relevant axis (e.g., `x=26`). In addition, convenience values of 'left', 'right', and 'middle' can be used
 #'     for the x axis, and 'top', 'bottom', and 'middle' for the y axis. 'middle' uses the midpoint of the coordinate range.
-#' 
+#'
 #'   Use `"q1"` through `"q100"` for percentile positions along the relevant axis. For example,
 #'   `x = "q25"` uses the 25th percentile. Decimal fractions also work, so `"q0.25"` is
 #'   equivalent to `"q25"` and `"q1.0"` is equivalent to `"q100"`.
-#' 
-#'   N.B. This function only adds a single annotation on a single panel!
+#' @examples
+#' t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
+#' p <- ggbrain() +
+#'   images(c(underlay = t1)) +
+#'   slices(c("x = -35", "z = 40")) +
+#'   geom_brain("underlay") +
+#'   annotate_slice(coord = "x = -35", x = "left", y = "top", label = "Sagittal", hjust = 0, vjust = 1) +
+#'   annotate_slice(plane = "axial", x = "right", y = "top", label = "Axial", hjust = 1, vjust = 1)
 #' @return a `ggb` object with the relevant annotations field and an action of "add_annotations"
 #' @export
-annotate_slice <- function(slice_index=NULL, ...) {
-  checkmate::assert_number(slice_index, lower=1)
-  ggb$new(annotations = list(list(slice_index=slice_index, ...)), action = "add_annotations")
+annotate_slice <- function(slice_index = NULL, ..., plane = NULL, coord = NULL) {
+  if (!is.null(slice_index)) {
+    if (is.character(slice_index)) {
+      stop(
+        "`slice_index` must be positive integer slice index(es). ",
+        "Use `coord = ...` or `plane = ...` to target slices by coordinate or plane.",
+        call. = FALSE
+      )
+    }
+    slice_index <- unique(checkmate::assert_integerish(
+      slice_index, lower = 1L, min.len = 1L, any.missing = FALSE, coerce = TRUE
+    ))
+  }
+  plane <- normalize_orientation_plane(plane)
+  coord_parsed <- parse_slice_coord_targets(coord)
+
+  target <- list(slice_index = slice_index, plane = plane, coord = coord_parsed)
+  ann <- c(list(...), list(slice_target = list(target)))
+  ggb$new(annotations = list(ann), action = "add_annotations")
 }
 
 #' Adds the coordinate labels to each panel based on the location of the slice along the slicing axis (e.g., z = 15)
@@ -684,6 +816,100 @@ annotate_coordinates <- function(x="right", y="bottom", ..., placement = c("pane
   }
   annotation <- c(list(label = ".coord_label", x = x, y = y, coord_placement = placement), args)
   ggb$new(annotations = list(annotation), action = "add_annotations")
+}
+
+combine_scoped_theme <- function(dots, fn_name) {
+  if (!length(dots)) return(ggplot2::theme())
+  nms <- names(dots)
+  if (is.null(nms)) nms <- rep("", length(dots))
+
+  res <- NULL
+  append_theme <- function(th) {
+    if (is.null(res)) res <<- th else res <<- res + th
+  }
+
+  i <- 1L
+  n <- length(dots)
+  while (i <= n) {
+    if (!nzchar(nms[i])) {
+      el <- dots[[i]]
+      if (!inherits(el, "theme")) {
+        stop("Unnamed arguments to ", fn_name, "() must be ggplot2 theme objects.", call. = FALSE)
+      }
+      append_theme(el)
+      i <- i + 1L
+    } else {
+      j <- i
+      while (j <= n && nzchar(nms[j])) j <- j + 1L
+      chunk <- dots[i:(j - 1L)]
+      append_theme(do.call(ggplot2::theme, chunk))
+      i <- j
+    }
+  }
+  res
+}
+
+scoped_theme <- function(th, scope = c("figure", "slice")) {
+  scope <- match.arg(scope)
+  cls <- if (scope == "figure") "ggbrain_figure_theme" else "ggbrain_slice_theme"
+  structure(list(theme = th), class = c(cls, "ggbrain_scoped_theme"))
+}
+
+scoped_theme_component <- function(th, scope) {
+  obj <- ggb$new()
+  obj$ggb_plot$components <- list(scoped_theme(th, scope))
+  obj
+}
+
+#' Style the overall figure or slice panels separately
+#'
+#' Adding a plain [ggplot2::theme()] to a [ggbrain()] montage styles both the
+#' overall figure annotation (montage title, subtitle, caption, background) and
+#' every slice panel. Use `theme_figure()` to style only the figure/montage
+#' annotation without overwriting per-slice titles or panel themes, and
+#' `theme_slices()` to style all slice panels without altering the figure title,
+#' subtitle, or caption.
+#'
+#' @param ... Named arguments forwarded to [ggplot2::theme()], existing
+#'   [ggplot2::theme()] objects (unnamed), or a combination merged in argument
+#'   order.
+#' @details
+#' Both functions compose with `+` on [ggbrain()] specifications and reusable
+#' components, and on [figure compositions][ggbrain_composition].
+#'
+#' * On a montage, `theme_figure()` is equivalent to
+#'   `patchwork::plot_annotation(theme = ...)` and never touches slice panels.
+#' * On a montage, `theme_slices()` applies to every slice panel in addition
+#'   order (beneath any per-slice `slices(..., theme_custom = ...)` override)
+#'   and never touches the figure annotation.
+#' * On a composition, `+ theme_figure()` styles the outer composition
+#'   annotation, `& theme_figure()` styles the outer and child figure
+#'   annotations without touching slice panels, and `+ theme_slices()` or
+#'   `& theme_slices()` styles slice panels across child montages without
+#'   touching montage or outer figure titles.
+#'
+#' @return A `ggb` specification component carrying the scoped theme.
+#' @examples
+#' img <- RNifti::asNifti(array(1:24, c(3, 4, 2)))
+#' p <- ggbrain(images = list(stat = img)) +
+#'   slices("k = 1", title = "Inferior") +
+#'   slices("k = 2", title = "Superior") +
+#'   geom_brain("stat") +
+#'   ggplot2::labs(title = "B  Prediction-error slices") +
+#'   theme_slices(plot.title = ggplot2::element_text(size = 9.5, hjust = 0.5)) +
+#'   theme_figure(plot.title = ggplot2::element_text(size = 11, face = "bold", hjust = 0))
+#' @name theme_figure
+#' @export
+theme_figure <- function(...) {
+  th <- combine_scoped_theme(list(...), "theme_figure")
+  scoped_theme_component(th, "figure")
+}
+
+#' @rdname theme_figure
+#' @export
+theme_slices <- function(...) {
+  th <- combine_scoped_theme(list(...), "theme_slices")
+  scoped_theme_component(th, "slice")
 }
 
 #' Render a ggbrain plot for use with ggplot2 and patchwork

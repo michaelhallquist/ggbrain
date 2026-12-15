@@ -54,7 +54,10 @@ remove a title, subtitle or caption.
 \item \code{\link[ggplot2:theme]{ggplot2::theme()}} applies to every panel and the figure in addition
 order. Complete themes such as \code{\link[ggplot2:theme_minimal]{ggplot2::theme_minimal()}} replace earlier
 settings. A slice's \code{theme_custom} takes precedence over shared themes.
-Use \code{plot_annotation(theme = ...)} to style only the figure.
+Use \code{\link[=theme_figure]{theme_figure()}} (or \code{patchwork::plot_annotation(theme = ...)}) to style
+only the overall figure/montage without affecting slice titles or panels,
+and \code{\link[=theme_slices]{theme_slices()}} to style all slice panels without affecting the
+overall figure title, subtitle, or caption.
 \item \code{\link[patchwork:plot_layout]{patchwork::plot_layout()}} arranges the selected slices. Legends are
 collected by default. Set \code{guides = "keep"} to keep them separate.
 }

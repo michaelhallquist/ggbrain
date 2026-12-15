@@ -1111,6 +1111,7 @@ ggbrain_images <- R6::R6Class(
         list(
           plane = plane,
           slice_number = slice_df$slice_number[idx],
+          coord_inputs = slice_df$coord_inputs[[idx]],
           slice_coord_world = slice_coord,
           pixel_aspect = unname(smap$pixel_spacing[2L] / smap$pixel_spacing[1L]),
           voxel_bounds = smap$voxel_bounds,
@@ -1276,10 +1277,12 @@ ggbrain_images <- R6::R6Class(
 
       slice_df <- lapply(slices, get_slice_num) %>%
         bind_rows() %>%
+        # Keep the first input for panel settings, but all aliases for annotations.
+        mutate(coord_inputs = list(unique(coord_input)), .by = c(plane, slice_number)) %>%
         distinct(plane, slice_number, .keep_all = TRUE) %>% # remove duplicate slice positions
         tibble::remove_rownames() %>% # unneeded labels
         mutate(slice_index = seq_len(n())) %>%
-        select(slice_index, coord_input, coord_label, plane, slice_number)
+        select(slice_index, coord_input, coord_label, plane, slice_number, coord_inputs)
 
       return(slice_df)
     }

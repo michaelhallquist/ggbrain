@@ -468,3 +468,45 @@ test_that("nested guide collection is independent of titles and preserves group 
   expect_equal(nleg((compiled / f$b) & hide), 0L)
   expect_equal(sum(composition_labels(compiled) == "Intensity"), 2L)
 })
+
+test_that("extending a row or column preserves slice styling on the original group", {
+  a <- composition_fixture()$b
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  hide <- theme_slices(legend.position = "none")
+  pair <- (a | a) + hide
+  expect_equal(sum(composition_labels(render(pair)) == "Intensity"), 0L)
+  expect_equal(sum(composition_labels(render(pair | a)) == "Intensity"), 1L)
+  expect_equal(sum(composition_labels(render(a / ((a / a) & hide))) == "Intensity"), 1L)
+})
+
+test_that("parent legend positioning preserves a nested group's hidden slice legends", {
+  a <- composition_fixture()$b
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  pair <- (a | a) & theme_slices(legend.position = "none")
+  r <- render((pair / a) & ggplot2::theme(legend.position = "bottom"))
+  expect_equal(sum(composition_labels(r) == "Intensity"), 1L)
+})
+
+test_that("figure-only legend suppression leaves kept panel guides alone", {
+  a <- composition_fixture()$b
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  h <- a + theme_figure(legend.position = "none") + patchwork::plot_layout(guides = "keep")
+  expect_equal(sum(composition_labels(render(h | a)) == "Intensity"), 2L)
+  expect_equal(sum(composition_labels(render((h | a) + theme_slices())) == "Intensity"), 2L)
+})
+
+test_that("theme_custom wins over shared slice themes for rendered children too", {
+  f <- composition_fixture()
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  style <- theme_slices(plot.title = ggplot2::element_text(colour = "magenta"))
+  for (child in list(f$a, render(f$a))) {
+    text <- composition_text(patchwork::patchworkGrob(render((child | f$b) + style)))
+    title_colour <- function(label) Filter(function(g) identical(g$label, label), text)[[1L]]$gp$col
+    expect_identical(title_colour("First"), "orange")
+    expect_identical(title_colour("Second"), "magenta")
+  }
+})
