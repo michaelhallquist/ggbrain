@@ -144,6 +144,10 @@ Rcpp::IntegerVector watershed_3d_cpp(const Rcpp::IntegerVector& labels,
     }
   }
   Rcpp::IntegerVector result(n);
-  for (int i = 0; i < n; ++i) result[i] = basins.peak[basins.root(i)] + 1;
+  for (int i = 0; i < n; ++i) {
+    const int p = basins.peak[basins.root(i)];
+    if (p < 0) Rcpp::stop("Each parent component must be connected under the selected connectivity");
+    result[i] = p + 1;
+  }
   return result;
 }

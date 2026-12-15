@@ -58,6 +58,7 @@ subcluster_voxels <- function(x, stat = NULL, method = "watershed", min_prominen
   checkmate::assert_string(parent, min.chars = 1L)
   if (make.names(parent) != parent) stop("Supply a valid parent cluster name.")
   expr <- substitute(stat)
+  if (is.character(expr) && length(expr) == 1L && !is.na(expr)) expr <- trimws(expr)
   if (!is.null(expr) && !is.character(expr)) expr <- paste(deparse(expr, backtick = TRUE), collapse = " ")
   checkmate::assert_string(expr, min.chars = 1L, null.ok = TRUE)
   checkmate::assert_choice(method, "watershed")
@@ -96,7 +97,7 @@ compute_subclusters_3d <- function(img, spec, parent, contrasts, nn) {
     # Parent membership is fixed. Do not turn undefined statistics into
     # zero-valued saddles as we would for background in a new mask.
     inputs <- merge_contrast_definitions(img$contrasts, contrasts)
-    values <- volume_evaluator(img, inputs)(spec$stat)$values
+    values <- volume_evaluator(img, inputs, na_to_zero = FALSE)(spec$stat)$values
     if (!is.numeric(values) || any(!is.finite(values[idx]))) {
       stop("'stat' must be numeric and finite within the selected parent clusters.")
     }

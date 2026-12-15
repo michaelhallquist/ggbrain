@@ -419,12 +419,18 @@ build_cluster_table_note <- function(specs, xform_codes, atlas = NULL, subpeaks 
 
   for (nm in names(subdivisions)) {
     s <- subdivisions[[nm]]
-    selected <- if (is.null(s$parents)) "all parents" else paste("parent indices", paste(s$parents, collapse = ", "))
+    selected <- if (is.null(s$parents)) {
+      "all parents"
+    } else {
+      sprintf("parent %s %s", if (length(s$parents) == 1L) "index" else "indices",
+              paste(s$parents, collapse = ", "))
+    }
     parts <- c(parts, sprintf(
       paste0("Descriptive watershed regions '%s' within '%s' (%s) use absolute values of %s, ",
-             "minimum prominence %g, seed separation %g mm and minimum region size %d voxels ",
+             "minimum prominence %g, seed separation %g mm and minimum region size %d %s ",
              "(smaller parents retained intact)."),
-      nm, s$parent, selected, s$stat %||% "the parent statistic", s$min_prominence, s$min_peak_dist, s$min_size
+      nm, s$parent, selected, s$stat %||% "the parent statistic", s$min_prominence, s$min_peak_dist,
+      s$min_size, if (s$min_size == 1L) "voxel" else "voxels"
     ))
   }
   valid_codes <- unique(xform_codes[!is.na(xform_codes) & xform_codes > 0L])

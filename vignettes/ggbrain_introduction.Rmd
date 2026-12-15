@@ -244,7 +244,7 @@ Within a layer, use unprefixed columns such as `aes(fill = voxels)` or `aes(fill
 
 A narrow bridge can connect several peaks within one corrected component. To see the surrounding territory of each peak, keep the corrected mask and grow regions using the original statistic. This example partitions only the largest component of the absolute prediction-error map.
 
-```{r watershed_regions}
+```{r watershed_regions, fig.width=7.2, fig.height=4}
 parts <- ggbrain() +
   images(c(underlay = pe_underlay, corrected = abspe_corrected,
            raw_z = abspe_unthresholded)) +
@@ -264,6 +264,7 @@ region_view <- parts +
   geom_brain("underlay") +
   geom_brain("regions", aes(fill = subcluster_id)) +
   annotate_crosshairs(stat = "regions", n = 4)
+plot(region_view)
 ```
 
 Prominence measures how far the absolute statistic must fall to reach a stronger peak inside the same parent. Increasing the minimum prominence suppresses shallow peaks. Here the seeds are at least 12 mm apart. Regions smaller than 50 voxels merge with neighbors, preserving the full extent of Component 1. The resulting regions describe the map and have no separate significance tests.

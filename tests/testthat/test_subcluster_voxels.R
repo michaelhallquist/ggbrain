@@ -46,6 +46,19 @@ test_that("invalid statistics are rejected only inside the selected parents", {
   expect_identical(region$subcluster_id, "2a")
   bad <- p + define(invalid := subcluster_voxels(parent, stat = 1 / (z - 2)))
   expect_error(cluster_table(bad, "invalid"), "numeric and finite")
+
+  mask <- array(0, c(5, 3, 3))
+  mask[, 2, 2] <- c(1, 1, 1, 0, 1)
+  raw <- array(NaN, c(5, 3, 3))
+  raw[, 2, 2] <- c(8, NaN, 7, NaN, 4)
+  mask_vol <- RNifti::asNifti(mask)
+  raw_vol <- RNifti::asNifti(raw, reference = mask_vol)
+  q <- ggbrain() + images(list(mask = mask_vol, raw = raw_vol)) +
+    define(par := cluster_voxels(mask, nn = 1)) +
+    define(ok := subcluster_voxels(par, stat = raw, parents = 2))
+  expect_equal(cluster_table(q, "ok")$peak_value, 4)
+  bad_raw <- q + define(nan_in_parent := subcluster_voxels(par, stat = raw, parents = 1))
+  expect_error(cluster_table(bad_raw, "nan_in_parent"), "numeric and finite")
 })
 
 test_that("plateaus, equal-height peaks, empty and tiny parents are deterministic", {
@@ -147,11 +160,15 @@ test_that("one define call can register parent and watershed with caller options
 test_that("quoted parent vectors retain mixed-sign components and original ranks", {
   p <- watershed_spec(c(-7, -2, 6, 0, 3, 3, 0, 4)) +
     define(both := cluster_voxels(z, sided = "two_sided")) +
-    define("kids := subcluster_voxels(both, parents = c(1, 3), min_peak_dist = 0)")
+    define("kids := subcluster_voxels(both, parents = c(1, 3), min_peak_dist = 0)") +
+    define("range_kids := subcluster_voxels(both, parents = 1:2, min_peak_dist = 0)")
   tbl <- cluster_table(p, "kids")
   expect_identical(tbl$subcluster_id, c("1a", "1b", "3a"))
   expect_true(all(tbl$side == "two_sided"))
   expect_equal(tbl$peak_value, c(-7, 6, 4))
+  expect_match(attr(tbl, "table_note"), "parent indices 1, 3")
+  expect_match(attr(tbl, "table_note"), "minimum region size 1 voxel ")
+  expect_identical(cluster_table(p, "range_kids")$subcluster_id, c("1a", "2a", "1b"))
   ranks <- c(1, 3)
   expect_error(define("kids := subcluster_voxels(both, parents = ranks)"), "ranks")
 })
@@ -160,6 +177,7 @@ test_that("invalid parents and controls fail clearly, quoted definitions work", 
   p <- watershed_spec(c(4, 1, 4))
   txt <- p + define("kids := ggbrain::subcluster_voxels('parent', stat = 'z', min_peak_dist = 0)")
   expect_equal(nrow(cluster_table(txt, "kids")), 2)
+  expect_error(subcluster_voxels(parent, stat = "   "))
   expect_error(subcluster_voxels(parent, min_size = 0))
   expect_error(subcluster_voxels(parent, min_peak_dist = -1))
   expect_error(subcluster_voxels(parent, min_prominence = Inf))
@@ -167,6 +185,12 @@ test_that("invalid parents and controls fail clearly, quoted definitions work", 
   expect_error(cluster_table(p + define(kids := subcluster_voxels(z))), "must name")
   expect_error(cluster_table(p + define(kids := subcluster_voxels(parent, parents = 3))), "parent cluster")
   expect_error(cluster_table(p + define(kids := subcluster_voxels(parent, stat = kids))), "Circular")
+  expect_match(attr(cluster_table(p + define(one := subcluster_voxels(parent, parents = 1, min_size = 2)), "one"),
+                    "table_note"),
+               "parent index 1.*minimum region size 2 voxels")
+  disconnected <- array(c(1L, NA_integer_, 1L), c(3, 1, 1))
+  xyz <- matrix(c(0, 2, 0, 0, 0, 0), ncol = 3)
+  expect_error(watershed_3d_cpp(disconnected, c(5, 4), xyz, 1L, 0, 5, 1L), "connected")
 })
 
 test_that("the manuscript watershed partitions all of Component 1 into connected regions", {

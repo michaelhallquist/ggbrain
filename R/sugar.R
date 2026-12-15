@@ -421,7 +421,7 @@ define <- function(contrasts = NULL, ...) {
     # Character definitions can supply a literal vector of parent ranks
     # without granting access to other functions or caller variables.
     options_env <- if (unquoted) parent.frame() else if (subcluster) {
-      list2env(list(c = base::c), parent = emptyenv())
+      list2env(list(c = base::c, ":" = base::":"), parent = emptyenv())
     } else emptyenv()
     spec <- eval(rhs, envir = options_env)
     ret$ggb_cluster_stats[[name]] <- spec
