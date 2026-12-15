@@ -32,7 +32,10 @@ slices(
 - title:
 
   a title for the slice panels added to the ggplot object using
-  [`ggplot2::labs()`](https://ggplot2.tidyverse.org/reference/labs.html)
+  [`ggplot2::labs()`](https://ggplot2.tidyverse.org/reference/labs.html).
+  May be a single string reused across all slices or a character vector
+  matching the number of slices (use `NA_character_` to omit the title
+  on specific slices).
 
 - bg_color:
 
@@ -84,7 +87,10 @@ slices(
 
   an optional subtitle for the slice panels added to the ggplot object
   using
-  [`ggplot2::labs()`](https://ggplot2.tidyverse.org/reference/labs.html)
+  [`ggplot2::labs()`](https://ggplot2.tidyverse.org/reference/labs.html).
+  May be a single string reused across all slices or a character vector
+  matching the number of slices (use `NA_character_` to omit the
+  subtitle on specific slices).
 
 ## Value
 
@@ -92,11 +98,16 @@ a `ggb` object with the relevant slices and an action of 'add_slices'
 
 ## Details
 
-note that if you pass in multiple coordinates (as a vector), the
-`title`, `bg_color`, and other attributes will be reused for all slices
-added by this operation. Thus, if you want to customize specific slices
-or groups of slices, use multiple addition operations, as in
-`slices(c('x=10', 'y=15'), bg_color='white') + slices(c('x=18', 'y=22'), bg_color='black')`.
+When multiple coordinates are supplied (for example via `c(...)`,
+[`montage()`](https://michaelhallquist.github.io/ggbrain/reference/montage.md),
+or
+[`cluster_slices()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_slices.md)),
+`title` and `subtitle` may be either length 1 (applied to every slice)
+or a character vector matching the number of slices; `NA` entries omit
+the label on those slices. Other panel attributes (`bg_color`,
+`border_color`, `theme_custom`, etc.) are shared across the slices added
+by this call; chain multiple `slices()` calls to vary them across groups
+of slices.
 
 You can also pass the result of
 [`cluster_slices()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_slices.md)
@@ -109,5 +120,5 @@ to automatically select slices based on a cluster result named with
   t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
   gg_obj <- ggbrain() +
     images(c(underlay = t1)) +
-    slices(c("x = 25%", "x = 75%"), border_color = "blue")
+    slices(c("x = 25%", "x = 75%"), title = c("Left", "Right"), border_color = "blue")
 ```

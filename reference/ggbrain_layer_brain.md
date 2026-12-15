@@ -28,11 +28,6 @@ layer (relates to `geom_brain`)
   read-only logical indicating whether the fill mapping was filled in by
   default
 
-- `identity_fill`:
-
-  read-only logical indicating whether fill maps literal AsIs colors via
-  [`I()`](https://rdrr.io/r/base/AsIs.html)
-
 - `mapping`:
 
   the ggplot2 aesthetic mapping between the data columns and the display
@@ -220,7 +215,7 @@ Draw the fill and its layer-specific opacity key.
 
 #### Usage
 
-    ggbrain_layer_brain$add_to_gg(base_gg, prepared = NULL)
+    ggbrain_layer_brain$add_to_gg(base_gg, prepared = NULL, guide_order = NULL)
 
 #### Arguments
 
@@ -231,6 +226,11 @@ Draw the fill and its layer-specific opacity key.
 - `prepared`:
 
   Optional raster data returned by `prepare_data()`.
+
+- `guide_order`:
+
+  Optional internal list of default legend order slots (`fill`, `neg`,
+  `alpha`).
 
 ------------------------------------------------------------------------
 

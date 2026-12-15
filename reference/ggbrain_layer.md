@@ -54,6 +54,11 @@ on the `ggbrain` plot
 
   read-only access to whether this layer has a categorical fill scale
 
+- `identity_fill`:
+
+  read-only logical indicating whether the layer maps literal AsIs
+  colors via [`I()`](https://rdrr.io/r/base/AsIs.html)
+
 - `fill_column`:
 
   read-only access to layer fill column
@@ -343,7 +348,7 @@ method to add this layer to an existing ggplot object
 
 #### Usage
 
-    ggbrain_layer$add_to_gg(base_gg, prepared = NULL)
+    ggbrain_layer$add_to_gg(base_gg, prepared = NULL, guide_order = NULL)
 
 #### Arguments
 
@@ -354,6 +359,11 @@ method to add this layer to an existing ggplot object
 - `prepared`:
 
   Optional raster data returned by `prepare_data()`.
+
+- `guide_order`:
+
+  Optional internal list of default legend order slots (`fill`, `neg`,
+  `alpha`).
 
 ------------------------------------------------------------------------
 

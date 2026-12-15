@@ -160,13 +160,18 @@ add this text layer to an existing ggplot object
 
 #### Usage
 
-    ggbrain_label$add_to_gg(base_gg)
+    ggbrain_label$add_to_gg(base_gg, guide_order = NULL)
 
 #### Arguments
 
 - `base_gg`:
 
   the ggplot object to which we add the layer
+
+- `guide_order`:
+
+  Optional internal default legend order slot for a custom
+  `color_scale`.
 
 ------------------------------------------------------------------------
 

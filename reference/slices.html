@@ -77,7 +77,9 @@ select locations from a named cluster statistic.</p></dd>
 
 
 <dt id="arg-title">title<a class="anchor" aria-label="anchor" href="#arg-title"></a></dt>
-<dd><p>a title for the slice panels added to the ggplot object using <code><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggplot2::labs()</a></code></p></dd>
+<dd><p>a title for the slice panels added to the ggplot object using <code><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggplot2::labs()</a></code>.
+May be a single string reused across all slices or a character vector matching the number
+of slices (use <code>NA_character_</code> to omit the title on specific slices).</p></dd>
 
 
 <dt id="arg-bg-color">bg_color<a class="anchor" aria-label="anchor" href="#arg-bg-color"></a></dt>
@@ -119,7 +121,9 @@ clip annotations strictly to each panel's coordinate box.</p></dd>
 
 
 <dt id="arg-subtitle">subtitle<a class="anchor" aria-label="anchor" href="#arg-subtitle"></a></dt>
-<dd><p>an optional subtitle for the slice panels added to the ggplot object using <code><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggplot2::labs()</a></code></p></dd>
+<dd><p>an optional subtitle for the slice panels added to the ggplot object using <code><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggplot2::labs()</a></code>.
+May be a single string reused across all slices or a character vector matching the number
+of slices (use <code>NA_character_</code> to omit the subtitle on specific slices).</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -128,9 +132,12 @@ clip annotations strictly to each panel's coordinate box.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>note that if you pass in multiple coordinates (as a vector), the <code>title</code>, <code>bg_color</code>, and other attributes
-will be reused for all slices added by this operation. Thus, if you want to customize specific slices or groups of slices, use
-multiple addition operations, as in <code>slices(c('x=10', 'y=15'), bg_color='white') + slices(c('x=18', 'y=22'), bg_color='black')</code>.</p>
+    <p>When multiple coordinates are supplied (for example via <code>c(...)</code>, <code><a href="montage.html">montage()</a></code>,
+or <code><a href="cluster_slices.html">cluster_slices()</a></code>), <code>title</code> and <code>subtitle</code> may be either length 1 (applied to every
+slice) or a character vector matching the number of slices; <code>NA</code> entries omit the label
+on those slices. Other panel attributes (<code>bg_color</code>, <code>border_color</code>, <code>theme_custom</code>, etc.)
+are shared across the slices added by this call; chain multiple <code>slices()</code> calls to vary
+them across groups of slices.</p>
 <p>You can also pass the result of <code><a href="cluster_slices.html">cluster_slices()</a></code> to automatically select slices based on
 a cluster result named with <code><a href="define.html">define()</a></code>.</p>
     </div>
@@ -140,7 +147,7 @@ a cluster result named with <code><a href="define.html">define()</a></code>.</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span>  <span class="va">t1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"mni_template_2009c_2mm.nii.gz"</span>, package <span class="op">=</span> <span class="st">"ggbrain"</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="va">gg_obj</span> <span class="op">&lt;-</span> <span class="fu"><a href="ggbrain.html">ggbrain</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">t1</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span></span>
-<span class="r-in"><span>    <span class="fu">slices</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"x = 25%"</span>, <span class="st">"x = 75%"</span><span class="op">)</span>, border_color <span class="op">=</span> <span class="st">"blue"</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="fu">slices</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"x = 25%"</span>, <span class="st">"x = 75%"</span><span class="op">)</span>, title <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Left"</span>, <span class="st">"Right"</span><span class="op">)</span>, border_color <span class="op">=</span> <span class="st">"blue"</span><span class="op">)</span></span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

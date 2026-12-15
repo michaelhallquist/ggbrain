@@ -55,15 +55,20 @@ geom_outline(
 
 - color:
 
-  Fixed stroke color. Defaults to cyan when color is unmapped.
+  Fixed stroke color. Defaults to cyan when color is unmapped. Setting a
+  fixed color outside `aes()` never creates a legend, matching
+  `ggplot2`.
 
 - color_scale:
 
   A layer-local ggplot2 color scale, such as
   [`ggplot2::scale_color_manual()`](https://ggplot2.tidyverse.org/reference/scale_manual.html),
+  [`ggplot2::scale_color_identity()`](https://ggplot2.tidyverse.org/reference/scale_identity.html),
   [`scale_color_lut()`](https://michaelhallquist.github.io/ggbrain/reference/scale_fill_lut.md),
   or
   [`scale_color_bisided()`](https://michaelhallquist.github.io/ggbrain/reference/scale_fill_bisided.md).
+  Requires a mapping in `aes(color = ...)` and cannot be combined with a
+  fixed `color` or literal `aes(color = I(...))` colors.
 
 - size:
 
@@ -80,9 +85,10 @@ geom_outline(
 
 - show_legend:
 
-  if TRUE, show the stroke color scale in the plot legend. Discrete
-  outline legends display hollow stroked boxes to distinguish contours
-  from filled layers.
+  if TRUE, show the mapped stroke color scale in the plot legend.
+  Applies only when `color` is mapped in `aes()` (fixed `color` values
+  do not add a legend). Discrete outline legends display hollow stroked
+  boxes to distinguish contours from filled layers.
 
 - interpolate:
 
@@ -146,8 +152,19 @@ a ggb object populated with the geom_outline layer and the action of
 An unmapped logical image outlines its TRUE pixels. Mapping the logical
 values to group or color can draw both TRUE and FALSE regions. With a
 fixed color and no grouping, the boundary follows the full nonmissing
-footprint. On an atlas, `aes(color = network)` traces networks, while
+footprint without adding a legend (matching `ggplot2`). On an atlas,
+`aes(color = network)` traces networks, while
 `aes(group = value, color = network)` preserves parcel boundaries.
+
+To include a single constant-colored outline in the legend, follow the
+standard `ggplot2` pattern of mapping a label string with a one-entry
+[`ggplot2::scale_color_manual()`](https://ggplot2.tidyverse.org/reference/scale_manual.html)
+(for example,
+`geom_outline("mask", aes(color = "Mask boundary"), color_scale = ggplot2::scale_color_manual(NULL, values = "#1C302A"))`),
+or map a literal color with
+`color_scale = ggplot2::scale_color_identity(NULL, labels = "Mask boundary", guide = "legend")`.
+For literal per-group colors without a scale or legend, use
+`aes(color = I(...))`.
 
 ## Examples
 
@@ -163,4 +180,15 @@ footprint. On an atlas, `aes(color = network)` traces networks, while
     slices(c("x = 25%", "x = 75%")) +
     geom_brain("underlay") +
     geom_outline(definition="overlay[overlay > 2]", color="cyan")
+
+  # Single-color outline with a hollow legend key (standard ggplot2 pattern)
+  gg_keyed <- ggbrain() +
+    images(c(underlay = t1, overlay = signed_pe)) +
+    slices(c("x = 25%", "x = 75%")) +
+    geom_brain("underlay") +
+    geom_outline(
+      "overlay[overlay > 2]",
+      ggplot2::aes(color = "z > 2 boundary"),
+      color_scale = ggplot2::scale_color_manual(NULL, values = "#1C302A")
+    )
 ```

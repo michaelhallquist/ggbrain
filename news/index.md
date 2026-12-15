@@ -2,6 +2,53 @@
 
 ## ggbrain 1.0 (28Nov2026)
 
+- Multi-layer montages now default legend ordering to bottom-to-top
+  layer order
+  ([`geom_brain()`](https://michaelhallquist.github.io/ggbrain/reference/geom_brain.md)
+  -\>
+  [`geom_outline()`](https://michaelhallquist.github.io/ggbrain/reference/geom_outline.md)
+  -\>
+  [`geom_region_label()`](https://michaelhallquist.github.io/ggbrain/reference/geom_region_label.md),
+  with mapped opacity keys immediately following their parent layer)
+  instead of `ggplot2`’s hash-based tie-breaking across `ggnewscale`
+  aesthetics. Explicit `order` values supplied in `guide_legend()` or
+  `guide_colorbar()` remain untouched and take precedence over
+  default-ordered layers, and
+  [`scale_fill_bisided()`](https://michaelhallquist.github.io/ggbrain/reference/scale_fill_bisided.md)
+  now preserves custom `guide_colorbar()` options while keeping positive
+  bars above negative bars.
+
+- Adding
+  [`ggplot2::guides()`](https://ggplot2.tidyverse.org/reference/guides.html)
+  directly to a `ggbrain` specification or `ggbrain_composition` now
+  raises a targeted error explaining why layer-level scales
+  (`guide = ...` on `fill_scale` / `color_scale`, `show_legend = FALSE`)
+  or `theme(legend.position = "none")` should be used instead.
+
+- [`slices()`](https://michaelhallquist.github.io/ggbrain/reference/slices.md)
+  now accepts per-slice character vectors for `title` and `subtitle`
+  matching the number of slices (alongside scalar strings reused across
+  slices and `NA_character_` entries to omit labels on individual
+  slices), across explicit coordinate vectors,
+  [`montage()`](https://michaelhallquist.github.io/ggbrain/reference/montage.md),
+  and
+  [`cluster_slices()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_slices.md)
+  selectors.
+
+- Aligned
+  [`geom_outline()`](https://michaelhallquist.github.io/ggbrain/reference/geom_outline.md)
+  fixed-color and identity-scale behavior with `ggplot2`,
+  [`geom_brain()`](https://michaelhallquist.github.io/ggbrain/reference/geom_brain.md),
+  and `geom_region_*()`: supplying `color_scale` without
+  `aes(color = ...)` or alongside a fixed `color` now raises an error,
+  `aes(color = I(...))` draws literal stroke colors without a legend
+  across slices (and rejects a conflicting `color_scale`), mismatched
+  continuous vs. discrete `color_scale` mappings now raise a clear
+  error, and
+  [`?geom_outline`](https://michaelhallquist.github.io/ggbrain/reference/geom_outline.md)
+  now documents the standard `ggplot2` single-key outline legend
+  patterns.
+
 - Default montage titles now use `vjust = 1` (matching standard
   `ggplot2` themes and per-slice titles) so figure titles styled without
   an explicit `vjust` no longer crowd subtitles or top legends and align

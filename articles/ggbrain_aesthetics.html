@@ -367,6 +367,17 @@ network and outline individual parcels:</p>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">gg_outlined</span><span class="op">)</span></span></code></pre></div>
 <p><img src="ggbrain_aesthetics_files/figure-html/fills_with_outlines-1.png" class="r-plt" alt="" width="768"></p>
+<p>Just as in <code>ggplot2</code>, setting a fixed
+<code>color = "cyan"</code> outside <code>aes()</code> draws the contour
+without adding a legend entry. When you want a single constant-colored
+outline to appear as a hollow key in the legend, map a label string
+inside <code>aes(color = ...)</code> and supply a one-entry
+<code>scale_color_manual()</code> (for example,
+<code>geom_outline("dan_atlas", aes(group = value, color = "Parcel boundary"), color_scale = scale_color_manual(NULL, values = "cyan"))</code>),
+or map a literal color with
+<code>scale_color_identity(NULL, labels = "Parcel boundary", guide = "legend")</code>.
+For literal per-group colors without a scale or legend, use
+<code>aes(color = I(...))</code>.</p>
 </div>
 </div>
 <div class="section level2">

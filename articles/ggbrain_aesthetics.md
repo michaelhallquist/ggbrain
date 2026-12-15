@@ -326,6 +326,17 @@ plot(gg_outlined)
 
 ![](ggbrain_aesthetics_files/figure-html/fills_with_outlines-1.png)
 
+Just as in `ggplot2`, setting a fixed `color = "cyan"` outside `aes()`
+draws the contour without adding a legend entry. When you want a single
+constant-colored outline to appear as a hollow key in the legend, map a
+label string inside `aes(color = ...)` and supply a one-entry
+`scale_color_manual()` (for example,
+`geom_outline("dan_atlas", aes(group = value, color = "Parcel boundary"), color_scale = scale_color_manual(NULL, values = "cyan"))`),
+or map a literal color with
+`scale_color_identity(NULL, labels = "Parcel boundary", guide = "legend")`.
+For literal per-group colors without a scale or legend, use
+`aes(color = I(...))`.
+
 ## Adding region labels
 
 ### Using geom_region_label_repel
