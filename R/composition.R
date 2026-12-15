@@ -224,14 +224,34 @@ extract_scoped_themes <- function(themes, classes) {
 # Apply themes to the outer annotation only. Shared themes are already
 # applied to each child, beneath local slice overrides.
 apply_figure_components <- function(pp, components, guides) {
+  explicit_leg <- attr(pp$patches$annotation$theme, "ggbrain_explicit_legend")
   for (component in components) {
     if (inherits(component, "ggbrain_slice_theme")) next
+    comp_theme <- NULL
+    reset_ann <- FALSE
     if (inherits(component, "ggbrain_figure_theme")) {
-      component <- patchwork::plot_annotation(theme = component$theme)
+      comp_theme <- component$theme
+      component <- patchwork::plot_annotation(theme = comp_theme)
     } else if (inherits(component, "theme")) {
-      component <- patchwork::plot_annotation(theme = component)
+      comp_theme <- component
+      component <- patchwork::plot_annotation(theme = comp_theme)
+    } else if (inherits(component, "plot_annotation")) {
+      if (is.null(component$theme)) {
+        reset_ann <- TRUE
+      } else if (inherits(component$theme, "theme")) {
+        comp_theme <- component$theme
+      }
     }
     pp <- pp + component
+    if (reset_ann) {
+      explicit_leg <- NULL
+    } else if (!is.null(comp_theme)) {
+      explicit_leg <- merge_explicit_legend(explicit_leg, comp_theme)
+    }
+  }
+  ann_theme <- pp$patches$annotation$theme
+  if (isTRUE(attr(ann_theme, "complete")) && inherits(explicit_leg, "theme") && length(explicit_leg)) {
+    attr(pp$patches$annotation$theme, "ggbrain_explicit_legend") <- explicit_leg
   }
   if (!is.null(guides)) pp <- pp + patchwork::plot_layout(guides = guides)
   pp
@@ -426,29 +446,62 @@ align_collected_guides <- function(pp, legend_theme, outer_bg = NULL, standalone
   pp
 }
 
+extract_figure_legend_theme <- function(th) {
+  if (is.null(th) || !inherits(th, "theme")) return(ggplot2::theme())
+  if (isTRUE(attr(th, "complete"))) {
+    # Do not copy a complete theme's default legend.* elements (such as
+    # legend.background) onto slice panels; retain position/direction and any
+    # explicit legend.* overrides merged alongside it.
+    res <- ggplot2::theme()
+    if (!is.null(th$legend.position)) res <- res + ggplot2::theme(legend.position = th$legend.position)
+    if (!is.null(th$legend.direction)) res <- res + ggplot2::theme(legend.direction = th$legend.direction)
+    explicit <- attr(th, "ggbrain_explicit_legend")
+    if (inherits(explicit, "theme") && length(explicit)) res <- res + explicit
+    return(res)
+  }
+  nms <- grep("^legend\\.", names(th), value = TRUE)
+  if (!length(nms)) return(ggplot2::theme())
+  vals <- stats::setNames(lapply(nms, function(nm) th[[nm]]), nms)
+  do.call(ggplot2::theme, vals)
+}
+
+merge_explicit_legend <- function(prev, incoming) {
+  if (is.null(incoming) || !inherits(incoming, "theme")) return(prev)
+  if (isTRUE(attr(incoming, "complete"))) {
+    explicit <- attr(incoming, "ggbrain_explicit_legend")
+    return(if (inherits(explicit, "theme")) explicit else ggplot2::theme())
+  }
+  inc_leg <- extract_figure_legend_theme(incoming)
+  if (!length(inc_leg)) return(prev)
+  if (is.null(prev) || !length(prev)) inc_leg else prev + inc_leg
+}
+
 prepare_composition_guides <- function(pp) {
   if (!identical(pp$patches$layout$guides, "collect")) return(pp)
   ann_theme <- pp$patches$annotation$theme
   outer <- ggplot2::theme_get() + ann_theme
+  leg_theme <- extract_figure_legend_theme(ann_theme)
 
   standalone <- isTRUE(attr(pp, "ggbrain_montage"))
   if (standalone) {
     # A hidden figure legend must not suppress slice guides if the layout
     # subsequently changes to guides = "keep".
-    pos <- ann_theme$legend.position
-    dir <- ann_theme$legend.direction
-    if (identical(pos, "none") || (is.null(pos) && is.null(dir))) return(pp)
-    settings <- ggplot2::theme()
-    if (!is.null(pos)) settings <- settings + ggplot2::theme(legend.position = pos)
-    if (!is.null(dir)) settings <- settings + ggplot2::theme(legend.direction = dir)
+    if (identical(ann_theme$legend.position, "none") || !length(leg_theme)) return(pp)
+    settings <- leg_theme
   } else {
     settings <- ggplot2::theme(legend.position = outer$legend.position, legend.direction = outer$legend.direction)
+    if (length(leg_theme)) settings <- settings + leg_theme
   }
 
   outer_bg <- resolve_patchwork_bg(pp) %||% ggplot2::calc_element("plot.background", outer)$fill
   key <- list(theme = settings, background = outer_bg)
   if (identical(attr(pp, "ggbrain_guide_theme"), key)) return(pp)
+  explicit_leg <- attr(ann_theme, "ggbrain_explicit_legend")
   pp <- align_collected_guides(pp, settings, outer_bg, standalone)
+  if (isTRUE(attr(pp$patches$annotation$theme, "complete")) &&
+      inherits(explicit_leg, "theme") && length(explicit_leg)) {
+    attr(pp$patches$annotation$theme, "ggbrain_explicit_legend") <- explicit_leg
+  }
   attr(pp, "ggbrain_guide_theme") <- key
   pp
 }

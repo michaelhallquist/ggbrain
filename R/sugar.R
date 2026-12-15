@@ -824,7 +824,9 @@ combine_scoped_theme <- function(dots, fn_name) {
   if (is.null(nms)) nms <- rep("", length(dots))
 
   res <- NULL
+  explicit_leg <- ggplot2::theme()
   append_theme <- function(th) {
+    explicit_leg <<- merge_explicit_legend(explicit_leg, th)
     if (is.null(res)) res <<- th else res <<- res + th
   }
 
@@ -845,6 +847,9 @@ combine_scoped_theme <- function(dots, fn_name) {
       append_theme(do.call(ggplot2::theme, chunk))
       i <- j
     }
+  }
+  if (isTRUE(attr(res, "complete")) && length(explicit_leg)) {
+    attr(res, "ggbrain_explicit_legend") <- explicit_leg
   }
   res
 }
@@ -878,12 +883,16 @@ scoped_theme_component <- function(th, scope) {
 #' components, and on [figure compositions][ggbrain_composition].
 #'
 #' * On a montage, `theme_figure()` is equivalent to
-#'   `patchwork::plot_annotation(theme = ...)` and never touches slice panels.
+#'   `patchwork::plot_annotation(theme = ...)` for figure framing (titles,
+#'   subtitles, captions, backgrounds, margins) and also styles collected
+#'   legends (`legend.*` elements) without overwriting per-slice titles or panel
+#'   themes.
 #' * On a montage, `theme_slices()` applies to every slice panel in addition
 #'   order (beneath any per-slice `slices(..., theme_custom = ...)` override)
 #'   and never touches the figure annotation.
 #' * On a composition, `+ theme_figure()` styles the outer composition
-#'   annotation, `& theme_figure()` styles the outer and child figure
+#'   annotation (and collected legends when `plot_layout(guides = "collect")` is
+#'   active), `& theme_figure()` styles the outer and child figure
 #'   annotations without touching slice panels, and `+ theme_slices()` or
 #'   `& theme_slices()` styles slice panels across child montages without
 #'   touching montage or outer figure titles.

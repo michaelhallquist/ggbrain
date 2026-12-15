@@ -219,3 +219,80 @@ test_that("scoped themes handle ordinary ggplots, rendered children, legend supp
   expect_error((f$a | f$b) & slices("k = 1"), "Use &")
   expect_error((f$a | f$b) + (ggbrain(title = "X") + theme_figure(plot.title = ggplot2::element_text(size = 10))))
 })
+
+test_that("theme_figure() propagates legend styling to collected legends without leaking plot framing", {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  f <- scoped_theme_fixture()
+
+  guide_text_gp <- function(gt, target = "label-") {
+    box <- gt$grobs[[which(gt$layout$name == "guide-box")]]
+    g <- box$grobs[[which(box$layout$name == "guides")[1L]]]
+    idx <- which(grepl(target, g$layout$name))
+    extract_gp <- function(gr) {
+      if (inherits(gr, "text")) return(list(gr$gp))
+      kids <- if (inherits(gr, "gTree")) as.list(gr$children) else if (inherits(gr, "gtable")) gr$grobs else list()
+      unlist(lapply(kids, extract_gp), recursive = FALSE)
+    }
+    unlist(lapply(g$grobs[idx], extract_gp), recursive = FALSE)
+  }
+
+  # 1. Standalone montage: theme_figure() styles collected legend text, title, and key size
+  # while keeping per-slice titles untouched.
+  p_fig <- f$montage +
+    ggplot2::labs(title = "Main heading") +
+    theme_slices(plot.title = ggplot2::element_text(size = 9, colour = "navy")) +
+    theme_figure(
+      plot.title = ggplot2::element_text(size = 12, hjust = 0, colour = "black"),
+      legend.position = "top",
+      legend.text = ggplot2::element_text(size = 13, colour = "darkgreen"),
+      legend.title = ggplot2::element_text(size = 14, colour = "firebrick"),
+      legend.key.size = grid::unit(0.25, "in")
+    )
+  r_fig <- render(p_fig)
+  gt_fig <- ggbrain_patchwork_grob(r_fig)
+  lab_gps <- guide_text_gp(gt_fig, "^label-")
+  title_gps <- guide_text_gp(gt_fig, "^title$")
+  expect_true(length(lab_gps) > 0L)
+  expect_identical(lab_gps[[1L]]$col, "darkgreen")
+  expect_equal(as.numeric(lab_gps[[1L]]$fontsize), 13)
+  expect_identical(title_gps[[1L]]$col, "firebrick")
+  expect_equal(as.numeric(title_gps[[1L]]$fontsize), 14)
+  expect_identical(r_fig[[1L]]$theme$plot.title$colour, "navy")
+  expect_equal(r_fig[[1L]]$theme$legend.key.size, grid::unit(0.25, "in"))
+
+  # 2. Standalone montage with legend.text only (default right position) still applies.
+  r_text_only <- render(f$montage + theme_figure(legend.text = ggplot2::element_text(colour = "purple")))
+  expect_identical(guide_text_gp(ggbrain_patchwork_grob(r_text_only), "^label-")[[1L]]$col, "purple")
+
+  # 3. Post-render plot_annotation(theme = ...) updates collected legend styling.
+  r_post <- render(f$montage) +
+    patchwork::plot_annotation(theme = ggplot2::theme(legend.text = ggplot2::element_text(colour = "orange4")))
+  expect_identical(guide_text_gp(ggbrain_patchwork_grob(r_post), "^label-")[[1L]]$col, "orange4")
+
+  # 4. Composed figure with guides = "collect" propagates theme_figure() legend styling
+  # to participating panels while leaving guides = "keep" children untouched.
+  kept_b <- f$b + patchwork::plot_layout(guides = "keep")
+  r_comp <- render(
+    (f$a | kept_b) +
+      patchwork::plot_layout(guides = "collect") +
+      theme_figure(
+        legend.position = "bottom",
+        legend.text = ggplot2::element_text(size = 11.5, colour = "darkcyan")
+      )
+  )
+  gt_comp <- ggbrain_patchwork_grob(r_comp)
+  expect_identical(guide_text_gp(gt_comp, "^label-")[[1L]]$col, "darkcyan")
+  expect_equal(as.numeric(guide_text_gp(gt_comp, "^label-")[[1L]]$fontsize), 11.5)
+  expect_false(identical(attr(r_comp[[2L]], "grobs")$panel[[1L]]$theme$legend.text$colour, "darkcyan"))
+
+  # 5. Complete theme_figure(theme_bw()) on a dark montage preserves dark legend backdrop
+  # and honors explicit legend.* overrides merged alongside it.
+  dark <- ggbrain(bg_color = "grey10", images = list(stat = RNifti::asNifti(array(seq_len(24), c(3, 4, 2))))) +
+    slices("k = 1") + geom_brain("stat")
+  r_dark_bw <- render(dark + theme_figure(ggplot2::theme_bw(), legend.text = ggplot2::element_text(size = 13)))
+  gt_dark <- ggbrain_patchwork_grob(r_dark_bw)
+  expect_equal(as.numeric(guide_text_gp(gt_dark, "^label-")[[1L]]$fontsize), 13)
+  expect_identical(r_dark_bw[[1L]]$theme$panel.background$fill, "grey10")
+  expect_identical(r_dark_bw[[1L]]$theme$legend.background$fill, "grey10")
+})
