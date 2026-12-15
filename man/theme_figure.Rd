@@ -30,12 +30,16 @@ Both functions compose with \code{+} on \code{\link[=ggbrain]{ggbrain()}} specif
 components, and on \link[=ggbrain_composition]{figure compositions}.
 \itemize{
 \item On a montage, \code{theme_figure()} is equivalent to
-\code{patchwork::plot_annotation(theme = ...)} and never touches slice panels.
+\code{patchwork::plot_annotation(theme = ...)} for figure framing (titles,
+subtitles, captions, backgrounds, margins) and also styles collected
+legends (\verb{legend.*} elements) without overwriting per-slice titles or panel
+themes.
 \item On a montage, \code{theme_slices()} applies to every slice panel in addition
 order (beneath any per-slice \code{slices(..., theme_custom = ...)} override)
 and never touches the figure annotation.
 \item On a composition, \code{+ theme_figure()} styles the outer composition
-annotation, \verb{& theme_figure()} styles the outer and child figure
+annotation (and collected legends when \code{plot_layout(guides = "collect")} is
+active), \verb{& theme_figure()} styles the outer and child figure
 annotations without touching slice panels, and \code{+ theme_slices()} or
 \verb{& theme_slices()} styles slice panels across child montages without
 touching montage or outer figure titles.
