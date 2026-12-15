@@ -176,3 +176,50 @@ test_that("target resolution gives the same grid in equivalent spatial units", {
   slice_m <- ggbrain_images$new(list(m = metres))$get_slices("z=2", target_resolution = 1)
   expect_equal(slice_m$slice_grid[[1L]]$slice_coord_world, 2, tolerance = 1e-6)
 })
+
+test_that("target_resolution normalizes boundaries on thresholded continuous maps without zero-cliff bleed", {
+  # Separated positive and negative thresholded clusters surrounded by zero background
+  arr <- array(0, c(12, 12, 3))
+  arr[2:5, 2:5, 2] <- 6
+  arr[3:4, 3:4, 2] <- 10
+  arr[8:11, 8:11, 2] <- -6
+  arr[9:10, 9:10, 2] <- -9
+
+  vol <- RNifti::asNifti(arr)
+  RNifti::pixdim(vol) <- c(2, 2, 2)
+  RNifti::sform(vol) <- structure(diag(c(2, 2, 2, 1)), code = 4L)
+
+  base <- ggbrain() + images(list(stat = vol)) + slices("k = 2") + geom_brain("stat")
+  for (interp in c("linear", "cubic", "lanczos")) {
+    resized <- (base + target_resolution(0.5, interpolation = interp))$get_slice_data("stat", as_matrix = TRUE)[[1L]]
+    vals <- resized[is.finite(resized) & abs(resized) > 1e-6]
+    pos_vals <- vals[vals > 0]
+    neg_vals <- vals[vals < 0]
+    expect_true(length(pos_vals) > 0 && length(neg_vals) > 0, info = interp)
+    # Boundary normalization must not pull thresholded clusters below their native floor (|z| >= 6)
+    expect_gte(min(pos_vals), 6 - 1e-6, label = paste(interp, "min positive"))
+    expect_lte(max(neg_vals), -6 + 1e-6, label = paste(interp, "max negative"))
+  }
+
+  # Constant plateau surrounded by zero background stays exact (no ringing or edge darkening)
+  flat <- array(0, c(10, 10, 3))
+  flat[3:7, 3:7, 2] <- 7.5
+  flat_vol <- RNifti::asNifti(flat)
+  RNifti::pixdim(flat_vol) <- c(2, 2, 2)
+  RNifti::sform(flat_vol) <- structure(diag(c(2, 2, 2, 1)), code = 4L)
+  flat_base <- ggbrain() + images(list(stat = flat_vol)) + slices("k = 2") + geom_brain("stat")
+  for (interp in c("linear", "cubic", "lanczos")) {
+    resized <- (flat_base + target_resolution(0.5, interpolation = interp))$get_slice_data("stat", as_matrix = TRUE)[[1L]]
+    nz <- resized[is.finite(resized) & abs(resized) > 1e-6]
+    expect_equal(nz, rep(7.5, length(nz)), tolerance = 1e-6, info = interp)
+  }
+
+  # All-zero slice stays empty (0/NA) without NaN/Inf
+  empty_vol <- RNifti::asNifti(array(0, c(6, 6, 3)))
+  RNifti::pixdim(empty_vol) <- c(2, 2, 2)
+  RNifti::sform(empty_vol) <- structure(diag(c(2, 2, 2, 1)), code = 4L)
+  empty_slc <- ggbrain_images$new(list(stat = empty_vol))$get_slices("k = 2", target_resolution = 0.5)
+  empty_mat <- empty_slc$slice_matrix[[1L]]$stat
+  expect_false(any(is.nan(empty_mat) | is.infinite(empty_mat)))
+  expect_true(all(is.na(empty_mat) | empty_mat == 0))
+})

@@ -890,20 +890,32 @@ ggbrain_images <- R6::R6Class(
 
             finite <- is.finite(mat)
             valid <- finite & (preserve_zeros | abs(mat) > private$pvt_zero_tol)
-            mat[!finite] <- 0
+            outside_val <- if (preserve_zeros) NA_real_ else 0
+            if (!any(valid)) return(matrix(outside_val, nrow = target_x, ncol = target_y))
+
+            mat[!valid] <- 0
             result <- resize_matrix(mat, method)
             if (!all(valid)) {
-              inside <- resize_matrix(1 * valid, 3L) >= 0.5
-              if (!preserve_zeros) {
-                result[!inside] <- 0
-                return(result)
+              w_lin <- resize_matrix(1 * valid, 3L)
+              inside <- w_lin >= 0.5
+              if (method == 3L) {
+                # Normalize by the bilinear support so zero/missing background does not pull values toward zero.
+                ok <- inside & w_lin > sqrt(.Machine$double.eps)
+                result[ok] <- result[ok] / w_lin[ok]
+                result[!ok] <- outside_val
+              } else {
+                # Keep higher-order interpolation in the strict interior, and fall back to
+                # non-ringing support-normalized bilinear interpolation where the stencil touches background.
+                w_hi <- resize_matrix(1 * valid, method)
+                boundary <- inside & (w_lin < 1 - 1e-6 | abs(w_hi - 1) > 1e-4)
+                if (any(boundary)) {
+                  res_lin <- resize_matrix(mat, 3L)
+                  ok_b <- boundary & w_lin > sqrt(.Machine$double.eps)
+                  result[ok_b] <- res_lin[ok_b] / w_lin[ok_b]
+                  result[boundary & !ok_b] <- outside_val
+                }
+                result[!inside] <- outside_val
               }
-
-              # Normalize by the interpolated support so missing inputs do not pull values toward zero.
-              weights <- resize_matrix(1 * valid, method)
-              inside <- inside & weights > sqrt(.Machine$double.eps)
-              result[inside] <- result[inside] / weights[inside]
-              result[!inside] <- NA_real_
             }
 
             # Higher-order interpolation can overshoot bounds on a [0, 1] opacity image.
