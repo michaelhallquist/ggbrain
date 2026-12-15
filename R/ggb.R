@@ -676,7 +676,7 @@ figure_component <- function(x) {
     }
     return(do.call(patchwork::plot_annotation, as.list(x), quote = TRUE))
   }
-  if (inherits(x, c("theme", "plot_annotation", "plot_layout"))) return(x)
+  if (inherits(x, c("theme", "ggbrain_scoped_theme", "plot_annotation", "plot_layout"))) return(x)
   stop(
     "Cannot add an object of class '", paste(class(x), collapse = "/"),
     "' to a ggbrain object. Call render() first to edit individual panels.",

@@ -16,6 +16,16 @@
   `geom_col()` bar chart), while keeping distinct key glyphs (such as hollow
   outlines or points) and contrasting backdrops separate.
 
+* `annotate_slice()` now supports targeting slices by anatomical `plane`
+  (`"sagittal"`, `"coronal"`, `"axial"`, `"x"`, `"y"`, `"z"`) or slice
+  `coord` (world coordinates such as `"x = -35.1"`, percentages such as
+  `"x = 25%"`, or voxel indices such as `"k = 1"`), as well as multi-index
+  `slice_index` vectors and an all-slice default when no selector is supplied.
+  Combining selectors intersects them.
+* Added `theme_figure()` and `theme_slices()` to style montage/figure
+  annotations and slice panels independently without cross-leakage or order
+  sensitivity, accepting either named `ggplot2::theme()` elements or existing
+  theme objects on both standalone montages and composed figures.
 * Inspect a montage with `ggbrain_build()` before drawing. Compare extracted
   pixels with evaluated mappings using `ggbrain_slice_data()` and
   `ggbrain_layer_data()`. Pass the build to `render()` to reuse the computed
