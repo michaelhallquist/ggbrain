@@ -110,13 +110,14 @@ The dim1 and dim2 columns control where the labels will appear on the panel}
   add this text layer to an existing ggplot object
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{ggbrain_label$add_to_gg(base_gg)}
+    \preformatted{ggbrain_label$add_to_gg(base_gg, guide_order = NULL)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{base_gg}}{the ggplot object to which we add the layer}
+      \item{\code{guide_order}}{Optional internal default legend order slot for a custom \code{color_scale}.}
     }
     \if{html}{\out{</div>}}
   }

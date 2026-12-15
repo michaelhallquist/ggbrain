@@ -618,7 +618,7 @@ ggbrain_patchwork_grob <- function(x) {
   # A plot_layout() or plot_annotation() added after render() can also request
   # or re-orient collected guides on either a composition or a standalone montage.
   x <- prepare_composition_guides(x)
-  gt <- patchworkGrob(collect_panel_guides(x))
+  gt <- collected_patchwork_grob(x)
   if (isTRUE(attr(x, "ggbrain_montage"))) {
     gt <- place_slice_captions_above_bottom_guides(gt)
   } else {
@@ -675,6 +675,14 @@ figure_component <- function(x) {
       )
     }
     return(do.call(patchwork::plot_annotation, as.list(x), quote = TRUE))
+  }
+  if (inherits(x, c("Guides", "guides", "ggplot2::Guides"))) {
+    stop(
+      "Cannot add guides() directly to a ggbrain object because brain layers use separate internal scales. ",
+      "Use theme(legend.position = \"none\") to hide all legends, show_legend = FALSE to hide one layer, ",
+      "or set guide = ... on the layer's fill_scale or color_scale. Call render() first to edit individual panels.",
+      call. = FALSE
+    )
   }
   if (inherits(x, c("theme", "ggbrain_scoped_theme", "plot_annotation", "plot_layout"))) return(x)
   stop(

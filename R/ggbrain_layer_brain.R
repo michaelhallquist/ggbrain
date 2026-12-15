@@ -141,12 +141,6 @@ ggbrain_layer_brain <- R6::R6Class(
       else stop("Cannot set default_fill field", call. = FALSE)
     },
 
-    #' @field identity_fill read-only logical indicating whether fill maps literal AsIs colors via `I()`
-    identity_fill = function(value) {
-      if (missing(value)) private$pvt_identity_fill
-      else stop("Cannot set identity_fill field", call. = FALSE)
-    },
-
     #' @field mapping the ggplot2 aesthetic mapping between the data columns and the display
     #' @details Map `fill` and `alpha` to expressions evaluated on the displayed pixels of each slice.
     mapping = function(value) {
@@ -264,12 +258,13 @@ ggbrain_layer_brain <- R6::R6Class(
     #' @description Draw the fill and its layer-specific opacity key.
     #' @param base_gg The ggplot to which the layer is added.
     #' @param prepared Optional raster data returned by `prepare_data()`.
-    add_to_gg = function(base_gg, prepared = NULL) {
-      if (is.null(private$pvt_alpha_column)) return(super$add_to_gg(base_gg, prepared))
+    #' @param guide_order Optional internal list of default legend order slots (`fill`, `neg`, `alpha`).
+    add_to_gg = function(base_gg, prepared = NULL, guide_order = NULL) {
+      if (is.null(private$pvt_alpha_column)) return(super$add_to_gg(base_gg, prepared, guide_order = guide_order))
       if (!is.null(base_gg$scales$get_scales("alpha"))) {
         base_gg <- base_gg + ggnewscale::new_scale("alpha")
       }
-      gg <- super$add_to_gg(base_gg, prepared)
+      gg <- super$add_to_gg(base_gg, prepared, guide_order = guide_order)
       cutoff <- private$alpha_cutoff
       breaks <- c(0, 0.5, 1)
       labels <- breaks
@@ -291,9 +286,10 @@ ggbrain_layer_brain <- R6::R6Class(
       }
       # Keep independent layers' alpha guides from merging and overprinting their swatches.
       swatch_fill <- private$pvt_fill %||% "grey35"
+      alpha_order <- if (is.null(guide_order)) length(gg$layers) else (guide_order$alpha %||% 0L)
       guide <- if (self$show_legend) {
         ggplot2::guide_legend(
-          order = length(gg$layers),
+          order = alpha_order,
           override.aes = list(fill = swatch_fill, ggbrain_opacity_fill = swatch_fill)
         )
       } else "none"

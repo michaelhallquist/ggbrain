@@ -135,8 +135,12 @@ images <- function(images = NULL, volumes = NULL, labels = NULL, filter = NULL) 
 #' @param coordinates a character vector specifying the x, y, or z coordinates of the slices to be added.
 #'   Can also be a \code{cluster_slices_spec} object from \code{cluster_slices()}, which will
 #'   select locations from a named cluster statistic.
-#' @param title a title for the slice panels added to the ggplot object using `ggplot2::labs()`
-#' @param subtitle an optional subtitle for the slice panels added to the ggplot object using `ggplot2::labs()`
+#' @param title a title for the slice panels added to the ggplot object using `ggplot2::labs()`.
+#'   May be a single string reused across all slices or a character vector matching the number
+#'   of slices (use `NA_character_` to omit the title on specific slices).
+#' @param subtitle an optional subtitle for the slice panels added to the ggplot object using `ggplot2::labs()`.
+#'   May be a single string reused across all slices or a character vector matching the number
+#'   of slices (use `NA_character_` to omit the subtitle on specific slices).
 #' @param bg_color the color used for the background of the panels. Default: \code{'gray10'} (nearly black)
 #' @param text_color the color used for text displayed on the panels. If NULL (default), the plot's
 #'   text color is used; when the plot text color is automatic, it is chosen for contrast against the panel background.
@@ -151,9 +155,12 @@ images <- function(images = NULL, volumes = NULL, labels = NULL, filter = NULL) 
 #' @param clip Controls whether panel drawing is clipped to the panel box (\code{"off"} or \code{"on"}).
 #'   Default is \code{NULL}, which uses the panel default (\code{"off"}). Set \code{clip = "on"} to
 #'   clip annotations strictly to each panel's coordinate box.
-#' @details note that if you pass in multiple coordinates (as a vector), the \code{title}, \code{bg_color}, and other attributes
-#'   will be reused for all slices added by this operation. Thus, if you want to customize specific slices or groups of slices, use
-#'   multiple addition operations, as in `slices(c('x=10', 'y=15'), bg_color='white') + slices(c('x=18', 'y=22'), bg_color='black')`.
+#' @details When multiple coordinates are supplied (for example via `c(...)`, [montage()],
+#'   or [cluster_slices()]), `title` and `subtitle` may be either length 1 (applied to every
+#'   slice) or a character vector matching the number of slices; `NA` entries omit the label
+#'   on those slices. Other panel attributes (`bg_color`, `border_color`, `theme_custom`, etc.)
+#'   are shared across the slices added by this call; chain multiple `slices()` calls to vary
+#'   them across groups of slices.
 #'
 #'   You can also pass the result of \code{cluster_slices()} to automatically select slices based on
 #'   a cluster result named with \code{define()}.
@@ -162,25 +169,64 @@ images <- function(images = NULL, volumes = NULL, labels = NULL, filter = NULL) 
 #'   t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
 #'   gg_obj <- ggbrain() +
 #'     images(c(underlay = t1)) +
-#'     slices(c("x = 25%", "x = 75%"), border_color = "blue")
+#'     slices(c("x = 25%", "x = 75%"), title = c("Left", "Right"), border_color = "blue")
 #' @export
 slices <- function(coordinates = NULL, title = NULL, bg_color = NULL, text_color = NULL, border_color = NULL,
                    border_size = NULL, xlab = NULL, ylab = NULL, theme_custom = NULL, clip = NULL,
                    subtitle = NULL) {
 
   if (!is.null(clip)) checkmate::assert_choice(clip, c("off", "on"))
-  if (!is.null(subtitle)) checkmate::assert_string(subtitle)
 
-  if (inherits(coordinates, "cluster_slices_spec")) {
-    coordinates <- list(coordinates)
-  } else {
-    checkmate::assert_character(coordinates)
+  validate_slice_text <- function(value, arg_name, n = NULL, max_n = NULL) {
+    if (is.null(value)) return(NULL)
+    checkmate::assert_character(value, min.len = 1L, .var.name = arg_name)
+    if (length(value) == 1L && is.na(value)) {
+      stop(sprintf("%s cannot be NA when supplied as a single value; use NULL to omit.", arg_name),
+           call. = FALSE)
+    }
+    if (!is.null(n) && length(value) != 1L && length(value) != n) {
+      stop(sprintf("%s must have length 1 or match the number of slices (%d), not %d.",
+                   arg_name, n, length(value)), call. = FALSE)
+    }
+    if (!is.null(max_n) && is.finite(max_n) && length(value) > max_n) {
+      stop(sprintf("%s must have length 1 or at most %d for this cluster_slices() selection, not %d.",
+                   arg_name, max_n, length(value)), call. = FALSE)
+    }
+    value
   }
 
-  # store as single-element list with named list inside -- title, subtitle, bg_color, etc. are shared by each slice added
-  slices <- lapply(coordinates, function(coordinate) {
-    named_list(coordinate, title, subtitle, bg_color, text_color, border_color, border_size, xlab, ylab, theme_custom, clip)
-  })
+  slice_text_at <- function(value, i) {
+    if (is.null(value)) return(NULL)
+    out <- if (length(value) == 1L) value else value[[i]]
+    if (is.na(out)) NULL else out
+  }
+
+  if (inherits(coordinates, "cluster_slices_spec")) {
+    title <- validate_slice_text(title, "title", max_n = coordinates$n)
+    subtitle <- validate_slice_text(subtitle, "subtitle", max_n = coordinates$n)
+    slices <- list(list(
+      coordinate = coordinates, title = title, subtitle = subtitle,
+      bg_color = bg_color, text_color = text_color, border_color = border_color,
+      border_size = border_size, xlab = xlab, ylab = ylab,
+      theme_custom = theme_custom, clip = clip
+    ))
+  } else {
+    checkmate::assert_character(coordinates)
+    n <- length(coordinates)
+    title <- validate_slice_text(title, "title", n = n)
+    subtitle <- validate_slice_text(subtitle, "subtitle", n = n)
+    slices <- lapply(seq_along(coordinates), function(i) {
+      list(
+        coordinate = coordinates[[i]],
+        title = slice_text_at(title, i),
+        subtitle = slice_text_at(subtitle, i),
+        bg_color = bg_color, text_color = text_color, border_color = border_color,
+        border_size = border_size, xlab = xlab, ylab = ylab,
+        theme_custom = theme_custom, clip = clip
+      )
+    })
+    if (!is.null(names(coordinates))) names(slices) <- names(coordinates)
+  }
 
   ret <- ggb$new(slices = slices, action = "add_slices")
   return(ret)
@@ -484,13 +530,20 @@ geom_brain <- function(definition = NULL, mapping = NULL, name = NULL, fill = NU
 #'   Both mappings can use layer columns, aligned images, or named contrasts.
 #'   The default legend title uses the explicit layer name or the color expression.
 #' @param color Fixed stroke color. Defaults to cyan when color is unmapped.
+#'   Setting a fixed color outside `aes()` never creates a legend, matching `ggplot2`.
 #' @param color_scale A layer-local ggplot2 color scale, such as
-#'   [ggplot2::scale_color_manual()], [scale_color_lut()], or [scale_color_bisided()].
+#'   [ggplot2::scale_color_manual()], [ggplot2::scale_color_identity()],
+#'   [scale_color_lut()], or [scale_color_bisided()]. Requires a mapping in
+#'   `aes(color = ...)` and cannot be combined with a fixed `color` or literal
+#'   `aes(color = I(...))` colors.
 #' @param size the size of outlines to be drawn in pixel units. Default: 1
 #' @param limits Numeric bounds for a continuous scale or category names in the
 #'   desired order for a discrete scale.
 #' @param breaks if provided, a function to draw the breaks on the color scale
-#' @param show_legend if TRUE, show the stroke color scale in the plot legend. Discrete outline legends display hollow stroked boxes to distinguish contours from filled layers.
+#' @param show_legend if TRUE, show the mapped stroke color scale in the plot legend.
+#'   Applies only when `color` is mapped in `aes()` (fixed `color` values do not add a
+#'   legend). Discrete outline legends display hollow stroked boxes to distinguish
+#'   contours from filled layers.
 #' @param interpolate retained for the common raster layer interface. Boundary pixels are drawn as tiles.
 #' @param unify_scales if TRUE, when this layer is reused across panels, unify the scales to match
 #' @param alpha a number between 0 and 1 that sets the alpha transparency of this layer. Default: 1
@@ -508,8 +561,17 @@ geom_brain <- function(definition = NULL, mapping = NULL, name = NULL, fill = NU
 #' @details An unmapped logical image outlines its TRUE pixels. Mapping the logical
 #'   values to group or color can draw both TRUE and FALSE regions.
 #'   With a fixed color and no grouping, the boundary follows the full
-#'   nonmissing footprint. On an atlas, `aes(color = network)` traces networks,
-#'   while `aes(group = value, color = network)` preserves parcel boundaries.
+#'   nonmissing footprint without adding a legend (matching `ggplot2`).
+#'   On an atlas, `aes(color = network)` traces networks, while
+#'   `aes(group = value, color = network)` preserves parcel boundaries.
+#'
+#'   To include a single constant-colored outline in the legend, follow the
+#'   standard `ggplot2` pattern of mapping a label string with a one-entry
+#'   [ggplot2::scale_color_manual()] (for example,
+#'   `geom_outline("mask", aes(color = "Mask boundary"), color_scale = ggplot2::scale_color_manual(NULL, values = "#1C302A"))`),
+#'   or map a literal color with
+#'   `color_scale = ggplot2::scale_color_identity(NULL, labels = "Mask boundary", guide = "legend")`.
+#'   For literal per-group colors without a scale or legend, use `aes(color = I(...))`.
 #' @return a ggb object populated with the geom_outline layer and the action of 'add_layers'
 #' @examples
 #'   # T1-weighted template
@@ -523,6 +585,17 @@ geom_brain <- function(definition = NULL, mapping = NULL, name = NULL, fill = NU
 #'     slices(c("x = 25%", "x = 75%")) +
 #'     geom_brain("underlay") +
 #'     geom_outline(definition="overlay[overlay > 2]", color="cyan")
+#'
+#'   # Single-color outline with a hollow legend key (standard ggplot2 pattern)
+#'   gg_keyed <- ggbrain() +
+#'     images(c(underlay = t1, overlay = signed_pe)) +
+#'     slices(c("x = 25%", "x = 75%")) +
+#'     geom_brain("underlay") +
+#'     geom_outline(
+#'       "overlay[overlay > 2]",
+#'       ggplot2::aes(color = "z > 2 boundary"),
+#'       color_scale = ggplot2::scale_color_manual(NULL, values = "#1C302A")
+#'     )
 #' @export
 geom_outline <- function(definition = NULL, mapping = ggplot2::aes(), name = NULL, color = NULL,
       color_scale = NULL, size = NULL, limits = NULL, breaks = NULL,

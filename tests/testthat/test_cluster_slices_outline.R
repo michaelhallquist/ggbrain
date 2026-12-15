@@ -333,3 +333,145 @@ test_that("discrete geom_outline() legends draw hollow stroked boxes instead of 
     )
   expect_no_error(patchwork::patchworkGrob(render(p_cont)))
 })
+
+test_that("geom_outline aligns fixed color, AsIs I(), and identity/manual scales with ggplot2", {
+  atlas_arr <- array(0, dim = c(8, 8, 2))
+  atlas_arr[2:4, 2:4, 1] <- 1
+  atlas_arr[5:7, 5:7, 1] <- 2
+  atlas_arr[2:4, 2:4, 2] <- 2
+  atlas_arr[5:7, 5:7, 2] <- 3
+  lbl <- data.frame(value = 1:3, hex = c("#AA1122", "#118844", "#2244BB"))
+
+  base <- ggbrain(bg_color = "white") +
+    images(list(atlas = RNifti::asNifti(atlas_arr)), labels = lbl) +
+    slices(c("k = 1", "k = 2"))
+
+  # Validation parity with geom_brain() and geom_region_*()
+  expect_error(
+    geom_outline("atlas", color = "#1C302A", color_scale = ggplot2::scale_color_manual(values = "#1C302A")),
+    "fixed color"
+  )
+  expect_error(
+    geom_outline("atlas", color_scale = ggplot2::scale_color_manual(values = "#1C302A")),
+    "requires a mapping"
+  )
+  expect_error(
+    geom_outline("atlas", colour_scale = ggplot2::scale_fill_discrete()),
+    "scale_color"
+  )
+  expect_error(
+    render(base + geom_outline("atlas", ggplot2::aes(color = I("#1C302A")),
+                               color_scale = ggplot2::scale_color_manual(values = "#1C302A"))),
+    "literal colors"
+  )
+  expect_error(
+    render(base + geom_outline("atlas", ggplot2::aes(group = value, color = value),
+                               color_scale = ggplot2::scale_color_manual(values = "#1C302A"))),
+    "both be continuous or both be discrete"
+  )
+  expect_error(
+    render(base + geom_outline("atlas", ggplot2::aes(color = "Mask"),
+                               color_scale = ggplot2::scale_color_viridis_c())),
+    "both be continuous or both be discrete"
+  )
+
+  # R6 active bindings preserve the same invariants
+  l_unmapped <- ggbrain_layer_outline$new(definition = "atlas")
+  expect_error(l_unmapped$color_scale <- ggplot2::scale_color_manual(values = "red"), "requires a mapping")
+  l_mapped <- ggbrain_layer_outline$new(
+    definition = "atlas",
+    mapping = ggplot2::aes(color = hex),
+    color_scale = ggplot2::scale_color_manual(values = c("#AA1122", "#118844", "#2244BB"))
+  )
+  expect_error(l_mapped$color <- "red", "fixed color")
+  expect_error(l_mapped$mapping <- ggplot2::aes(group = value), "requires a mapping")
+
+  # Fixed color never creates a legend, even with show_legend = TRUE
+  gt_fixed <- ggbrain:::ggbrain_patchwork_grob(render(
+    base + geom_outline("atlas", color = "#1C302A", show_legend = TRUE)
+  ))
+  expect_false(any(grepl("guide-box", gt_fixed$layout$name)))
+
+  # Literal aes(color = I(...)) draws exact hex colors across slices with no legend
+  fig_asis_col <- render(base + geom_outline("atlas", ggplot2::aes(group = value, color = I(hex))))
+  p1 <- ggplot2::ggplot_build(fig_asis_col[[1L]])$data[[1L]]
+  p2 <- ggplot2::ggplot_build(fig_asis_col[[2L]])$data[[1L]]
+  expect_setequal(unique(p1$fill), c("#AA1122", "#118844"))
+  expect_setequal(unique(p2$fill), c("#118844", "#2244BB"))
+  expect_false(any(grepl("guide-box", ggbrain:::ggbrain_patchwork_grob(fig_asis_col)$layout$name)))
+
+  fig_asis_const <- render(base + geom_outline("atlas", ggplot2::aes(color = I("#123456"))))
+  pc <- ggplot2::ggplot_build(fig_asis_const[[1L]])$data[[1L]]
+  expect_identical(unique(pc$fill), "#123456")
+  expect_false(any(grepl("guide-box", ggbrain:::ggbrain_patchwork_grob(fig_asis_const)$layout$name)))
+
+  # Paradigmatic ggplot2 single-key legend patterns: manual and identity(guide = "legend")
+  fig_manual <- render(base + geom_outline(
+    "atlas", ggplot2::aes(group = value, color = "Atlas boundary"),
+    color_scale = ggplot2::scale_color_manual(NULL, values = "#1C302A")
+  ))
+  expect_identical(unique(ggplot2::ggplot_build(fig_manual[[1L]])$data[[1L]]$fill), "#1C302A")
+  expect_true(any(grepl("guide-box", ggbrain:::ggbrain_patchwork_grob(fig_manual)$layout$name)))
+
+  fig_ident_leg <- render(base + geom_outline(
+    "atlas", ggplot2::aes(group = value, color = "#1C302A"),
+    color_scale = ggplot2::scale_color_identity(NULL, labels = "Atlas boundary", guide = "legend")
+  ))
+  expect_identical(unique(ggplot2::ggplot_build(fig_ident_leg[[1L]])$data[[1L]]$fill), "#1C302A")
+  expect_true(any(grepl("guide-box", ggbrain:::ggbrain_patchwork_grob(fig_ident_leg)$layout$name)))
+
+  fig_ident_none <- render(base + geom_outline(
+    "atlas", ggplot2::aes(group = value, color = "#1C302A"),
+    color_scale = ggplot2::scale_color_identity()
+  ))
+  expect_identical(unique(ggplot2::ggplot_build(fig_ident_none[[1L]])$data[[1L]]$fill), "#1C302A")
+  expect_false(any(grepl("guide-box", ggbrain:::ggbrain_patchwork_grob(fig_ident_none)$layout$name)))
+})
+
+test_that("literal factor colors use their labels and outline mappings validate pixel counts", {
+  d <- expand.grid(dim1 = 1:3, dim2 = 1:3)
+  d$value <- d$dim1
+  d$hex <- factor(c("#ABCDEF", "red", "blue")[d$value])
+  make_layer <- function(mapping) ggbrain_layer_outline$new(definition = "atlas", data = d, mapping = mapping)
+  layer <- make_layer(ggplot2::aes(group = value, color = I(hex)))
+  filled <- ggplot2::ggplot_build(ggplot2::ggplot() + layer)$data[[1L]]$fill
+  expect_setequal(unique(filled), levels(d$hex))
+  expect_true(layer$identity_fill)
+  expect_error(make_layer(ggplot2::aes(group = value, color = I(rep("red", 10)))), "one value per pixel")
+  expect_error(make_layer(ggplot2::aes(group = value, color = rep("red", 3))), "one value per pixel")
+  expect_error(make_layer(ggplot2::aes(group = value, color = character())), "one value per pixel")
+})
+
+test_that("binned outline scales accept logical missing values on an entire slice", {
+  img <- RNifti::asNifti(array(1:8, c(2, 2, 2)))
+  p <- ggbrain(images = list(stat = img)) + slices(c("k=1", "k=2")) +
+    geom_outline("stat", ggplot2::aes(group = value, color = ifelse(value > 4, value, NA)),
+                 color_scale = ggplot2::scale_color_steps("Signal"))
+  r <- render(p)
+  expect_equal(ggplot2::ggplot_build(r[[2]])$plot$scales$get_scales("fill")$get_limits(), c(5, 8))
+  expect_no_error(ggbrain_patchwork_grob(r))
+})
+
+test_that("outline remapping refreshes automatic scales and rejects invalid changes atomically", {
+  d <- expand.grid(dim1 = 1:3, dim2 = 1:3)
+  d$value <- 1
+  layer <- ggbrain_layer_outline$new(definition = "atlas", data = d,
+                                     mapping = ggplot2::aes(color = I("#ABCDEF")))
+  fills <- function() unique(ggplot2::ggplot_build(ggplot2::ggplot() + layer)$data[[1L]]$fill)
+  layer$mapping <- ggplot2::aes(color = "Region")
+  expect_false(layer$identity_fill)
+  expect_false(inherits(layer$color_scale, "ScaleDiscreteIdentity"))
+  expect_no_error(ggplot2::ggplotGrob(ggplot2::ggplot() + layer))
+  layer$mapping <- ggplot2::aes(color = I("blue"))
+  expect_s3_class(layer$color_scale, "ScaleDiscreteIdentity")
+  expect_identical(fills(), "blue")
+
+  layer$mapping <- ggplot2::aes(color = "Region")
+  layer$color_scale <- ggplot2::scale_color_manual(values = "red")
+  before <- layer$mapping
+  expect_error(layer$mapping <- ggplot2::aes(color = I("blue")), "literal colors")
+  expect_error(layer$mapping <- ggplot2::aes(group = value, color = value), "both be continuous")
+  expect_error(layer$color_scale <- ggplot2::scale_color_gradient(), "both be continuous")
+  expect_identical(layer$mapping, before)
+  expect_identical(fills(), "red")
+})

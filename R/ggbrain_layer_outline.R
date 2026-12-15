@@ -10,6 +10,20 @@ outline_groups <- function(mapping, data) {
 
 is_discrete_colour <- function(x) is.factor(x) || is.character(x) || is.logical(x)
 
+outline_colours <- function(mapping, data) {
+  vals <- rlang::eval_tidy(mapping$colour, data)
+  if (!is.null(dim(vals)) || !(is.numeric(vals) || is_discrete_colour(vals)) ||
+      !length(vals) %in% c(1L, nrow(data))) {
+    stop("Mapped color must return a numeric, character, factor or logical vector with one value per pixel or one constant value.",
+         call. = FALSE)
+  }
+  literal <- inherits(vals, "AsIs")
+  # Literal factor levels are color names. Their integer codes index R's palette.
+  if (literal && is.factor(vals)) vals <- as.character(vals)
+  if (length(vals) == 1L) vals <- rep_len(vals, nrow(data))
+  if (literal) I(vals) else vals
+}
+
 outline_mapped_values <- function(layer, data, strict = TRUE) {
   if (is.null(data) || !nrow(data)) return(NULL)
   keep <- !is.na(data$value)
@@ -24,7 +38,7 @@ outline_mapped_values <- function(layer, data, strict = TRUE) {
   }
   # Evaluate in the same slice context used for drawing, then select visible rows.
   # A summary or rank in the mapping can depend on pixels outside the group.
-  vals <- rep_len(mapped_fill_values(layer, data), nrow(data))
+  vals <- outline_colours(layer$mapping, data)
   unique(vals[keep & !is.na(vals)])
 }
 
@@ -83,12 +97,30 @@ ggbrain_layer_outline <- R6::R6Class(
     pvt_size = NULL,
     pvt_dil_ero = 0L, # number of pixels to dilate or erode outline
 
-    validate_layer = function() {
-      if (!is.null(private$pvt_mapping$colour)) {
-        private$pvt_data$.ggbrain_colour <- private$resolve_missing(mapped_fill_values(self, private$pvt_data))
-        private$pvt_categorical_fill <- is_discrete_colour(private$pvt_data$.ggbrain_colour)
+    map_colour = function(mapping, scale = if (!private$pvt_default_scale) private$pvt_fill_scale) {
+      if (is.null(mapping$colour)) return(NULL)
+      vals <- private$resolve_missing(outline_colours(mapping, private$pvt_data), scale)
+      literal <- inherits(vals, "AsIs")
+      if (literal && !is.null(scale)) {
+        stop("Use either literal colors in I() or color_scale, not both.", call. = FALSE)
       }
+      discrete <- literal || is_discrete_colour(vals)
+      private$check_limit_type(private$pvt_limits, discrete)
+      if (!is.null(scale) && discrete != inherits(scale, "ScaleDiscrete")) {
+        stop("Mapped color and color_scale must both be continuous or both be discrete.", call. = FALSE)
+      }
+      vals
+    },
+
+    store_colour = function(vals) {
+      private$pvt_data$.ggbrain_colour <- vals
+      private$pvt_identity_fill <- inherits(vals, "AsIs")
+      private$pvt_categorical_fill <- !private$pvt_identity_fill && is_discrete_colour(vals)
       super$validate_layer()
+    },
+
+    validate_layer = function() {
+      private$store_colour(private$map_colour(private$pvt_mapping))
     },
 
     get_plot_data = function() {
@@ -110,7 +142,9 @@ ggbrain_layer_outline <- R6::R6Class(
       max_dim2 <- max(df$dim2)
       mapping <- private$pvt_mapping
       # Re-evaluate on cleaned slice data so holes inherit their imputed parcel.
-      if (!is.null(mapping$colour)) df$.ggbrain_colour <- mapped_fill_values(self, df)
+      if (!is.null(mapping$colour)) {
+        df$.ggbrain_colour <- outline_colours(mapping, df)
+      }
       groups <- outline_groups(mapping, df)
       keep <- !is.na(df$value)
       if (!is.null(groups)) {
@@ -176,7 +210,10 @@ ggbrain_layer_outline <- R6::R6Class(
           alpha = I(alpha),
           value = alpha
         )
-        if (!is.null(mapping$colour)) ret$.ggbrain_colour <- rep(stroke, nrow(ret))
+        if (!is.null(mapping$colour)) {
+          strokes <- rep(stroke, nrow(ret))
+          ret$.ggbrain_colour <- if (inherits(dd$.ggbrain_colour, "AsIs")) I(strokes) else strokes
+        }
         if (!is.null(groups)) ret$.ggbrain_group <- rep(dd$.ggbrain_group[1L], nrow(ret))
         ret
       }))
@@ -203,6 +240,11 @@ ggbrain_layer_outline <- R6::R6Class(
       unknown <- setdiff(names(value), c("group", "colour"))
       if (length(unknown)) stop("Unsupported outline aesthetic: ", paste(unknown, collapse = ", "),
                                 ". Use aes(group = ..., color = ...).", call. = FALSE)
+      if (is.null(value$colour) && !is.null(private$pvt_fill_scale) && !isTRUE(private$pvt_default_scale)) {
+        stop("color_scale requires a mapping in aes(color = ...).", call. = FALSE)
+      }
+      # Evaluate the candidate before replacing a working mapping or scale.
+      if (!self$is_empty()) vals <- private$map_colour(value)
       private$pvt_mapping <- value
       private$refresh_scale_name()
       private$pvt_fill_column <- if (!is.null(value$colour)) ".ggbrain_colour"
@@ -210,21 +252,39 @@ ggbrain_layer_outline <- R6::R6Class(
         private$pvt_fill <- NULL
         private$pvt_has_fill <- TRUE
         if (is.null(private$pvt_size)) private$pvt_size <- 1L
-      } else if (is.null(private$pvt_fill)) {
-        self$color <- "cyan"
+      } else {
+        private$pvt_identity_fill <- FALSE
+        if (isTRUE(private$pvt_default_scale)) {
+          private$pvt_fill_scale <- NULL
+          private$pvt_default_scale <- FALSE
+          private$pvt_bisided <- FALSE
+        }
+        if (is.null(private$pvt_fill)) self$color <- "cyan"
       }
-      if (!self$is_empty()) private$validate_layer()
+      if (!self$is_empty()) {
+        private$store_colour(vals)
+        private$set_default_scale()
+      }
     },
 
     #' @field colour Alternate spelling of `color`.
     colour = function(value) {
       if (missing(value)) return(private$pvt_fill)
       checkmate::assert_string(value)
+      if (!is.null(private$pvt_fill_scale) && !isTRUE(private$pvt_default_scale)) {
+        stop("Supply either a fixed color or color_scale.", call. = FALSE)
+      }
       private$pvt_fill <- value
       private$pvt_mapping$colour <- NULL
       private$pvt_map_fill <- FALSE
       private$pvt_categorical_fill <- FALSE
+      private$pvt_identity_fill <- FALSE
       private$pvt_fill_column <- NULL
+      if (isTRUE(private$pvt_default_scale)) {
+        private$pvt_fill_scale <- NULL
+        private$pvt_default_scale <- FALSE
+        private$pvt_bisided <- FALSE
+      }
       private$pvt_has_fill <- TRUE
       if (is.null(private$pvt_size)) private$pvt_size <- 1L
     },
@@ -248,7 +308,12 @@ ggbrain_layer_outline <- R6::R6Class(
       if (!inherits(value, "Scale") || !"colour" %in% value$aesthetics) {
         stop("color_scale must be a ggplot2 scale_color_*() scale.", call. = FALSE)
       }
+      if (is.null(private$pvt_mapping$colour)) {
+        stop("color_scale requires a mapping in aes(color = ...).", call. = FALSE)
+      }
+      if (!self$is_empty()) vals <- private$map_colour(private$pvt_mapping, value)
       private$set_scale(outline_scale_aesthetic(value, "fill"))
+      if (!self$is_empty()) private$store_colour(vals)
     },
 
     #' @field color_scale A ggplot2 color scale for the outline stroke.
@@ -322,6 +387,9 @@ ggbrain_layer_outline <- R6::R6Class(
 
       if (!is.null(colour) && !is.null(mapping$colour)) {
         stop("Choose either a fixed color or aes(color = ...).", call. = FALSE)
+      }
+      if (!is.null(colour) && !is.null(colour_scale)) {
+        stop("Supply either a fixed color or color_scale.", call. = FALSE)
       }
       if (!is.null(colour)) self$colour <- colour
       if (!is.null(mapping)) self$mapping <- mapping

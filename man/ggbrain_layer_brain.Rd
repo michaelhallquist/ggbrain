@@ -22,8 +22,6 @@ in the data, consistent with ggplot2 logic.}
 
     \item{\code{default_fill}}{read-only logical indicating whether the fill mapping was filled in by default}
 
-    \item{\code{identity_fill}}{read-only logical indicating whether fill maps literal AsIs colors via \code{I()}}
-
     \item{\code{mapping}}{the ggplot2 aesthetic mapping between the data columns and the display}
   }
   \if{html}{\out{</div>}}
@@ -143,7 +141,7 @@ mappings that returned only untyped missing values on this slice.}
   Draw the fill and its layer-specific opacity key.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{ggbrain_layer_brain$add_to_gg(base_gg, prepared = NULL)}
+    \preformatted{ggbrain_layer_brain$add_to_gg(base_gg, prepared = NULL, guide_order = NULL)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -151,6 +149,7 @@ mappings that returned only untyped missing values on this slice.}
     \describe{
       \item{\code{base_gg}}{The ggplot to which the layer is added.}
       \item{\code{prepared}}{Optional raster data returned by \code{prepare_data()}.}
+      \item{\code{guide_order}}{Optional internal list of default legend order slots (\code{fill}, \code{neg}, \code{alpha}).}
     }
     \if{html}{\out{</div>}}
   }
