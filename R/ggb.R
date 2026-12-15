@@ -571,10 +571,63 @@ resolve_patchwork_bg <- function(x) {
   bg
 }
 
+# Per-slice coordinate captions (caption-1, caption-2, ...) belong directly under
+# their slice panels rather than below a bottom legend. Keep figure-level captions
+# (named "caption") at the very bottom of the figure.
+place_slice_captions_above_bottom_guides <- function(gt) {
+  if (!inherits(gt, "gtable")) return(gt)
+  panel_area <- gt$layout[gt$layout$name == "panel-area", , drop = FALSE]
+  gb_rows <- unique(gt$layout$t[
+    (gt$layout$name == "guide-box" & gt$layout$t == gt$layout$b) |
+      grepl("^guide-box-bottom-", gt$layout$name)
+  ])
+  for (g_row in sort(gb_rows, decreasing = TRUE)) {
+    gb_idx <- which((gt$layout$name == "guide-box" | grepl("^guide-box-bottom-", gt$layout$name)) &
+                      gt$layout$t == g_row & gt$layout$b == g_row)
+    if (!length(gb_idx)) next
+    if (!any(!vapply(gt$grobs[gb_idx], inherits, logical(1L), "zeroGrob"))) next
+    is_collected <- any(gt$layout$name[gb_idx] == "guide-box")
+    if (is_collected && nrow(panel_area) == 1L && g_row <= panel_area$b) next
+
+    cap_row <- g_row + 1L
+    space_row <- g_row - 1L
+    if (cap_row > nrow(gt) || space_row < 1L) next
+    cap_idx <- which(grepl("^caption-[0-9]+$", gt$layout$name) & gt$layout$t == cap_row & gt$layout$b == cap_row)
+    if (!length(cap_idx)) next
+    if (!any(!vapply(gt$grobs[cap_idx], inherits, logical(1L), "zeroGrob"))) next
+
+    sp_idx <- which(gt$layout$t == space_row & gt$layout$b == space_row)
+    gt$layout$t[cap_idx] <- space_row
+    gt$layout$b[cap_idx] <- space_row
+    gt$layout$t[sp_idx] <- g_row
+    gt$layout$b[sp_idx] <- g_row
+    gt$layout$t[gb_idx] <- cap_row
+    gt$layout$b[gb_idx] <- cap_row
+
+    h_sp <- gt$heights[space_row]
+    h_gb <- gt$heights[g_row]
+    h_cp <- gt$heights[cap_row]
+    gt$heights[space_row] <- h_cp
+    gt$heights[g_row] <- h_sp
+    gt$heights[cap_row] <- h_gb
+  }
+  gt
+}
+
+ggbrain_patchwork_grob <- function(x) {
+  # A plot_layout() added after render() can also request outer collection.
+  if (!isTRUE(attr(x, "ggbrain_montage"))) x <- prepare_composition_guides(x)
+  gt <- patchworkGrob(collect_panel_guides(x))
+  if (isTRUE(attr(x, "ggbrain_montage"))) {
+    gt <- place_slice_captions_above_bottom_guides(gt)
+  }
+  gt
+}
+
 # Keep page management separate from drawing. Fixed-aspect panels can leave
 # margins, which should use the figure background even if the last slice differs.
 draw_ggbrain_patchwork <- function(x, recording = TRUE) {
-  grob <- patchworkGrob(collect_panel_guides(x))
+  grob <- ggbrain_patchwork_grob(x)
   ggplot2::set_last_plot(x)
   bg <- resolve_patchwork_bg(x)
   if (!is.null(bg)) {

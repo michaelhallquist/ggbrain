@@ -6,6 +6,23 @@
   volumes, cluster memberships, slice data, and traced outlines. The existing
   `$get_slice_data()` method now extracts pixels without creating a figure.
 
+* Composed figures (`a | b`, `a / b`) now hoist montage titles, subtitles, and
+  captions onto each child's outer layout cell so section headings align flush
+  across rows and columns regardless of slice count or fixed aspect ratio.
+* `plot_layout(guides = "collect")` and `render(..., guides = "collect")` on a
+  `ggbrain_composition` now collect and deduplicate matching legends across
+  composed montages (including nested groups unless a child sets
+  `plot_layout(guides = "keep")`), `& theme(legend.position = ...)` preserves
+  explicit `theme(legend.position = "none")` on children when repositioning
+  legends, and `annotate_coordinates(placement = "caption")` now sits directly
+  beneath its slice panels above any bottom legend.
+
+* `annotate_orientation()` now anchors edge labels to the outer pixel boundaries
+  of each slice rather than pixel centers and defaults to `offset = "3%"` so
+  markers no longer touch or clip into the edge of the brain.
+* `geom_outline()` now draws hollow stroked boxes in discrete legends instead of
+  solid filled squares, visually distinguishing contours from filled `geom_brain()`
+  layers.
 * Arrange complete figures with `a | b` or `a / b`, including ordinary ggplots
   on either side. Each montage keeps its titles, tags, slices and legends.
   Style the combined figure with `+` and share a theme with `&`. Print, save

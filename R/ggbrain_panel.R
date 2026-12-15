@@ -231,6 +231,9 @@ ggbrain_panel <- R6::R6Class(
 
       # Resolve each row separately so different kinds of annotations can share a panel.
       gg_ann_list <- do.call(c, lapply(private$pvt_annotations, function(ann_df) {
+        if (nrow(ann_df) && all(ann_df$geom == "blank")) {
+          return(list(ggplot2::expand_limits(x = ann_df$x, y = ann_df$y)))
+        }
         lapply(seq_len(nrow(ann_df)), function(i) {
           this_ann <- as.list(ann_df[i, , drop = FALSE])
           this_ann <- this_ann[!is.na(this_ann)] # remove any NA elements that occur from a bind_rows operation

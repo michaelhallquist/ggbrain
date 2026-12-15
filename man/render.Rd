@@ -17,8 +17,9 @@ render(x, ...)
 
 \item{...}{Set \code{guides} to \code{"collect"}, \code{"keep"} or \code{"auto"} to override
 \code{\link[patchwork:plot_layout]{patchwork::plot_layout()}} for this rendering only. By default each montage
-collects its duplicate legends. On a composition this option controls
-the outer layout and leaves each montage's internal legends intact.}
+collects its duplicate legends. On a composition, \code{guides = "collect"}
+lifts and deduplicates matching legends across composed montages unless a
+child sets \code{plot_layout(guides = "keep")}.}
 
 \item{guides}{Optional legend override for the outer layout (\code{"collect"},
 \code{"keep"}, or \code{"auto"}).}
