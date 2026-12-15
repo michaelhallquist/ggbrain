@@ -2,6 +2,17 @@
 
 ## ggbrain 1.0 (28Nov2026)
 
+- [`annotate_orientation()`](https://michaelhallquist.github.io/ggbrain/reference/annotate_orientation.md)
+  now anchors edge labels to the outer pixel boundaries of each slice
+  rather than pixel centers and defaults to `offset = "3%"` so markers
+  no longer touch or clip into the edge of the brain.
+
+- [`geom_outline()`](https://michaelhallquist.github.io/ggbrain/reference/geom_outline.md)
+  now draws hollow stroked boxes in discrete legends instead of solid
+  filled squares, visually distinguishing contours from filled
+  [`geom_brain()`](https://michaelhallquist.github.io/ggbrain/reference/geom_brain.md)
+  layers.
+
 - Arrange complete figures with `a | b` or `a / b`, including ordinary
   ggplots on either side. Each montage keeps its titles, tags, slices
   and legends. Style the combined figure with `+` and share a theme with

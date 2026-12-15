@@ -54,7 +54,7 @@
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">annotate_orientation</span><span class="op">(</span></span>
 <span>  size <span class="op">=</span> <span class="fl">3</span>,</span>
 <span>  color <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  offset <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  offset <span class="op">=</span> <span class="st">"3%"</span>,</span>
 <span>  show <span class="op">=</span> <span class="st">"all"</span>,</span>
 <span>  <span class="va">...</span>,</span>
 <span>  plane <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -75,9 +75,10 @@
 
 
 <dt id="arg-offset">offset<a class="anchor" aria-label="anchor" href="#arg-offset"></a></dt>
-<dd><p>Offset to nudge labels away from the image edge. Can be scalar or length 4 (left, right, bottom, top).
-Numeric values are in data units; percentage strings (e.g., "10%") are interpreted relative to the panel width (left/right)
-or height (bottom/top).</p></dd>
+<dd><p>Offset to nudge labels away from the outer edge of the slice raster. Can be scalar or length 4
+(left, right, bottom, top). Numeric values are in pixel units; percentage strings (e.g., <code>"3%"</code>, <code>"10%"</code>)
+are interpreted relative to the slice raster width (left/right) or height (bottom/top). Use <code>0</code> to place
+labels flush against the outer pixel boundary, or negative values to nudge labels inward. Default: <code>"3%"</code>.</p></dd>
 
 
 <dt id="arg-show">show<a class="anchor" aria-label="anchor" href="#arg-show"></a></dt>
@@ -102,7 +103,8 @@ one or more of <code>"sagittal"</code>, <code>"coronal"</code>, <code>"axial"</c
 <dt id="arg-slice-index">slice_index<a class="anchor" aria-label="anchor" href="#arg-slice-index"></a></dt>
 <dd><p>Optional integer vector of panel indices (1-based, in slice wrapping order) to
 restrict orientation labels to specific slices (e.g., <code>slice_index = 1</code> to label only the
-first slice of a montage). Default <code>NULL</code> applies to all slices.</p></dd>
+first slice of a montage). Other slices in the same plane reserve matching space
+so the labels do not change the relative size of the images. Default <code>NULL</code> applies to all slices.</p></dd>
 
 </dl></div>
     <div class="section level2">

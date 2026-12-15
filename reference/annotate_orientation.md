@@ -9,7 +9,7 @@ header info
 annotate_orientation(
   size = 3,
   color = NULL,
-  offset = 0,
+  offset = "3%",
   show = "all",
   ...,
   plane = NULL,
@@ -30,10 +30,12 @@ annotate_orientation(
 
 - offset:
 
-  Offset to nudge labels away from the image edge. Can be scalar or
-  length 4 (left, right, bottom, top). Numeric values are in data units;
-  percentage strings (e.g., "10%") are interpreted relative to the panel
-  width (left/right) or height (bottom/top).
+  Offset to nudge labels away from the outer edge of the slice raster.
+  Can be scalar or length 4 (left, right, bottom, top). Numeric values
+  are in pixel units; percentage strings (e.g., `"3%"`, `"10%"`) are
+  interpreted relative to the slice raster width (left/right) or height
+  (bottom/top). Use `0` to place labels flush against the outer pixel
+  boundary, or negative values to nudge labels inward. Default: `"3%"`.
 
 - show:
 
@@ -61,8 +63,10 @@ annotate_orientation(
 
   Optional integer vector of panel indices (1-based, in slice wrapping
   order) to restrict orientation labels to specific slices (e.g.,
-  `slice_index = 1` to label only the first slice of a montage). Default
-  `NULL` applies to all slices.
+  `slice_index = 1` to label only the first slice of a montage). Other
+  slices in the same plane reserve matching space so the labels do not
+  change the relative size of the images. Default `NULL` applies to all
+  slices.
 
 ## Value
 

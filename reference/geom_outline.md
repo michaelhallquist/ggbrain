@@ -80,7 +80,9 @@ geom_outline(
 
 - show_legend:
 
-  if TRUE, show the stroke color scale in the plot legend
+  if TRUE, show the stroke color scale in the plot legend. Discrete
+  outline legends display hollow stroked boxes to distinguish contours
+  from filled layers.
 
 - interpolate:
 
