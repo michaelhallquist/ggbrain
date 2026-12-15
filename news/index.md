@@ -2,6 +2,15 @@
 
 ## ggbrain 1.0 (28Nov2026)
 
+- [`annotate_coordinates()`](https://michaelhallquist.github.io/ggbrain/reference/annotate_coordinates.md)
+  now accepts `slice_index`, `plane`, and `coord` targeting arguments
+  (matching
+  [`annotate_slice()`](https://michaelhallquist.github.io/ggbrain/reference/annotate_slice.md)
+  and
+  [`annotate_orientation()`](https://michaelhallquist.github.io/ggbrain/reference/annotate_orientation.md))
+  for both `"panel"` and `"caption"` placements, intersecting combined
+  selectors and validating inputs eagerly.
+
 - [`theme_figure()`](https://michaelhallquist.github.io/ggbrain/reference/theme_figure.md)
   (and `plot_annotation(theme = ...)`) now propagates explicit
   `legend.*` styling elements (such as `legend.text`, `legend.title`,

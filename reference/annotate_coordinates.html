@@ -55,7 +55,10 @@
 <span>  x <span class="op">=</span> <span class="st">"right"</span>,</span>
 <span>  y <span class="op">=</span> <span class="st">"bottom"</span>,</span>
 <span>  <span class="va">...</span>,</span>
-<span>  placement <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"panel"</span>, <span class="st">"caption"</span><span class="op">)</span></span>
+<span>  placement <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"panel"</span>, <span class="st">"caption"</span><span class="op">)</span>,</span>
+<span>  slice_index <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  plane <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  coord <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -78,12 +81,29 @@ or <code>"q[1-100]"</code> for a quantile-based position along the y axis.</p></
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>For panel placement, additional arguments passed to <code><a href="https://ggplot2.tidyverse.org/reference/annotate.html" class="external-link">ggplot2::annotate()</a></code>.
 For captions, styling options are <code>color</code> (or <code>colour</code>), <code>size</code> (in mm, as for panel text),
-<code>family</code>, <code>fontface</code>, <code>hjust</code>, and <code>lineheight</code>. <code>slice_index</code> can restrict either placement to a slice.</p></dd>
+<code>family</code>, <code>fontface</code>, <code>hjust</code>, and <code>lineheight</code>.</p></dd>
 
 
 <dt id="arg-placement">placement<a class="anchor" aria-label="anchor" href="#arg-placement"></a></dt>
 <dd><p><code>"panel"</code> (default) draws the label in the image panel. <code>"caption"</code>
 puts a right-aligned caption below each image panel and ignores <code>x</code> and <code>y</code>.</p></dd>
+
+
+<dt id="arg-slice-index">slice_index<a class="anchor" aria-label="anchor" href="#arg-slice-index"></a></dt>
+<dd><p>Optional integer vector of 1-based slice positions to label.
+Default <code>NULL</code> does not restrict by position.</p></dd>
+
+
+<dt id="arg-plane">plane<a class="anchor" aria-label="anchor" href="#arg-plane"></a></dt>
+<dd><p>Optional character vector of anatomical planes to label: <code>"sagittal"</code>, <code>"coronal"</code>,
+or <code>"axial"</code> (or axis aliases <code>"x"</code>, <code>"y"</code>, <code>"z"</code>, case-insensitive). Default <code>NULL</code> does not
+restrict by plane.</p></dd>
+
+
+<dt id="arg-coord">coord<a class="anchor" aria-label="anchor" href="#arg-coord"></a></dt>
+<dd><p>Optional character vector of slice coordinates to label (for example,
+<code>"x = -35.1"</code>, <code>"z = 48.5"</code>, <code>"x = 25%"</code>, or <code>"k = 1"</code>), matching the same rules as
+<code><a href="annotate_slice.html">annotate_slice()</a></code>. Default <code>NULL</code> does not restrict by coordinate.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -96,6 +116,8 @@ puts a right-aligned caption below each image panel and ignores <code>x</code> a
 background for text or label annotations. <code>x = "left"</code> and <code>x = "right"</code> inset
 the label and supply inward horizontal justification by default. Use a caption
 for narrow panels or large text, where the panel band may be too small.</p>
+<p>Restrict coordinate labels to a subset of slices with <code>slice_index</code>, <code>plane</code>, or <code>coord</code>.
+Combining selectors intersects them; omitting all three labels every slice.</p>
 <p>For quantile positions, <code>"q1"</code> means 1% and <code>"q1.0"</code> means 100% (equivalent to <code>"q100"</code>).</p>
     </div>
 
