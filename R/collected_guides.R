@@ -3,12 +3,14 @@
 # to individual panels. For standard colour bars we can compare the full inputs
 # to that drawing step instead. Keep just one reference per patchwork assembly.
 collect_panel_guides <- function(x) {
-  # Older ggplot2 versions lack the namespaced class or the assembly hook.
-  if (!inherits(x, "ggplot2::ggplot") || !inherits(x, "patchwork") ||
+  if (!inherits(x, "ggplot") || !inherits(x, "patchwork") ||
       !identical(x$patches$layout$guides, "collect") || length(x) < 2L) {
     return(x)
   }
 
+  # Older ggplot2 versions (3.5.x) lack the S7 namespaced class used for the
+  # assemble() fast path, but still use Guides$draw() for guide grobs.
+  can_skip_assemble <- inherits(x, "ggplot2::ggplot")
   previous <- NULL
   duplicate <- function(params, theme) {
     current <- list(params, theme)
@@ -20,17 +22,34 @@ collect_panel_guides <- function(x) {
   for (i in seq_len(length(x))) {
     panel <- x[[i]]
     # Nested layouts, wrapped plots and insets can collect guides separately.
-    if (!class(panel)[1L] %in% c("ggplot2::ggplot", "ggbrain_patchwork") ||
-        inherits(panel, "patchwork") || !is.function(panel$guides$assemble)) next
-    panel$guides <- collecting_guides(panel$guides, duplicate)
+    if (!class(panel)[1L] %in% c("ggplot2::ggplot", "gg", "ggplot", "ggbrain_patchwork") ||
+        inherits(panel, "patchwork") || !is.function(panel$guides$draw)) next
+    panel$guides <- collecting_guides(
+      panel$guides,
+      duplicate,
+      skip_assemble = can_skip_assemble && is.function(panel$guides$assemble)
+    )
     x[[i]] <- panel
   }
   x
 }
 
-collecting_guides <- function(parent, duplicate) {
+collecting_guides <- function(parent, duplicate, skip_assemble = TRUE) {
   # Give each panel a private ggproto child. Mutating the original Guides
   # would affect later draws, including render(..., guides = "keep").
+  draw <- function(self, ...) {
+    grobs <- ggplot2::ggproto_parent(parent, self)$draw(...)
+    grobs <- lapply(grobs, retain_colourbar_positions)
+    if (length(grobs) == length(self$params)) {
+      for (i in seq_along(grobs)) {
+        attr(grobs[[i]], "ggbrain_order") <- self$params[[i]]$order
+      }
+    }
+    grobs
+  }
+  if (!isTRUE(skip_assemble)) {
+    return(ggplot2::ggproto(NULL, parent, draw = draw))
+  }
   ggplot2::ggproto(NULL, parent,
     assemble = function(self, theme, ...) {
       if (...length() == 0L && length(self$guides) > 0L &&
@@ -41,16 +60,66 @@ collecting_guides <- function(parent, duplicate) {
       }
       ggplot2::ggproto_parent(parent, self)$assemble(theme, ...)
     },
-    draw = function(self, ...) {
-      grobs <- ggplot2::ggproto_parent(parent, self)$draw(...)
-      lapply(grobs, retain_colourbar_positions)
-    }
+    draw = draw
   )
+}
+
+# Patchwork collects in panel order. A layer (or one sign of a scale) may
+# first appear on a later slice. Sort the surviving guides within the montage,
+# moving their row heights or column widths with them and leaving gaps intact.
+collected_patchwork_grob <- function(x) {
+  gt <- patchwork::patchworkGrob(collect_panel_guides(x))
+  if (!isTRUE(attr(x, "ggbrain_montage"))) return(gt)
+  idx <- which(gt$layout$name == "guide-box")
+  if (length(idx) != 1L) return(gt)
+  box <- gt$grobs[[idx]]
+  ids <- which(box$layout$name == "guides")
+  if (length(ids) < 2L) return(gt)
+
+  orders <- vapply(box$grobs[ids], function(g) attr(g, "ggbrain_order") %||% 0L, numeric(1))
+  orders[orders == 0] <- 99L
+  if (!is.unsorted(orders)) return(gt)
+  perm <- order(orders)
+  cells <- box$layout[ids, , drop = FALSE]
+  if (length(unique(cells$l)) == 1L && all(cells$t == cells$b)) {
+    box$heights[cells$t] <- box$heights[cells$t[perm]]
+  } else if (length(unique(cells$t)) == 1L && all(cells$l == cells$r)) {
+    box$widths[cells$l] <- box$widths[cells$l[perm]]
+  } else {
+    return(gt)
+  }
+  box$grobs[ids] <- box$grobs[ids[perm]]
+  gt$grobs[[idx]] <- box
+  gt
 }
 
 standard_colourbar <- function(guide) {
   # Custom guides can use drawing methods or state outside the trained params.
+  # ggnewscale wraps renamed guides with an available_aes-only ggproto layer.
+  fields <- ls(guide, all.names = TRUE)
+  if (identical(class(guide)[1L], "GuideColourbar") &&
+      setequal(fields, c("available_aes", "super")) &&
+      any(grepl("_ggnewscale_", guide$available_aes, fixed = TRUE))) {
+    return(standard_colourbar(guide$super()))
+  }
   identical(class(guide)[1L], "GuideColourbar") &&
     identical(guide$super(), ggplot2::GuideColourbar) &&
-    all(ls(guide, all.names = TRUE) %in% c("super", "params", "available_aes"))
+    all(fields %in% c("super", "params", "available_aes"))
+}
+
+# ggplot2 merges and sorts guides by order and hash. When explicit orders
+# occupy the last slots, use the same compact ranks on every slice, including
+# slices that omit a guide. Only the trained parameters belong to this build.
+ranked_guides <- function(parent, ranks) {
+  force(ranks)
+  ggplot2::ggproto(NULL, parent,
+    merge = function(self, ...) {
+      self$params <- lapply(self$params, function(p) {
+        rank <- match(p$order, ranks)
+        if (!is.na(rank)) p$order <- rank
+        p
+      })
+      ggplot2::ggproto_parent(parent, self)$merge(...)
+    }
+  )
 }

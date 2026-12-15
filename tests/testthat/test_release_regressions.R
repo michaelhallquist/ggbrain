@@ -123,6 +123,10 @@ test_that("ggplot2 operands cannot silently discard a ggb object", {
   expect_error(g + ggplot2::labs(title = "A", fill = "U"), "fill.*layer scales")
   expect_error(g + ggplot2::labs(tag = "A"), "tag")
   expect_error(g + ggplot2::labs(y = "Y"), "slices")
+  expect_error(
+    g + ggplot2::guides(fill = "none"),
+    "Cannot add guides\\(\\) directly.*separate internal scales.*legend\\.position.*show_legend = FALSE.*fill_scale or color_scale"
+  )
   expect_s3_class(render(g) + ggplot2::theme_bw(), "ggplot")
 })
 

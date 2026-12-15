@@ -212,7 +212,8 @@ ggbrain_label <- R6::R6Class(
 
     #' @description add this text layer to an existing ggplot object
     #' @param base_gg the ggplot object to which we add the layer
-    add_to_gg = function(base_gg) {
+    #' @param guide_order Optional internal default legend order slot for a custom `color_scale`.
+    add_to_gg = function(base_gg, guide_order = NULL) {
       # if no data are provided, then there is nothing to label
       if (is.null(private$pvt_data)) return(base_gg)
       checkmate::assert_class(base_gg, "gg")
@@ -234,7 +235,11 @@ ggbrain_label <- R6::R6Class(
           }
           if (!is.null(self$color_scale)) {
             scale <- self$color_scale$clone()
-            if (isFALSE(args[["show.legend"]])) scale$guide <- "none"
+            if (isFALSE(args[["show.legend"]])) {
+              scale$guide <- "none"
+            } else if (!is.null(guide_order)) {
+              scale <- set_default_guide_order(scale, guide_order)
+            }
             base_gg <- base_gg + scale
           }
         }

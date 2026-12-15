@@ -154,7 +154,7 @@ test_that("inspection reports only mapped scales and resolved domains", {
     geom_brain("z", ggplot2::aes(fill = ifelse(value > 9, value, NA_real_)),
                unify_scales = FALSE,
                fill_scale = ggplot2::scale_fill_gradient(limits = function(x) c(0, x[2]))) +
-    geom_outline("z", color = "red", color_scale = ggplot2::scale_color_gradient())
+    geom_outline("z", color = "red")
   b <- ggbrain_build(p)
   expect_equal(b$scales$aesthetic, c("fill", "fill"))
   expect_equal(b$scales$limits, list(NULL, c(0, 18)))

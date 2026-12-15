@@ -39,10 +39,14 @@ The default legend title uses the explicit layer name or the color expression.}
 
 \item{name}{the name of this layer, used for referencing in layer and panel modifications}
 
-\item{color}{Fixed stroke color. Defaults to cyan when color is unmapped.}
+\item{color}{Fixed stroke color. Defaults to cyan when color is unmapped.
+Setting a fixed color outside \code{aes()} never creates a legend, matching \code{ggplot2}.}
 
 \item{color_scale}{A layer-local ggplot2 color scale, such as
-\code{\link[ggplot2:scale_color_manual]{ggplot2::scale_color_manual()}}, \code{\link[=scale_color_lut]{scale_color_lut()}}, or \code{\link[=scale_color_bisided]{scale_color_bisided()}}.}
+\code{\link[ggplot2:scale_color_manual]{ggplot2::scale_color_manual()}}, \code{\link[ggplot2:scale_color_identity]{ggplot2::scale_color_identity()}},
+\code{\link[=scale_color_lut]{scale_color_lut()}}, or \code{\link[=scale_color_bisided]{scale_color_bisided()}}. Requires a mapping in
+\code{aes(color = ...)} and cannot be combined with a fixed \code{color} or literal
+\code{aes(color = I(...))} colors.}
 
 \item{size}{the size of outlines to be drawn in pixel units. Default: 1}
 
@@ -51,7 +55,10 @@ desired order for a discrete scale.}
 
 \item{breaks}{if provided, a function to draw the breaks on the color scale}
 
-\item{show_legend}{if TRUE, show the stroke color scale in the plot legend. Discrete outline legends display hollow stroked boxes to distinguish contours from filled layers.}
+\item{show_legend}{if TRUE, show the mapped stroke color scale in the plot legend.
+Applies only when \code{color} is mapped in \code{aes()} (fixed \code{color} values do not add a
+legend). Discrete outline legends display hollow stroked boxes to distinguish
+contours from filled layers.}
 
 \item{interpolate}{retained for the common raster layer interface. Boundary pixels are drawn as tiles.}
 
@@ -86,8 +93,17 @@ Adds an outline layer to the ggbrain plot, displaying outlines from the non-miss
 An unmapped logical image outlines its TRUE pixels. Mapping the logical
 values to group or color can draw both TRUE and FALSE regions.
 With a fixed color and no grouping, the boundary follows the full
-nonmissing footprint. On an atlas, \code{aes(color = network)} traces networks,
-while \code{aes(group = value, color = network)} preserves parcel boundaries.
+nonmissing footprint without adding a legend (matching \code{ggplot2}).
+On an atlas, \code{aes(color = network)} traces networks, while
+\code{aes(group = value, color = network)} preserves parcel boundaries.
+
+To include a single constant-colored outline in the legend, follow the
+standard \code{ggplot2} pattern of mapping a label string with a one-entry
+\code{\link[ggplot2:scale_color_manual]{ggplot2::scale_color_manual()}} (for example,
+\code{geom_outline("mask", aes(color = "Mask boundary"), color_scale = ggplot2::scale_color_manual(NULL, values = "#1C302A"))}),
+or map a literal color with
+\code{color_scale = ggplot2::scale_color_identity(NULL, labels = "Mask boundary", guide = "legend")}.
+For literal per-group colors without a scale or legend, use \code{aes(color = I(...))}.
 }
 \examples{
   # T1-weighted template
@@ -101,4 +117,15 @@ while \code{aes(group = value, color = network)} preserves parcel boundaries.
     slices(c("x = 25\%", "x = 75\%")) +
     geom_brain("underlay") +
     geom_outline(definition="overlay[overlay > 2]", color="cyan")
+
+  # Single-color outline with a hollow legend key (standard ggplot2 pattern)
+  gg_keyed <- ggbrain() +
+    images(c(underlay = t1, overlay = signed_pe)) +
+    slices(c("x = 25\%", "x = 75\%")) +
+    geom_brain("underlay") +
+    geom_outline(
+      "overlay[overlay > 2]",
+      ggplot2::aes(color = "z > 2 boundary"),
+      color_scale = ggplot2::scale_color_manual(NULL, values = "#1C302A")
+    )
 }

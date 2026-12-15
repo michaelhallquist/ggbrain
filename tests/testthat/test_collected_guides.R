@@ -92,3 +92,10 @@ test_that("matching breaks and limits with different palettes keep both colour b
   ))
   expect_equal(collected_count(plot(p)), 2L)
 })
+
+test_that("draw-only guide wrapping preserves draw hooks without overriding assemble", {
+  p <- render(legend_fixture())
+  wrapped <- collecting_guides(p[[1]]$guides, function(...) FALSE, skip_assemble = FALSE)
+  expect_true("draw" %in% ls(wrapped, all.names = TRUE))
+  expect_false("assemble" %in% ls(wrapped, all.names = TRUE))
+})

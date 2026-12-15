@@ -106,3 +106,196 @@ test_that("post-render canvas changes refresh automatic legend backdrops", {
   custom <- p + ggplot2::theme(legend.background = ggplot2::element_rect(fill = "purple"))
   expect_identical(backdrop(render(custom | chart, guides = "collect") + canvas("black")), "purple")
 })
+
+guide_titles <- function(x) {
+  vapply(drawn_guides(x), function(g) {
+    idx <- which(g$layout$name == "title")
+    labs <- if (length(idx)) unlist(lapply(g$grobs[idx], extract_grob_labels), use.names = FALSE) else character(0)
+    paste(labs, collapse = " ")
+  }, character(1))
+}
+
+test_that("multi-layer legends default to layer order regardless of titles and respect explicit order", {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+
+  underlay <- array(10, c(5, 5, 2))
+  stat <- array(0, c(5, 5, 2))
+  stat[2:4, 2:4, 1:2] <- c(1, 2)
+  mask <- array(0, c(5, 5, 2))
+  mask[2:3, 2:3, 1:2] <- 1
+  labels_df <- data.frame(value = c(1, 2), region = c("Alpha", "Beta"))
+
+  base <- ggbrain() +
+    images(list(
+      underlay = RNifti::asNifti(underlay),
+      stat = RNifti::asNifti(stat),
+      mask = RNifti::asNifti(mask)
+    ), labels = list(stat = labels_df)) +
+    slices("k=1") +
+    geom_brain("underlay")
+
+  fill_sc <- ggplot2::scale_fill_manual("First", values = c("1" = "#DFA126", "2" = "#007B91"))
+  out_sc <- ggplot2::scale_color_manual("Second", values = c("Outline" = "#1C302A"))
+  lab_sc <- ggplot2::scale_color_manual("Third", values = c("Alpha" = "#B91C1C", "Beta" = "#1D4ED8"))
+
+  p <- base +
+    geom_brain("stat", ggplot2::aes(fill = factor(value)), fill_scale = fill_sc) +
+    geom_outline("mask", ggplot2::aes(color = "Outline"), color_scale = out_sc, size = 1) +
+    geom_region_label("stat", ggplot2::aes(label = region, color = region), color_scale = lab_sc)
+
+  expect_identical(guide_titles(render(p)), c("First", "Second", "Third"))
+  # Original scale objects passed by caller are not mutated.
+  expect_identical(fill_sc$guide, "legend")
+  expect_identical(out_sc$guide, "legend")
+  expect_identical(lab_sc$guide, "legend")
+
+  # Renaming titles never flips layer order.
+  p_renamed <- base +
+    geom_brain("stat", ggplot2::aes(fill = factor(value)),
+               fill_scale = ggplot2::scale_fill_manual("Zebra", values = c("1" = "#DFA126", "2" = "#007B91"))) +
+    geom_outline("mask", ggplot2::aes(color = "Outline"),
+                 color_scale = ggplot2::scale_color_manual("Aardvark", values = c("Outline" = "#1C302A")), size = 1)
+  expect_identical(guide_titles(render(p_renamed)), c("Zebra", "Aardvark"))
+
+  # Explicit user order = 1 on a later layer moves it ahead of default-ordered layers.
+  p_explicit <- base +
+    geom_brain("stat", ggplot2::aes(fill = factor(value)), fill_scale = fill_sc) +
+    geom_outline("mask", ggplot2::aes(color = "Outline"),
+                 color_scale = ggplot2::scale_color_manual(
+                   "Second", values = c("Outline" = "#1C302A"),
+                   guide = ggplot2::guide_legend(order = 1)
+                 ), size = 1)
+  expect_identical(guide_titles(render(p_explicit)), c("Second", "First"))
+
+  # Even explicit order = 98 still precedes default-ordered layers without collision.
+  p_high <- base +
+    geom_brain("stat", ggplot2::aes(fill = factor(value)), fill_scale = fill_sc) +
+    geom_outline("mask", ggplot2::aes(color = "Outline"),
+                 color_scale = ggplot2::scale_color_manual(
+                   "Second", values = c("Outline" = "#1C302A"),
+                   guide = ggplot2::guide_legend(order = 98)
+                 ), size = 1)
+  expect_identical(guide_titles(render(p_high)), c("Second", "First"))
+})
+
+test_that("bisided scales preserve custom guide_colorbar options, standard_colourbar fast path, and layer order", {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+
+  underlay <- array(10, c(5, 5, 2))
+  signed <- array(0, c(5, 5, 2))
+  signed[2, 2, 1:2] <- -3
+  signed[4, 4, 1:2] <- 4
+  mask <- array(0, c(5, 5, 2))
+  mask[2:3, 2:3, 1:2] <- 1
+
+  bisided_sc <- scale_fill_bisided(
+    name = "Signed z",
+    pos_scale = ggplot2::scale_fill_gradient(
+      low = "#FDE68A", high = "#B91C1C",
+      guide = ggplot2::guide_colourbar(reverse = TRUE)
+    ),
+    neg_scale = ggplot2::scale_fill_gradient(
+      low = "#1D4ED8", high = "#BFDBFE",
+      guide = ggplot2::guide_colourbar(reverse = TRUE)
+    )
+  )
+
+  p <- ggbrain(images = list(
+    underlay = RNifti::asNifti(underlay),
+    signed = RNifti::asNifti(signed),
+    mask = RNifti::asNifti(mask)
+  )) +
+    slices(c("k=1", "k=2")) +
+    geom_brain("underlay") +
+    geom_brain("signed", fill_scale = bisided_sc) +
+    geom_outline("mask", ggplot2::aes(color = "ROI"),
+                 color_scale = ggplot2::scale_color_manual("Mask", values = c("ROI" = "#1C302A")), size = 1)
+
+  r <- render(p)
+  # Positive bar ("Signed z") sits above negative bar (""), followed by outline ("Mask").
+  expect_identical(guide_titles(r), c("Signed z", "", "Mask"))
+
+  # User guide_colourbar(reverse = TRUE) was preserved on both bisided halves, and
+  # standard_colourbar() remains TRUE so collect_panel_guides() stays eligible.
+  scales <- r[[1]]$scales$scales
+  bisided_guides <- lapply(scales[c(2L, 3L)], function(s) s$guide)
+  expect_true(all(vapply(bisided_guides, function(g) isTRUE(g$params$reverse), logical(1))))
+  expect_true(all(vapply(bisided_guides, standard_colourbar, logical(1))))
+})
+
+test_that("alpha opacity keys stay paired with their layer and slice orders remain consistent across empty layers", {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+
+  underlay <- array(10, c(5, 5, 2))
+  first <- array(0, c(5, 5, 2))
+  first[2:3, 2:3, 2] <- 2 # empty on slice 1, non-empty on slice 2
+  second <- array(0, c(5, 5, 2))
+  second[3:4, 3:4, 1:2] <- c(1, 4)
+
+  p <- ggbrain(images = list(
+    underlay = RNifti::asNifti(underlay),
+    first = RNifti::asNifti(first),
+    second = RNifti::asNifti(second)
+  )) +
+    slices(c("k=1", "k=2")) +
+    geom_brain("underlay") +
+    geom_brain("first", fill_scale = ggplot2::scale_fill_gradient("First")) +
+    geom_brain("second", fill_scale = ggplot2::scale_fill_gradient("Second"), alpha_cutoff = 4)
+
+  r <- render(p)
+  # First layer legend -> Second layer fill -> Second layer opacity key.
+  expect_identical(guide_titles(r), c("First", "Second", "|second| (power 2)"))
+
+  # Even though 'first' is empty on slice 1, 'second' gets the exact same order on both slices.
+  second_order <- function(panel) {
+    s <- Filter(function(sc) identical(sc$name, "Second"), panel$scales$scales)
+    s[[1]]$guide$params$order
+  }
+  expect_identical(second_order(r[[1]]), second_order(r[[2]]))
+})
+
+test_that("high explicit guide orders preserve the relative order of all default guides", {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  img <- RNifti::asNifti(array(rep(c(-3, 2, 4), 6), c(3, 3, 2)))
+  last <- ggplot2::scale_color_manual("Explicit", values = "red", guide = ggplot2::guide_legend(order = 98))
+  p <- ggbrain(images = list(stat = img)) + slices(c("k=1", "k=2")) +
+    geom_brain("stat", fill_scale = scale_fill_bisided("A")) +
+    geom_outline("stat", ggplot2::aes(color = "Boundary"), name = "border",
+                 color_scale = ggplot2::scale_color_manual("Second", values = "blue")) +
+    geom_outline("stat", ggplot2::aes(color = "ROI"), name = "roi", color_scale = last)
+  r <- render(p)
+  expect_identical(guide_titles(r), c("Explicit", "A", "", "Second"))
+  expect_equal(last$guide$params$order, 98)
+  expect_equal(r[[1]]$scales$get_scales("fill")$guide$params$order, 98)
+})
+
+test_that("collected outline guides follow layer and sign order regardless of the first visible slice", {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  mask <- array(0, c(5, 5, 2))
+  mask[2:4, 2:4, 2] <- 1
+  stat <- mask
+  stat[2:4, 2:4, 1] <- -1
+  base <- ggbrain(images = list(mask = RNifti::asNifti(mask), stat = RNifti::asNifti(stat)))
+  outline <- function(image, title, order = 0) {
+    geom_outline(image, ggplot2::aes(color = "ROI"),
+                 color_scale = ggplot2::scale_color_manual(title, values = "red",
+                                                            guide = ggplot2::guide_legend(order = order)))
+  }
+  p <- base + slices(c("k=1", "k=2")) + outline("mask", "First") + outline("stat", "Second")
+  expect_identical(guide_titles(render(p)), c("First", "Second"))
+  expect_identical(guide_titles(render(p + theme_figure(legend.position = "bottom"))), c("First", "Second"))
+  expect_identical(guide_titles(render(p | p, guides = "collect")), c("First", "Second"))
+  explicit <- base + slices(c("k=1", "k=2")) + outline("stat", "Second") + outline("mask", "First", 1)
+  expect_identical(guide_titles(render(explicit)), c("First", "Second"))
+
+  for (coords in list(c("k=1", "k=2"), c("k=2", "k=1"))) {
+    signed <- base + slices(coords) +
+      geom_outline("stat", ggplot2::aes(group = value, color = value), color_scale = scale_color_bisided("Z"))
+    expect_identical(guide_titles(render(signed)), c("Z", ""))
+  }
+})

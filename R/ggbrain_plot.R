@@ -448,7 +448,7 @@ ggbrain_plot <- R6::R6Class(
         panels <- lapply(layers_by_slice, "[[", j)
         if (is.null(panels[[1L]]$fill_column)) next
         outline <- inherits(layer, "ggbrain_layer_outline")
-        if (!outline && any(vapply(panels, function(p) isTRUE(p$identity_fill), logical(1)))) next
+        if (any(vapply(panels, function(p) isTRUE(p$identity_fill), logical(1)))) next
         by_slice <- lapply(panels, function(panel) {
           if (outline) return(outline_mapped_values(panel, panel$data))
           unique(panel$data[[panel$fill_column]])

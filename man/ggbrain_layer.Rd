@@ -34,6 +34,8 @@ is added across many panels}
 
     \item{\code{categorical_fill}}{read-only access to whether this layer has a categorical fill scale}
 
+    \item{\code{identity_fill}}{read-only logical indicating whether the layer maps literal AsIs colors via \code{I()}}
+
     \item{\code{fill_column}}{read-only access to layer fill column}
 
     \item{\code{fill_scale}}{a scale_fill_* object containing the ggplot2 fill scale for this layer}
@@ -264,7 +266,7 @@ or a character vector of category names for a discrete scale}
   method to add this layer to an existing ggplot object
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{ggbrain_layer$add_to_gg(base_gg, prepared = NULL)}
+    \preformatted{ggbrain_layer$add_to_gg(base_gg, prepared = NULL, guide_order = NULL)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -272,6 +274,7 @@ or a character vector of category names for a discrete scale}
     \describe{
       \item{\code{base_gg}}{the ggplot object to which we add the layer}
       \item{\code{prepared}}{Optional raster data returned by \code{prepare_data()}.}
+      \item{\code{guide_order}}{Optional internal list of default legend order slots (\code{fill}, \code{neg}, \code{alpha}).}
     }
     \if{html}{\out{</div>}}
   }
