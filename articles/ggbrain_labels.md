@@ -565,12 +565,17 @@ plot(p_roi_alpha)
 In addition to plotting categorical images, we often wish to annotate
 our plots with custom text in the margin or labels overlaid on certain
 areas. ggbrain provides the `annotate_slice` function, which allows you
-to add a custom annotation to one panel. This function attaches to
+to add a custom annotation to one or more panels. This function attaches
+to
 [`ggplot2::annotate`](https://ggplot2.tidyverse.org/reference/annotate.html)
 such that any of its settings apply to `annotate_slice` as well.
-Relative to typical annotations in ggplot2, with `ggbrain`, we must also
-provide x and y positions on the panel, as well the slice to which the
-annotation should be added.
+Relative to typical annotations in ggplot2, with `ggbrain`, we provide x
+and y positions on the panel and target slices by positional
+`slice_index`, anatomical `plane` (e.g., `"sagittal"`, `"axial"`, or
+`"x"`, `"z"`), or slice `coord` (e.g., `coord = "x = -35.1"`). Targeting
+by `coord` or `plane` keeps annotations attached to the intended slices
+even if you reorder or prepend slices; omitting all three selectors
+applies the annotation to every slice.
 
 ``` r
 

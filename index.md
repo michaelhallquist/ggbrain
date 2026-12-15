@@ -64,8 +64,12 @@ ggplot2::ggsave("brain.pdf", plot = styled, width = 8, height = 4)
 ```
 
 `labs()` labels the whole figure. Use `slices(title = ...)` to name
-individual panels. Shared themes apply to all slices, with
-`slices(theme_custom = ...)` taking precedence. Use `render(styled)` to
+individual panels. Shared themes apply to all slices and the figure,
+with `slices(theme_custom = ...)` taking precedence; use
+[`theme_figure()`](https://michaelhallquist.github.io/ggbrain/reference/theme_figure.md)
+or
+[`theme_slices()`](https://michaelhallquist.github.io/ggbrain/reference/theme_figure.md)
+to style the figure and slice panels separately. Use `render(styled)` to
 edit individual ggplots.
 
 The signed and absolute prediction-error maps share a 2.3 mm grid. Pair

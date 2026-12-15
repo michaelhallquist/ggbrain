@@ -48,13 +48,19 @@ to obtain a patchwork.
 Add
 [`ggplot2::labs()`](https://ggplot2.tidyverse.org/reference/labs.html),
 [`patchwork::plot_annotation()`](https://patchwork.data-imaginist.com/reference/plot_annotation.html),
-[`patchwork::plot_layout()`](https://patchwork.data-imaginist.com/reference/plot_layout.html)
-or a theme with `+` to style the combined figure. Use `&` with a theme
-to also style its children; explicit `theme(legend.position = "none")`
-settings on a child are preserved when `&` repositions legends, while
-`& theme(legend.position = "none")` still hides legends across all
-children. Slice-specific `theme_custom` settings still win. Add brain
-layers to the individual specifications before combining them.
+[`patchwork::plot_layout()`](https://patchwork.data-imaginist.com/reference/plot_layout.html),
+[`theme_figure()`](https://michaelhallquist.github.io/ggbrain/reference/theme_figure.md),
+or a theme with `+` to style the combined figure. Use
+[`theme_slices()`](https://michaelhallquist.github.io/ggbrain/reference/theme_figure.md)
+(with `+` or `&`) to style slice panels across child montages without
+altering montage or outer figure titles, and `& theme_figure()` to style
+outer and child figure annotations without altering slice panels. Use
+`&` with a theme to also style its children; explicit
+`theme(legend.position = "none")` settings on a child are preserved when
+`&` repositions legends, while `& theme(legend.position = "none")` still
+hides legends across all children. Slice-specific `theme_custom`
+settings still win. Add brain layers to the individual specifications
+before combining them.
 
 Repeat an operator to extend a row or column. A group with its own
 figure annotations or theme stays together when nested, and montage

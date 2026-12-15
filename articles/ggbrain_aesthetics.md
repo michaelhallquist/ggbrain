@@ -536,9 +536,19 @@ overlays or slice selections.
 ### Shared themes and slice overrides
 
 Use `theme()` on the specification to style every slice and the figure
-together. Below, both panel titles are bold. The first slice also has a
-blue title because its `theme_custom` overrides the shared color. The
-figure title has its own size set by `plot_annotation()`.
+together. Because `theme()` applies to both slice panels and the figure
+annotation, use
+[`theme_figure()`](https://michaelhallquist.github.io/ggbrain/reference/theme_figure.md)
+(or `plot_annotation(theme = ...)`) when you want to style only the
+montage-level title, subtitle, caption, or background without
+overwriting per-slice titles, and use
+[`theme_slices()`](https://michaelhallquist.github.io/ggbrain/reference/theme_figure.md)
+to style all slice panels without altering the figure annotation. Below,
+slice titles are styled with
+[`theme_slices()`](https://michaelhallquist.github.io/ggbrain/reference/theme_figure.md)
+(overridden in blue on the first slice by `theme_custom`), while the
+figure title is styled independently with
+[`theme_figure()`](https://michaelhallquist.github.io/ggbrain/reference/theme_figure.md).
 
 ``` r
 
@@ -550,9 +560,11 @@ views <- ggbrain(bg_color = "white") +
   geom_brain("underlay") +
   geom_brain("overlay", name = "Group z") +
   labs(title = "Signed prediction error") +
-  theme(legend.position = "bottom", plot.title = element_text(face = "bold", color = "gray20")) +
+  theme(legend.position = "bottom") +
+  theme_slices(plot.title = element_text(face = "bold", color = "gray20")) +
+  theme_figure(plot.title = element_text(size = 16, face = "bold")) +
   plot_layout(ncol = 2) +
-  plot_annotation(tag_levels = "A", theme = theme(plot.title = element_text(size = 16)))
+  plot_annotation(tag_levels = "A")
 
 views
 ```

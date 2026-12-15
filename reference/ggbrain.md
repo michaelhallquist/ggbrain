@@ -79,8 +79,13 @@ directly.
   themes such as
   [`ggplot2::theme_minimal()`](https://ggplot2.tidyverse.org/reference/ggtheme.html)
   replace earlier settings. A slice's `theme_custom` takes precedence
-  over shared themes. Use `plot_annotation(theme = ...)` to style only
-  the figure.
+  over shared themes. Use
+  [`theme_figure()`](https://michaelhallquist.github.io/ggbrain/reference/theme_figure.md)
+  (or `patchwork::plot_annotation(theme = ...)`) to style only the
+  overall figure/montage without affecting slice titles or panels, and
+  [`theme_slices()`](https://michaelhallquist.github.io/ggbrain/reference/theme_figure.md)
+  to style all slice panels without affecting the overall figure title,
+  subtitle, or caption.
 
 - [`patchwork::plot_layout()`](https://patchwork.data-imaginist.com/reference/plot_layout.html)
   arranges the selected slices. Legends are collected by default. Set

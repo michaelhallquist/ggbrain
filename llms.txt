@@ -64,8 +64,12 @@ ggplot2::ggsave("brain.pdf", plot = styled, width = 8, height = 4)
 ```
 
 `labs()` labels the whole figure. Use `slices(title = ...)` to name
-individual panels. Shared themes apply to all slices, with
-`slices(theme_custom = ...)` taking precedence. Use `render(styled)` to
+individual panels. Shared themes apply to all slices and the figure,
+with `slices(theme_custom = ...)` taking precedence; use
+[`theme_figure()`](https://michaelhallquist.github.io/ggbrain/reference/theme_figure.md)
+or
+[`theme_slices()`](https://michaelhallquist.github.io/ggbrain/reference/theme_figure.md)
+to style the figure and slice panels separately. Use `render(styled)` to
 edit individual ggplots.
 
 The signed and absolute prediction-error maps share a 2.3 mm grid. Pair
@@ -174,7 +178,7 @@ Open the installed guides with `browseVignettes("ggbrain")`.
   : Annotate orientation labels (L/R/A/P/S/I) on each panel using NIfTI
   header info
 - [`annotate_slice()`](https://michaelhallquist.github.io/ggbrain/reference/annotate_slice.md)
-  : Adds custom annotations to a single panel on the ggbrain plot
+  : Adds custom annotations to one or more panels on the ggbrain plot
 - [`cluster_slices()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_slices.md)
   : Select slice locations from a named cluster statistic
 - [`cluster_table()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_table.md)
@@ -294,6 +298,9 @@ Open the installed guides with `browseVignettes("ggbrain")`.
   aesthetics
 - [`target_resolution()`](https://michaelhallquist.github.io/ggbrain/reference/target_resolution.md)
   : Set the target resolution for resampling slices in a ggbrain plot
+- [`theme_figure()`](https://michaelhallquist.github.io/ggbrain/reference/theme_figure.md)
+  [`theme_slices()`](https://michaelhallquist.github.io/ggbrain/reference/theme_figure.md)
+  : Style the overall figure or slice panels separately
 
 # Articles
 

@@ -95,9 +95,12 @@ composition and the right operand is a figure setting or shared theme.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Add <code><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggplot2::labs()</a></code>, <code><a href="https://patchwork.data-imaginist.com/reference/plot_annotation.html" class="external-link">patchwork::plot_annotation()</a></code>, <code><a href="https://patchwork.data-imaginist.com/reference/plot_layout.html" class="external-link">patchwork::plot_layout()</a></code>
-or a theme with <code>+</code> to style the combined figure. Use <code>&amp;</code> with a theme to
-also style its children; explicit <code>theme(legend.position = "none")</code> settings
+    <p>Add <code><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggplot2::labs()</a></code>, <code><a href="https://patchwork.data-imaginist.com/reference/plot_annotation.html" class="external-link">patchwork::plot_annotation()</a></code>, <code><a href="https://patchwork.data-imaginist.com/reference/plot_layout.html" class="external-link">patchwork::plot_layout()</a></code>,
+<code><a href="theme_figure.html">theme_figure()</a></code>, or a theme with <code>+</code> to style the combined figure. Use
+<code><a href="theme_figure.html">theme_slices()</a></code> (with <code>+</code> or <code>&amp;</code>) to style slice panels across child montages
+without altering montage or outer figure titles, and <code>&amp; theme_figure()</code> to style
+outer and child figure annotations without altering slice panels. Use <code>&amp;</code> with a
+theme to also style its children; explicit <code>theme(legend.position = "none")</code> settings
 on a child are preserved when <code>&amp;</code> repositions legends, while
 <code>&amp; theme(legend.position = "none")</code> still hides legends across all children.
 Slice-specific <code>theme_custom</code> settings still win. Add brain layers to the

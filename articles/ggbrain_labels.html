@@ -604,12 +604,18 @@ criterion.</p>
 <p>In addition to plotting categorical images, we often wish to annotate
 our plots with custom text in the margin or labels overlaid on certain
 areas. ggbrain provides the <code>annotate_slice</code> function, which
-allows you to add a custom annotation to one panel. This function
-attaches to <code><a href="https://ggplot2.tidyverse.org/reference/annotate.html" class="external-link">ggplot2::annotate</a></code> such that any of its settings
-apply to <code>annotate_slice</code> as well. Relative to typical
-annotations in ggplot2, with <code>ggbrain</code>, we must also provide
-x and y positions on the panel, as well the slice to which the
-annotation should be added.</p>
+allows you to add a custom annotation to one or more panels. This
+function attaches to <code><a href="https://ggplot2.tidyverse.org/reference/annotate.html" class="external-link">ggplot2::annotate</a></code> such that any of its
+settings apply to <code>annotate_slice</code> as well. Relative to
+typical annotations in ggplot2, with <code>ggbrain</code>, we provide x
+and y positions on the panel and target slices by positional
+<code>slice_index</code>, anatomical <code>plane</code> (e.g.,
+<code>"sagittal"</code>, <code>"axial"</code>, or <code>"x"</code>,
+<code>"z"</code>), or slice <code>coord</code> (e.g.,
+<code>coord = "x = -35.1"</code>). Targeting by <code>coord</code> or
+<code>plane</code> keeps annotations attached to the intended slices
+even if you reorder or prepend slices; omitting all three selectors
+applies the annotation to every slice.</p>
 <div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ann</span> <span class="op">&lt;-</span> <span class="va">abspe_gg</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/annotate_slice.html">annotate_slice</a></span><span class="op">(</span>x<span class="op">=</span><span class="fl">20</span>, y<span class="op">=</span><span class="fl">20</span>, slice_index<span class="op">=</span><span class="fl">1</span>, geom<span class="op">=</span><span class="st">"text"</span>, label<span class="op">=</span><span class="st">"slice1"</span>, color<span class="op">=</span><span class="st">"gray40"</span>, size<span class="op">=</span><span class="fl">11</span>, hjust<span class="op">=</span><span class="fl">0</span><span class="op">)</span> <span class="op">+</span></span>

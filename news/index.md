@@ -2,6 +2,24 @@
 
 ## ggbrain 1.0 (28Nov2026)
 
+- [`annotate_slice()`](https://michaelhallquist.github.io/ggbrain/reference/annotate_slice.md)
+  now supports targeting slices by anatomical `plane` (`"sagittal"`,
+  `"coronal"`, `"axial"`, `"x"`, `"y"`, `"z"`) or slice `coord` (world
+  coordinates such as `"x = -35.1"`, percentages such as `"x = 25%"`, or
+  voxel indices such as `"k = 1"`), as well as multi-index `slice_index`
+  vectors and an all-slice default when no selector is supplied.
+  Combining selectors intersects them.
+
+- Added
+  [`theme_figure()`](https://michaelhallquist.github.io/ggbrain/reference/theme_figure.md)
+  and
+  [`theme_slices()`](https://michaelhallquist.github.io/ggbrain/reference/theme_figure.md)
+  to style montage/figure annotations and slice panels independently
+  without cross-leakage or order sensitivity, accepting either named
+  [`ggplot2::theme()`](https://ggplot2.tidyverse.org/reference/theme.html)
+  elements or existing theme objects on both standalone montages and
+  composed figures.
+
 - Inspect a montage with
   [`ggbrain_build()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_build.md)
   before drawing. Compare extracted pixels with evaluated mappings using

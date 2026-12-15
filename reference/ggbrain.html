@@ -121,7 +121,10 @@ remove a title, subtitle or caption.</p></li>
 <li><p><code><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">ggplot2::theme()</a></code> applies to every panel and the figure in addition
 order. Complete themes such as <code><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">ggplot2::theme_minimal()</a></code> replace earlier
 settings. A slice's <code>theme_custom</code> takes precedence over shared themes.
-Use <code>plot_annotation(theme = ...)</code> to style only the figure.</p></li>
+Use <code><a href="theme_figure.html">theme_figure()</a></code> (or <code>patchwork::plot_annotation(theme = ...)</code>) to style
+only the overall figure/montage without affecting slice titles or panels,
+and <code><a href="theme_figure.html">theme_slices()</a></code> to style all slice panels without affecting the
+overall figure title, subtitle, or caption.</p></li>
 <li><p><code><a href="https://patchwork.data-imaginist.com/reference/plot_layout.html" class="external-link">patchwork::plot_layout()</a></code> arranges the selected slices. Legends are
 collected by default. Set <code>guides = "keep"</code> to keep them separate.</p></li>
 </ul><p>Arrange complete figures with <code>a | b</code> or <code>a / b</code>. See

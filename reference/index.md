@@ -11,7 +11,7 @@
   : Annotate orientation labels (L/R/A/P/S/I) on each panel using NIfTI
   header info
 - [`annotate_slice()`](https://michaelhallquist.github.io/ggbrain/reference/annotate_slice.md)
-  : Adds custom annotations to a single panel on the ggbrain plot
+  : Adds custom annotations to one or more panels on the ggbrain plot
 - [`cluster_slices()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_slices.md)
   : Select slice locations from a named cluster statistic
 - [`cluster_table()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_table.md)
@@ -131,3 +131,6 @@
   aesthetics
 - [`target_resolution()`](https://michaelhallquist.github.io/ggbrain/reference/target_resolution.md)
   : Set the target resolution for resampling slices in a ggbrain plot
+- [`theme_figure()`](https://michaelhallquist.github.io/ggbrain/reference/theme_figure.md)
+  [`theme_slices()`](https://michaelhallquist.github.io/ggbrain/reference/theme_figure.md)
+  : Style the overall figure or slice panels separately

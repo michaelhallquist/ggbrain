@@ -557,10 +557,15 @@ different overlays or slice selections.</p>
 <h3 id="shared-themes-and-slice-overrides">Shared themes and slice overrides<a class="anchor" aria-label="anchor" href="#shared-themes-and-slice-overrides"></a>
 </h3>
 <p>Use <code>theme()</code> on the specification to style every slice
-and the figure together. Below, both panel titles are bold. The first
-slice also has a blue title because its <code>theme_custom</code>
-overrides the shared color. The figure title has its own size set by
-<code>plot_annotation()</code>.</p>
+and the figure together. Because <code>theme()</code> applies to both
+slice panels and the figure annotation, use <code><a href="../reference/theme_figure.html">theme_figure()</a></code>
+(or <code>plot_annotation(theme = ...)</code>) when you want to style
+only the montage-level title, subtitle, caption, or background without
+overwriting per-slice titles, and use <code><a href="../reference/theme_figure.html">theme_slices()</a></code> to
+style all slice panels without altering the figure annotation. Below,
+slice titles are styled with <code><a href="../reference/theme_figure.html">theme_slices()</a></code> (overridden in
+blue on the first slice by <code>theme_custom</code>), while the figure
+title is styled independently with <code><a href="../reference/theme_figure.html">theme_figure()</a></code>.</p>
 <div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">views</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ggbrain.html">ggbrain</a></span><span class="op">(</span>bg_color <span class="op">=</span> <span class="st">"white"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">pe_underlay</span>, overlay <span class="op">=</span> <span class="va">pe_corrected</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
@@ -570,9 +575,11 @@ overrides the shared color. The figure title has its own size set by
 <span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"underlay"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"overlay"</span>, name <span class="op">=</span> <span class="st">"Group z"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">labs</span><span class="op">(</span>title <span class="op">=</span> <span class="st">"Signed prediction error"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">theme</span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span>, plot.title <span class="op">=</span> <span class="fu">element_text</span><span class="op">(</span>face <span class="op">=</span> <span class="st">"bold"</span>, color <span class="op">=</span> <span class="st">"gray20"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">theme</span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/theme_figure.html">theme_slices</a></span><span class="op">(</span>plot.title <span class="op">=</span> <span class="fu">element_text</span><span class="op">(</span>face <span class="op">=</span> <span class="st">"bold"</span>, color <span class="op">=</span> <span class="st">"gray20"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/theme_figure.html">theme_figure</a></span><span class="op">(</span>plot.title <span class="op">=</span> <span class="fu">element_text</span><span class="op">(</span>size <span class="op">=</span> <span class="fl">16</span>, face <span class="op">=</span> <span class="st">"bold"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">plot_layout</span><span class="op">(</span>ncol <span class="op">=</span> <span class="fl">2</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">plot_annotation</span><span class="op">(</span>tag_levels <span class="op">=</span> <span class="st">"A"</span>, theme <span class="op">=</span> <span class="fu">theme</span><span class="op">(</span>plot.title <span class="op">=</span> <span class="fu">element_text</span><span class="op">(</span>size <span class="op">=</span> <span class="fl">16</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="fu">plot_annotation</span><span class="op">(</span>tag_levels <span class="op">=</span> <span class="st">"A"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">views</span></span></code></pre></div>
 <p><img src="ggbrain_aesthetics_files/figure-html/shared_theme-1.png" class="r-plt" alt="" width="768"></p>
