@@ -137,7 +137,7 @@ images <- function(images = NULL, volumes = NULL, labels = NULL, filter = NULL) 
 #' @param bg_color the color used for the background of the panels. Default: \code{'gray10'} (nearly black)
 #' @param text_color the color used for text displayed on the panels. If NULL (default), the plot's
 #'   text color is used; when the plot text color is automatic, it is chosen for contrast against the panel background.
-#' @param border_color the color used for drawing a border around on the panels. Default: \code{'gray50'}
+#' @param border_color the color used for drawing a border around on the panels. Default: \code{'gray60'}
 #'   (though borders are not drawn by default).
 #' @param border_size the size of the border line drawn around the panels. Default: NULL. If this value is
 #'   greater than zero, a border of this size and with color \code{border_color} will be drawn around the panels.
@@ -701,7 +701,7 @@ annotate_coordinates <- function(x="right", y="bottom", ..., placement = c("pane
 #' while its individual plots are still accessible. To display or save it, use
 #' `print(p)` or `ggplot2::ggsave("brain.pdf", plot = p)` directly.
 #'
-#' @param x A ggbrain specification or composition. Omit `x` to use `+ render()`.
+#' @param x A ggbrain specification, a [ggbrain_build()] result, or a composition. Omit `x` to use `+ render()`.
 #' @param ... Set `guides` to `"collect"`, `"keep"` or `"auto"` to override
 #'   [patchwork::plot_layout()] for this rendering only. By default each montage
 #'   collects its duplicate legends. On a composition, `guides = "collect"`
@@ -727,8 +727,8 @@ render <- function(x, ...) {
     ret$ggb_render_args <- list(...)
     ret
   } else {
-    if (!inherits(x, c("ggb", "ggbrain_composition"))) {
-      stop("Must pass a ggbrain specification or composition to render()", call. = FALSE)
+    if (!inherits(x, c("ggb", "ggbrain_composition", "ggbrain_built"))) {
+      stop("Must pass a ggbrain specification, build, or composition to render()", call. = FALSE)
     }
     UseMethod("render") # pass to S3
   }

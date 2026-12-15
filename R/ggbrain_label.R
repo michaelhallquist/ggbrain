@@ -137,6 +137,9 @@ ggbrain_label <- R6::R6Class(
       private$pvt_show_legend <- value
     },
 
+    #' @field geom Type of region text or label.
+    geom = function() private$pvt_geom,
+
     #' @field mapped_colors Color values of visible labels, used to share scales across slices.
     mapped_colors = function() {
       mapped <- private$pvt_aesthetics
@@ -197,6 +200,16 @@ ggbrain_label <- R6::R6Class(
       if (!is.null(min_px)) self$min_px <- min_px
     },
 
+    #' @description Return visible regions and evaluated mappings before text placement.
+    get_data = function() {
+      if (is.null(private$pvt_data)) return(data.frame())
+      rows <- private$visible_rows()
+      df <- private$pvt_data[rows, , drop = FALSE]
+      df$.ggbrain_label <- private$pvt_aesthetics$label[rows]
+      if (!is.null(self$mapping$colour)) df$.ggbrain_color <- private$pvt_aesthetics$color[rows]
+      df
+    },
+
     #' @description add this text layer to an existing ggplot object
     #' @param base_gg the ggplot object to which we add the layer
     add_to_gg = function(base_gg) {
@@ -204,11 +217,9 @@ ggbrain_label <- R6::R6Class(
       if (is.null(private$pvt_data)) return(base_gg)
       checkmate::assert_class(base_gg, "gg")
 
-      rows <- private$visible_rows()
-      if (!length(rows)) return(base_gg)
-      df <- private$pvt_data[rows, , drop = FALSE]
+      df <- self$get_data()
+      if (!nrow(df)) return(base_gg)
       mapped <- private$pvt_aesthetics
-      df$.ggbrain_label <- mapped$label[rows]
       args <- self$addl_args
       mapping <- ggplot2::aes(x = !!rlang::sym("dim1"), y = !!rlang::sym("dim2"),
                               label = !!rlang::sym(".ggbrain_label"))
@@ -227,7 +238,6 @@ ggbrain_label <- R6::R6Class(
             base_gg <- base_gg + scale
           }
         }
-        df$.ggbrain_color <- mapped$color[rows]
         # ggplot2 3.5 treats an all-NA logical slice as discrete even when
         # the other slices have already established a numeric color scale.
         if (is_untyped_na(df$.ggbrain_color) && !literal_color &&

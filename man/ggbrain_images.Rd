@@ -428,7 +428,8 @@ Uses the syntax \code{"<img_name>[subset_expression] + <img_name>"}.}
   target_resolution = NULL,
   resample_interpolation = 5L,
   categorical_images = character(0),
-  opacity_images = character(0)
+  opacity_images = character(0),
+  volume_callback = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -448,6 +449,7 @@ will be resampled to this resolution using the specified interpolation method.}
 1=nearest, 3=linear, 5=cubic (default), 6=lanczos.}
       \item{\code{categorical_images}}{Additional image names to resample with nearest-neighbor interpolation, such as cluster IDs.}
       \item{\code{opacity_images}}{Image names whose unmasked values should be retained for opacity mappings.}
+      \item{\code{volume_callback}}{Optional function receiving the named native volumes before slicing.}
     }
     \if{html}{\out{</div>}}
   }

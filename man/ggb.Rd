@@ -51,6 +51,7 @@ this object becomes a simple storage class that contains all relevant objects
     \item \href{#method-ggb-add_image_labels}{\code{ggb$add_image_labels()}}
     \item \href{#method-ggb-add_region_labels}{\code{ggb$add_region_labels()}}
     \item \href{#method-ggb-render}{\code{ggb$render()}}
+    \item \href{#method-ggb-prepare}{\code{ggb$prepare()}}
     \item \href{#method-ggb-get_slice_data}{\code{ggb$get_slice_data()}}
     \item \href{#method-ggb-plot}{\code{ggb$plot()}}
     \item \href{#method-ggb-clone}{\code{ggb$clone()}}
@@ -241,10 +242,31 @@ setting in \code{\link[patchwork:plot_layout]{patchwork::plot_layout()}} or \cod
 }
 
 \if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-ggb-prepare"></a>}}
+\if{latex}{\out{\hypertarget{method-ggb-prepare}{}}}
+\subsection{\code{ggb$prepare()}}{
+  Resolve a montage without constructing graphics. See \code{\link[=ggbrain_build]{ggbrain_build()}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ggb$prepare(plot = self$ggb_plot, volume_callback = NULL, slices_only = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{plot}}{Destination for resolved slices and layer settings.}
+      \item{\code{volume_callback}}{Optional function receiving native volumes before extraction.}
+      \item{\code{slices_only}}{Stop after extracting slices.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-ggb-get_slice_data"></a>}}
 \if{latex}{\out{\hypertarget{method-ggb-get_slice_data}{}}}
 \subsection{\code{ggb$get_slice_data()}}{
-  get the slice data from the rendered plot for inspection
+  get the slice data from the plot for inspection
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{ggb$get_slice_data(image_name = NULL, slice_index = NULL, as_matrix = FALSE)}
@@ -261,9 +283,7 @@ all images for each slice.}
     \if{html}{\out{</div>}}
   }
   \subsection{Details}{
-    If \code{render()} has not been called yet, this method will call it automatically to
-populate the slice data. This is useful for verifying that resampling/interpolation occurred
-as expected when using \code{target_resolution()}.
+    Extracts slices on demand without drawing. See \code{\link[=ggbrain_slice_data]{ggbrain_slice_data()}}.
   }
   \subsection{Returns}{
     A list of slice data. If \code{image_name} is specified, returns a list of data.frames (or matrices)

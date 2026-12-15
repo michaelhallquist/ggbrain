@@ -725,6 +725,7 @@ ggbrain_images <- R6::R6Class(
     #' @param target_resolution Optional target voxel size in mm for resampling slices. If provided, slices
     #'   will be resampled to this resolution using the specified interpolation method.
     #' @param categorical_images Additional image names to resample with nearest-neighbor interpolation, such as cluster IDs.
+    #' @param volume_callback Optional function receiving the named native volumes before slicing.
     #' @param opacity_images Image names whose unmasked values should be retained for opacity mappings.
     #' @param resample_interpolation Integer specifying the interpolation method for imager::resize.
     #'   1=nearest, 3=linear, 5=cubic (default), 6=lanczos.
@@ -735,7 +736,7 @@ ggbrain_images <- R6::R6Class(
     #'  @return a ggbrain_slices object containing the requested slices and contrasts
     get_slices = function(slices = NULL, img_names = NULL, contrasts = NULL, fill_labels = FALSE,
       make_square = TRUE, remove_null_space = TRUE, target_resolution = NULL, resample_interpolation = 5L,
-      categorical_images = character(0), opacity_images = character(0)) {
+      categorical_images = character(0), opacity_images = character(0), volume_callback = NULL) {
 
       if (is.null(slices)) {
         if (!is.null(private$pvt_slices)) {
@@ -793,6 +794,7 @@ ggbrain_images <- R6::R6Class(
         img_names <- names(volumes)
         categorical_images <- union(categorical_images, union(logical_masks, discrete_contrasts))
       }
+      if (!is.null(volume_callback)) volume_callback(volumes)
       label_imgs <- intersect(img_names, names(labels))
 
       slice_df <- self$lookup_slices(slices)

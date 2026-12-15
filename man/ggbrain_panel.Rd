@@ -58,7 +58,8 @@ in typical use of the package. Instead, look at \code{slices()}.
   base_theme = NULL,
   label_color_scale = NULL,
   shared_themes = list(),
-  subtitle = NULL
+  subtitle = NULL,
+  prepared = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -70,7 +71,7 @@ in typical use of the package. Instead, look at \code{slices()}.
       \item{\code{bg_color}}{the color used for the background of the plot. Default: 'gray10' (nearly black)}
       \item{\code{text_color}}{the color used for text displayed on the plot. If NULL (default), a contrasting
 color is chosen based on the panel background.}
-      \item{\code{border_color}}{the color used for drawing a border around on the plot. Default: 'gray50'
+      \item{\code{border_color}}{the color used for drawing a border around on the plot. Default: 'gray60'
 (though borders are not drawn by default).}
       \item{\code{border_size}}{the size of the border line drawn around the panel. Default: NULL. If this value is
 greater than zero, a border of this size and with color \code{border_color} will be drawn around the panel}
@@ -90,6 +91,7 @@ Defaults to \code{theme_void(base_size = base_size)}.}
       \item{\code{label_color_scale}}{Optional ggplot2 color scale shared by region labels across panels.}
       \item{\code{shared_themes}}{List of themes applied after panel defaults and before \code{theme_custom}.}
       \item{\code{subtitle}}{an optional subtitle for the panel added to the ggplot object using \code{ggplot2::labs()}}
+      \item{\code{prepared}}{Optional list of resolved raster data, one entry per layer.}
     }
     \if{html}{\out{</div>}}
   }

@@ -42,6 +42,7 @@ in the data, consistent with ggplot2 logic.}
   <li><span class="pkg-link" data-pkg="ggbrain" data-topic="ggbrain_layer" data-id="get_data"><a href='../../ggbrain/html/ggbrain_layer.html#method-ggbrain_layer-get_data'><code>ggbrain_layer$get_data()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="ggbrain" data-topic="ggbrain_layer" data-id="is_empty"><a href='../../ggbrain/html/ggbrain_layer.html#method-ggbrain_layer-is_empty'><code>ggbrain_layer$is_empty()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="ggbrain" data-topic="ggbrain_layer" data-id="plot"><a href='../../ggbrain/html/ggbrain_layer.html#method-ggbrain_layer-plot'><code>ggbrain_layer$plot()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="ggbrain" data-topic="ggbrain_layer" data-id="prepare_data"><a href='../../ggbrain/html/ggbrain_layer.html#method-ggbrain_layer-prepare_data'><code>ggbrain_layer$prepare_data()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="ggbrain" data-topic="ggbrain_layer" data-id="set_breaks"><a href='../../ggbrain/html/ggbrain_layer.html#method-ggbrain_layer-set_breaks'><code>ggbrain_layer$set_breaks()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="ggbrain" data-topic="ggbrain_layer" data-id="set_limits"><a href='../../ggbrain/html/ggbrain_layer.html#method-ggbrain_layer-set_limits'><code>ggbrain_layer$set_limits()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="ggbrain" data-topic="ggbrain_layer" data-id="set_neg_breaks"><a href='../../ggbrain/html/ggbrain_layer.html#method-ggbrain_layer-set_neg_breaks'><code>ggbrain_layer$set_neg_breaks()</code></a></span></li>
@@ -142,13 +143,14 @@ mappings that returned only untyped missing values on this slice.}
   Draw the fill and its layer-specific opacity key.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{ggbrain_layer_brain$add_to_gg(base_gg)}
+    \preformatted{ggbrain_layer_brain$add_to_gg(base_gg, prepared = NULL)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{base_gg}}{The ggplot to which the layer is added.}
+      \item{\code{prepared}}{Optional raster data returned by \code{prepare_data()}.}
     }
     \if{html}{\out{</div>}}
   }

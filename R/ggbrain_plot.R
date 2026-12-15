@@ -289,6 +289,21 @@ ggbrain_plot <- R6::R6Class(
     #'   \code{breaks} the scale breaks to use for the color scale of this layer
     #'   \code{show_legend} if FALSE, the color scale will not appear in the legend
     generate_plot = function(layers=NULL, slice_indices=NULL, cluster_locations=NULL) {
+      self$assemble_panels(self$prepare_panels(layers, slice_indices, cluster_locations))
+    },
+
+    #' @description Assemble resolved panel specifications into ggplot2 panels.
+    #' @param panels A list of argument lists returned by `prepare_panels()`.
+    assemble_panels = function(panels) {
+      private$pvt_ggbrain_panels <- lapply(panels, function(panel) do.call(ggbrain_panel$new, panel))
+      self
+    },
+
+    #' @description Resolve layer data, shared scales, and panel settings without drawing.
+    #' @param layers Optional layer selection, as in `generate_plot()`.
+    #' @param slice_indices Optional subset of slices in the stored data.
+    #' @param cluster_locations Function resolving a statistic and location to native voxels.
+    prepare_panels = function(layers = NULL, slice_indices = NULL, cluster_locations = NULL) {
       possible_layer_names <- names(private$pvt_layers)
       if (is.null(layers)) {
         if (!is.null(private$pvt_layers)) {
@@ -488,8 +503,7 @@ ggbrain_plot <- R6::R6Class(
       }
       label_scale <- shared_region_color_scale(labels_by_slice)
 
-      # generate a list of panel objects that combine layers and slice data
-      private$pvt_ggbrain_panels <- lapply(seq_len(nrow(slice_df)), function(i) {
+      lapply(seq_len(nrow(slice_df)), function(i) {
         slc_layers <- layers_by_slice[[i]]
         # panel settings i
         pan_i <- panel_settings[[i]]
@@ -582,13 +596,13 @@ ggbrain_plot <- R6::R6Class(
           ann_list
         })
 
-        ggbrain_panel$new(
+        list(
           layers = slc_layers,
           title = pan_i$title,
           subtitle = pan_i$subtitle,
           bg_color = pan_i$bg_color,
           text_color = pan_i$text_color,
-          border_color = pan_i$border_color,
+          border_color = pan_i$border_color %||% panel_defaults$border_color,
           border_size = pan_i$border_size,
           xlab = pan_i$xlab,
           ylab = pan_i$ylab,
@@ -599,12 +613,10 @@ ggbrain_plot <- R6::R6Class(
           label_color_scale = label_scale,
           base_size = base_sizes[[i]],
           base_theme = base_themes[[theme_indices[[i]]]],
-          clip = pan_i$clip,
+          clip = pan_i$clip %||% panel_defaults$clip,
           pixel_aspect = private$pvt_slices$slice_grid[[slice_index]]$pixel_aspect %||% 1
         )
       })
-
-      return(self)
     },
     #' @description return a plot of all panels as a patchwork object
     #' @param guides Override [patchwork::plot_layout()] for this rendering.

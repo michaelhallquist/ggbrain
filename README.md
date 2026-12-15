@@ -53,6 +53,22 @@ The signed and absolute prediction-error maps share a 2.3 mm grid. Pair them wit
 
 Supply images on the same voxel grid. ggbrain checks their dimensions, voxel sizes, and voxel-to-world transforms. For a 4D NIfTI file, select a single 1-based volume with `images(c(activation = path), volumes = 3)`.
 
+## Inspect a montage before drawing
+
+Use `ggbrain_build()` to check the data behind a figure. For example, look up the second panel by its display position, check the mapped values and inspect the limits of the signed color scales.
+
+```r
+built <- ggbrain_build(styled)
+built$slices[c("slice_index", "coord_label")]
+built$layers[c("index", "name", "source", "geom")]
+pixels <- ggbrain_layer_data(built, layer = "PE z", slice = 2)
+range(pixels$.ggbrain_fill, na.rm = TRUE)
+built$scales$limits[built$scales$layer == "PE z" & built$scales$slice == 2]
+figure <- render(built)
+```
+
+A build keeps the native volumes and prepared panels in memory for reuse. If you need only the extracted image, `ggbrain_slice_data(styled, "activation", 2, as_matrix = TRUE)[[1]]` skips layer preparation. Both approaches leave the current plot unchanged.
+
 ## Compare complete figures
 
 Use `|` for side-by-side views and `/` to stack figures. Each montage keeps its slice arrangement, title and legends. A regular ggplot can go on either side.
