@@ -221,3 +221,244 @@ test_that("invalid composition operands give actionable errors", {
   expect_error((f$a / f$b) + ggplot2::labs(fill = "Bad"), "layer scales")
   expect_error(render(f$a | f$b, guides = "bad"), "guides")
 })
+
+test_that("composed montage titles, subtitles, and captions align to outer layout cells", {
+  f <- composition_fixture()
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+
+  left_theme <- ggplot2::theme(
+    plot.title = ggplot2::element_text(hjust = 0, color = "darkgreen"),
+    plot.subtitle = ggplot2::element_text(hjust = 0)
+  )
+  wide_row <- f$a + patchwork::plot_annotation(
+    title = "Row A", subtitle = "Two slices", caption = "Row caption", theme = left_theme
+  )
+  narrow_row <- f$b + patchwork::plot_annotation(
+    title = "Row B", subtitle = "One slice", theme = left_theme
+  )
+
+  gt_stack <- patchwork::patchworkGrob(render(wide_row / narrow_row))
+  t1 <- gt_stack$layout[gt_stack$layout$name == "title-1", ]
+  t2 <- gt_stack$layout[gt_stack$layout$name == "title-2", ]
+  expect_equal(nrow(t1), 1L)
+  expect_equal(nrow(t2), 1L)
+  expect_identical(t1$l, t2$l)
+  expect_identical(t1$clip, "off")
+  expect_identical(t2$clip, "off")
+  labels_stack <- composition_labels(render(wide_row / narrow_row))
+  expect_equal(sum(labels_stack == "Row A"), 1L)
+  expect_equal(sum(labels_stack == "Row B"), 1L)
+  expect_equal(sum(labels_stack == "Two slices"), 1L)
+  expect_equal(sum(labels_stack == "Row caption"), 1L)
+  expect_true(all(c("i", "ii") %in% labels_stack))
+
+  # Title style from plot_annotation(theme = ...) survives hoisting
+  text_stack <- composition_text(gt_stack)
+  row_a_grob <- Filter(function(g) identical(g$label, "Row A"), text_stack)
+  expect_length(row_a_grob, 1L)
+  expect_identical(row_a_grob[[1]]$gp$col, "darkgreen")
+
+  # Side-by-side brain montage and ordinary ggplot share the exact same title row
+  gt_side <- patchwork::patchworkGrob(render(narrow_row | f$g))
+  s1 <- gt_side$layout[gt_side$layout$name == "title-1", ]
+  s2 <- gt_side$layout[gt_side$layout$name == "title-2", ]
+  expect_identical(s1$t, s2$t)
+  expect_identical(s1$b, s2$b)
+
+  # Expression titles hoist without premature evaluation
+  expr_fig <- (f$b + ggplot2::labs(title = expression(alpha + beta))) | f$g
+  expect_s3_class(patchwork::patchworkGrob(render(expr_fig)), "gtable")
+})
+
+test_that("outer guides = 'collect' deduplicates legends across montages and nested groups", {
+  f <- composition_fixture()
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+
+  # Default keeps each montage's own legend
+  expect_equal(sum(composition_labels(render(f$a / f$b)) == "Intensity"), 2L)
+
+  # Outer plot_layout(guides = "collect") and render(..., guides = "collect") collapse to one
+  for (r in list(
+    render((f$a / f$b) + patchwork::plot_layout(guides = "collect")),
+    render(f$a / f$b, guides = "collect")
+  )) {
+    gt <- patchwork::patchworkGrob(r)
+    gb_idx <- which(gt$layout$name == "guide-box")
+    expect_length(gb_idx, 1L)
+    expect_equal(sum(gt$grobs[[gb_idx]]$layout$name == "guides"), 1L)
+    expect_equal(sum(composition_labels(r) == "Intensity"), 1L)
+  }
+
+  # Paired with & theme(legend.position = "bottom"), collected colorbar is horizontal at bottom
+  r_bot <- render((f$a / f$b) + patchwork::plot_layout(guides = "collect") &
+                    ggplot2::theme(legend.position = "bottom"))
+  gt_bot <- patchwork::patchworkGrob(r_bot)
+  gb_loc <- gt_bot$layout[gt_bot$layout$name == "guide-box", ]
+  pa_loc <- gt_bot$layout[gt_bot$layout$name == "panel-area", ]
+  expect_gt(gb_loc$t, pa_loc$b)
+  gb_grob <- gt_bot$grobs[[which(gt_bot$layout$name == "guide-box")]]
+  expect_gt(
+    grid::convertWidth(sum(gb_grob$widths), "mm", TRUE),
+    grid::convertHeight(sum(gb_grob$heights), "mm", TRUE)
+  )
+  expect_equal(sum(composition_labels(r_bot) == "Intensity"), 1L)
+
+  # Nested annotated group bubbles guides up to the outer collected guide box
+  img <- RNifti::asNifti(array(1:24, c(3, 4, 2)))
+  shared_base <- ggbrain(images = list(stat = img), bg_color = "navy", base_size = 10) +
+    geom_brain("stat", name = "Intensity", limits = c(1, 24))
+  n_a <- shared_base + slices(c("k=1", "k=2")) + ggplot2::labs(title = "Axial")
+  n_b <- shared_base + slices("i=2") + ggplot2::labs(title = "Sagittal")
+  n_c <- shared_base + slices("j=2") + ggplot2::labs(title = "Coronal")
+  top_group <- (n_a | n_b) + patchwork::plot_annotation(title = "Top group")
+  nested_collected <- (top_group / n_c) + patchwork::plot_layout(guides = "collect") &
+    ggplot2::theme(legend.position = "bottom")
+  r_nested <- render(nested_collected)
+  labels_nested <- composition_labels(r_nested)
+  expect_true("Top group" %in% labels_nested)
+  expect_equal(sum(labels_nested == "Intensity"), 1L)
+
+  # Distinct scales across montages are both collected into the outer guide box
+  other <- ggbrain(images = list(stat = img), bg_color = "navy", base_size = 10) +
+    geom_brain("stat", name = "Other scale",
+               fill_scale = ggplot2::scale_fill_gradient(low = "white", high = "purple")) +
+    slices("k=1")
+  gt_two <- patchwork::patchworkGrob(render((f$b | other) + patchwork::plot_layout(guides = "collect")))
+  gb_two <- gt_two$grobs[[which(gt_two$layout$name == "guide-box")]]
+  expect_equal(sum(gb_two$layout$name == "guides"), 2L)
+
+  # Bisided multi-guide montages with matching ranges deduplicate both guides
+  signed_img <- RNifti::asNifti(array(rep(c(-4:-1, 1:4, -3, -2, 2, 3), 2), c(3, 4, 2)))
+  bi_base <- ggbrain(images = list(stat = signed_img), bg_color = "white", base_size = 10) +
+    geom_brain("stat", fill_scale = scale_fill_bisided())
+  bi_comb <- ((bi_base + slices("k=1")) | (bi_base + slices("k=2"))) +
+    patchwork::plot_layout(guides = "collect")
+  gt_bi <- patchwork::patchworkGrob(render(bi_comb))
+  gb_bi <- gt_bi$grobs[[which(gt_bi$layout$name == "guide-box")]]
+  expect_equal(sum(gb_bi$layout$name == "guides"), 2L)
+
+  # Child opting out with guides = "keep" retains its internal legends
+  kept_a <- f$a + patchwork::plot_layout(guides = "keep")
+  r_keep <- render((kept_a / f$b) + patchwork::plot_layout(guides = "collect"))
+  gt_keep <- patchwork::patchworkGrob(r_keep)
+  expect_equal(sum(gt_keep$layout$name == "guide-box"), 1L)
+  expect_equal(sum(composition_labels(r_keep) == "Intensity"), 3L)
+
+  # Mixed ggbrain + ordinary ggplot collects both legends into one outer guide box
+  g_leg <- ggplot2::ggplot(data.frame(x = 1:2, z = 1:2), ggplot2::aes(x, x, colour = z)) +
+    ggplot2::geom_point()
+  gt_mix <- patchwork::patchworkGrob(render((f$b | g_leg) + patchwork::plot_layout(guides = "collect")))
+  gb_mix <- gt_mix$grobs[[which(gt_mix$layout$name == "guide-box")]]
+  expect_equal(sum(gb_mix$layout$name == "guides"), 2L)
+})
+
+test_that("composition & themes preserve explicit child legend.position = 'none'", {
+  f <- composition_fixture()
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+
+  hidden_a <- f$a + ggplot2::theme(legend.position = "none")
+  pair <- (hidden_a / f$b) & ggplot2::theme(
+    legend.position = "bottom",
+    plot.title = ggplot2::element_text(color = "purple")
+  )
+  r <- render(pair)
+  expect_equal(sum(composition_labels(r) == "Intensity"), 1L)
+  # Non-legend theme attributes from & still reach hidden_a
+  text <- composition_text(patchwork::patchworkGrob(r))
+  axial_grob <- Filter(function(g) identical(g$label, "Axial"), text)
+  expect_length(axial_grob, 1L)
+  expect_identical(axial_grob[[1]]$gp$col, "purple")
+
+  # Complete themes applied via & also preserve explicit legend.position = "none"
+  r_complete <- render((hidden_a / f$b) & ggplot2::theme_minimal())
+  expect_equal(sum(composition_labels(r_complete) == "Intensity"), 1L)
+
+  # Nested composition with & legend.position = "none" stays hidden under outer & bottom
+  inner_hidden <- (f$a | f$b) & ggplot2::theme(legend.position = "none")
+  outer <- (inner_hidden / f$b) & ggplot2::theme(legend.position = "bottom")
+  expect_equal(sum(composition_labels(render(outer)) == "Intensity"), 1L)
+
+  # Compiled patchwork and ordinary ggplot children also preserve legend.position = "none"
+  compiled_hidden <- render(hidden_a)
+  g_hidden <- ggplot2::ggplot(data.frame(x = 1:2, z = 1:2), ggplot2::aes(x, x, colour = z)) +
+    ggplot2::geom_point() + ggplot2::labs(colour = "ChartLegend") +
+    ggplot2::theme(legend.position = "none")
+  r_mixed <- render((compiled_hidden | g_hidden | f$b) & ggplot2::theme(legend.position = "bottom"))
+  labels_mixed <- composition_labels(r_mixed)
+  expect_equal(sum(labels_mixed == "Intensity"), 1L)
+  expect_false("ChartLegend" %in% labels_mixed)
+
+  # Explicitly re-enabling a child's legend before composing allows & to reposition it
+  reenabled <- hidden_a + ggplot2::theme(legend.position = "right")
+  expect_equal(sum(composition_labels(render((reenabled / f$b) & ggplot2::theme(legend.position = "bottom"))) == "Intensity"), 2L)
+
+  # Outer & theme(legend.position = "none") still hides legends on children with explicit positions
+  bot_a <- f$a + ggplot2::theme(legend.position = "bottom")
+  expect_false("Intensity" %in% composition_labels(render((bot_a / f$b) & ggplot2::theme(legend.position = "none"))))
+})
+
+test_that("outer collection orients colour bars before comparing them and preserves contrast", {
+  f <- composition_fixture()
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  bottom <- ggplot2::theme(legend.position = "bottom")
+  mixed <- (f$a + bottom) | f$b
+  for (position in c("right", "bottom")) {
+    r <- render(mixed + ggplot2::theme(legend.position = position), guides = "collect")
+    gt <- patchwork::patchworkGrob(r)
+    box <- gt$grobs[[which(gt$layout$name == "guide-box")]]
+    expect_equal(sum(box$layout$name == "guides"), 1L)
+    wide <- grid::convertWidth(sum(box$widths), "mm", TRUE) >
+      grid::convertHeight(sum(box$heights), "mm", TRUE)
+    expect_identical(wide, position == "bottom")
+  }
+  expect_equal(sum(composition_labels(render(mixed, guides = "collect")) == "Intensity"), 1L)
+  expect_no_error(plot(render(mixed) + patchwork::plot_layout(guides = "collect")))
+  expect_false("Intensity" %in% composition_labels(render(
+    mixed + ggplot2::theme(legend.position = "none"), guides = "collect"
+  )))
+
+  # Explicit colour bar directions are local to the source plot.
+  horizontal <- ggplot2::guide_colourbar(direction = "horizontal")
+  compiled <- render(f$b)
+  compiled[[1]] <- compiled[[1]] + ggplot2::guides(fill = horizontal)
+  expect_equal(sum(composition_labels(render(compiled | f$b, guides = "collect")) == "Intensity"), 1L)
+  expect_identical(horizontal$params$direction, "horizontal")
+
+  # The default light text must travel with its background onto a white chart.
+  background <- function(brain) {
+    gt <- patchwork::patchworkGrob(render(brain | f$g, guides = "collect"))
+    box <- gt$grobs[[which(gt$layout$name == "guide-box")]]
+    guide <- box$grobs[[which(box$layout$name == "guides")]]
+    bg <- which(guide$layout$name == "background")
+    if (length(bg)) guide$grobs[[bg]]$gp$fill
+  }
+  expect_identical(background(f$b), "navy")
+  custom <- ggplot2::theme(legend.background = ggplot2::element_rect(fill = "purple"))
+  expect_identical(background(f$b + custom), "purple")
+})
+
+test_that("nested guide collection is independent of titles and preserves group suppression", {
+  f <- composition_fixture()
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  group <- (f$a | f$b) + patchwork::plot_layout(guides = "collect")
+  hide <- ggplot2::theme(legend.position = "none")
+  bottom <- ggplot2::theme(legend.position = "bottom")
+  nleg <- function(x, ...) sum(composition_labels(render(x, ...)) == "Intensity")
+
+  expect_equal(nleg(group / f$b, guides = "collect"), 1L)
+  expect_equal(nleg((group + ggplot2::labs(title = "Group")) / f$b, guides = "collect"), 1L)
+  expect_equal(nleg(group / f$b), 2L)
+  kept <- (f$a + patchwork::plot_layout(guides = "keep") + bottom) | f$b
+  expect_equal(nleg(kept, guides = "collect"), 3L)
+  for (suppressed in list(group + hide, group + patchwork::plot_annotation(theme = hide))) {
+    expect_equal(nleg((suppressed / f$b) & bottom), 1L)
+  }
+  compiled <- render(f$a | f$b)
+  expect_equal(nleg((compiled / f$b) & hide), 0L)
+  expect_equal(sum(composition_labels(compiled) == "Intensity"), 2L)
+})
