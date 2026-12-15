@@ -47,7 +47,7 @@ styled <- brain +
 ggplot2::ggsave("brain.pdf", plot = styled, width = 8, height = 4)
 ```
 
-`labs()` labels the whole figure. Use `slices(title = ...)` to name individual panels. Shared themes apply to all slices, with `slices(theme_custom = ...)` taking precedence. Use `render(styled)` to edit individual ggplots.
+`labs()` labels the whole figure. Use `slices(title = ...)` to name individual panels. Shared themes apply to all slices and the figure, with `slices(theme_custom = ...)` taking precedence; use `theme_figure()` or `theme_slices()` to style the figure and slice panels separately. Use `render(styled)` to edit individual ggplots.
 
 The signed and absolute prediction-error maps share a 2.3 mm grid. Pair them with the anatomy and atlas whose filenames end in `_pe_grid.nii.gz`. The separate 2 mm anatomy and atlas still work together. See the [data notes](inst/extdata/prediction-error-maps.txt) for the source and preparation details.
 

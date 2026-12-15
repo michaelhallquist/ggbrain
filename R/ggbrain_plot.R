@@ -32,8 +32,35 @@ ggbrain_plot <- R6::R6Class(
       all_ann <- dplyr::bind_rows(lapply(private$pvt_annotations, function(adf) {
         stopifnot(inherits(adf, "data.frame")) # sanity check
 
-        # replicate annotations settings for all slices if slice_index is absent -- assume that user wants it on all slices
-        if (!"slice_index" %in% names(adf)) {
+        if ("slice_target" %in% names(adf)) {
+          target <- adf$slice_target[[1L]]
+          adf$slice_target <- NULL
+          matched <- slice_df$slice_index
+
+          if (!is.null(target$slice_index)) {
+            target_idx <- checkmate::assert_integerish(
+              target$slice_index, lower = 1L, upper = private$pvt_nslices, coerce = TRUE
+            )
+            matched <- intersect(matched, target_idx)
+          }
+          if (!is.null(target$plane)) {
+            plane_idx <- slice_df$slice_index[slice_df$plane %in% target$plane]
+            matched <- intersect(matched, plane_idx)
+          }
+          if (!is.null(target$coord)) {
+            coord_idx <- match_slice_coord_targets(slice_df, target$coord)
+            matched <- intersect(matched, coord_idx)
+          }
+          if (length(matched) == 0L) {
+            return(tibble::tibble(slice_index = integer(0), annotate_settings = list()))
+          }
+          adf <- dplyr::bind_rows(lapply(matched, function(ss) {
+            df_ss <- adf
+            df_ss$slice_index <- ss
+            df_ss
+          }))
+        } else if (!"slice_index" %in% names(adf)) {
+          # replicate annotations settings for all slices if slice_index is absent -- assume that user wants it on all slices
           adf <- dplyr::bind_rows(lapply(seq_len(private$pvt_nslices), function(ss) {
             df_ss <- adf
             df_ss$slice_index <- ss
@@ -472,7 +499,10 @@ ggbrain_plot <- R6::R6Class(
       theme_sizes <- unique(base_sizes)
       base_themes <- lapply(theme_sizes, ggplot2::theme_void)
       theme_indices <- match(base_sizes, theme_sizes)
-      shared_themes <- Filter(function(x) inherits(x, "theme"), self$components)
+      shared_themes <- lapply(
+        Filter(function(x) inherits(x, c("theme", "ggbrain_slice_theme")), self$components),
+        function(x) if (inherits(x, "ggbrain_slice_theme")) x$theme else x
+      )
 
       # Resolve the region mappings once on each slice. All panels in a montage
       # use the same color for a given category or numeric value.

@@ -8,9 +8,12 @@
 #' @param e1,e2 Figures to arrange. For `+` and `&`, the left operand is a
 #'   composition and the right operand is a figure setting or shared theme.
 #' @details
-#' Add [ggplot2::labs()], [patchwork::plot_annotation()], [patchwork::plot_layout()]
-#' or a theme with `+` to style the combined figure. Use `&` with a theme to
-#' also style its children; explicit `theme(legend.position = "none")` settings
+#' Add [ggplot2::labs()], [patchwork::plot_annotation()], [patchwork::plot_layout()],
+#' [theme_figure()], or a theme with `+` to style the combined figure. Use
+#' [theme_slices()] (with `+` or `&`) to style slice panels across child montages
+#' without altering montage or outer figure titles, and `& theme_figure()` to style
+#' outer and child figure annotations without altering slice panels. Use `&` with a
+#' theme to also style its children; explicit `theme(legend.position = "none")` settings
 #' on a child are preserved when `&` repositions legends, while
 #' `& theme(legend.position = "none")` still hides legends across all children.
 #' Slice-specific `theme_custom` settings still win. Add brain layers to the
@@ -128,6 +131,31 @@ ggplot_add.ggb <- function(object, plot, ...) {
 #' @export
 ggplot_add.ggbrain_composition <- ggplot_add.ggb
 
+is_pure_component_ggb <- function(x) {
+  inherits(x, "ggb") &&
+    is.null(x$action) &&
+    is.null(x$ggb_slices) &&
+    is.null(x$ggb_cluster_stats) &&
+    is.null(x$ggb_contrasts) &&
+    (is.null(x$ggb_images) || !length(x$ggb_images$get_image_names())) &&
+    is.null(x$ggb_layers) &&
+    is.null(x$ggb_image_labels) &&
+    is.null(x$ggb_annotations) &&
+    is.null(x$ggb_region_labels) &&
+    is.null(x$ggb_target_resolution) &&
+    is.null(x$ggb_plot$title) &&
+    length(x$ggb_plot$components) > 0L &&
+    all(vapply(x$ggb_plot$components, inherits, logical(1L),
+               c("theme", "ggbrain_scoped_theme", "plot_annotation", "plot_layout")))
+}
+
+extract_scoped_themes <- function(themes, classes) {
+  lapply(
+    Filter(function(el) inherits(el, classes), themes),
+    function(el) if (inherits(el, "ggbrain_scoped_theme")) el$theme else el
+  )
+}
+
 #' @rdname ggbrain_composition
 #' @export
 `+.ggbrain_composition` <- function(e1, e2) {
@@ -140,6 +168,16 @@ ggplot_add.ggbrain_composition <- ggplot_add.ggb
   if (inherits(e2, "ggb")) {
     if (identical(e2$action, "render")) {
       return(do.call(render, c(list(x = e1), e2$ggb_render_args)))
+    }
+    if (is_pure_component_ggb(e2)) {
+      for (comp in e2$ggb_plot$components) {
+        if (inherits(comp, "ggbrain_slice_theme")) {
+          e1$shared <- c(e1$shared, list(comp))
+        } else {
+          e1$components <- c(e1$components, list(comp))
+        }
+      }
+      return(e1)
     }
     stop("Add brain layers to individual figures before composing them with | or /.", call. = FALSE)
   }
@@ -159,18 +197,36 @@ ggplot_add.ggbrain_composition <- ggplot_add.ggb
 #' @rdname ggbrain_composition
 #' @export
 `&.ggbrain_composition` <- function(e1, e2) {
-  if (!inherits(e1, "ggbrain_composition") || !inherits(e2, "theme")) {
-    stop("Use & with a ggplot2 theme to style all figures.", call. = FALSE)
+  if (!inherits(e1, "ggbrain_composition")) {
+    stop("Use & with a ggplot2 theme, theme_figure(), or theme_slices() to style all figures.", call. = FALSE)
   }
-  e1$shared <- c(e1$shared, list(e2))
-  e1 + e2
+  if (inherits(e2, "theme")) {
+    e1$shared <- c(e1$shared, list(e2))
+    return(e1 + e2)
+  }
+  if (is_pure_component_ggb(e2) &&
+      all(vapply(e2$ggb_plot$components, inherits, logical(1L), c("theme", "ggbrain_scoped_theme")))) {
+    for (comp in e2$ggb_plot$components) {
+      e1$shared <- c(e1$shared, list(comp))
+      if (!inherits(comp, "ggbrain_slice_theme")) {
+        e1$components <- c(e1$components, list(comp))
+      }
+    }
+    return(e1)
+  }
+  stop("Use & with a ggplot2 theme, theme_figure(), or theme_slices() to style all figures.", call. = FALSE)
 }
 
 # Apply themes to the outer annotation only. Shared themes are already
 # applied to each child, beneath local slice overrides.
 apply_figure_components <- function(pp, components, guides) {
   for (component in components) {
-    if (inherits(component, "theme")) component <- patchwork::plot_annotation(theme = component)
+    if (inherits(component, "ggbrain_slice_theme")) next
+    if (inherits(component, "ggbrain_figure_theme")) {
+      component <- patchwork::plot_annotation(theme = component$theme)
+    } else if (inherits(component, "theme")) {
+      component <- patchwork::plot_annotation(theme = component)
+    }
     pp <- pp + component
   }
   if (!is.null(guides)) pp <- pp + patchwork::plot_layout(guides = guides)
@@ -185,8 +241,8 @@ as_ggbrain_patchwork <- function(pp) {
 
 # Apply inherited themes last, except where a child has explicitly hidden its
 # legend. A complete theme or a later position can reset an earlier choice.
-# On a ggb specification, plot_annotation(theme = ...) styles only the figure
-# annotation and does not un-hide slice-level theme(legend.position = "none").
+# On a ggb specification, plot_annotation(theme = ...) and theme_figure() style
+# only the figure annotation and do not un-hide slice-level legend suppression.
 inherit_figure_themes <- function(components, themes, include_slices = FALSE) {
   if (!length(themes)) return(components)
   current <- ggplot2::theme()
@@ -195,6 +251,10 @@ inherit_figure_themes <- function(components, themes, include_slices = FALSE) {
     if (inherits(el, "theme")) {
       current <- current + el
       if (include_slices) slice_current <- slice_current + el
+    } else if (inherits(el, "ggbrain_figure_theme")) {
+      current <- current + el$theme
+    } else if (inherits(el, "ggbrain_slice_theme")) {
+      if (include_slices) slice_current <- slice_current + el$theme
     } else if (inherits(el, "plot_annotation")) {
       if (is.null(el$theme)) {
         current <- ggplot2::theme()
@@ -212,27 +272,45 @@ inherit_figure_themes <- function(components, themes, include_slices = FALSE) {
 
 # Patchwork 1.3.0 predates ggplot2's S7 dispatch for &. Use the public
 # indexing and addition methods to theme already-compiled plots too.
-theme_compiled_figure <- function(x, themes) {
+theme_compiled_figure <- function(x, themes, in_montage = FALSE) {
   if (!length(themes)) return(x)
   if (!inherits(x, "patchwork")) {
     # A compiled composition stores its montages inside wrap_elements().
     if (inherits(x, "ggbrain_wrapped_patch")) {
       grobs <- attr(x, "grobs")
-      grobs$panel <- theme_compiled_figure(grobs$panel, themes)
+      grobs$panel <- theme_compiled_figure(grobs$panel, themes, in_montage = FALSE)
       attr(x, "grobs") <- grobs
+      wrapper_themes <- extract_scoped_themes(themes, c("theme", "ggbrain_figure_theme"))
+      if (length(wrapper_themes)) {
+        hidden <- identical(x$theme$legend.position, "none")
+        x <- x + wrapper_themes
+        if (hidden) x <- x + ggplot2::theme(legend.position = "none")
+      }
+      return(x)
     }
+    target_classes <- if (isTRUE(in_montage)) {
+      c("theme", "ggbrain_slice_theme")
+    } else {
+      c("theme", "ggbrain_figure_theme")
+    }
+    panel_themes <- extract_scoped_themes(themes, target_classes)
+    if (!length(panel_themes)) return(x)
     hidden <- identical(x$theme$legend.position, "none")
-    x <- x + themes
+    x <- x + panel_themes
     if (hidden) x <- x + ggplot2::theme(legend.position = "none")
     return(x)
   }
+  is_montage <- isTRUE(attr(x, "ggbrain_montage"))
   for (i in seq_len(length(x))) {
-    x[[i]] <- theme_compiled_figure(x[[i]], themes)
+    x[[i]] <- theme_compiled_figure(x[[i]], themes, in_montage = is_montage)
   }
-  ann_hidden <- identical(x$patches$annotation$theme$legend.position, "none")
-  x <- apply_figure_components(x, themes, NULL)
-  if (ann_hidden) {
-    x <- apply_figure_components(x, list(ggplot2::theme(legend.position = "none")), NULL)
+  fig_themes <- Filter(function(el) inherits(el, c("theme", "ggbrain_figure_theme")), themes)
+  if (length(fig_themes)) {
+    ann_hidden <- identical(x$patches$annotation$theme$legend.position, "none")
+    x <- apply_figure_components(x, fig_themes, NULL)
+    if (ann_hidden) {
+      x <- apply_figure_components(x, list(ggplot2::theme(legend.position = "none")), NULL)
+    }
   }
   x
 }
@@ -408,7 +486,7 @@ patchGrob.ggbrain_wrapped_patch <- function(x, guides = "auto") {
 composition_child <- function(x, themes) {
   if (inherits(x, "ggbrain_composition")) {
     pp <- build_composition(x, themes)
-    if (!any(vapply(x$components, inherits, logical(1L), c("plot_annotation", "theme")))) {
+    if (!any(vapply(x$components, inherits, logical(1L), c("plot_annotation", "theme", "ggbrain_figure_theme")))) {
       return(pp)
     }
   } else if (inherits(x, "ggb")) {
@@ -442,7 +520,8 @@ composition_child <- function(x, themes) {
       wrapper <- wrapper + ann$theme
     }
   }
-  wrapper <- wrapper + themes +
+  wrapper_themes <- extract_scoped_themes(themes, c("theme", "ggbrain_figure_theme"))
+  wrapper <- wrapper + wrapper_themes +
     ggplot2::theme(plot.margin = ggplot2::margin(), plot.background = background)
   class(wrapper) <- c("ggbrain_wrapped_patch", class(wrapper))
   wrapper

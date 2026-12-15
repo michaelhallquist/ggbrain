@@ -2,23 +2,39 @@
 % Please edit documentation in R/sugar.R
 \name{annotate_slice}
 \alias{annotate_slice}
-\title{Adds custom annotations to a single panel on the ggbrain plot}
+\title{Adds custom annotations to one or more panels on the ggbrain plot}
 \usage{
-annotate_slice(slice_index = NULL, ...)
+annotate_slice(slice_index = NULL, ..., plane = NULL, coord = NULL)
 }
 \arguments{
-\item{slice_index}{the slice number to which this annotation is added. These are numbered in the wrapping order from
-patchwork::wrap_plots, which will normally go from top-left to bottom-right.}
+\item{slice_index}{Optional integer vector of slice indices (1-based, in slice wrapping order)
+to which this annotation is added. Default \code{NULL} does not restrict by index.}
 
-\item{...}{Additional parameters passed to ggplot2::annotate such as \code{label} or \code{geom}}
+\item{...}{Additional parameters passed to \code{\link[ggplot2:annotate]{ggplot2::annotate()}} such as \code{label}, \code{geom},
+\code{x}, \code{y}, \code{xmin}, \code{xmax}, etc.}
+
+\item{plane}{Optional character vector restricting the annotation to specific anatomical planes:
+one or more of \code{"sagittal"}, \code{"coronal"}, \code{"axial"}, \code{"x"}, \code{"y"}, or \code{"z"}
+(case-insensitive). Default \code{NULL} does not restrict by plane.}
+
+\item{coord}{Optional character vector of slice coordinates restricting the annotation to matching
+slices (e.g., \code{"x = -35.1"}, \code{c("x = -35.1", "z = 48.5")}, \code{"x = 25\%"}, or
+\code{"k = 1"}). World coordinates match normalized slice inputs, rounded coordinate labels, or
+exact slice world positions; voxel coordinates (\code{i}, \code{j}, \code{k}) match the resolved
+slice number on that plane. Default \code{NULL} does not restrict by coordinate.}
 }
 \value{
 a \code{ggb} object with the relevant annotations field and an action of "add_annotations"
 }
 \description{
-Adds custom annotations to a single panel on the ggbrain plot
+Adds custom annotations to one or more panels on the ggbrain plot
 }
 \details{
+Target slices by position (\code{slice_index}), anatomical \code{plane}, or slice \code{coord}.
+Combining selectors intersects them (for example, \code{plane = "sagittal", slice_index = c(1, 2)}
+annotates sagittal slices among panels 1 and 2). Omitting all three selectors applies the
+annotation to every slice.
+
 For annotation coordinates such as \code{x}, \code{y}, or \code{xmin}, you may pass in a number. In this case, the value specifies the pixel
 position along the relevant axis (e.g., \code{x=26}). In addition, convenience values of 'left', 'right', and 'middle' can be used
 for the x axis, and 'top', 'bottom', and 'middle' for the y axis. 'middle' uses the midpoint of the coordinate range.
@@ -26,6 +42,13 @@ for the x axis, and 'top', 'bottom', and 'middle' for the y axis. 'middle' uses 
 Use \code{"q1"} through \code{"q100"} for percentile positions along the relevant axis. For example,
 \code{x = "q25"} uses the 25th percentile. Decimal fractions also work, so \code{"q0.25"} is
 equivalent to \code{"q25"} and \code{"q1.0"} is equivalent to \code{"q100"}.
-
-N.B. This function only adds a single annotation on a single panel!
+}
+\examples{
+t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
+p <- ggbrain() +
+  images(c(underlay = t1)) +
+  slices(c("x = -35", "z = 40")) +
+  geom_brain("underlay") +
+  annotate_slice(coord = "x = -35", x = "left", y = "top", label = "Sagittal", hjust = 0, vjust = 1) +
+  annotate_slice(plane = "axial", x = "right", y = "top", label = "Axial", hjust = 1, vjust = 1)
 }

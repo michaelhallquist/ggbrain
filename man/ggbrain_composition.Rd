@@ -37,9 +37,12 @@ can be ggbrain figures or compositions. An ordinary ggplot can also appear
 on either side. Each montage keeps its own slice layout, labels and legends.
 }
 \details{
-Add \code{\link[ggplot2:labs]{ggplot2::labs()}}, \code{\link[patchwork:plot_annotation]{patchwork::plot_annotation()}}, \code{\link[patchwork:plot_layout]{patchwork::plot_layout()}}
-or a theme with \code{+} to style the combined figure. Use \code{&} with a theme to
-also style its children; explicit \code{theme(legend.position = "none")} settings
+Add \code{\link[ggplot2:labs]{ggplot2::labs()}}, \code{\link[patchwork:plot_annotation]{patchwork::plot_annotation()}}, \code{\link[patchwork:plot_layout]{patchwork::plot_layout()}},
+\code{\link[=theme_figure]{theme_figure()}}, or a theme with \code{+} to style the combined figure. Use
+\code{\link[=theme_slices]{theme_slices()}} (with \code{+} or \code{&}) to style slice panels across child montages
+without altering montage or outer figure titles, and \verb{& theme_figure()} to style
+outer and child figure annotations without altering slice panels. Use \code{&} with a
+theme to also style its children; explicit \code{theme(legend.position = "none")} settings
 on a child are preserved when \code{&} repositions legends, while
 \verb{& theme(legend.position = "none")} still hides legends across all children.
 Slice-specific \code{theme_custom} settings still win. Add brain layers to the
