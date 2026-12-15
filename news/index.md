@@ -2,6 +2,18 @@
 
 ## ggbrain 1.0 (28Nov2026)
 
+- Inspect a montage with
+  [`ggbrain_build()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_build.md)
+  before drawing. Compare extracted pixels with evaluated mappings using
+  [`ggbrain_slice_data()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_build.md)
+  and
+  [`ggbrain_layer_data()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_build.md).
+  Pass the build to
+  [`render()`](https://michaelhallquist.github.io/ggbrain/reference/render.md)
+  to reuse the computed volumes, cluster memberships, slice data, and
+  traced outlines. The existing `$get_slice_data()` method now extracts
+  pixels without creating a figure.
+
 - Composed figures (`a | b`, `a / b`) now hoist montage titles,
   subtitles, and captions onto each child’s outer layout cell so section
   headings align flush across rows and columns regardless of slice count

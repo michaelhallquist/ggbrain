@@ -39,6 +39,10 @@
   : Place repelled text beside labeled regions on a slice
 - [`ggbrain()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain.md)
   : Create a ggbrain plot
+- [`ggbrain_build()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_build.md)
+  [`ggbrain_slice_data()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_build.md)
+  [`ggbrain_layer_data()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_build.md)
+  : Build and inspect a ggbrain montage
 - [`` `|`( ``*`<ggb>`*`)`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_composition.md)
   [`` `/`( ``*`<ggb>`*`)`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_composition.md)
   [`` `|`( ``*`<ggbrain_composition>`*`)`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_composition.md)

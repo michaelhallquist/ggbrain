@@ -48,7 +48,7 @@ slices(
 - border_color:
 
   the color used for drawing a border around on the panels. Default:
-  `'gray50'` (though borders are not drawn by default).
+  `'gray60'` (though borders are not drawn by default).
 
 - border_size:
 

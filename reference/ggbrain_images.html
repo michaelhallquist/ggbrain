@@ -443,7 +443,8 @@ Uses the syntax <code>"&lt;img_name&gt;[subset_expression] + &lt;img_name&gt;"</
 <span>  target_resolution <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  resample_interpolation <span class="op">=</span> <span class="fl">5L</span>,</span>
 <span>  categorical_images <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="fl">0</span><span class="op">)</span>,</span>
-<span>  opacity_images <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="fl">0</span><span class="op">)</span></span>
+<span>  opacity_images <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="fl">0</span><span class="op">)</span>,</span>
+<span>  volume_callback <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments-14">Arguments<a class="anchor" aria-label="anchor" href="#arguments-14"></a></h4>
@@ -479,6 +480,9 @@ will be resampled to this resolution using the specified interpolation method.</
 
       <dt><code>opacity_images</code></dt>
 <dd><p>Image names whose unmasked values should be retained for opacity mappings.</p></dd>
+
+      <dt><code>volume_callback</code></dt>
+<dd><p>Optional function receiving the named native volumes before slicing.</p></dd>
 
 
 </dl><p></p></div>

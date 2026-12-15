@@ -71,6 +71,10 @@ object
 
 - [`ggbrain_plot$generate_plot()`](#method-ggbrain_plot-generate_plot)
 
+- [`ggbrain_plot$assemble_panels()`](#method-ggbrain_plot-assemble_panels)
+
+- [`ggbrain_plot$prepare_panels()`](#method-ggbrain_plot-prepare_panels)
+
 - [`ggbrain_plot$plot()`](#method-ggbrain_plot-plot)
 
 - [`ggbrain_plot$clone()`](#method-ggbrain_plot-clone)
@@ -185,6 +189,50 @@ scale_fill\_\* object. `limits` the numeric limits to use for the color
 scale of this layer `breaks` the scale breaks to use for the color scale
 of this layer `show_legend` if FALSE, the color scale will not appear in
 the legend
+
+------------------------------------------------------------------------
+
+### `ggbrain_plot$assemble_panels()`
+
+Assemble resolved panel specifications into ggplot2 panels.
+
+#### Usage
+
+    ggbrain_plot$assemble_panels(panels)
+
+#### Arguments
+
+- `panels`:
+
+  A list of argument lists returned by `prepare_panels()`.
+
+------------------------------------------------------------------------
+
+### `ggbrain_plot$prepare_panels()`
+
+Resolve layer data, shared scales, and panel settings without drawing.
+
+#### Usage
+
+    ggbrain_plot$prepare_panels(
+      layers = NULL,
+      slice_indices = NULL,
+      cluster_locations = NULL
+    )
+
+#### Arguments
+
+- `layers`:
+
+  Optional layer selection, as in `generate_plot()`.
+
+- `slice_indices`:
+
+  Optional subset of slices in the stored data.
+
+- `cluster_locations`:
+
+  Function resolving a statistic and location to native voxels.
 
 ------------------------------------------------------------------------
 

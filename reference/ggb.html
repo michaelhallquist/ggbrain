@@ -122,6 +122,7 @@
 <li><p><a href="#method-ggb-add_image_labels"><code>ggb$add_image_labels()</code></a></p></li>
 <li><p><a href="#method-ggb-add_region_labels"><code>ggb$add_region_labels()</code></a></p></li>
 <li><p><a href="#method-ggb-render"><code>ggb$render()</code></a></p></li>
+<li><p><a href="#method-ggb-prepare"><code>ggb$prepare()</code></a></p></li>
 <li><p><a href="#method-ggb-get_slice_data"><code>ggb$get_slice_data()</code></a></p></li>
 <li><p><a href="#method-ggb-plot"><code>ggb$plot()</code></a></p></li>
 <li><p><a href="#method-ggb-clone"><code>ggb$clone()</code></a></p></li>
@@ -307,13 +308,35 @@ setting in <code><a href="https://patchwork.data-imaginist.com/reference/plot_la
 
 </div>
 
-<p></p><hr><a id="method-ggb-get_slice_data"></a><div class="section">
-<h3 id="ggb-get-slice-data-"><code>ggb$get_slice_data()</code><a class="anchor" aria-label="anchor" href="#ggb-get-slice-data-"></a></h3>
-<p>get the slice data from the rendered plot for inspection</p><div class="section">
+<p></p><hr><a id="method-ggb-prepare"></a><div class="section">
+<h3 id="ggb-prepare-"><code>ggb$prepare()</code><a class="anchor" aria-label="anchor" href="#ggb-prepare-"></a></h3>
+<p>Resolve a montage without constructing graphics. See <code><a href="ggbrain_build.html">ggbrain_build()</a></code>.</p><div class="section">
 <h4 id="usage-8">Usage<a class="anchor" aria-label="anchor" href="#usage-8"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ggb</span><span class="op">$</span><span class="fu">get_slice_data</span><span class="op">(</span>image_name <span class="op">=</span> <span class="cn">NULL</span>, slice_index <span class="op">=</span> <span class="cn">NULL</span>, as_matrix <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div><p></p></div>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ggb</span><span class="op">$</span><span class="fu">prepare</span><span class="op">(</span>plot <span class="op">=</span> <span class="va">self</span><span class="op">$</span><span class="va">ggb_plot</span>, volume_callback <span class="op">=</span> <span class="cn">NULL</span>, slices_only <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments-8">Arguments<a class="anchor" aria-label="anchor" href="#arguments-8"></a></h4>
+<p></p><div class="arguments"><dl><dt><code>plot</code></dt>
+<dd><p>Destination for resolved slices and layer settings.</p></dd>
+
+      <dt><code>volume_callback</code></dt>
+<dd><p>Optional function receiving native volumes before extraction.</p></dd>
+
+      <dt><code>slices_only</code></dt>
+<dd><p>Stop after extracting slices.</p></dd>
+
+
+</dl><p></p></div>
+</div>
+
+</div>
+
+<p></p><hr><a id="method-ggb-get_slice_data"></a><div class="section">
+<h3 id="ggb-get-slice-data-"><code>ggb$get_slice_data()</code><a class="anchor" aria-label="anchor" href="#ggb-get-slice-data-"></a></h3>
+<p>get the slice data from the plot for inspection</p><div class="section">
+<h4 id="usage-9">Usage<a class="anchor" aria-label="anchor" href="#usage-9"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ggb</span><span class="op">$</span><span class="fu">get_slice_data</span><span class="op">(</span>image_name <span class="op">=</span> <span class="cn">NULL</span>, slice_index <span class="op">=</span> <span class="cn">NULL</span>, as_matrix <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div><p></p><div class="section">
+<h4 id="arguments-9">Arguments<a class="anchor" aria-label="anchor" href="#arguments-9"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>image_name</code></dt>
 <dd><p>optional character string specifying a single image to extract. If NULL, returns
 all images for each slice.</p></dd>
@@ -328,9 +351,7 @@ all images for each slice.</p></dd>
 </dl><p></p></div>
 </div><p></p><div class="section">
 <h4 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h4>
-<p>If <code><a href="render.html">render()</a></code> has not been called yet, this method will call it automatically to
-populate the slice data. This is useful for verifying that resampling/interpolation occurred
-as expected when using <code><a href="target_resolution.html">target_resolution()</a></code>.</p>
+<p>Extracts slices on demand without drawing. See <code><a href="ggbrain_build.html">ggbrain_slice_data()</a></code>.</p>
 </div><p></p><div class="section">
 <h4 id="returns">Returns<a class="anchor" aria-label="anchor" href="#returns"></a></h4>
 <p>A list of slice data. If <code>image_name</code> is specified, returns a list of data.frames (or matrices)
@@ -343,10 +364,10 @@ contains all images for that slice.</p>
 <p></p><hr><a id="method-ggb-plot"></a><div class="section">
 <h3 id="ggb-plot-"><code>ggb$plot()</code><a class="anchor" aria-label="anchor" href="#ggb-plot-"></a></h3>
 <p>plot this ggb object – just an alias for render</p><div class="section">
-<h4 id="usage-9">Usage<a class="anchor" aria-label="anchor" href="#usage-9"></a></h4>
+<h4 id="usage-10">Usage<a class="anchor" aria-label="anchor" href="#usage-10"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ggb</span><span class="op">$</span><span class="fu">plot</span><span class="op">(</span>guides <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-9">Arguments<a class="anchor" aria-label="anchor" href="#arguments-9"></a></h4>
+<h4 id="arguments-10">Arguments<a class="anchor" aria-label="anchor" href="#arguments-10"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>guides</code></dt>
 <dd><p>Optional legend override for this rendering. Defaults to the
 setting in <code><a href="https://patchwork.data-imaginist.com/reference/plot_layout.html" class="external-link">patchwork::plot_layout()</a></code> or <code>"collect"</code> if unspecified.</p></dd>
@@ -363,10 +384,10 @@ setting in <code><a href="https://patchwork.data-imaginist.com/reference/plot_la
 <p></p><hr><a id="method-ggb-clone"></a><div class="section">
 <h3 id="ggb-clone-"><code>ggb$clone()</code><a class="anchor" aria-label="anchor" href="#ggb-clone-"></a></h3>
 <p>The objects of this class are cloneable with this method.</p><div class="section">
-<h4 id="usage-10">Usage<a class="anchor" aria-label="anchor" href="#usage-10"></a></h4>
+<h4 id="usage-11">Usage<a class="anchor" aria-label="anchor" href="#usage-11"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ggb</span><span class="op">$</span><span class="fu">clone</span><span class="op">(</span>deep <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-10">Arguments<a class="anchor" aria-label="anchor" href="#arguments-10"></a></h4>
+<h4 id="arguments-11">Arguments<a class="anchor" aria-label="anchor" href="#arguments-11"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>deep</code></dt>
 <dd><p>Whether to make a deep clone.</p></dd>
 

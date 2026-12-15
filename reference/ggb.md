@@ -81,6 +81,8 @@ A `ggb` R6 class object storing plot specifications for
 
 - [`ggb$render()`](#method-ggb-render)
 
+- [`ggb$prepare()`](#method-ggb-prepare)
+
 - [`ggb$get_slice_data()`](#method-ggb-get_slice_data)
 
 - [`ggb$plot()`](#method-ggb-plot)
@@ -293,9 +295,34 @@ specification remains available for further ggbrain additions.
 
 ------------------------------------------------------------------------
 
+### `ggb$prepare()`
+
+Resolve a montage without constructing graphics. See
+[`ggbrain_build()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_build.md).
+
+#### Usage
+
+    ggb$prepare(plot = self$ggb_plot, volume_callback = NULL, slices_only = FALSE)
+
+#### Arguments
+
+- `plot`:
+
+  Destination for resolved slices and layer settings.
+
+- `volume_callback`:
+
+  Optional function receiving native volumes before extraction.
+
+- `slices_only`:
+
+  Stop after extracting slices.
+
+------------------------------------------------------------------------
+
 ### `ggb$get_slice_data()`
 
-get the slice data from the rendered plot for inspection
+get the slice data from the plot for inspection
 
 #### Usage
 
@@ -320,12 +347,8 @@ get the slice data from the rendered plot for inspection
 
 #### Details
 
-If
-[`render()`](https://michaelhallquist.github.io/ggbrain/reference/render.md)
-has not been called yet, this method will call it automatically to
-populate the slice data. This is useful for verifying that
-resampling/interpolation occurred as expected when using
-[`target_resolution()`](https://michaelhallquist.github.io/ggbrain/reference/target_resolution.md).
+Extracts slices on demand without drawing. See
+[`ggbrain_slice_data()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_build.md).
 
 #### Returns
 

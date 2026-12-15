@@ -394,6 +394,78 @@ own
 [`define()`](https://michaelhallquist.github.io/ggbrain/reference/define.md)
 call.
 
+#### Inspect the montage before drawing
+
+Which cluster IDs actually appear on the second panel? Build the montage
+once and compare the IDs in the layer with the full set of clusters. The
+panel number follows display order. The `slice_number` column gives the
+corresponding native plane index.
+
+``` r
+
+built <- ggbrain_build(peak_view)
+built$slices[c("slice_index", "plane", "slice_number", "coord_label")]
+```
+
+    ## # A tibble: 3 × 4
+    ##   slice_index plane slice_number coord_label
+    ##         <int> <chr>        <dbl> <chr>      
+    ## 1           1 axial           32 z = -6.7   
+    ## 2           2 axial           46 z = 25.5   
+    ## 3           3 axial           63 z = 64.6
+
+``` r
+
+built$layers[c("index", "name", "geom", "source")]
+```
+
+    ## # A tibble: 2 × 4
+    ##   index name    geom  source  
+    ##   <int> <chr>   <chr> <chr>   
+    ## 1     1 layer   brain underlay
+    ## 2     2 layer.1 brain regions
+
+``` r
+
+pixels <- ggbrain_layer_data(built, layer = "regions", slice = 2)
+table(pixels$.ggbrain_fill)
+```
+
+    ## 
+    ##   1   2   3   4   5 
+    ## 792  57   0   0   0
+
+``` r
+
+built$clusters$regions$report$clusters[c("cluster_index", "voxels")]
+```
+
+    ## # A tibble: 5 × 2
+    ##   cluster_index voxels
+    ##           <int>  <int>
+    ## 1             1  33544
+    ## 2             2    619
+    ## 3             3    183
+    ## 4             4     73
+    ## 5             5     60
+
+``` r
+
+figure <- render(built)
+```
+
+Zero counts identify levels retained for a consistent legend across
+panels. The native membership array is available in
+`built$volumes$regions`. The resolved settings and crosshairs for the
+second panel are in `built$panels[[2]]`.
+
+Building leaves the current plot unchanged. `render(built)` assembles
+the prepared panels without running clustering, extracting slices or
+evaluating mappings again. Keep the build while inspecting it, then
+discard it to release the native volumes. To change a layer, edit
+`peak_view` and build again. For a composition such as
+`peak_view | large_view`, inspect each montage separately.
+
 #### Draw outlines on the selected slices
 
 Use

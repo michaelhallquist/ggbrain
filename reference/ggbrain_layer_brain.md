@@ -54,6 +54,7 @@ Inherited methods
 - [`ggbrain_layer$get_data()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-get_data)
 - [`ggbrain_layer$is_empty()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-is_empty)
 - [`ggbrain_layer$plot()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-plot)
+- [`ggbrain_layer$prepare_data()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-prepare_data)
 - [`ggbrain_layer$set_breaks()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-set_breaks)
 - [`ggbrain_layer$set_limits()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-set_limits)
 - [`ggbrain_layer$set_neg_breaks()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_layer.html#method-set_neg_breaks)
@@ -219,13 +220,17 @@ Draw the fill and its layer-specific opacity key.
 
 #### Usage
 
-    ggbrain_layer_brain$add_to_gg(base_gg)
+    ggbrain_layer_brain$add_to_gg(base_gg, prepared = NULL)
 
 #### Arguments
 
 - `base_gg`:
 
   The ggplot to which the layer is added.
+
+- `prepared`:
+
+  Optional raster data returned by `prepare_data()`.
 
 ------------------------------------------------------------------------
 

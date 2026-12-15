@@ -74,6 +74,42 @@ p1 / p2
 Note that removing specks can, at the extreme, misrepresent the data, so
 use this feature judiciously.
 
+#### Check which pixels were removed
+
+Compare the same slice before and after cleanup.
+[`ggbrain_slice_data()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_build.md)
+returns the extracted image on the display grid.
+[`ggbrain_layer_data()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_build.md)
+shows the values after the layer’s cleanup and aesthetic mappings. The
+color scale uses the remaining values across both slices.
+
+``` r
+
+cleaned <- ggbrain_build(p2)
+before <- ggbrain_slice_data(cleaned, "overlay", slice_index = 1)[[1]]
+after <- ggbrain_layer_data(cleaned, layer = "overlay", slice = 1)
+c(before = sum(!is.na(before$value)), after = sum(!is.na(after$.ggbrain_fill)))
+```
+
+    ## before  after 
+    ##    806    792
+
+``` r
+
+cleaned$scales$limits[cleaned$scales$layer == cleaned$layers$name[2]]
+```
+
+    ## [[1]]
+    ## [1]  5.207372 12.043956
+    ## 
+    ## [[2]]
+    ## [1]  5.207372 12.043956
+
+Use `.ggbrain_alpha` to check opacity. A missing mapped value has zero
+opacity. Signed layers have separate negative and positive limits in
+`cleaned$scales`, while the layer extractor keeps the original signed
+values together.
+
 ### Filling small holes (`fill_holes`)
 
 Another common aesthetic issue is small holes inside clusters. These may

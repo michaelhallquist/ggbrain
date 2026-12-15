@@ -67,7 +67,8 @@ create a new ggbrain_panel object
       base_theme = NULL,
       label_color_scale = NULL,
       shared_themes = list(),
-      subtitle = NULL
+      subtitle = NULL,
+      prepared = NULL
     )
 
 #### Arguments
@@ -94,7 +95,7 @@ create a new ggbrain_panel object
 - `border_color`:
 
   the color used for drawing a border around on the plot. Default:
-  'gray50' (though borders are not drawn by default).
+  'gray60' (though borders are not drawn by default).
 
 - `border_size`:
 
@@ -156,6 +157,10 @@ create a new ggbrain_panel object
 
   an optional subtitle for the panel added to the ggplot object using
   [`ggplot2::labs()`](https://ggplot2.tidyverse.org/reference/labs.html)
+
+- `prepared`:
+
+  Optional list of resolved raster data, one entry per layer.
 
 ------------------------------------------------------------------------
 

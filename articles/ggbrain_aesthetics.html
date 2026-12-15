@@ -142,6 +142,33 @@ image.</p>
 <p><img src="ggbrain_aesthetics_files/figure-html/remove_specks_comparison-1.png" class="r-plt" alt="" width="768"></p>
 <p>Note that removing specks can, at the extreme, misrepresent the data,
 so use this feature judiciously.</p>
+<div class="section level4">
+<h4 id="check-which-pixels-were-removed">Check which pixels were removed<a class="anchor" aria-label="anchor" href="#check-which-pixels-were-removed"></a>
+</h4>
+<p>Compare the same slice before and after cleanup.
+<code><a href="../reference/ggbrain_build.html">ggbrain_slice_data()</a></code> returns the extracted image on the
+display grid. <code><a href="../reference/ggbrain_build.html">ggbrain_layer_data()</a></code> shows the values after
+the layer’s cleanup and aesthetic mappings. The color scale uses the
+remaining values across both slices.</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">cleaned</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ggbrain_build.html">ggbrain_build</a></span><span class="op">(</span><span class="va">p2</span><span class="op">)</span></span>
+<span><span class="va">before</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ggbrain_build.html">ggbrain_slice_data</a></span><span class="op">(</span><span class="va">cleaned</span>, <span class="st">"overlay"</span>, slice_index <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span></span>
+<span><span class="va">after</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ggbrain_build.html">ggbrain_layer_data</a></span><span class="op">(</span><span class="va">cleaned</span>, layer <span class="op">=</span> <span class="st">"overlay"</span>, slice <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>before <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">before</span><span class="op">$</span><span class="va">value</span><span class="op">)</span><span class="op">)</span>, after <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">after</span><span class="op">$</span><span class="va">.ggbrain_fill</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<pre><code><span><span class="co">## before  after </span></span>
+<span><span class="co">##    806    792</span></span></code></pre>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">cleaned</span><span class="op">$</span><span class="va">scales</span><span class="op">$</span><span class="va">limits</span><span class="op">[</span><span class="va">cleaned</span><span class="op">$</span><span class="va">scales</span><span class="op">$</span><span class="va">layer</span> <span class="op">==</span> <span class="va">cleaned</span><span class="op">$</span><span class="va">layers</span><span class="op">$</span><span class="va">name</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span><span class="op">]</span></span></code></pre></div>
+<pre><code><span><span class="co">## [[1]]</span></span>
+<span><span class="co">## [1]  5.207372 12.043956</span></span>
+<span><span class="co">## </span></span>
+<span><span class="co">## [[2]]</span></span>
+<span><span class="co">## [1]  5.207372 12.043956</span></span></code></pre>
+<p>Use <code>.ggbrain_alpha</code> to check opacity. A missing mapped
+value has zero opacity. Signed layers have separate negative and
+positive limits in <code>cleaned$scales</code>, while the layer
+extractor keeps the original signed values together.</p>
+</div>
 </div>
 <div class="section level3">
 <h3 id="filling-small-holes-fill_holes">Filling small holes (<code>fill_holes</code>)<a class="anchor" aria-label="anchor" href="#filling-small-holes-fill_holes"></a>
@@ -151,7 +178,7 @@ may reflect voxels that fall slightly below a statistical threshold. The
 <code>fill_holes</code> argument specifies the size of holes (in pixels)
 that should be filled on the rendered slices using nearest neighbor
 imputation.</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Without filling holes</span></span>
 <span><span class="va">p1</span> <span class="op">&lt;-</span> <span class="va">base_plot</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span>definition <span class="op">=</span> <span class="st">"overlay"</span>, fill_scale <span class="op">=</span> <span class="fu">scale_fill_distiller</span><span class="op">(</span><span class="st">"z"</span>, palette <span class="op">=</span> <span class="st">"Reds"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
@@ -175,7 +202,7 @@ voxels is used for imputation rather than the mean.</p>
 that have fewer than the specified number of neighboring pixels
 (including diagonals). This helps clean up thin “threads” or isolated
 pixels that can occur at the edges of clusters.</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Without trimming</span></span>
 <span><span class="va">p1</span> <span class="op">&lt;-</span> <span class="va">base_plot</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span>definition <span class="op">=</span> <span class="st">"overlay"</span>, fill_scale <span class="op">=</span> <span class="fu">scale_fill_distiller</span><span class="op">(</span><span class="st">"z"</span>, palette <span class="op">=</span> <span class="st">"Reds"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
@@ -195,7 +222,7 @@ pixels that can occur at the edges of clusters.</p>
 </h3>
 <p>For the best visual results, you can combine all three cleaning
 operations:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gg_clean</span> <span class="op">&lt;-</span> <span class="va">base_plot</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span></span>
 <span>    definition <span class="op">=</span> <span class="st">"overlay"</span>, </span>
@@ -217,7 +244,7 @@ operations:</p>
 </h3>
 <p>You can use any ggplot2 <code>scale_fill_*</code> function to
 customize the color mapping:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gg_viridis</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ggbrain.html">ggbrain</a></span><span class="op">(</span>bg_color <span class="op">=</span> <span class="st">"gray80"</span>, text_color <span class="op">=</span> <span class="st">"black"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">pe_underlay</span>, overlay <span class="op">=</span> <span class="va">abspe_corrected</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/slices.html">slices</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"x = 0"</span>, <span class="st">"y = 0"</span>, <span class="st">"z = 30"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
@@ -239,7 +266,7 @@ al. (2024)</a> can have positive and negative group <em>z</em>
 statistics. The sign reflects the direction of the BOLD association. Use
 <code><a href="../reference/scale_fill_bisided.html">scale_fill_bisided()</a></code> to style the two tails of the signed
 map.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gg_bisided</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ggbrain.html">ggbrain</a></span><span class="op">(</span>bg_color <span class="op">=</span> <span class="st">"gray80"</span>, text_color <span class="op">=</span> <span class="st">"black"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">pe_underlay</span>, overlay <span class="op">=</span> <span class="va">pe_corrected</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/slices.html">slices</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"x = 0"</span>, <span class="st">"y = 0"</span>, <span class="st">"z = 30"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
@@ -269,7 +296,7 @@ map.</p>
 fill color to label columns rather than numeric values. This requires
 adding labels to your image and specifying the appropriate aesthetic
 mapping:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Create a subset of labels for Dorsal Attention Network</span></span>
 <span><span class="va">dan_labels</span> <span class="op">&lt;-</span> <span class="va">schaefer_labels</span> <span class="op">%&gt;%</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">network</span> <span class="op">==</span> <span class="st">"DorsAttn"</span><span class="op">)</span> <span class="op">%&gt;%</span></span>
@@ -311,7 +338,7 @@ mapping:</p>
 <p>A powerful technique is to combine filled regions with outlines to
 highlight different groupings. For example, you might fill regions by
 network and outline individual parcels:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gg_outlined</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ggbrain.html">ggbrain</a></span><span class="op">(</span>bg_color <span class="op">=</span> <span class="st">"gray90"</span>, text_color <span class="op">=</span> <span class="st">"black"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">underlay_2mm</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>dan_atlas <span class="op">=</span> <span class="va">schaefer200_atlas_2mm</span><span class="op">)</span>, labels <span class="op">=</span> <span class="va">dan_labels</span><span class="op">)</span> <span class="op">+</span></span>
@@ -366,7 +393,7 @@ consistent even when the labels cover only a subset of the parcels. The
 parcel legend explains both layers, so <code>show_legend = FALSE</code>
 hides the redundant text key. Only parcels with a
 <code>custom_label</code> receive text.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gg_labeled</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ggbrain.html">ggbrain</a></span><span class="op">(</span>bg_color <span class="op">=</span> <span class="st">"gray90"</span>, text_color <span class="op">=</span> <span class="st">"black"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">underlay_2mm</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>dan_atlas <span class="op">=</span> <span class="va">schaefer200_atlas_2mm</span><span class="op">)</span>, labels <span class="op">=</span> <span class="va">dan_labels</span><span class="op">)</span> <span class="op">+</span></span>
@@ -411,7 +438,7 @@ montages because they have their own row. The default,
 <code>placement = "panel"</code>, keeps labels in the panel and reserves
 space for them at the top or bottom when you use <code>y = "top"</code>
 or <code>y = "bottom"</code>.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gg_coords</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ggbrain.html">ggbrain</a></span><span class="op">(</span>bg_color <span class="op">=</span> <span class="st">"gray90"</span>, text_color <span class="op">=</span> <span class="st">"black"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">pe_underlay</span>, overlay <span class="op">=</span> <span class="va">pe_corrected</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/slices.html">slices</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"x = 0"</span>, <span class="st">"y = 0"</span>, <span class="st">"z = 30"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
@@ -431,7 +458,7 @@ or <code>y = "bottom"</code>.</p>
 </h3>
 <p>Use <code><a href="../reference/annotate_orientation.html">annotate_orientation()</a></code> to add neurological
 orientation labels (L/R, A/P, S/I):</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gg_orient</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ggbrain.html">ggbrain</a></span><span class="op">(</span>bg_color <span class="op">=</span> <span class="st">"gray90"</span>, text_color <span class="op">=</span> <span class="st">"black"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">pe_underlay</span>, overlay <span class="op">=</span> <span class="va">pe_corrected</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/slices.html">slices</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"x = 0"</span>, <span class="st">"y = 0"</span>, <span class="st">"z = 30"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
@@ -455,7 +482,7 @@ world (xyz) coordinates. If the coordinate along the slicing axis is
 remaining axes match (within the nearest in-plane voxel). The
 <code>tol</code> argument (in mm) controls how closely a coordinate must
 match a slice along the slicing axis (default: 1 mm).</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gg_cross</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ggbrain.html">ggbrain</a></span><span class="op">(</span>bg_color <span class="op">=</span> <span class="st">"gray90"</span>, text_color <span class="op">=</span> <span class="st">"black"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">pe_underlay</span>, overlay <span class="op">=</span> <span class="va">pe_corrected</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/slices.html">slices</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"z = 20"</span>, <span class="st">"z = 40"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
@@ -475,7 +502,7 @@ the displayed slices, including any smaller clusters whose peaks share
 those planes. Both functions accept <code>at = "peak"</code>,
 <code>"center_of_mass"</code> or <code>"nearest"</code>. The selector
 defaults to the center of mass and crosshairs default to the peak.</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gg_peaks</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ggbrain.html">ggbrain</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">pe_underlay</span>, overlay <span class="op">=</span> <span class="va">pe_corrected</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/define.html">define</a></span><span class="op">(</span><span class="va">regions</span> <span class="op">:=</span> <span class="fu"><a href="../reference/cluster_voxels.html">cluster_voxels</a></span><span class="op">(</span><span class="va">overlay</span><span class="op">[</span><span class="va">overlay</span> <span class="op">!=</span> <span class="fl">0</span><span class="op">]</span>, min_clust_size <span class="op">=</span> <span class="fl">40</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
@@ -490,7 +517,7 @@ defaults to the center of mass and crosshairs default to the peak.</p>
 the coronal planes are fixed. Each crosshair appears only where a plane
 passes through a retained peak. The same named result supplies the
 cluster labels.</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">marked</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ggbrain.html">ggbrain</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">pe_underlay</span>, z <span class="op">=</span> <span class="va">pe_corrected</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/define.html">define</a></span><span class="op">(</span><span class="va">regions</span> <span class="op">:=</span> <span class="fu"><a href="../reference/cluster_voxels.html">cluster_voxels</a></span><span class="op">(</span><span class="va">z</span><span class="op">[</span><span class="va">z</span> <span class="op">!=</span> <span class="fl">0</span><span class="op">]</span>, nn <span class="op">=</span> <span class="fl">1</span>, min_clust_size <span class="op">=</span> <span class="fl">40</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
@@ -510,7 +537,7 @@ cluster labels.</p>
 <p>When creating multiple related plots, it’s efficient to define common
 components that can be reused. This is similar to creating a ‘theme’ for
 your brain plots:</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Define common plot elements</span></span>
 <span><span class="va">common_parts</span> <span class="op">&lt;-</span> </span>
 <span>  <span class="fu"><a href="../reference/images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">underlay_2mm</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
@@ -534,7 +561,7 @@ and the figure together. Below, both panel titles are bold. The first
 slice also has a blue title because its <code>theme_custom</code>
 overrides the shared color. The figure title has its own size set by
 <code>plot_annotation()</code>.</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">views</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ggbrain.html">ggbrain</a></span><span class="op">(</span>bg_color <span class="op">=</span> <span class="st">"white"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">pe_underlay</span>, overlay <span class="op">=</span> <span class="va">pe_corrected</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/slices.html">slices</a></span><span class="op">(</span><span class="st">"z = 20"</span>, title <span class="op">=</span> <span class="st">"Inferior"</span>,</span>
@@ -571,7 +598,7 @@ For example, <code>((a | b) / c) + labs(title = "Comparison")</code>
 puts two figures above a third and gives the entire group one title.
 Apply a theme to the outer figure with <code>+</code>, or to all figures
 with <code>&amp;</code>.</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Create two different brain plots</span></span>
 <span><span class="va">gg_axial</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ggbrain.html">ggbrain</a></span><span class="op">(</span>bg_color <span class="op">=</span> <span class="st">"gray90"</span>, text_color <span class="op">=</span> <span class="st">"black"</span>, title <span class="op">=</span> <span class="st">"Axial View"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">pe_underlay</span>, overlay <span class="op">=</span> <span class="va">pe_corrected</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
@@ -611,7 +638,7 @@ the same group <em>z</em> statistic. Here, matched axial slices show
 where the study’s corrected signed and absolute prediction-error maps
 differ spatially. At the ventral slice, the absolute map shows a
 negative BOLD association in right posterior cortex.</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pe_scale</span> <span class="op">&lt;-</span> <span class="fu">scale_fill_gradient2</span><span class="op">(</span><span class="st">"Group z"</span>, low <span class="op">=</span> <span class="st">"#20629C"</span>, mid <span class="op">=</span> <span class="st">"#F7F3E9"</span>,</span>
 <span>                                 high <span class="op">=</span> <span class="st">"#9D350B"</span>, limits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">14</span>, <span class="fl">14</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
@@ -642,7 +669,7 @@ negative BOLD association in right posterior cortex.</p>
 figure you see when you print it. The figure background fills any space
 around the fixed-aspect slices. If you customize the layout after
 rendering, save the resulting patchwork to include those changes.</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">ggsave</span><span class="op">(</span><span class="st">"my_brain_plot.png"</span>, plot <span class="op">=</span> <span class="va">gg_labeled</span>, width <span class="op">=</span> <span class="fl">10</span>, height <span class="op">=</span> <span class="fl">6</span>, dpi <span class="op">=</span> <span class="fl">300</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">figure</span> <span class="op">&lt;-</span> <span class="va">gg_labeled</span> <span class="op">+</span> <span class="fu">labs</span><span class="op">(</span>title <span class="op">=</span> <span class="st">"Dorsal attention network"</span><span class="op">)</span></span>
@@ -654,7 +681,7 @@ rendering, save the resulting patchwork to include those changes.</p>
 <p>You can filter an image to display only certain regions using the
 <code>filter</code> argument in <code><a href="../reference/images.html">images()</a></code>. This is useful
 when you want to focus on specific ROIs or networks:</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Get specific parcel values for Premotor regions</span></span>
 <span><span class="va">premotor_parcels</span> <span class="op">&lt;-</span> <span class="va">dan_labels</span> <span class="op">%&gt;%</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">dan_group</span> <span class="op">==</span> <span class="st">"Premotor"</span><span class="op">)</span> <span class="op">%&gt;%</span></span>
@@ -691,7 +718,7 @@ when you want to focus on specific ROIs or networks:</p>
 </h2>
 <p>Use <code><a href="../reference/target_resolution.html">target_resolution()</a></code> to upsample your display for
 smoother, higher-resolution figures:</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Without upsampling (native 2.3 mm resolution)</span></span>
 <span><span class="va">p1</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ggbrain.html">ggbrain</a></span><span class="op">(</span>bg_color <span class="op">=</span> <span class="st">"gray90"</span>, text_color <span class="op">=</span> <span class="st">"black"</span>, base_size <span class="op">=</span> <span class="fl">11</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">pe_underlay</span>, overlay <span class="op">=</span> <span class="va">pe_corrected</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
@@ -722,10 +749,10 @@ smoother, higher-resolution figures:</p>
 image to put them on a common voxel grid before loading them. This AFNI
 example uses nearest-neighbor interpolation to preserve integer atlas
 IDs.</p>
-<div class="sourceCode" id="cb23"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb23-1"><a href="#cb23-1" tabindex="-1"></a><span class="ex">3dresample</span> <span class="at">-input</span> atlas_3mm.nii.gz <span class="dt">\</span></span>
-<span id="cb23-2"><a href="#cb23-2" tabindex="-1"></a>  <span class="at">-prefix</span> atlas_1mm.nii.gz <span class="dt">\</span></span>
-<span id="cb23-3"><a href="#cb23-3" tabindex="-1"></a>  <span class="at">-master</span> anatomical_template_1mm.nii.gz <span class="dt">\</span></span>
-<span id="cb23-4"><a href="#cb23-4" tabindex="-1"></a>  <span class="at">-rmode</span> NN</span></code></pre></div>
+<div class="sourceCode" id="cb27"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb27-1"><a href="#cb27-1" tabindex="-1"></a><span class="ex">3dresample</span> <span class="at">-input</span> atlas_3mm.nii.gz <span class="dt">\</span></span>
+<span id="cb27-2"><a href="#cb27-2" tabindex="-1"></a>  <span class="at">-prefix</span> atlas_1mm.nii.gz <span class="dt">\</span></span>
+<span id="cb27-3"><a href="#cb27-3" tabindex="-1"></a>  <span class="at">-master</span> anatomical_template_1mm.nii.gz <span class="dt">\</span></span>
+<span id="cb27-4"><a href="#cb27-4" tabindex="-1"></a>  <span class="at">-rmode</span> NN</span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="the-hierarchy-of-a-ggbrain-plot">The hierarchy of a ggbrain plot<a class="anchor" aria-label="anchor" href="#the-hierarchy-of-a-ggbrain-plot"></a>

@@ -105,6 +105,8 @@ on the `ggbrain` plot
 
 - [`ggbrain_layer$plot()`](#method-ggbrain_layer-plot)
 
+- [`ggbrain_layer$prepare_data()`](#method-ggbrain_layer-prepare_data)
+
 - [`ggbrain_layer$add_to_gg()`](#method-ggbrain_layer-add_to_gg)
 
 - [`ggbrain_layer$get_data()`](#method-ggbrain_layer-get_data)
@@ -324,19 +326,34 @@ plot this layer alone (mostly for debugging)
 
 ------------------------------------------------------------------------
 
+### `ggbrain_layer$prepare_data()`
+
+Resolve raster data and scales, including outline tracing and sign
+splitting.
+
+#### Usage
+
+    ggbrain_layer$prepare_data()
+
+------------------------------------------------------------------------
+
 ### `ggbrain_layer$add_to_gg()`
 
 method to add this layer to an existing ggplot object
 
 #### Usage
 
-    ggbrain_layer$add_to_gg(base_gg)
+    ggbrain_layer$add_to_gg(base_gg, prepared = NULL)
 
 #### Arguments
 
 - `base_gg`:
 
   the ggplot object to which we add the layer
+
+- `prepared`:
+
+  Optional raster data returned by `prepare_data()`.
 
 ------------------------------------------------------------------------
 

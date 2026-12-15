@@ -14,13 +14,18 @@ render(x, ...)
 
 # S3 method for class 'ggbrain_composition'
 render(x, guides = NULL, ...)
+
+# S3 method for class 'ggbrain_built'
+render(x, guides = NULL, ...)
 ```
 
 ## Arguments
 
 - x:
 
-  A ggbrain specification or composition. Omit `x` to use `+ render()`.
+  A ggbrain specification, a
+  [`ggbrain_build()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_build.md)
+  result, or a composition. Omit `x` to use `+ render()`.
 
 - ...:
 

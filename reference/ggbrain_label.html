@@ -93,6 +93,10 @@ The dim1 and dim2 columns control where the labels will appear on the panel</p><
 <dd><p>Whether the layer contributes to the text color legend.</p></dd>
 
 
+    <dt><code>geom</code></dt>
+<dd><p>Type of region text or label.</p></dd>
+
+
     <dt><code>mapped_colors</code></dt>
 <dd><p>Color values of visible labels, used to share scales across slices.</p></dd>
 
@@ -109,6 +113,7 @@ The dim1 and dim2 columns control where the labels will appear on the panel</p><
 <div class="section">
 <h3 id="public-methods">Public methods<a class="anchor" aria-label="anchor" href="#public-methods"></a></h3>
 <p></p><ul><li><p><a href="#method-ggbrain_label-initialize"><code>ggbrain_label$new()</code></a></p></li>
+<li><p><a href="#method-ggbrain_label-get_data"><code>ggbrain_label$get_data()</code></a></p></li>
 <li><p><a href="#method-ggbrain_label-add_to_gg"><code>ggbrain_label$add_to_gg()</code></a></p></li>
 <li><p><a href="#method-ggbrain_label-clone"><code>ggbrain_label$clone()</code></a></p></li>
 </ul></div><p></p><hr><a id="method-ggbrain_label-initialize"></a><div class="section">
@@ -166,10 +171,19 @@ The dim1 and dim2 columns control where the labels will appear on the panel</p><
 
 </div>
 
+<p></p><hr><a id="method-ggbrain_label-get_data"></a><div class="section">
+<h3 id="ggbrain-label-get-data-"><code>ggbrain_label$get_data()</code><a class="anchor" aria-label="anchor" href="#ggbrain-label-get-data-"></a></h3>
+<p>Return visible regions and evaluated mappings before text placement.</p><div class="section">
+<h4 id="usage-1">Usage<a class="anchor" aria-label="anchor" href="#usage-1"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ggbrain_label</span><span class="op">$</span><span class="fu">get_data</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div>
+
+</div>
+
 <p></p><hr><a id="method-ggbrain_label-add_to_gg"></a><div class="section">
 <h3 id="ggbrain-label-add-to-gg-"><code>ggbrain_label$add_to_gg()</code><a class="anchor" aria-label="anchor" href="#ggbrain-label-add-to-gg-"></a></h3>
 <p>add this text layer to an existing ggplot object</p><div class="section">
-<h4 id="usage-1">Usage<a class="anchor" aria-label="anchor" href="#usage-1"></a></h4>
+<h4 id="usage-2">Usage<a class="anchor" aria-label="anchor" href="#usage-2"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ggbrain_label</span><span class="op">$</span><span class="fu">add_to_gg</span><span class="op">(</span><span class="va">base_gg</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments-1">Arguments<a class="anchor" aria-label="anchor" href="#arguments-1"></a></h4>
@@ -185,7 +199,7 @@ The dim1 and dim2 columns control where the labels will appear on the panel</p><
 <p></p><hr><a id="method-ggbrain_label-clone"></a><div class="section">
 <h3 id="ggbrain-label-clone-"><code>ggbrain_label$clone()</code><a class="anchor" aria-label="anchor" href="#ggbrain-label-clone-"></a></h3>
 <p>The objects of this class are cloneable with this method.</p><div class="section">
-<h4 id="usage-2">Usage<a class="anchor" aria-label="anchor" href="#usage-2"></a></h4>
+<h4 id="usage-3">Usage<a class="anchor" aria-label="anchor" href="#usage-3"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ggbrain_label</span><span class="op">$</span><span class="fu">clone</span><span class="op">(</span>deep <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments-2">Arguments<a class="anchor" aria-label="anchor" href="#arguments-2"></a></h4>

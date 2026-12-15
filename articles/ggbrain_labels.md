@@ -677,6 +677,43 @@ plot(ann)
 
 ![](ggbrain_labels_files/figure-html/unnamed-chunk-18-1.png)
 
+To check why a particular name appears, inspect the rows that passed the
+label and `min_px` filters. The coordinates are the label anchors before
+any repulsion. The outline and label layers both use the atlas, so
+select the text layer by its name in `built$layers`.
+
+``` r
+
+built <- ggbrain_build(ann)
+built$layers[c("index", "name", "source", "geom")]
+```
+
+    ## # A tibble: 4 × 4
+    ##   index name         source   geom        
+    ##   <int> <chr>        <chr>    <chr>       
+    ## 1     1 layer        underlay brain       
+    ## 2     2 layer.1      overlay  brain       
+    ## 3     3 layer.2      atlas    outline     
+    ## 4     4 region_label atlas    region_label
+
+``` r
+
+labels <- ggbrain_layer_data(built, layer = "region_label", slice = 1)
+head(labels[c(".ggbrain_label", "n", "dim1", "dim2")])
+```
+
+    ##                          .ggbrain_label  n     dim1     dim2
+    ## 17              L_Fusiform_Face_Complex 93 21.76344 21.04301
+    ## 18        L_Anterior_IntraParietal_Area 28 28.75000 48.28571
+    ## 19  L_Area_Lateral_IntraParietal_dorsal 30 23.80000 50.26667
+    ## 20 L_Area_Lateral_IntraParietal_ventral  6 21.16667 55.66667
+    ## 21                 L_Frontal_Eye_Fields 20 40.90000 52.45000
+    ## 22                     L_Rostral_Area_6 27 45.77778 40.51852
+
+For a mapped text color, `.ggbrain_color` holds the value supplied to
+the scale. Fixed colors such as the black text above require no color
+scale.
+
 That’s clearly too busy! And those region labels are pretty long. We
 might instead use the automated labels alongside domain knowledge to
 create custom labels that are both potentially more accurate and also

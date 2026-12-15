@@ -47,6 +47,10 @@ labels
 
   Whether the layer contributes to the text color legend.
 
+- `geom`:
+
+  Type of region text or label.
+
 - `mapped_colors`:
 
   Color values of visible labels, used to share scales across slices.
@@ -61,6 +65,8 @@ labels
 ### Public methods
 
 - [`ggbrain_label$new()`](#method-ggbrain_label-initialize)
+
+- [`ggbrain_label$get_data()`](#method-ggbrain_label-get_data)
 
 - [`ggbrain_label$add_to_gg()`](#method-ggbrain_label-add_to_gg)
 
@@ -135,6 +141,16 @@ create a new ggbrain_label object
 - `colour_scale`:
 
   Alternate spelling of `color_scale`.
+
+------------------------------------------------------------------------
+
+### `ggbrain_label$get_data()`
+
+Return visible regions and evaluated mappings before text placement.
+
+#### Usage
+
+    ggbrain_label$get_data()
 
 ------------------------------------------------------------------------
 

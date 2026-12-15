@@ -49,7 +49,7 @@ Assign the result to use it later without displaying it."></head><body>
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Render a ggbrain plot for use with ggplot2 and patchwork</h1>
-      <small class="dont-index">Source: <a href="https://github.com/michaelhallquist/ggbrain/blob/main/R/sugar.R" class="external-link"><code>R/sugar.R</code></a>, <a href="https://github.com/michaelhallquist/ggbrain/blob/main/R/composition.R" class="external-link"><code>R/composition.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/michaelhallquist/ggbrain/blob/main/R/sugar.R" class="external-link"><code>R/sugar.R</code></a>, <a href="https://github.com/michaelhallquist/ggbrain/blob/main/R/composition.R" class="external-link"><code>R/composition.R</code></a>, <a href="https://github.com/michaelhallquist/ggbrain/blob/main/R/build.R" class="external-link"><code>R/build.R</code></a></small>
       <div class="d-none name"><code>render.Rd</code></div>
     </div>
 
@@ -66,6 +66,9 @@ Assign the result to use it later without displaying it.</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">render</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'ggbrain_composition'</span></span>
+<span><span class="fu">render</span><span class="op">(</span><span class="va">x</span>, guides <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'ggbrain_built'</span></span>
 <span><span class="fu">render</span><span class="op">(</span><span class="va">x</span>, guides <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -74,7 +77,7 @@ Assign the result to use it later without displaying it.</p>
 
 
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
-<dd><p>A ggbrain specification or composition. Omit <code>x</code> to use <code>+ render()</code>.</p></dd>
+<dd><p>A ggbrain specification, a <code><a href="ggbrain_build.html">ggbrain_build()</a></code> result, or a composition. Omit <code>x</code> to use <code>+ render()</code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>

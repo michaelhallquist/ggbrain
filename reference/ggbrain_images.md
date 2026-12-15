@@ -462,7 +462,8 @@ get slice data for one or more slices based on their coordinates
       target_resolution = NULL,
       resample_interpolation = 5L,
       categorical_images = character(0),
-      opacity_images = character(0)
+      opacity_images = character(0),
+      volume_callback = NULL
     )
 
 #### Arguments
@@ -517,6 +518,10 @@ get slice data for one or more slices based on their coordinates
 
   Image names whose unmasked values should be retained for opacity
   mappings.
+
+- `volume_callback`:
+
+  Optional function receiving the named native volumes before slicing.
 
 #### Details
 
