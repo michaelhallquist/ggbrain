@@ -185,17 +185,26 @@ as_ggbrain_patchwork <- function(pp) {
 
 # Apply inherited themes last, except where a child has explicitly hidden its
 # legend. A complete theme or a later position can reset an earlier choice.
-inherit_figure_themes <- function(components, themes) {
+# On a ggb specification, plot_annotation(theme = ...) styles only the figure
+# annotation and does not un-hide slice-level theme(legend.position = "none").
+inherit_figure_themes <- function(components, themes, include_slices = FALSE) {
   if (!length(themes)) return(components)
   current <- ggplot2::theme()
+  slice_current <- ggplot2::theme()
   for (el in components) {
-    if (inherits(el, "plot_annotation")) {
-      if (is.null(el$theme)) current <- ggplot2::theme()
-      el <- el$theme
+    if (inherits(el, "theme")) {
+      current <- current + el
+      if (include_slices) slice_current <- slice_current + el
+    } else if (inherits(el, "plot_annotation")) {
+      if (is.null(el$theme)) {
+        current <- ggplot2::theme()
+      } else if (inherits(el$theme, "theme")) {
+        current <- current + el$theme
+      }
     }
-    if (inherits(el, "theme")) current <- current + el
   }
-  if (identical(current$legend.position, "none")) {
+  if (identical(current$legend.position, "none") ||
+      (include_slices && identical(slice_current$legend.position, "none"))) {
     themes <- c(themes, list(ggplot2::theme(legend.position = "none")))
   }
   c(components, themes)
@@ -280,7 +289,7 @@ align_collected_guides <- function(pp, legend_theme) {
       # Carry its original backdrop unless the guide already has its own.
       if (montage && inherits(ggplot2::calc_element("legend.background", child$theme), "element_blank")) {
         bg <- ggplot2::calc_element("plot.background", child$theme)$fill
-        if (!is.null(bg)) {
+        if (!is.null(bg) && !is.na(bg)) {
           backdrop <- ggplot2::theme(legend.background = ggplot2::element_rect(fill = bg, colour = NA))
           if (identical(child$theme$legend.margin, ggplot2::margin())) {
             backdrop$legend.margin <- ggplot2::margin(3, 4, 3, 4)
@@ -291,6 +300,7 @@ align_collected_guides <- function(pp, legend_theme) {
     }
     pp[[i]] <- child
   }
+  attr(pp, "ggbrain_guide_aligned") <- TRUE
   pp
 }
 
@@ -365,6 +375,15 @@ patchGrob.ggbrain_wrapped_patch <- function(x, guides = "auto") {
       if (!identical(panel$patches$layout$guides, "collect")) {
         panel <- panel + patchwork::plot_layout(guides = "collect")
       }
+      # If patchworkGrob() is called directly after adding plot_layout(guides = "collect")
+      # post-render, align unaligned panels so mixed orientations never fail comparison.
+      if (!isTRUE(attr(panel, "ggbrain_guide_aligned"))) {
+        outer <- ggplot2::theme_get()
+        panel <- align_collected_guides(
+          panel,
+          ggplot2::theme(legend.position = outer$legend.position, legend.direction = outer$legend.direction)
+        )
+      }
       gt_panel <- patchwork::patchworkGrob(collect_panel_guides(panel))
       extracted <- extract_patchwork_guides(gt_panel)
       collected <- extracted$guides
@@ -394,7 +413,7 @@ composition_child <- function(x, themes) {
     }
   } else if (inherits(x, "ggb")) {
     child <- x$clone(deep = TRUE)
-    child$ggb_plot$components <- inherit_figure_themes(child$ggb_plot$components, themes)
+    child$ggb_plot$components <- inherit_figure_themes(child$ggb_plot$components, themes, include_slices = TRUE)
     pp <- child$render()
   } else {
     pp <- theme_compiled_figure(x, themes)

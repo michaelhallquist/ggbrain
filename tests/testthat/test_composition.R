@@ -376,6 +376,10 @@ test_that("composition & themes preserve explicit child legend.position = 'none'
   r_complete <- render((hidden_a / f$b) & ggplot2::theme_minimal())
   expect_equal(sum(composition_labels(r_complete) == "Intensity"), 1L)
 
+  # A figure-annotation complete theme on a ggb does not un-hide slice-level legend suppression
+  hidden_ann_bw <- hidden_a + patchwork::plot_annotation(title = "Annotated", theme = ggplot2::theme_bw())
+  expect_equal(sum(composition_labels(render((hidden_ann_bw / f$b) & ggplot2::theme(legend.position = "bottom"))) == "Intensity"), 1L)
+
   # Nested composition with & legend.position = "none" stays hidden under outer & bottom
   inner_hidden <- (f$a | f$b) & ggplot2::theme(legend.position = "none")
   outer <- (inner_hidden / f$b) & ggplot2::theme(legend.position = "bottom")
@@ -416,7 +420,9 @@ test_that("outer collection orients colour bars before comparing them and preser
     expect_identical(wide, position == "bottom")
   }
   expect_equal(sum(composition_labels(render(mixed, guides = "collect")) == "Intensity"), 1L)
-  expect_no_error(plot(render(mixed) + patchwork::plot_layout(guides = "collect")))
+  post_collect <- render(mixed) + patchwork::plot_layout(guides = "collect")
+  expect_no_error(plot(post_collect))
+  expect_equal(sum(composition_labels(post_collect) == "Intensity"), 1L)
   expect_false("Intensity" %in% composition_labels(render(
     mixed + ggplot2::theme(legend.position = "none"), guides = "collect"
   )))
