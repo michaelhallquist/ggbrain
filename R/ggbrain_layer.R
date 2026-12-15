@@ -371,9 +371,14 @@ ggbrain_layer <- R6::R6Class(
 
       # switch to geom_tile for outline layers -- it's about 20% slower but gets rid of spurious warnings
       geom_fun <- if (use_tile) ggplot2::geom_tile else ggplot2::geom_raster
-      
-      if (use_tile && !is.null(raster_args$interpolate)) {
-        raster_args$interpolate <- NULL # geom_tile has no interpolate argument
+
+      if (use_tile) {
+        if (!is.null(raster_args$interpolate)) {
+          raster_args$interpolate <- NULL # geom_tile has no interpolate argument
+        }
+        if (is.null(raster_args$key_glyph)) {
+          raster_args$key_glyph <- outline_key_glyph(private$pvt_alpha)
+        }
       }
       robj <- do.call(geom_fun, raster_args)
 

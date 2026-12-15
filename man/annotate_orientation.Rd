@@ -7,7 +7,7 @@
 annotate_orientation(
   size = 3,
   color = NULL,
-  offset = 0,
+  offset = "3\%",
   show = "all",
   ...,
   plane = NULL,
@@ -19,9 +19,10 @@ annotate_orientation(
 
 \item{color}{Text color passed to ggplot2::annotate. If NULL, defaults to the panel text color.}
 
-\item{offset}{Offset to nudge labels away from the image edge. Can be scalar or length 4 (left, right, bottom, top).
-Numeric values are in data units; percentage strings (e.g., "10\%") are interpreted relative to the panel width (left/right)
-or height (bottom/top).}
+\item{offset}{Offset to nudge labels away from the outer edge of the slice raster. Can be scalar or length 4
+(left, right, bottom, top). Numeric values are in pixel units; percentage strings (e.g., \code{"3\%"}, \code{"10\%"})
+are interpreted relative to the slice raster width (left/right) or height (bottom/top). Use \code{0} to place
+labels flush against the outer pixel boundary, or negative values to nudge labels inward. Default: \code{"3\%"}.}
 
 \item{show}{Character vector controlling which orientation labels to display (case-insensitive).
 Accepts anatomical directions \code{c("A", "P", "I", "S", "L", "R")}, panel-edge keywords

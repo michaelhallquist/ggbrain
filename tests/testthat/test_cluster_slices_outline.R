@@ -211,3 +211,95 @@ test_that("a fixed outline with multiple clusters draws fixed outlines without a
   )
   expect_length(discrete_fill_scales, 0L)
 })
+
+test_that("discrete geom_outline() legends draw hollow stroked boxes instead of solid tiles", {
+  collect_rect_grobs <- function(grob) {
+    out <- list()
+    walk <- function(g) {
+      if (is.null(g)) return()
+      if (inherits(g, "rect")) out[[length(out) + 1L]] <<- g
+      if (inherits(g, "gtable")) {
+        for (child in g$grobs) walk(child)
+      } else if (inherits(g, "gTree")) {
+        for (child in g$children) walk(child)
+      }
+    }
+    walk(grob)
+    out
+  }
+
+  extract_guide_grobs <- function(gt) {
+    idx <- grep("^guide-box", gt$layout$name)
+    unlist(lapply(gt$grobs[idx], collect_rect_grobs), recursive = FALSE)
+  }
+
+  arr <- array(0, dim = c(10, 10, 3))
+  arr[2:4, 2:4, 2:3] <- 4
+  arr[7:9, 7:9, 2:3] <- -4
+  underlay <- RNifti::asNifti(array(50, dim = c(10, 10, 3)))
+  stat <- RNifti::asNifti(arr)
+  contour_cols <- c("Pos" = "#141A21", "Neg" = "#7E22CE")
+
+  base <- ggbrain(bg_color = "white", text_color = "black") +
+    images(list(underlay = underlay, stat = stat)) +
+    slices(c("k = 2", "k = 3")) +
+    geom_brain("underlay", show_legend = FALSE) +
+    geom_brain("stat", fill_scale = ggplot2::scale_fill_gradient2("z", limits = c(-5, 5))) +
+    geom_outline(
+      "stat",
+      ggplot2::aes(color = ifelse(value > 0, "Pos", "Neg")),
+      color_scale = ggplot2::scale_color_manual("Contours", values = contour_cols),
+      size = 1, show_legend = TRUE
+    )
+
+  pw <- render(base)
+  gt <- patchwork::patchworkGrob(pw)
+  key_rects <- Filter(function(r) !is.null(r$gp$col) && !all(is.na(r$gp$col)), extract_guide_grobs(gt))
+  hollow_keys <- Filter(function(r) all(is.na(r$gp$fill)), key_rects)
+
+  normalize_rgba <- function(cols) {
+    rgba <- grDevices::col2rgb(cols, alpha = TRUE)
+    apply(rgba, 2L, function(v) sprintf("#%02X%02X%02X%02X", v[1L], v[2L], v[3L], v[4L]))
+  }
+
+  # One collected legend with two hollow stroked keys (one per contour level)
+  expect_length(hollow_keys, 2L)
+  key_cols <- vapply(hollow_keys, function(r) r$gp$col[[1L]], character(1L))
+  expect_setequal(normalize_rgba(key_cols), normalize_rgba(ggplot2::alpha(unname(contour_cols), 1)))
+  expect_true(all(vapply(hollow_keys, function(r) r$gp$lwd > 0, logical(1L))))
+
+  # Respects layer alpha consistently both with and without blur_edge
+  for (blur in list(NULL, 0.8)) {
+    p_alpha <- ggbrain(bg_color = "white") +
+      images(list(underlay = underlay, stat = stat)) +
+      slices("k = 2") +
+      geom_brain("underlay", show_legend = FALSE) +
+      geom_outline(
+        "stat",
+        ggplot2::aes(color = ifelse(value > 0, "Pos", "Neg")),
+        color_scale = ggplot2::scale_color_manual("Contours", values = contour_cols),
+        alpha = 0.5, blur_edge = blur, show_legend = TRUE
+      )
+    gt_a <- patchwork::patchworkGrob(render(p_alpha))
+    hollow_a <- Filter(
+      function(r) !is.null(r$gp$col) && !all(is.na(r$gp$col)) && all(is.na(r$gp$fill)),
+      extract_guide_grobs(gt_a)
+    )
+    expect_length(hollow_a, 2L)
+    cols_a <- vapply(hollow_a, function(r) r$gp$col[[1L]], character(1L))
+    expect_setequal(normalize_rgba(cols_a), normalize_rgba(ggplot2::alpha(unname(contour_cols), 0.5)))
+  }
+
+  # Continuous outline scale still renders a colorbar without error
+  p_cont <- ggbrain(bg_color = "white") +
+    images(list(underlay = underlay, stat = stat)) +
+    slices("k = 2") +
+    geom_brain("underlay", show_legend = FALSE) +
+    geom_outline(
+      "stat",
+      ggplot2::aes(group = factor(stat), color = stat),
+      color_scale = ggplot2::scale_color_viridis_c("Stat"),
+      show_legend = TRUE
+    )
+  expect_no_error(patchwork::patchworkGrob(render(p_cont)))
+})

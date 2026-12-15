@@ -174,3 +174,52 @@ test_that("orientation rounds calculated indices before removing duplicates", {
   expect_equal(nrow(orientation_text_data(pw[[3L]])), 2L)
   expect_match(pw[[3L]]$labels$caption, "^z = ")
 })
+
+test_that("annotate_orientation() anchors to outer pixel boundaries and defaults to 3% outward padding", {
+  underlay <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
+  base <- ggbrain(bg_color = "white", text_color = "black") +
+    images(c(underlay = underlay)) +
+    slices("z = 0") +
+    geom_brain("underlay", show_legend = FALSE)
+
+  # Default offset = "3%" places all four markers strictly outside the outer pixel edges
+  p_def <- base + annotate_orientation()
+  pw_def <- render(p_def)
+  dat <- p_def$get_slice_data("underlay")[[1L]]
+  x_range <- range(dat$dim1, na.rm = TRUE)
+  y_range <- range(dat$dim2, na.rm = TRUE)
+  x_edge <- c(x_range[1L] - 0.5, x_range[2L] + 0.5)
+  y_edge <- c(y_range[1L] - 0.5, y_range[2L] + 0.5)
+
+  txt_def <- orientation_text_data(pw_def[[1L]])
+  expect_equal(txt_def$x[txt_def$label == "L"], x_edge[1L] - 0.03 * diff(x_edge), tolerance = 1e-6)
+  expect_equal(txt_def$x[txt_def$label == "R"], x_edge[2L] + 0.03 * diff(x_edge), tolerance = 1e-6)
+  expect_equal(txt_def$y[txt_def$label == "P"], y_edge[1L] - 0.03 * diff(y_edge), tolerance = 1e-6)
+  expect_equal(txt_def$y[txt_def$label == "A"], y_edge[2L] + 0.03 * diff(y_edge), tolerance = 1e-6)
+
+  # offset = 0 places markers flush at the outer pixel boundary, not 0.5 px inside the voxel
+  pw_zero <- render(base + annotate_orientation(offset = 0))
+  txt_zero <- orientation_text_data(pw_zero[[1L]])
+  expect_equal(txt_zero$x[txt_zero$label == "L"], x_edge[1L], tolerance = 1e-6)
+  expect_equal(txt_zero$x[txt_zero$label == "R"], x_edge[2L], tolerance = 1e-6)
+  expect_equal(txt_zero$y[txt_zero$label == "P"], y_edge[1L], tolerance = 1e-6)
+  expect_equal(txt_zero$y[txt_zero$label == "A"], y_edge[2L], tolerance = 1e-6)
+
+  # Length-4 numeric offsets (including negative inward offset) shift from outer pixel boundaries
+  pw_vec <- render(base + annotate_orientation(offset = c(2, -1, 3, 0)))
+  txt_vec <- orientation_text_data(pw_vec[[1L]])
+  expect_equal(txt_vec$x[txt_vec$label == "L"], x_edge[1L] - 2, tolerance = 1e-6)
+  expect_equal(txt_vec$x[txt_vec$label == "R"], x_edge[2L] - 1, tolerance = 1e-6)
+  expect_equal(txt_vec$y[txt_vec$label == "P"], y_edge[1L] - 3, tolerance = 1e-6)
+  expect_equal(txt_vec$y[txt_vec$label == "A"], y_edge[2L], tolerance = 1e-6)
+
+  # Percentage default scales proportionally with target_resolution()
+  p_hi <- base + target_resolution(1) + annotate_orientation(show = "horizontal")
+  pw_hi <- render(p_hi)
+  dat_hi <- p_hi$get_slice_data("underlay")[[1L]]
+  x_edge_hi <- c(min(dat_hi$dim1, na.rm = TRUE) - 0.5, max(dat_hi$dim1, na.rm = TRUE) + 0.5)
+  txt_hi <- orientation_text_data(pw_hi[[1L]])
+  expect_gt(diff(x_edge_hi), diff(x_edge))
+  expect_equal(txt_hi$x[txt_hi$label == "L"], x_edge_hi[1L] - 0.03 * diff(x_edge_hi), tolerance = 1e-6)
+  expect_equal(txt_hi$x[txt_hi$label == "R"], x_edge_hi[2L] + 0.03 * diff(x_edge_hi), tolerance = 1e-6)
+})
