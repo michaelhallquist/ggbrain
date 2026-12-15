@@ -1,5 +1,21 @@
 # ggbrain 1.0 (28Nov2026)
 
+* Default montage titles now use `vjust = 1` (matching standard `ggplot2` themes
+  and per-slice titles) so figure titles styled without an explicit `vjust`
+  no longer crowd subtitles or top legends and align flush with adjacent
+  `ggplot2` panel titles.
+* Standalone montages now orient collected legends automatically when the figure
+  annotation explicitly sets `legend.position` or `legend.direction` (for
+  example via `plot_annotation(theme = theme(legend.position = "bottom"))`),
+  both before and after `render()`, without affecting slice-level settings or
+  explicit `guide_colorbar(direction = ...)` overrides.
+* Cross-panel `plot_layout(guides = "collect")` now omits redundant slice
+  legend backdrops when a montage's background already matches the outer canvas
+  and deduplicates matching legends shared between `ggbrain` montages and
+  ordinary `ggplot2` panels (such as a `geom_brain()` fill map beside a
+  `geom_col()` bar chart), while keeping distinct key glyphs (such as hollow
+  outlines or points) and contrasting backdrops separate.
+
 * Inspect a montage with `ggbrain_build()` before drawing. Compare extracted
   pixels with evaluated mappings using `ggbrain_slice_data()` and
   `ggbrain_layer_data()`. Pass the build to `render()` to reuse the computed

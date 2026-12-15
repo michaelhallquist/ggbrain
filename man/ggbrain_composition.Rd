@@ -54,7 +54,9 @@ collect and deduplicate matching legends across composed montages. The outer
 legend position and direction orient collected colour bars, even if children
 used different positions. For example, use \code{+ theme(legend.position = "bottom")}
 to put the collected legends below the figure. A montage with a blank legend
-background carries its slice background behind the collected legend.
+background carries its slice background behind the collected legend when it
+differs from the outer figure background, and matching legends shared across
+montages and ordinary ggplots deduplicate when drawn.
 Children that explicitly set \code{plot_layout(guides = "keep")} keep their
 internal legends.
 
