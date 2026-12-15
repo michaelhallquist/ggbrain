@@ -1,7 +1,8 @@
 composition_fixture <- function() {
   img <- RNifti::asNifti(array(1:24, c(3, 4, 2)))
+  # Both views should share one scale. The sagittal slice alone spans 2:23.
   base <- ggbrain(images = list(stat = img), bg_color = "navy", base_size = 10) +
-    geom_brain("stat", name = "Intensity")
+    geom_brain("stat", name = "Intensity", limits = c(1, 24))
   list(
     a = base + slices("k=1", title = "First", theme_custom = ggplot2::theme(
       plot.title = ggplot2::element_text(color = "orange")
@@ -467,6 +468,165 @@ test_that("nested guide collection is independent of titles and preserves group 
   compiled <- render(f$a | f$b)
   expect_equal(nleg((compiled / f$b) & hide), 0L)
   expect_equal(sum(composition_labels(compiled) == "Intensity"), 2L)
+})
+
+test_that("default montage plot.title uses vjust = 1 to match ggplot2 headings", {
+  img <- RNifti::asNifti(array(1:24, c(3, 4, 2)))
+  p <- ggbrain(images = list(stat = img), bg_color = "white", base_size = 10) +
+    slices("k=1") + geom_brain("stat") +
+    ggplot2::labs(title = "B   Brain view", subtitle = "Subheading")
+  r <- render(p)
+  expect_equal(r$patches$annotation$theme$plot.title$vjust, 1)
+
+  # Overriding size/hjust without explicit vjust inherits vjust = 1 (not 0)
+  styled <- p + patchwork::plot_annotation(
+    theme = ggplot2::theme(plot.title = ggplot2::element_text(size = 11, hjust = 0))
+  )
+  r_styled <- render(styled)
+  resolved <- ggplot2::theme_get() + r_styled$patches$annotation$theme
+  expect_equal(resolved$plot.title$vjust, 1)
+})
+
+test_that("standalone montages orient collected legends under annotation legend.position", {
+  img <- RNifti::asNifti(array(1:24, c(3, 4, 2)))
+  sc <- ggplot2::scale_fill_gradient2("z statistic", limits = c(-5, 5))
+  p <- ggbrain(images = list(stat = img), bg_color = "white", base_size = 10) +
+    slices(c("k=1", "k=2")) +
+    geom_brain("stat", fill_scale = sc, unify_scales = FALSE)
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+
+  guide_dims <- function(gt) {
+    gb <- gt$grobs[[which(gt$layout$name == "guide-box")]]
+    c(
+      w = grid::convertWidth(sum(gb$widths), "mm", TRUE),
+      h = grid::convertHeight(sum(gb$heights), "mm", TRUE)
+    )
+  }
+
+  for (pos in c("bottom", "top", "right")) {
+    r <- render(p + patchwork::plot_annotation(theme = ggplot2::theme(legend.position = pos)))
+    dims <- guide_dims(patchwork::patchworkGrob(r))
+    expect_identical(unname(dims["w"] > dims["h"]), pos %in% c("bottom", "top"))
+  }
+
+  # Post-render plot_annotation(theme = theme(legend.position = "bottom")) also aligns
+  r_post <- render(p) + patchwork::plot_annotation(theme = ggplot2::theme(legend.position = "bottom"))
+  dims_post <- guide_dims(ggbrain:::ggbrain_patchwork_grob(r_post))
+  expect_gt(dims_post["w"], dims_post["h"])
+
+  # Without an outer annotation override, explicit guide_colorbar(direction) is preserved
+  p_horiz <- ggbrain(images = list(stat = img), bg_color = "white", base_size = 10) +
+    slices(c("k=1", "k=2")) +
+    geom_brain("stat",
+      fill_scale = ggplot2::scale_fill_gradient2(
+        "z", limits = c(-5, 5), guide = ggplot2::guide_colorbar(direction = "horizontal")
+      ),
+      unify_scales = FALSE
+    )
+  dims_h <- guide_dims(patchwork::patchworkGrob(render(p_horiz)))
+  expect_gt(dims_h["w"], dims_h["h"])
+
+  # Annotation legend.position = "none" does not mutate slice panels so guides = "keep" still works
+  r_none <- render(p + patchwork::plot_annotation(theme = ggplot2::theme(legend.position = "none")))
+  expect_false(identical(r_none[[1]]$theme$legend.position, "none"))
+})
+
+test_that("cross-panel guide collection skips redundant backdrops and deduplicates matching ggplot legends", {
+  img <- RNifti::asNifti(array(rep(1:3, length.out = 24), c(3, 4, 2)))
+  classes <- c("Both maps" = "#DFA126", "Signed only" = "#007B91", "Magnitude only" = "#995298")
+  labs_df <- data.frame(value = 1:3, label = factor(names(classes), levels = names(classes)))
+  brain_cls <- ggbrain(bg_color = "white", text_color = "#202830", base_size = 10) +
+    images(list(cls = img), labels = labs_df) +
+    slices("k=1") +
+    geom_brain("cls", ggplot2::aes(fill = label),
+               fill_scale = ggplot2::scale_fill_manual(NULL, values = classes))
+  df_bars <- data.frame(
+    network = factor(c("A", "A", "A", "B", "B", "B")),
+    class_id = factor(rep(names(classes), 2), levels = names(classes)),
+    percent = c(40, 10, 5, 20, 15, 3)
+  )
+  bars_min <- ggplot2::ggplot(df_bars, ggplot2::aes(percent, network, fill = class_id)) +
+    ggplot2::geom_col() +
+    ggplot2::scale_fill_manual(NULL, values = classes) +
+    ggplot2::theme_minimal(base_size = 10)
+  bars_grey <- ggplot2::ggplot(df_bars, ggplot2::aes(percent, network, fill = class_id)) +
+    ggplot2::geom_col() +
+    ggplot2::scale_fill_manual(NULL, values = classes)
+  pts <- ggplot2::ggplot(df_bars, ggplot2::aes(percent, network, colour = class_id)) +
+    ggplot2::geom_point() +
+    ggplot2::scale_colour_manual(NULL, values = classes) +
+    ggplot2::theme_minimal(base_size = 10)
+  brain_out <- ggbrain(bg_color = "white", text_color = "#202830", base_size = 10) +
+    images(list(cls = img), labels = labs_df) +
+    slices("k=1") +
+    geom_outline("cls", ggplot2::aes(color = label),
+                 color_scale = ggplot2::scale_color_manual(NULL, values = classes))
+
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+
+  count_drawn_guides <- function(expr) {
+    gt <- ggbrain:::ggbrain_patchwork_grob(render(expr))
+    gb <- gt$grobs[[which(gt$layout$name == "guide-box")]]
+    sum(gb$layout$name == "guides")
+  }
+
+  # Matching discrete fill legend between ggbrain and geom_col collapses to 1 (top, bottom, right)
+  for (pos in c("top", "bottom", "right")) {
+    expect_equal(
+      count_drawn_guides((brain_cls | bars_min) + patchwork::plot_layout(guides = "collect") &
+                           ggplot2::theme(legend.position = pos)),
+      1L
+    )
+  }
+  expect_equal(count_drawn_guides((brain_cls | bars_grey) + patchwork::plot_layout(guides = "collect")), 1L)
+
+  # Distinct key glyphs (solid fill vs hollow outline, solid fill vs points) stay separate
+  expect_equal(
+    count_drawn_guides((brain_cls | brain_out) + patchwork::plot_layout(guides = "collect") &
+                         ggplot2::theme(legend.position = "top")),
+    2L
+  )
+  expect_equal(
+    count_drawn_guides((brain_cls | pts) + patchwork::plot_layout(guides = "collect") &
+                         ggplot2::theme(legend.position = "top")),
+    2L
+  )
+
+  # Three-guide mix [fill, outline, duplicate geom_col fill] collapses cleanly to 2
+  expect_equal(
+    count_drawn_guides((brain_cls | brain_out | bars_min) + patchwork::plot_layout(guides = "collect") &
+                         ggplot2::theme(legend.position = "top")),
+    2L
+  )
+
+  # White-background montage on white canvas does not inject a redundant legend background rect
+  gt_white <- patchwork::patchworkGrob(render((brain_cls | bars_min) + patchwork::plot_layout(guides = "collect")))
+  gb_white <- gt_white$grobs[[which(gt_white$layout$name == "guide-box")]]
+  first_guide <- gb_white$grobs[[which(gb_white$layout$name == "guides")[1L]]]
+  expect_false("background" %in% first_guide$layout$name)
+
+  # Matching continuous colourbars with identical breaks deduplicate across ggbrain and ggplot2
+  sc_cont <- ggplot2::scale_fill_gradient2("z statistic", limits = c(-5, 5), breaks = c(-5, 0, 5))
+  brain_cont <- ggbrain(images = list(stat = img), bg_color = "white", base_size = 10) +
+    slices("k=1") + geom_brain("stat", fill_scale = sc_cont, unify_scales = FALSE)
+  gp_cont <- ggplot2::ggplot(data.frame(x = 1:3, y = 1:3, z = c(-3, 0, 3)), ggplot2::aes(x, y, fill = z)) +
+    ggplot2::geom_col() + sc_cont + ggplot2::theme_minimal(base_size = 10)
+  expect_equal(
+    count_drawn_guides((brain_cont | gp_cont) + patchwork::plot_layout(guides = "collect") &
+                         ggplot2::theme(legend.position = "bottom")),
+    1L
+  )
+
+  # Contrasting dark montage keeps its backdrop and does not merge into a light ggplot legend
+  brain_dark <- ggbrain(images = list(stat = img), bg_color = "navy", base_size = 10) +
+    slices("k=1") + geom_brain("stat", fill_scale = sc_cont, unify_scales = FALSE)
+  expect_equal(
+    count_drawn_guides((brain_dark | gp_cont) + patchwork::plot_layout(guides = "collect") &
+                         ggplot2::theme(legend.position = "bottom")),
+    2L
+  )
 })
 
 test_that("extending a row or column preserves slice styling on the original group", {

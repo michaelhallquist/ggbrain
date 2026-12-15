@@ -615,11 +615,16 @@ place_slice_captions_above_bottom_guides <- function(gt) {
 }
 
 ggbrain_patchwork_grob <- function(x) {
-  # A plot_layout() added after render() can also request outer collection.
-  if (!isTRUE(attr(x, "ggbrain_montage"))) x <- prepare_composition_guides(x)
+  # A plot_layout() or plot_annotation() added after render() can also request
+  # or re-orient collected guides on either a composition or a standalone montage.
+  x <- prepare_composition_guides(x)
   gt <- patchworkGrob(collect_panel_guides(x))
   if (isTRUE(attr(x, "ggbrain_montage"))) {
     gt <- place_slice_captions_above_bottom_guides(gt)
+  } else {
+    outer_bg <- resolve_patchwork_bg(x) %||%
+      ggplot2::calc_element("plot.background", ggplot2::theme_get())$fill
+    gt <- deduplicate_collected_guides(gt, outer_bg = outer_bg)
   }
   gt
 }
