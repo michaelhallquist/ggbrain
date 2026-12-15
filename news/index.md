@@ -2,6 +2,32 @@
 
 ## ggbrain 1.0 (28Nov2026)
 
+- Default montage titles now use `vjust = 1` (matching standard
+  `ggplot2` themes and per-slice titles) so figure titles styled without
+  an explicit `vjust` no longer crowd subtitles or top legends and align
+  flush with adjacent `ggplot2` panel titles.
+
+- Standalone montages now orient collected legends automatically when
+  the figure annotation explicitly sets `legend.position` or
+  `legend.direction` (for example via
+  `plot_annotation(theme = theme(legend.position = "bottom"))`), both
+  before and after
+  [`render()`](https://michaelhallquist.github.io/ggbrain/reference/render.md).
+  Explicit `guide_colorbar(direction = ...)` overrides still apply.
+  Hiding the figure legend leaves slice legends available when switching
+  to `guides = "keep"`.
+
+- Cross-panel `plot_layout(guides = "collect")` now omits redundant
+  slice legend backdrops when a montage’s background already matches the
+  outer canvas and deduplicates matching legends shared between
+  `ggbrain` montages and ordinary `ggplot2` panels (such as a
+  [`geom_brain()`](https://michaelhallquist.github.io/ggbrain/reference/geom_brain.md)
+  fill map beside a `geom_col()` bar chart). Legends with different
+  colour bar break positions, key shapes, stroke widths or contrasting
+  backdrops stay separate. Automatic legend backdrops update when the
+  figure background changes after
+  [`render()`](https://michaelhallquist.github.io/ggbrain/reference/render.md).
+
 - [`annotate_slice()`](https://michaelhallquist.github.io/ggbrain/reference/annotate_slice.md)
   now supports targeting slices by anatomical `plane` (`"sagittal"`,
   `"coronal"`, `"axial"`, `"x"`, `"y"`, `"z"`) or slice `coord` (world
