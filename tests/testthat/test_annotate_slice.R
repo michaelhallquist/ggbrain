@@ -248,3 +248,27 @@ test_that("annotate_slice() validates targeting inputs eagerly and at render tim
     annotate_slice(slice_index = 3, x = "middle", y = "middle", label = "OOB")
   expect_error(render(p))
 })
+
+test_that("coordinate annotations match every input for a deduplicated voxel", {
+  img <- RNifti::asNifti(array(seq_len(125), c(5, 5, 5)))
+  base <- ggbrain(images = list(stat = img)) + geom_brain("stat")
+  for (target in c("z=50%", "z=2.1")) {
+    for (coords in list(c(target, "k=3"), c("k=3", target))) {
+      p <- base + slices(c("i=3", coords)) +
+        annotate_slice(coord = target, x = "middle", y = "middle", label = "here")
+      r <- render(p)
+      expect_length(r, 2L)
+      expect_identical(slice_annotation_labels(r[[1L]]), character())
+      expect_identical(slice_annotation_labels(r[[2L]]), "here")
+    }
+  }
+})
+
+test_that("an empty vectorized annotation is a no-op alongside other annotations", {
+  img <- RNifti::asNifti(array(1:8, c(2, 2, 2)))
+  p <- ggbrain(images = list(stat = img)) + slices("k=1") + geom_brain("stat") +
+    annotate_slice(1, x = numeric(), y = numeric(), label = character())
+  expect_identical(slice_annotation_labels(render(p)[[1L]]), character())
+  p <- p + annotate_slice(1, x = 1, y = 1, label = "kept")
+  expect_identical(slice_annotation_labels(render(p)[[1L]]), "kept")
+})

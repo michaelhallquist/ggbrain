@@ -55,7 +55,9 @@ NULL
 compose_figures <- function(e1, e2, direction) {
   children <- function(x) {
     if (inherits(x, "ggbrain_composition")) {
-      if (identical(x$direction, direction) && !length(x$components)) return(x$plots)
+      if (identical(x$direction, direction) && !length(x$components) && !length(x$shared)) {
+        return(x$plots)
+      }
     } else if (inherits(x, "ggb")) {
       if (identical(x$action, "render")) {
         stop("Cannot compose a render() component. Use + render() after composing figures.", call. = FALSE)
@@ -263,9 +265,13 @@ inherit_figure_themes <- function(components, themes, include_slices = FALSE) {
       }
     }
   }
-  if (identical(current$legend.position, "none") ||
-      (include_slices && identical(slice_current$legend.position, "none"))) {
-    themes <- c(themes, list(ggplot2::theme(legend.position = "none")))
+  # Restore suppression only in the scope where it was set. A figure may
+  # hide collected guides while keeping its individual panel guides visible.
+  if (identical(current$legend.position, "none")) {
+    themes <- c(themes, list(scoped_theme(ggplot2::theme(legend.position = "none"), "figure")))
+  }
+  if (include_slices && identical(slice_current$legend.position, "none")) {
+    themes <- c(themes, list(scoped_theme(ggplot2::theme(legend.position = "none"), "slice")))
   }
   c(components, themes)
 }
@@ -296,7 +302,9 @@ theme_compiled_figure <- function(x, themes, in_montage = FALSE) {
     panel_themes <- extract_scoped_themes(themes, target_classes)
     if (!length(panel_themes)) return(x)
     hidden <- identical(x$theme$legend.position, "none")
+    custom <- if (in_montage) attr(x, "ggbrain_theme_custom")
     x <- x + panel_themes
+    if (!is.null(custom)) x <- x + custom
     if (hidden) x <- x + ggplot2::theme(legend.position = "none")
     return(x)
   }
@@ -528,7 +536,7 @@ composition_child <- function(x, themes) {
 }
 
 build_composition <- function(x, themes = list(), guides = NULL) {
-  child_themes <- inherit_figure_themes(x$shared, themes)
+  child_themes <- inherit_figure_themes(x$shared, themes, include_slices = TRUE)
   plots <- lapply(x$plots, composition_child, themes = child_themes)
   pp <- patchwork::wrap_plots(plots)
   pp <- apply_figure_components(pp, inherit_figure_themes(x$components, themes), guides)

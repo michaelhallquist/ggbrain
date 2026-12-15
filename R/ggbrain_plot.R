@@ -29,10 +29,12 @@ ggbrain_plot <- R6::R6Class(
     # compile all annotations into a slice-wise list that can be added to each panel
     compiled_annotations = function(slice_df) {
       if (is.null(private$pvt_annotations)) return(NULL) # nothing to add
+      empty <- tibble::tibble(slice_index = integer(), annotate_settings = list())
       all_ann <- dplyr::bind_rows(lapply(private$pvt_annotations, function(adf) {
         stopifnot(inherits(adf, "data.frame")) # sanity check
 
         if ("slice_target" %in% names(adf)) {
+          if (!nrow(adf)) return(empty)
           target <- adf$slice_target[[1L]]
           adf$slice_target <- NULL
           matched <- slice_df$slice_index
@@ -51,9 +53,7 @@ ggbrain_plot <- R6::R6Class(
             coord_idx <- match_slice_coord_targets(slice_df, target$coord)
             matched <- intersect(matched, coord_idx)
           }
-          if (length(matched) == 0L) {
-            return(tibble::tibble(slice_index = integer(0), annotate_settings = list()))
-          }
+          if (!length(matched)) return(empty)
           adf <- dplyr::bind_rows(lapply(matched, function(ss) {
             df_ss <- adf
             df_ss$slice_index <- ss

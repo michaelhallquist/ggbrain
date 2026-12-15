@@ -693,8 +693,10 @@ parse_slice_coord_targets <- function(coord) {
 
 match_slice_coord_targets <- function(slice_df, coord_targets) {
   if (is.null(coord_targets) || nrow(slice_df) == 0L) return(integer(0))
-  input_specs <- lapply(as.character(slice_df$coord_input), parse_slice_coord_spec, error = FALSE)
-  label_specs <- lapply(as.character(slice_df$coord_label), parse_slice_coord_spec, error = FALSE)
+  specs <- lapply(seq_len(nrow(slice_df)), function(i) {
+    inputs <- slice_df$slice_grid[[i]]$coord_inputs %||% slice_df$coord_input[i]
+    lapply(unique(c(inputs, slice_df$coord_label[i])), parse_slice_coord_spec, error = FALSE)
+  })
   world_vals <- vapply(seq_len(nrow(slice_df)), function(i) {
     sg <- slice_df$slice_grid[[i]]
     if (is.list(sg) && !is.null(sg$slice_coord_world) && length(sg$slice_coord_world) == 1L) {
@@ -711,23 +713,16 @@ match_slice_coord_targets <- function(slice_df, coord_targets) {
 
     if (identical(target$kind, "voxel")) {
       hit <- same_plane & !is.na(slice_df$slice_number) & (slice_df$slice_number == target$value)
-    } else if (identical(target$kind, "pct")) {
-      hit <- same_plane & vapply(input_specs, function(sp) {
-        !is.null(sp) && identical(sp$kind, "pct") && identical(sp$plane, target$plane) &&
-          abs(sp$value - target$value) <= 1e-6
-      }, logical(1L))
     } else {
-      # World coordinate: match normalized coord_input, displayed coord_label, or exact slice world coordinate.
-      hit_input <- vapply(input_specs, function(sp) {
-        !is.null(sp) && identical(sp$kind, "world") && identical(sp$plane, target$plane) &&
+      matches <- function(sp) {
+        !is.null(sp) && identical(sp$kind, target$kind) && identical(sp$plane, target$plane) &&
           abs(sp$value - target$value) <= 1e-6
-      }, logical(1L))
-      hit_label <- vapply(label_specs, function(sp) {
-        !is.null(sp) && identical(sp$kind, "world") && identical(sp$plane, target$plane) &&
-          abs(sp$value - target$value) <= 1e-6
-      }, logical(1L))
-      hit_world <- !is.na(world_vals) & abs(world_vals - target$value) <= 1e-4
-      hit <- same_plane & (hit_input | hit_label | hit_world)
+      }
+      hit <- vapply(specs, function(row) any(vapply(row, matches, logical(1L))), logical(1L))
+      if (identical(target$kind, "world")) {
+        hit <- hit | (!is.na(world_vals) & abs(world_vals - target$value) <= 1e-4)
+      }
+      hit <- same_plane & hit
     }
     matched <- matched | hit
   }
@@ -854,12 +849,15 @@ combine_scoped_theme <- function(dots, fn_name) {
   res
 }
 
-scoped_theme_component <- function(th, scope = c("figure", "slice")) {
+scoped_theme <- function(th, scope = c("figure", "slice")) {
   scope <- match.arg(scope)
   cls <- if (scope == "figure") "ggbrain_figure_theme" else "ggbrain_slice_theme"
-  comp <- structure(list(theme = th), class = c(cls, "ggbrain_scoped_theme"))
+  structure(list(theme = th), class = c(cls, "ggbrain_scoped_theme"))
+}
+
+scoped_theme_component <- function(th, scope) {
   obj <- ggb$new()
-  obj$ggb_plot$components <- list(comp)
+  obj$ggb_plot$components <- list(scoped_theme(th, scope))
   obj
 }
 

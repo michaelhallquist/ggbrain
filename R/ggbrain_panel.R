@@ -133,6 +133,11 @@ ggbrain_panel <- R6::R6Class(
         gg <- gg + label
       }
 
+      # A rendered montage can later inherit shared themes in a composition.
+      # Retain the local override so it can still take precedence there.
+      if (!is.null(private$pvt_theme_custom)) {
+        attr(gg, "ggbrain_theme_custom") <- private$pvt_theme_custom
+      }
       self$gg <- gg
     },
 
