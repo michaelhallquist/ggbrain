@@ -42,9 +42,12 @@ outline_scale_aesthetic <- function(scale, aesthetic) {
 }
 
 # Draw discrete outline legend keys as hollow stroked squares instead of solid tiles.
-outline_key_glyph <- function(alpha = 1) {
-  default_alpha <- if (is.null(alpha) || is.na(alpha)) 1 else alpha
+outline_key_glyph <- function(alpha = NULL) {
+  # An NA alpha leaves any opacity encoded in the scale's RGBA colour intact.
+  default_alpha <- alpha %||% NA_real_
   function(data, params, size) {
+    # A later alpha scale can rename the blur aesthetic past show.legend's "alpha" exclusion.
+    if (!is.null(data$ggbrain_opacity_fill)) return(ggplot2::draw_key_blank(data, params, size))
     col <- data$fill %||% data$colour %||% "black"
     alp <- data$alpha
     if (is.null(alp) || is.na(alp)) alp <- default_alpha

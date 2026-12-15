@@ -223,3 +223,25 @@ test_that("annotate_orientation() anchors to outer pixel boundaries and defaults
   expect_equal(txt_hi$x[txt_hi$label == "L"], x_edge_hi[1L] - 0.03 * diff(x_edge_hi), tolerance = 1e-6)
   expect_equal(txt_hi$x[txt_hi$label == "R"], x_edge_hi[2L] + 0.03 * diff(x_edge_hi), tolerance = 1e-6)
 })
+
+test_that("selective orientation labels keep matching slices aligned", {
+  img <- RNifti::asNifti(array(1, c(20, 20, 20)))
+  base <- ggbrain() + images(list(underlay = img)) +
+    slices(c("k=1", "k=2", "k=3", "i=1")) + geom_brain("underlay")
+  ranges <- function(panel) {
+    params <- ggplot2::ggplot_build(panel)$layout$panel_params[[1L]]
+    c(params$x.range, params$y.range)
+  }
+  plain <- render(base)
+  for (labels in list(
+    annotate_orientation(slice_index = 1),
+    annotate_orientation(show = "L", slice_index = 1, offset = "7%") +
+      annotate_orientation(show = "vertical", slice_index = 2, offset = 2)
+  )) {
+    pw <- render(base + labels)
+    expect_equal(ranges(pw[[1]]), ranges(pw[[3]]))
+    expect_equal(ranges(pw[[2]]), ranges(pw[[3]]))
+    expect_equal(nrow(orientation_text_data(pw[[3]])), 0L)
+    expect_equal(ranges(pw[[4]]), ranges(plain[[4]]))
+  }
+})

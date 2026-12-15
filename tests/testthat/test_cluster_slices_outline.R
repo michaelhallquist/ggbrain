@@ -233,6 +233,11 @@ test_that("discrete geom_outline() legends draw hollow stroked boxes instead of 
     unlist(lapply(gt$grobs[idx], collect_rect_grobs), recursive = FALSE)
   }
 
+  outline_keys <- function(p) {
+    rects <- extract_guide_grobs(patchwork::patchworkGrob(render(p)))
+    Filter(function(r) !is.null(r$gp$col) && !all(is.na(r$gp$col)) && all(is.na(r$gp$fill)), rects)
+  }
+
   arr <- array(0, dim = c(10, 10, 3))
   arr[2:4, 2:4, 2:3] <- 4
   arr[7:9, 7:9, 2:3] <- -4
@@ -252,10 +257,7 @@ test_that("discrete geom_outline() legends draw hollow stroked boxes instead of 
       size = 1, show_legend = TRUE
     )
 
-  pw <- render(base)
-  gt <- patchwork::patchworkGrob(pw)
-  key_rects <- Filter(function(r) !is.null(r$gp$col) && !all(is.na(r$gp$col)), extract_guide_grobs(gt))
-  hollow_keys <- Filter(function(r) all(is.na(r$gp$fill)), key_rects)
+  hollow_keys <- outline_keys(base)
 
   normalize_rgba <- function(cols) {
     rgba <- grDevices::col2rgb(cols, alpha = TRUE)
@@ -267,6 +269,38 @@ test_that("discrete geom_outline() legends draw hollow stroked boxes instead of 
   key_cols <- vapply(hollow_keys, function(r) r$gp$col[[1L]], character(1L))
   expect_setequal(normalize_rgba(key_cols), normalize_rgba(ggplot2::alpha(unname(contour_cols), 1)))
   expect_true(all(vapply(hollow_keys, function(r) r$gp$lwd > 0, logical(1L))))
+
+  # With no layer opacity, the tile and its key both retain the scale's alpha.
+  rgba <- c(Pos = "#141A2144", Neg = "#7E22CE88")
+  single <- ggbrain(bg_color = "white") + images(list(stat = stat)) + slices("k = 2")
+  for (blur in list(NULL, 0.8)) {
+    embedded <- single + geom_outline(
+      "stat", ggplot2::aes(color = ifelse(value > 0, "Pos", "Neg")),
+      color_scale = ggplot2::scale_color_manual(values = rgba), alpha = NULL, blur_edge = blur
+    )
+    # Blurring supplies its own opacity mask with a fully opaque boundary.
+    expected <- if (is.null(blur)) rgba else ggplot2::alpha(rgba, 1)
+    strokes <- vapply(outline_keys(embedded), function(r) r$gp$col[[1L]], character(1L))
+    expect_setequal(normalize_rgba(strokes), normalize_rgba(unname(expected)))
+  }
+
+  # The internal blur alpha must never add a glyph to another layer's opacity key.
+  filled <- single + geom_brain("stat", alpha_cutoff = 4)
+  guide_rects <- function(p) {
+    lapply(extract_guide_grobs(patchwork::patchworkGrob(render(p))), function(r) r$gp)
+  }
+  reference <- guide_rects(filled)
+  expect_true(length(reference) > 0L)
+  for (outline in list(
+    geom_outline("stat", color = "cyan", blur_edge = 0.8),
+    geom_outline("stat", ggplot2::aes(color = factor(value)), blur_edge = 0.8, show_legend = FALSE)
+  )) {
+    expect_equal(guide_rects(filled + outline), reference)
+  }
+  # A second opacity scale renames the first alpha aesthetic via ggnewscale.
+  second <- geom_brain("stat", name = "second", alpha_cutoff = 3)
+  blurred <- geom_outline("stat", color = "cyan", blur_edge = 0.8)
+  expect_equal(guide_rects(filled + blurred + second), guide_rects(filled + second))
 
   # Respects layer alpha consistently both with and without blur_edge
   for (blur in list(NULL, 0.8)) {
@@ -280,11 +314,7 @@ test_that("discrete geom_outline() legends draw hollow stroked boxes instead of 
         color_scale = ggplot2::scale_color_manual("Contours", values = contour_cols),
         alpha = 0.5, blur_edge = blur, show_legend = TRUE
       )
-    gt_a <- patchwork::patchworkGrob(render(p_alpha))
-    hollow_a <- Filter(
-      function(r) !is.null(r$gp$col) && !all(is.na(r$gp$col)) && all(is.na(r$gp$fill)),
-      extract_guide_grobs(gt_a)
-    )
+    hollow_a <- outline_keys(p_alpha)
     expect_length(hollow_a, 2L)
     cols_a <- vapply(hollow_a, function(r) r$gp$col[[1L]], character(1L))
     expect_setequal(normalize_rgba(cols_a), normalize_rgba(ggplot2::alpha(unname(contour_cols), 0.5)))

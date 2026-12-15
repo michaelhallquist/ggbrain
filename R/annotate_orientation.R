@@ -18,7 +18,8 @@
 #'   (case-insensitive). Default \code{NULL} applies to all planes.
 #' @param slice_index Optional integer vector of panel indices (1-based, in slice wrapping order) to
 #'   restrict orientation labels to specific slices (e.g., \code{slice_index = 1} to label only the
-#'   first slice of a montage). Default \code{NULL} applies to all slices.
+#'   first slice of a montage). Other slices in the same plane reserve matching space
+#'   so the labels do not change the relative size of the images. Default \code{NULL} applies to all slices.
 #'
 #' @details
 #' Uses RNifti::orientation on the first image in the ggbrain object (cached in the slices object) to infer axis labels and places
