@@ -220,6 +220,20 @@ plan_panel_guide_orders <- function(layers, region_labels = NULL) {
   )
 }
 
+# Set3 has only 12 colors. Larger label sets need a color for every
+# level, including those present on other planes of a shared montage.
+default_categorical_scale <- function() {
+  scale <- ggplot2::scale_fill_brewer(palette = "Set3")
+  set3 <- scale$palette
+  scale$palette <- function(n) {
+    if (n <= 12L) return(set3(n))
+    # A golden-angle hue step keeps neighboring ranks visually separated.
+    i <- seq_len(n) - 1L
+    grDevices::hcl(h = (i * 137.508) %% 360, c = 78, l = 60 + 15 * (i %% 2L))
+  }
+  scale
+}
+
 default_statistic_scale <- function(values) {
   values <- values[is.finite(values)]
   has_neg <- any(values < 0)
@@ -804,7 +818,7 @@ ggbrain_layer <- R6::R6Class(
         self$fill_scale <- scale_fill_gradient(low = "grey8", high = "grey92")
       } else {
         if (isTRUE(private$pvt_categorical_fill)) {
-          self$fill_scale <- ggplot2::scale_fill_brewer(palette = "Set3")
+          self$fill_scale <- default_categorical_scale()
         } else {
           vals <- if (inherits(self, "ggbrain_layer_outline") && isTRUE(private$pvt_map_fill)) {
             outline_mapped_values(self, private$pvt_data, strict = FALSE)

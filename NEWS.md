@@ -1,3 +1,12 @@
+# ggbrain (development version)
+
+* `subcluster_voxels()` partitions selected 3D components by a peak-seeded
+  watershed. Subcluster IDs link plots, slices, crosshairs and atlas tables
+  to their original parents. A single `define()` can now contain several
+  unquoted assignments.
+* Default discrete scales use an HCL palette above 12 levels so larger
+  cluster and atlas maps retain every category.
+
 # ggbrain 1.0 (28Nov2026)
 
 * `annotate_coordinates()` now accepts `slice_index`, `plane`, and `coord`

@@ -168,6 +168,23 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// watershed_3d_cpp
+Rcpp::IntegerVector watershed_3d_cpp(const Rcpp::IntegerVector& labels, const Rcpp::NumericVector& values, const Rcpp::NumericMatrix& xyz, int nn, double min_prominence, double min_dist, int min_size);
+RcppExport SEXP _ggbrain_watershed_3d_cpp(SEXP labelsSEXP, SEXP valuesSEXP, SEXP xyzSEXP, SEXP nnSEXP, SEXP min_prominenceSEXP, SEXP min_distSEXP, SEXP min_sizeSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type labels(labelsSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type values(valuesSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type xyz(xyzSEXP);
+    Rcpp::traits::input_parameter< int >::type nn(nnSEXP);
+    Rcpp::traits::input_parameter< double >::type min_prominence(min_prominenceSEXP);
+    Rcpp::traits::input_parameter< double >::type min_dist(min_distSEXP);
+    Rcpp::traits::input_parameter< int >::type min_size(min_sizeSEXP);
+    rcpp_result_gen = Rcpp::wrap(watershed_3d_cpp(labels, values, xyz, nn, min_prominence, min_dist, min_size));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_ggbrain_count_neighbors", (DL_FUNC) &_ggbrain_count_neighbors, 2},
@@ -182,6 +199,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_ggbrain_nn_impute", (DL_FUNC) &_ggbrain_nn_impute, 5},
     {"_ggbrain_slice_centroids_cpp", (DL_FUNC) &_ggbrain_slice_centroids_cpp, 2},
     {"_ggbrain_sort_mat", (DL_FUNC) &_ggbrain_sort_mat, 2},
+    {"_ggbrain_watershed_3d_cpp", (DL_FUNC) &_ggbrain_watershed_3d_cpp, 7},
     {NULL, NULL, 0}
 };
 

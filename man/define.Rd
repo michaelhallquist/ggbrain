@@ -4,13 +4,15 @@
 \alias{define}
 \title{Name a derived volume or a cluster analysis}
 \usage{
-define(contrasts = NULL)
+define(contrasts = NULL, ...)
 }
 \arguments{
 \item{contrasts}{One or more named contrast definitions. The preferred form is
-a single unquoted expression, \code{<name> := <expression>}. Character strings
+an unquoted expression, \code{<name> := <expression>}. Character strings
 using that syntax and named character vectors are retained for compatibility
 and for defining several results in one call.}
+
+\item{...}{Additional unquoted \code{name := expression} definitions.}
 }
 \value{
 A ggbrain component registering the named definitions.
@@ -41,7 +43,8 @@ variables from the caller. In character definitions, supply literal options.
 Use the name with \code{\link[=cluster_slices]{cluster_slices()}} or \code{\link[=cluster_table]{cluster_table()}}, or refer to joined
 columns in another definition such as \code{define(large := active[regions.voxels >= 100])}.
 The latter defines a filtered volume. Cluster reports refer to the original
-membership and IDs established by \code{cluster_voxels()}.
+membership and IDs established by \code{cluster_voxels()}. Use \code{\link[=subcluster_voxels]{subcluster_voxels()}}
+to partition those components into peak-based regions.
 
 Named and inline contrasts are evaluated on complete aligned volumes before
 slicing and display resampling. For example, \code{img1[img1 > mean(img1)]} uses
@@ -68,8 +71,9 @@ voxels remain missing unless a final \code{TRUE ~ "Other"} clause is supplied.
 The legacy semicolon form is still accepted in character definitions and
 follows the same first-match precedence.
 
-A single unquoted contrast can be supplied per \code{define()} call. To define
-several contrasts at once, use a named character vector:
+To define several results at once, use
+\code{define(regions := cluster_voxels(z), parts := subcluster_voxels(regions))}
+or a named character vector such as
 \code{define(c(diff = "img1 - img2", sum = "img1 + img2"))}. The older character
 form, \code{define("diff := img1 - img2")}, also remains supported.
 

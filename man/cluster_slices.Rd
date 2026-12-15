@@ -12,7 +12,7 @@ cluster_slices(
 )
 }
 \arguments{
-\item{stat}{Name assigned by \code{\link[=define]{define()}} to a \code{\link[=cluster_voxels]{cluster_voxels()}} result.}
+\item{stat}{Name assigned by \code{\link[=define]{define()}} to a \code{\link[=cluster_voxels]{cluster_voxels()}} or \code{\link[=subcluster_voxels]{subcluster_voxels()}} result.}
 
 \item{n}{Maximum number of clusters to use for slice selection (positive integer or \code{Inf}).}
 
