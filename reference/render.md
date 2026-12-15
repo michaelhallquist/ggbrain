@@ -27,8 +27,9 @@ render(x, guides = NULL, ...)
   Set `guides` to `"collect"`, `"keep"` or `"auto"` to override
   [`patchwork::plot_layout()`](https://patchwork.data-imaginist.com/reference/plot_layout.html)
   for this rendering only. By default each montage collects its
-  duplicate legends. On a composition this option controls the outer
-  layout and leaves each montage's internal legends intact.
+  duplicate legends. On a composition, `guides = "collect"` lifts and
+  deduplicates matching legends across composed montages unless a child
+  sets `plot_layout(guides = "keep")`.
 
 - guides:
 

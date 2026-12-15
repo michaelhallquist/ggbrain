@@ -50,14 +50,25 @@ Add
 [`patchwork::plot_annotation()`](https://patchwork.data-imaginist.com/reference/plot_annotation.html),
 [`patchwork::plot_layout()`](https://patchwork.data-imaginist.com/reference/plot_layout.html)
 or a theme with `+` to style the combined figure. Use `&` with a theme
-to also style its children. Slice-specific `theme_custom` settings still
-win. Add brain layers to the individual specifications before combining
-them.
+to also style its children; explicit `theme(legend.position = "none")`
+settings on a child are preserved when `&` repositions legends, while
+`& theme(legend.position = "none")` still hides legends across all
+children. Slice-specific `theme_custom` settings still win. Add brain
+layers to the individual specifications before combining them.
 
 Repeat an operator to extend a row or column. A group with its own
-figure annotations or theme stays together when nested. Outer tags label
-whole montages. Guide collection at the outer level cannot extract
-legends from a montage.
+figure annotations or theme stays together when nested, and montage
+titles, subtitles, and captions align to the outer cell edges across
+rows and columns regardless of slice aspect ratio. Outer tags label
+whole montages. Use `plot_layout(guides = "collect")` (or
+`render(x, guides = "collect")`) to collect and deduplicate matching
+legends across composed montages. The outer legend position and
+direction orient collected colour bars, even if children used different
+positions. For example, use `+ theme(legend.position = "bottom")` to put
+the collected legends below the figure. A montage with a blank legend
+background carries its slice background behind the collected legend.
+Children that explicitly set `plot_layout(guides = "keep")` keep their
+internal legends.
 
 When a standalone patchwork of ordinary ggplots is the left operand and
 the outer operator changes direction (for example `(g1 | g2) / brain` or
