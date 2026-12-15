@@ -1,12 +1,3 @@
-# Use the original quosure so sign selection, scale training and drawing agree
-# even for expressions such as abs(beta) or a function in the caller's scope.
-mapped_fill_values <- function(layer, data) {
-  mapping <- layer$mapping
-  expr <- mapping$fill %||% mapping$colour
-  if (is.null(expr)) return(data$value)
-  rlang::eval_tidy(expr, data)
-}
-
 continuous_fill_limits <- function(scale, values) {
   if (!is.null(scale)) values <- scale$transform(values)
   values <- values[is.finite(values)]
@@ -213,17 +204,19 @@ plan_panel_guide_orders <- function(layers, region_labels = NULL) {
     }
   }
 
-  max_explicit <- max(c(0L, explicit_orders[explicit_orders < 99L]))
-  if (next_slot == 0L || max_explicit + next_slot > 98L) {
-    return(empty_plan)
-  }
+  explicit_orders <- sort(unique(explicit_orders))
+  free <- setdiff(seq_len(98L), explicit_orders)
+  if (next_slot == 0L || next_slot > length(free)) return(empty_plan)
 
-  base <- 98L - next_slot
-  shift <- function(slot) if (is.null(slot)) NULL else base + slot
+  defaults <- utils::tail(free, next_slot)
+  shift <- function(slot) if (is.null(slot)) NULL else defaults[slot]
   list(
     layers = lapply(layer_slots, function(slots) lapply(slots, shift)),
     labels = lapply(label_slots, shift),
-    default_label = shift(default_label_slot)
+    default_label = shift(default_label_slot),
+    # A user order near 98 can leave too few higher numbers for the defaults.
+    # Preserve the scale objects and rank only the trained guides before merging.
+    ranks = if (any(explicit_orders > defaults[1L])) c(explicit_orders, defaults)
   )
 }
 
@@ -659,9 +652,9 @@ ggbrain_layer <- R6::R6Class(
     },
 
     # ifelse() can return logical NA on an entire slice of a numeric mapping.
-    resolve_missing = function(values) {
+    resolve_missing = function(values, scale = private$pvt_fill_scale) {
       if (is_untyped_na(values) && (is.numeric(private$pvt_limits) ||
-          inherits(private$pvt_fill_scale, "ScaleContinuous"))) return(as.numeric(values))
+          inherits(scale, c("ScaleContinuous", "ScaleBinned")))) return(as.numeric(values))
       values
     },
 

@@ -729,7 +729,7 @@ patchGrob.ggbrain_wrapped_patch <- function(x, guides = "auto") {
           outer_bg = outer_bg
         )
       }
-      gt_panel <- patchwork::patchworkGrob(collect_panel_guides(panel))
+      gt_panel <- collected_patchwork_grob(panel)
       if (!isTRUE(attr(panel, "ggbrain_montage"))) {
         gt_panel <- deduplicate_collected_guides(
           gt_panel,

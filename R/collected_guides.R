@@ -43,9 +43,44 @@ collecting_guides <- function(parent, duplicate) {
     },
     draw = function(self, ...) {
       grobs <- ggplot2::ggproto_parent(parent, self)$draw(...)
-      lapply(grobs, retain_colourbar_positions)
+      grobs <- lapply(grobs, retain_colourbar_positions)
+      if (length(grobs) == length(self$params)) {
+        for (i in seq_along(grobs)) {
+          attr(grobs[[i]], "ggbrain_order") <- self$params[[i]]$order
+        }
+      }
+      grobs
     }
   )
+}
+
+# Patchwork collects in panel order. A layer (or one sign of a scale) may
+# first appear on a later slice. Sort the surviving guides within the montage,
+# moving their row heights or column widths with them and leaving gaps intact.
+collected_patchwork_grob <- function(x) {
+  gt <- patchwork::patchworkGrob(collect_panel_guides(x))
+  if (!isTRUE(attr(x, "ggbrain_montage"))) return(gt)
+  idx <- which(gt$layout$name == "guide-box")
+  if (length(idx) != 1L) return(gt)
+  box <- gt$grobs[[idx]]
+  ids <- which(box$layout$name == "guides")
+  if (length(ids) < 2L) return(gt)
+
+  orders <- vapply(box$grobs[ids], function(g) attr(g, "ggbrain_order") %||% 0L, numeric(1))
+  orders[orders == 0] <- 99L
+  if (!is.unsorted(orders)) return(gt)
+  perm <- order(orders)
+  cells <- box$layout[ids, , drop = FALSE]
+  if (length(unique(cells$l)) == 1L && all(cells$t == cells$b)) {
+    box$heights[cells$t] <- box$heights[cells$t[perm]]
+  } else if (length(unique(cells$t)) == 1L && all(cells$l == cells$r)) {
+    box$widths[cells$l] <- box$widths[cells$l[perm]]
+  } else {
+    return(gt)
+  }
+  box$grobs[ids] <- box$grobs[ids[perm]]
+  gt$grobs[[idx]] <- box
+  gt
 }
 
 standard_colourbar <- function(guide) {
@@ -60,4 +95,21 @@ standard_colourbar <- function(guide) {
   identical(class(guide)[1L], "GuideColourbar") &&
     identical(guide$super(), ggplot2::GuideColourbar) &&
     all(fields %in% c("super", "params", "available_aes"))
+}
+
+# ggplot2 merges and sorts guides by order and hash. When explicit orders
+# occupy the last slots, use the same compact ranks on every slice, including
+# slices that omit a guide. Only the trained parameters belong to this build.
+ranked_guides <- function(parent, ranks) {
+  force(ranks)
+  ggplot2::ggproto(NULL, parent,
+    merge = function(self, ...) {
+      self$params <- lapply(self$params, function(p) {
+        rank <- match(p$order, ranks)
+        if (!is.na(rank)) p$order <- rank
+        p
+      })
+      ggplot2::ggproto_parent(parent, self)$merge(...)
+    }
+  )
 }

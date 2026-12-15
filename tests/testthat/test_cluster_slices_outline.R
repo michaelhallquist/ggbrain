@@ -427,3 +427,51 @@ test_that("geom_outline aligns fixed color, AsIs I(), and identity/manual scales
   expect_identical(unique(ggplot2::ggplot_build(fig_ident_none[[1L]])$data[[1L]]$fill), "#1C302A")
   expect_false(any(grepl("guide-box", ggbrain:::ggbrain_patchwork_grob(fig_ident_none)$layout$name)))
 })
+
+test_that("literal factor colors use their labels and outline mappings validate pixel counts", {
+  d <- expand.grid(dim1 = 1:3, dim2 = 1:3)
+  d$value <- d$dim1
+  d$hex <- factor(c("#ABCDEF", "red", "blue")[d$value])
+  make_layer <- function(mapping) ggbrain_layer_outline$new(definition = "atlas", data = d, mapping = mapping)
+  layer <- make_layer(ggplot2::aes(group = value, color = I(hex)))
+  filled <- ggplot2::ggplot_build(ggplot2::ggplot() + layer)$data[[1L]]$fill
+  expect_setequal(unique(filled), levels(d$hex))
+  expect_true(layer$identity_fill)
+  expect_error(make_layer(ggplot2::aes(group = value, color = I(rep("red", 10)))), "one value per pixel")
+  expect_error(make_layer(ggplot2::aes(group = value, color = rep("red", 3))), "one value per pixel")
+  expect_error(make_layer(ggplot2::aes(group = value, color = character())), "one value per pixel")
+})
+
+test_that("binned outline scales accept logical missing values on an entire slice", {
+  img <- RNifti::asNifti(array(1:8, c(2, 2, 2)))
+  p <- ggbrain(images = list(stat = img)) + slices(c("k=1", "k=2")) +
+    geom_outline("stat", ggplot2::aes(group = value, color = ifelse(value > 4, value, NA)),
+                 color_scale = ggplot2::scale_color_steps("Signal"))
+  r <- render(p)
+  expect_equal(ggplot2::ggplot_build(r[[2]])$plot$scales$get_scales("fill")$get_limits(), c(5, 8))
+  expect_no_error(ggbrain_patchwork_grob(r))
+})
+
+test_that("outline remapping refreshes automatic scales and rejects invalid changes atomically", {
+  d <- expand.grid(dim1 = 1:3, dim2 = 1:3)
+  d$value <- 1
+  layer <- ggbrain_layer_outline$new(definition = "atlas", data = d,
+                                     mapping = ggplot2::aes(color = I("#ABCDEF")))
+  fills <- function() unique(ggplot2::ggplot_build(ggplot2::ggplot() + layer)$data[[1L]]$fill)
+  layer$mapping <- ggplot2::aes(color = "Region")
+  expect_false(layer$identity_fill)
+  expect_false(inherits(layer$color_scale, "ScaleDiscreteIdentity"))
+  expect_no_error(ggplot2::ggplotGrob(ggplot2::ggplot() + layer))
+  layer$mapping <- ggplot2::aes(color = I("blue"))
+  expect_s3_class(layer$color_scale, "ScaleDiscreteIdentity")
+  expect_identical(fills(), "blue")
+
+  layer$mapping <- ggplot2::aes(color = "Region")
+  layer$color_scale <- ggplot2::scale_color_manual(values = "red")
+  before <- layer$mapping
+  expect_error(layer$mapping <- ggplot2::aes(color = I("blue")), "literal colors")
+  expect_error(layer$mapping <- ggplot2::aes(group = value, color = value), "both be continuous")
+  expect_error(layer$color_scale <- ggplot2::scale_color_gradient(), "both be continuous")
+  expect_identical(layer$mapping, before)
+  expect_identical(fills(), "red")
+})

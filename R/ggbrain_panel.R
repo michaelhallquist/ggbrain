@@ -157,6 +157,8 @@ ggbrain_panel <- R6::R6Class(
         }
       }
 
+      if (length(plan$ranks)) gg$guides <- ranked_guides(gg$guides, plan$ranks)
+
       # A rendered montage can later inherit shared themes in a composition.
       # Retain the local override so it can still take precedence there.
       if (!is.null(private$pvt_theme_custom)) {

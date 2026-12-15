@@ -618,7 +618,7 @@ ggbrain_patchwork_grob <- function(x) {
   # A plot_layout() or plot_annotation() added after render() can also request
   # or re-orient collected guides on either a composition or a standalone montage.
   x <- prepare_composition_guides(x)
-  gt <- patchworkGrob(collect_panel_guides(x))
+  gt <- collected_patchwork_grob(x)
   if (isTRUE(attr(x, "ggbrain_montage"))) {
     gt <- place_slice_captions_above_bottom_guides(gt)
   } else {

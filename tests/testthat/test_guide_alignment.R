@@ -256,3 +256,46 @@ test_that("alpha opacity keys stay paired with their layer and slice orders rema
   }
   expect_identical(second_order(r[[1]]), second_order(r[[2]]))
 })
+
+test_that("high explicit guide orders preserve the relative order of all default guides", {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  img <- RNifti::asNifti(array(rep(c(-3, 2, 4), 6), c(3, 3, 2)))
+  last <- ggplot2::scale_color_manual("Explicit", values = "red", guide = ggplot2::guide_legend(order = 98))
+  p <- ggbrain(images = list(stat = img)) + slices(c("k=1", "k=2")) +
+    geom_brain("stat", fill_scale = scale_fill_bisided("A")) +
+    geom_outline("stat", ggplot2::aes(color = "Boundary"), name = "border",
+                 color_scale = ggplot2::scale_color_manual("Second", values = "blue")) +
+    geom_outline("stat", ggplot2::aes(color = "ROI"), name = "roi", color_scale = last)
+  r <- render(p)
+  expect_identical(guide_titles(r), c("Explicit", "A", "", "Second"))
+  expect_equal(last$guide$params$order, 98)
+  expect_equal(r[[1]]$scales$get_scales("fill")$guide$params$order, 98)
+})
+
+test_that("collected outline guides follow layer and sign order regardless of the first visible slice", {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  mask <- array(0, c(5, 5, 2))
+  mask[2:4, 2:4, 2] <- 1
+  stat <- mask
+  stat[2:4, 2:4, 1] <- -1
+  base <- ggbrain(images = list(mask = RNifti::asNifti(mask), stat = RNifti::asNifti(stat)))
+  outline <- function(image, title, order = 0) {
+    geom_outline(image, ggplot2::aes(color = "ROI"),
+                 color_scale = ggplot2::scale_color_manual(title, values = "red",
+                                                            guide = ggplot2::guide_legend(order = order)))
+  }
+  p <- base + slices(c("k=1", "k=2")) + outline("mask", "First") + outline("stat", "Second")
+  expect_identical(guide_titles(render(p)), c("First", "Second"))
+  expect_identical(guide_titles(render(p + theme_figure(legend.position = "bottom"))), c("First", "Second"))
+  expect_identical(guide_titles(render(p | p, guides = "collect")), c("First", "Second"))
+  explicit <- base + slices(c("k=1", "k=2")) + outline("stat", "Second") + outline("mask", "First", 1)
+  expect_identical(guide_titles(render(explicit)), c("First", "Second"))
+
+  for (coords in list(c("k=1", "k=2"), c("k=2", "k=1"))) {
+    signed <- base + slices(coords) +
+      geom_outline("stat", ggplot2::aes(group = value, color = value), color_scale = scale_color_bisided("Z"))
+    expect_identical(guide_titles(render(signed)), c("Z", ""))
+  }
+})
