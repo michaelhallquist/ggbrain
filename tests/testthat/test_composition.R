@@ -1,7 +1,8 @@
 composition_fixture <- function() {
   img <- RNifti::asNifti(array(1:24, c(3, 4, 2)))
+  # Both views should share one scale. The sagittal slice alone spans 2:23.
   base <- ggbrain(images = list(stat = img), bg_color = "navy", base_size = 10) +
-    geom_brain("stat", name = "Intensity")
+    geom_brain("stat", name = "Intensity", limits = c(1, 24))
   list(
     a = base + slices("k=1", title = "First", theme_custom = ggplot2::theme(
       plot.title = ggplot2::element_text(color = "orange")

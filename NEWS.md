@@ -7,14 +7,16 @@
 * Standalone montages now orient collected legends automatically when the figure
   annotation explicitly sets `legend.position` or `legend.direction` (for
   example via `plot_annotation(theme = theme(legend.position = "bottom"))`),
-  both before and after `render()`, without affecting slice-level settings or
-  explicit `guide_colorbar(direction = ...)` overrides.
+  both before and after `render()`. Explicit `guide_colorbar(direction = ...)`
+  overrides still apply. Hiding the figure legend leaves slice legends available
+  when switching to `guides = "keep"`.
 * Cross-panel `plot_layout(guides = "collect")` now omits redundant slice
   legend backdrops when a montage's background already matches the outer canvas
   and deduplicates matching legends shared between `ggbrain` montages and
   ordinary `ggplot2` panels (such as a `geom_brain()` fill map beside a
-  `geom_col()` bar chart), while keeping distinct key glyphs (such as hollow
-  outlines or points) and contrasting backdrops separate.
+  `geom_col()` bar chart). Legends with different colour bar break positions,
+  key shapes, stroke widths or contrasting backdrops stay separate. Automatic
+  legend backdrops update when the figure background changes after `render()`.
 
 * `annotate_slice()` now supports targeting slices by anatomical `plane`
   (`"sagittal"`, `"coronal"`, `"axial"`, `"x"`, `"y"`, `"z"`) or slice

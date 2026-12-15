@@ -40,6 +40,10 @@ collecting_guides <- function(parent, duplicate) {
         return(ggplot2::zeroGrob())
       }
       ggplot2::ggproto_parent(parent, self)$assemble(theme, ...)
+    },
+    draw = function(self, ...) {
+      grobs <- ggplot2::ggproto_parent(parent, self)$draw(...)
+      lapply(grobs, retain_colourbar_positions)
     }
   )
 }

@@ -363,9 +363,37 @@ same_color <- function(x, y) {
   !is.null(rx) && !is.null(ry) && identical(rx, ry)
 }
 
+# A rendered montage can move between canvases. Undo only the values we
+# supplied on the last pass, preserving any subsequent user edits.
+align_guide_backdrop <- function(plot, outer_bg) {
+  previous <- attr(plot, "ggbrain_guide_backdrop")
+  for (name in names(previous)) {
+    if (identical(plot$theme[[name]], previous[[name]]$applied)) {
+      plot$theme[[name]] <- previous[[name]]$original
+    }
+  }
+  attr(plot, "ggbrain_guide_backdrop") <- NULL
+  if (!inherits(ggplot2::calc_element("legend.background", plot$theme), "element_blank")) return(plot)
+  bg <- ggplot2::calc_element("plot.background", plot$theme)$fill
+  if (is.null(bg) || is.na(bg) || same_color(bg, outer_bg)) return(plot)
+
+  backdrop <- ggplot2::theme(legend.background = ggplot2::element_rect(fill = bg, colour = NA))
+  if (identical(plot$theme$legend.margin, ggplot2::margin())) {
+    backdrop$legend.margin <- ggplot2::margin(3, 4, 3, 4)
+  }
+  original <- plot$theme
+  plot <- plot + backdrop
+  changes <- list()
+  for (name in names(backdrop)) {
+    changes[[name]] <- list(original = original[[name]], applied = plot$theme[[name]])
+  }
+  attr(plot, "ggbrain_guide_backdrop") <- changes
+  plot
+}
+
 # Patchwork compares already drawn guides. Train each participating plot at
 # the destination position so horizontal and vertical colour bars agree.
-align_collected_guides <- function(pp, legend_theme, outer_bg = NULL, mark_aligned = TRUE) {
+align_collected_guides <- function(pp, legend_theme, outer_bg = NULL, standalone = FALSE) {
   if (identical(pp$patches$layout$guides, "keep")) return(pp)
   if (identical(pp$patches$annotation$theme$legend.position, "none")) {
     legend_theme <- ggplot2::theme(legend.position = "none")
@@ -381,30 +409,20 @@ align_collected_guides <- function(pp, legend_theme, outer_bg = NULL, mark_align
       if (identical(child$patches$layout$guides, "collect")) {
         child <- child + patchwork::plot_layout(guides = "auto")
       }
-      child <- align_collected_guides(child, legend_theme, outer_bg = outer_bg, mark_aligned = mark_aligned)
+      child <- align_collected_guides(child, legend_theme, outer_bg, standalone)
     } else if (inherits(child, "ggbrain_wrapped_patch")) {
       grobs <- attr(child, "grobs")
-      grobs$panel <- align_collected_guides(grobs$panel, legend_theme, outer_bg = outer_bg, mark_aligned = mark_aligned)
+      grobs$panel <- align_collected_guides(grobs$panel, legend_theme, outer_bg, standalone)
       attr(child, "grobs") <- grobs
     } else if (!inherits(child, "patch") && !identical(child$theme$legend.position, "none")) {
-      child <- align_colour_bars(child + legend_theme)
-      # A transparent guide from a dark slice can land over a light chart.
-      # Carry its original backdrop only when the slice background differs from
-      # the outer canvas, unless the guide already has its own background.
-      if (montage && inherits(ggplot2::calc_element("legend.background", child$theme), "element_blank")) {
-        bg <- ggplot2::calc_element("plot.background", child$theme)$fill
-        if (!is.null(bg) && !is.na(bg) && !same_color(bg, outer_bg)) {
-          backdrop <- ggplot2::theme(legend.background = ggplot2::element_rect(fill = bg, colour = NA))
-          if (identical(child$theme$legend.margin, ggplot2::margin())) {
-            backdrop$legend.margin <- ggplot2::margin(3, 4, 3, 4)
-          }
-          child <- child + backdrop
-        }
-      }
+      child <- child + legend_theme
+      # Only a cross-panel collector overrides explicit guide directions.
+      if (!standalone) child <- align_colour_bars(child)
+      if (montage) child <- align_guide_backdrop(child, outer_bg)
     }
     pp[[i]] <- child
   }
-  if (isTRUE(mark_aligned)) attr(pp, "ggbrain_guide_aligned") <- TRUE
+  if (!standalone) attr(pp, "ggbrain_guide_aligned") <- TRUE
   pp
 }
 
@@ -413,32 +431,25 @@ prepare_composition_guides <- function(pp) {
   ann_theme <- pp$patches$annotation$theme
   outer <- ggplot2::theme_get() + ann_theme
 
-  if (isTRUE(attr(pp, "ggbrain_montage"))) {
-    # On a standalone montage, only re-orient collected guides when the figure
-    # annotation explicitly positions or orients a visible legend. Leaving unset
-    # positions alone preserves slice-level legend themes and explicit
-    # guide_colorbar(direction = ...) settings. Do not set ggbrain_guide_aligned
-    # here so a later outer composition collector can still re-align the montage.
+  standalone <- isTRUE(attr(pp, "ggbrain_montage"))
+  if (standalone) {
+    # A hidden figure legend must not suppress slice guides if the layout
+    # subsequently changes to guides = "keep".
     pos <- ann_theme$legend.position
     dir <- ann_theme$legend.direction
-    has_pos <- !is.null(pos) && !identical(pos, "none")
-    has_dir <- !is.null(dir)
-    if (!has_pos && !has_dir) return(pp)
+    if (identical(pos, "none") || (is.null(pos) && is.null(dir))) return(pp)
     settings <- ggplot2::theme()
-    if (has_pos) settings <- settings + ggplot2::theme(legend.position = pos)
-    if (has_dir) settings <- settings + ggplot2::theme(legend.direction = dir)
-    if (identical(attr(pp, "ggbrain_guide_theme"), settings)) return(pp)
-    outer_bg <- resolve_patchwork_bg(pp) %||% ggplot2::calc_element("plot.background", outer)$fill
-    pp <- align_collected_guides(pp, settings, outer_bg = outer_bg, mark_aligned = FALSE)
-    attr(pp, "ggbrain_guide_theme") <- settings
-    return(pp)
+    if (!is.null(pos)) settings <- settings + ggplot2::theme(legend.position = pos)
+    if (!is.null(dir)) settings <- settings + ggplot2::theme(legend.direction = dir)
+  } else {
+    settings <- ggplot2::theme(legend.position = outer$legend.position, legend.direction = outer$legend.direction)
   }
 
-  settings <- ggplot2::theme(legend.position = outer$legend.position, legend.direction = outer$legend.direction)
-  if (identical(attr(pp, "ggbrain_guide_theme"), settings)) return(pp)
   outer_bg <- resolve_patchwork_bg(pp) %||% ggplot2::calc_element("plot.background", outer)$fill
-  pp <- align_collected_guides(pp, settings, outer_bg = outer_bg)
-  attr(pp, "ggbrain_guide_theme") <- settings
+  key <- list(theme = settings, background = outer_bg)
+  if (identical(attr(pp, "ggbrain_guide_theme"), key)) return(pp)
+  pp <- align_collected_guides(pp, settings, outer_bg, standalone)
+  attr(pp, "ggbrain_guide_theme") <- key
   pp
 }
 
@@ -447,6 +458,34 @@ extract_grob_labels <- function(g) {
   if (inherits(g, "text")) return(list(g$label))
   children <- if (inherits(g, "gtable")) g$grobs else if (inherits(g, "gTree")) as.list(g$children) else list()
   unlist(lapply(children, extract_grob_labels), recursive = FALSE, use.names = FALSE)
+}
+
+# Compare positions along the bar, ignoring perpendicular offsets from text
+# margins and tick lengths. A shared palette and labels can span different limits.
+colourbar_positions <- function(g) {
+  if (!inherits(g, "gtable")) return(NULL)
+  bar_idx <- which(g$layout$name == "bar")
+  if (length(bar_idx) != 1L) return(NULL)
+  bar <- g$grobs[[bar_idx]]
+  if (!inherits(bar, "rastergrob") || is.null(bar$raster)) return(NULL)
+  axis <- if (ncol(bar$raster) > nrow(bar$raster)) "x" else "y"
+  positions <- function(grob) {
+    if (inherits(grob, "gTree")) {
+      return(unlist(lapply(grob$children, positions), use.names = FALSE))
+    }
+    as.character(grob[[axis]])
+  }
+  idx <- which(grepl("^label-|^ticks$", g$layout$name))
+  unname(lapply(g$grobs[idx], positions))
+}
+
+# Patchwork reduces relative grid units to absolute sizes when it compares
+# guides. Preserve the positions as strings on both ordinary and wrapped
+# plots so distinct scales survive until the final guide comparison.
+retain_colourbar_positions <- function(guide) {
+  positions <- colourbar_positions(guide)
+  if (!is.null(positions)) guide$ggbrain_break_positions <- positions
+  guide
 }
 
 guide_signature <- function(g, outer_bg = NULL) {
@@ -489,6 +528,7 @@ guide_signature <- function(g, outer_bg = NULL) {
       kind = "colorbar",
       title = title_labs,
       labels = labels,
+      positions = g$ggbrain_break_positions %||% colourbar_positions(g),
       dim = dim(bar$raster),
       raster = as.character(bar$raster),
       bg = bg
@@ -527,6 +567,7 @@ guide_signature <- function(g, outer_bg = NULL) {
     keys[[ci]] <- list(
       fill = fill_rgba,
       col = col_rgba,
+      lwd = if (!is.null(col_rgba)) gp$lwd else NULL,
       lty = if (!is.null(col_rgba)) as.character(gp$lty %||% 1L) else NULL
     )
   }
@@ -696,7 +737,7 @@ patchGrob.ggbrain_wrapped_patch <- function(x, guides = "auto") {
         )
       }
       extracted <- extract_patchwork_guides(gt_panel)
-      collected <- extracted$guides
+      collected <- lapply(extracted$guides, retain_colourbar_positions)
       grobs$panel <- extracted$gtable
     } else {
       grobs$panel <- ggbrain_patchwork_grob(panel)
