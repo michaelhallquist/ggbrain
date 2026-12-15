@@ -1,5 +1,16 @@
 # ggbrain 1.0 (28Nov2026)
 
+* Composed figures (`a | b`, `a / b`) now hoist montage titles, subtitles, and
+  captions onto each child's outer layout cell so section headings align flush
+  across rows and columns regardless of slice count or fixed aspect ratio.
+* `plot_layout(guides = "collect")` and `render(..., guides = "collect")` on a
+  `ggbrain_composition` now collect and deduplicate matching legends across
+  composed montages (including nested groups unless a child sets
+  `plot_layout(guides = "keep")`), `& theme(legend.position = ...)` preserves
+  explicit `theme(legend.position = "none")` on children when repositioning
+  legends, and `annotate_coordinates(placement = "caption")` now sits directly
+  beneath its slice panels above any bottom legend.
+
 * Arrange complete figures with `a | b` or `a / b`, including ordinary ggplots
   on either side. Each montage keeps its titles, tags, slices and legends.
   Style the combined figure with `+` and share a theme with `&`. Print, save

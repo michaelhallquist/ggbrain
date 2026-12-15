@@ -611,6 +611,7 @@ ggbrain_plot <- R6::R6Class(
         )
 
       pp <- apply_figure_components(pp, self$components, guides)
+      attr(pp, "ggbrain_montage") <- TRUE
       invisible(as_ggbrain_patchwork(pp))
     }
   )

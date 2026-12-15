@@ -39,13 +39,21 @@ on either side. Each montage keeps its own slice layout, labels and legends.
 \details{
 Add \code{\link[ggplot2:labs]{ggplot2::labs()}}, \code{\link[patchwork:plot_annotation]{patchwork::plot_annotation()}}, \code{\link[patchwork:plot_layout]{patchwork::plot_layout()}}
 or a theme with \code{+} to style the combined figure. Use \code{&} with a theme to
-also style its children. Slice-specific \code{theme_custom} settings still win.
-Add brain layers to the individual specifications before combining them.
+also style its children; explicit \code{theme(legend.position = "none")} settings
+on a child are preserved when \code{&} repositions legends, while
+\verb{& theme(legend.position = "none")} still hides legends across all children.
+Slice-specific \code{theme_custom} settings still win. Add brain layers to the
+individual specifications before combining them.
 
 Repeat an operator to extend a row or column. A group with its own figure
-annotations or theme stays together when nested. Outer tags label whole
-montages. Guide collection at the outer level cannot extract legends from a
-montage.
+annotations or theme stays together when nested, and montage titles,
+subtitles, and captions align to the outer cell edges across rows and
+columns regardless of slice aspect ratio. Outer tags label whole montages.
+Use \code{plot_layout(guides = "collect")} (or \code{render(x, guides = "collect")}) to
+collect and deduplicate matching legends across composed montages; pair with
+\verb{& theme(legend.position = ...)} to position and orient collected legends.
+Children that explicitly set \code{plot_layout(guides = "keep")} keep their
+internal legends.
 
 When a standalone patchwork of ordinary ggplots is the left operand and the
 outer operator changes direction (for example \code{(g1 | g2) / brain} or

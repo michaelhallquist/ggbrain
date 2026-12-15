@@ -704,8 +704,9 @@ annotate_coordinates <- function(x="right", y="bottom", ..., placement = c("pane
 #' @param x A ggbrain specification or composition. Omit `x` to use `+ render()`.
 #' @param ... Set `guides` to `"collect"`, `"keep"` or `"auto"` to override
 #'   [patchwork::plot_layout()] for this rendering only. By default each montage
-#'   collects its duplicate legends. On a composition this option controls
-#'   the outer layout and leaves each montage's internal legends intact.
+#'   collects its duplicate legends. On a composition, `guides = "collect"`
+#'   lifts and deduplicates matching legends across composed montages unless a
+#'   child sets `plot_layout(guides = "keep")`.
 #' @return A visible `ggbrain_patchwork` object when given a plot, or a
 #'   component for a ggbrain addition chain when `x` is omitted.
 #' @examples

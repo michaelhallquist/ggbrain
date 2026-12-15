@@ -124,3 +124,74 @@ test_that("q-1 means -1% below minimum and q-1.0 means -100% below minimum", {
   expect_equal(labels[[2]]$x, x_rng[1] - 1.0 * diff(x_rng))
   expect_equal(labels[[2]]$y, y_rng[1] - 0.01 * diff(y_rng))
 })
+
+test_that("slice coordinate captions sit directly beneath panels above bottom legends", {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+
+  # 1-row montage with collected bottom legend
+  obj <- coordinate_test_plot() +
+    annotate_coordinates(placement = "caption", hjust = 0.5) +
+    ggplot2::theme(legend.position = "bottom") +
+    patchwork::plot_layout(nrow = 1)
+  gt <- plot(render(obj))
+  lay <- gt$layout
+  panels <- lay[grepl("^panel.*-[12]$", lay$name), ]
+  captions <- lay[grepl("^caption-[12]$", lay$name), ]
+  guide <- lay[lay$name == "guide-box", ]
+  expect_equal(nrow(captions), 2L)
+  expect_equal(nrow(guide), 1L)
+  expect_true(all(captions$t > panels$b))
+  expect_true(all(captions$b < guide$t))
+
+  # Multi-row montage keeps bottom-row slice captions above the collected bottom legend
+  img <- RNifti::asNifti(array(1:24, c(3, 4, 2)))
+  grid_obj <- ggbrain(images = list(stat = img), bg_color = "white") +
+    slices(c("k=1", "k=2", "i=1", "i=2")) +
+    geom_brain("stat") +
+    annotate_coordinates(placement = "caption", hjust = 0.5) +
+    ggplot2::theme(legend.position = "bottom") +
+    patchwork::plot_layout(nrow = 2)
+  gt_grid <- plot(render(grid_obj))
+  lay_grid <- gt_grid$layout
+  bot_caps <- lay_grid[lay_grid$name %in% c("caption-3", "caption-4"), ]
+  bot_panels <- lay_grid[grepl("^panel.*-[34]$", lay_grid$name), ]
+  guide_grid <- lay_grid[lay_grid$name == "guide-box", ]
+  expect_true(all(bot_caps$t > bot_panels$b))
+  expect_true(all(bot_caps$b < guide_grid$t))
+
+  # Figure-level caption stays at the very bottom below the collected legend
+  with_fig_cap <- obj + ggplot2::labs(caption = "Figure source")
+  lay_fc <- plot(render(with_fig_cap))$layout
+  slice_caps <- lay_fc[grepl("^caption-[12]$", lay_fc$name), ]
+  fig_cap <- lay_fc[lay_fc$name == "caption", ]
+  guide_fc <- lay_fc[lay_fc$name == "guide-box", ]
+  expect_true(all(slice_caps$b < guide_fc$t))
+  expect_gt(fig_cap$t, guide_fc$b)
+
+  # Uncollected (guides = "keep") bottom legends also sit below slice coordinate captions
+  lay_keep <- plot(render(obj, guides = "keep"))$layout
+  caps_keep <- lay_keep[grepl("^caption-[12]$", lay_keep$name), ]
+  guides_keep <- lay_keep[grepl("^guide-box-bottom-[12]$", lay_keep$name), ]
+  expect_true(all(caps_keep$b < guides_keep$t))
+
+  # Uncollected right legends do not disturb caption ordering
+  obj_right <- coordinate_test_plot() +
+    annotate_coordinates(placement = "caption", hjust = 0.5) +
+    ggplot2::theme(legend.position = "right") +
+    patchwork::plot_layout(nrow = 1)
+  lay_right <- plot(render(obj_right, guides = "keep"))$layout
+  caps_right <- lay_right[grepl("^caption-[12]$", lay_right$name), ]
+  panels_right <- lay_right[grepl("^panel.*-[12]$", lay_right$name), ]
+  expect_true(all(caps_right$t > panels_right$b))
+
+  # Inside a composition without outer guide collection, montage captions stay above its bottom legend
+  other <- ggbrain(images = list(stat = img), bg_color = "white") +
+    slices("k=1") + geom_brain("stat")
+  comp_gt <- plot(render(other / obj))
+  child_idx <- which(comp_gt$layout$name == "panel-2")
+  child_gt <- comp_gt$grobs[[child_idx]]
+  expect_s3_class(child_gt, "gtable")
+  c_lay <- child_gt$layout
+  expect_true(all(c_lay$b[grepl("^caption-[12]$", c_lay$name)] < c_lay$t[c_lay$name == "guide-box"]))
+})
