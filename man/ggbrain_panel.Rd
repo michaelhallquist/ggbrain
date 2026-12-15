@@ -71,7 +71,7 @@ in typical use of the package. Instead, look at \code{slices()}.
       \item{\code{bg_color}}{the color used for the background of the plot. Default: 'gray10' (nearly black)}
       \item{\code{text_color}}{the color used for text displayed on the plot. If NULL (default), a contrasting
 color is chosen based on the panel background.}
-      \item{\code{border_color}}{the color used for drawing a border around on the plot. Default: 'gray50'
+      \item{\code{border_color}}{the color used for drawing a border around on the plot. Default: 'gray60'
 (though borders are not drawn by default).}
       \item{\code{border_size}}{the size of the border line drawn around the panel. Default: NULL. If this value is
 greater than zero, a border of this size and with color \code{border_color} will be drawn around the panel}

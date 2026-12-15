@@ -602,7 +602,7 @@ ggbrain_plot <- R6::R6Class(
           subtitle = pan_i$subtitle,
           bg_color = pan_i$bg_color,
           text_color = pan_i$text_color,
-          border_color = pan_i$border_color,
+          border_color = pan_i$border_color %||% panel_defaults$border_color,
           border_size = pan_i$border_size,
           xlab = pan_i$xlab,
           ylab = pan_i$ylab,
@@ -613,7 +613,7 @@ ggbrain_plot <- R6::R6Class(
           label_color_scale = label_scale,
           base_size = base_sizes[[i]],
           base_theme = base_themes[[theme_indices[[i]]]],
-          clip = pan_i$clip,
+          clip = pan_i$clip %||% panel_defaults$clip,
           pixel_aspect = private$pvt_slices$slice_grid[[slice_index]]$pixel_aspect %||% 1
         )
       })

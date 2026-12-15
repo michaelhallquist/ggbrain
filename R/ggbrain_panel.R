@@ -1,3 +1,5 @@
+panel_defaults <- list(border_color = "gray60", clip = "off")
+
 #' R6 class for a single panel of a ggbrain image
 #' @details 
 #'   Note that this class is exported only for power users and rarely needs to be called directly
@@ -21,13 +23,13 @@ ggbrain_panel <- R6::R6Class(
     pvt_base_size = 14, # font size
     pvt_bg_color = "gray10", # nearly black
     pvt_text_color = NULL,
-    pvt_border_color = "gray60", # default panel border color, if requested
+    pvt_border_color = panel_defaults$border_color, # default panel border color, if requested
     pvt_border_size = NULL, # no border
     pvt_xlab = NULL,
     pvt_ylab = NULL,
     pvt_theme_custom = NULL,
     pvt_default_theme = NULL,
-    pvt_clip = "off", # panel clipping mode for coord_fixed()
+    pvt_clip = panel_defaults$clip, # panel clipping mode for coord_fixed()
     pvt_annotations = NULL, # a data.frame of annotations to add to this panel
     pvt_region_labels = NULL,
     pvt_label_color_scale = NULL,
@@ -336,7 +338,7 @@ ggbrain_panel <- R6::R6Class(
     #' @param bg_color the color used for the background of the plot. Default: 'gray10' (nearly black)
     #' @param text_color the color used for text displayed on the plot. If NULL (default), a contrasting
     #'   color is chosen based on the panel background.
-    #' @param border_color the color used for drawing a border around on the plot. Default: 'gray50'
+    #' @param border_color the color used for drawing a border around on the plot. Default: 'gray60'
     #'   (though borders are not drawn by default).
     #' @param border_size the size of the border line drawn around the panel. Default: NULL. If this value is
     #'   greater than zero, a border of this size and with color \code{border_color} will be drawn around the panel

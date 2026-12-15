@@ -43,7 +43,9 @@ summaries, matrices and grid geometry.
 and per-slice data in drawing order, including region text and labels.
 \item \code{scales} reports the resolved domain of each mapped aesthetic per slice.
 Numeric limits use transformed scale units. Signed scales have separate
-positive and negative rows. Identity colors have no trained domain.
+positive and negative rows. Identity colors and
+continuous scales without enough data to resolve their limits have a
+\code{NULL} domain.
 \item \code{panels} lists resolved panel settings and annotations in display order.
 \item \code{clusters} contains the named native cluster results, including membership
 (\code{labels}) and the full table (\code{report$clusters}).

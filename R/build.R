@@ -63,7 +63,9 @@ select_slice_data <- function(slice_data, image_name, slice_index, as_matrix) {
 #'     and per-slice data in drawing order, including region text and labels.
 #'   * `scales` reports the resolved domain of each mapped aesthetic per slice.
 #'     Numeric limits use transformed scale units. Signed scales have separate
-#'     positive and negative rows. Identity colors have no trained domain.
+#'     positive and negative rows. Identity colors and
+#'     continuous scales without enough data to resolve their limits have a
+#'     `NULL` domain.
 #'   * `panels` lists resolved panel settings and annotations in display order.
 #'   * `clusters` contains the named native cluster results, including membership
 #'     (`labels`) and the full table (`report$clusters`).
@@ -168,8 +170,8 @@ ggbrain_layer_data <- function(x, layer = 1L, slice = 1L) {
     }
     layer <- i
   }
-  checkmate::assert_int(layer, lower = 1L, upper = nrow(x$layers))
-  checkmate::assert_int(slice, lower = 1L, upper = nrow(x$slices))
+  layer <- checkmate::assert_int(layer, lower = 1L, upper = nrow(x$layers), coerce = TRUE)
+  slice <- checkmate::assert_int(slice, lower = 1L, upper = nrow(x$slices), coerce = TRUE)
   x$layers$data[[layer]][[slice]]
 }
 
@@ -221,7 +223,11 @@ scale_domain <- function(scale, values = NULL) {
     scale$train(scale$transform(values))
     return(list(type = "discrete", limits = scale$get_limits()))
   }
-  list(type = "continuous", limits = scale$limits)
+  # With no finite values, automatic endpoints or a limits function can
+  # remain unresolved. An empty domain has no numeric limits.
+  limits <- scale$limits
+  if (is.function(limits) || anyNA(limits)) limits <- NULL
+  list(type = "continuous", limits = limits)
 }
 
 build_scale_table <- function(panels, layers) {
@@ -244,11 +250,13 @@ build_scale_table <- function(panels, layers) {
       df <- layers$data[[j]][[i]]
       if (j > length(panel$layers)) {
         label <- panel$region_labels[[j - length(panel$layers)]]
+        if (is.null(label$mapping$colour)) next
         scale <- label$color_scale %||% shared
-        if (inherits(df[[".ggbrain_color"]], "AsIs")) scale <- df$.ggbrain_color
-        if (!is.null(label$mapping$colour) && !is.null(scale)) {
-          rows[[length(rows) + 1L]] <- add("color", scale_domain(scale, df$.ggbrain_color))
-        }
+        colors <- df[[".ggbrain_color"]]
+        if (inherits(colors, "AsIs")) scale <- colors
+        # ggplot2 still infers a continuous scale when all visible colors are NA_real_.
+        if (is.null(scale) && is.numeric(colors)) scale <- ggplot2::scale_color_continuous()
+        if (!is.null(scale)) rows[[length(rows) + 1L]] <- add("color", scale_domain(scale, colors))
         next
       }
       raster <- panel$prepared[[j]]
@@ -256,7 +264,7 @@ build_scale_table <- function(panels, layers) {
       if (isTRUE(raster$bisided)) {
         rows[[length(rows) + 1L]] <- add(aesthetic, scale_domain(raster$fill_scale_neg), "negative")
         rows[[length(rows) + 1L]] <- add(aesthetic, scale_domain(raster$fill_scale_pos), "positive")
-      } else if (!is.null(raster$fill_scale)) {
+      } else if (!is.null(panel$layers[[j]]$fill_column) && !is.null(raster$fill_scale)) {
         rows[[length(rows) + 1L]] <- add(aesthetic, scale_domain(raster$fill_scale, raster$df[[raster$vcol]]))
       }
       if (!is.null(panel$layers[[j]]$data[[".ggbrain_alpha"]])) {

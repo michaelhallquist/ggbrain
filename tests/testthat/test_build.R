@@ -138,3 +138,48 @@ test_that("raw extraction needs no geom and bypasses invalid aesthetic expressio
   expect_error(ggbrain_build(mapped), "unexpected mapping")
   expect_error(ggbrain_slice_data(p, as_matrix = NA), "as_matrix")
 })
+
+test_that("layer and slice positions round consistently within integer tolerance", {
+  b <- ggbrain_build(build_fixture() + geom_brain("z") + geom_brain("centered"))
+  almost_two <- 2 - 1e-9
+  expect_identical(ggbrain_layer_data(b, almost_two, almost_two), ggbrain_layer_data(b, 2, 2))
+  expect_equal(ggbrain_layer_data(b, almost_two, almost_two)$value,
+               ggbrain_slice_data(b, "centered", almost_two)[[1]]$value)
+  expect_error(ggbrain_layer_data(b, 1.5), "layer")
+  expect_error(ggbrain_layer_data(b, slice = 1.5), "slice")
+})
+
+test_that("inspection reports only mapped scales and resolved domains", {
+  p <- build_fixture() +
+    geom_brain("z", ggplot2::aes(fill = ifelse(value > 9, value, NA_real_)),
+               unify_scales = FALSE,
+               fill_scale = ggplot2::scale_fill_gradient(limits = function(x) c(0, x[2]))) +
+    geom_outline("z", color = "red", color_scale = ggplot2::scale_color_gradient())
+  b <- ggbrain_build(p)
+  expect_equal(b$scales$aesthetic, c("fill", "fill"))
+  expect_equal(b$scales$limits, list(NULL, c(0, 18)))
+  expect_equal(ggbrain_layer_data(b, 2)$.ggbrain_color, rep("red", 8))
+})
+
+test_that("panel inspection includes the clipping and border defaults used for drawing", {
+  img <- RNifti::asNifti(array(1:18, c(3, 3, 2)))
+  p <- ggbrain() + images(list(z = img)) + geom_brain("z") +
+    slices("k=1", border_size = 1) + slices("k=2", border_size = 1, border_color = "red", clip = "on")
+  b <- ggbrain_build(p)
+  fig <- render(p)
+  for (i in 1:2) {
+    expect_identical(b$panels[[i]]$clip, fig[[i]]$coordinates$clip)
+    expect_identical(b$panels[[i]]$border_color, fig[[i]]$theme$plot.background$colour)
+  }
+})
+
+test_that("all-missing numeric label colors retain a continuous scale without limits", {
+  atlas <- RNifti::asNifti(array(rep(1:2, each = 9), c(3, 3, 2)))
+  p <- ggbrain() + images(list(atlas = atlas), labels = data.frame(value = 1:2, label = c("A", "B"))) +
+    slices(c("k=1", "k=2")) + geom_brain("atlas", fill = "red") +
+    geom_region_text("atlas", ggplot2::aes(color = NA_real_))
+  b <- ggbrain_build(p)
+  expect_equal(b$scales$type, rep("continuous", 2))
+  expect_equal(b$scales$limits, list(NULL, NULL))
+  expect_s3_class(ggplot2::ggplot_build(render(b)[[1]])$plot$scales$get_scales("colour"), "ScaleContinuous")
+})
