@@ -8,7 +8,10 @@ annotate_coordinates(
   x = "right",
   y = "bottom",
   ...,
-  placement = c("panel", "caption")
+  placement = c("panel", "caption"),
+  slice_index = NULL,
+  plane = NULL,
+  coord = NULL
 )
 }
 \arguments{
@@ -22,10 +25,21 @@ or \code{"q[1-100]"} for a quantile-based position along the y axis.}
 
 \item{...}{For panel placement, additional arguments passed to \code{\link[ggplot2:annotate]{ggplot2::annotate()}}.
 For captions, styling options are \code{color} (or \code{colour}), \code{size} (in mm, as for panel text),
-\code{family}, \code{fontface}, \code{hjust}, and \code{lineheight}. \code{slice_index} can restrict either placement to a slice.}
+\code{family}, \code{fontface}, \code{hjust}, and \code{lineheight}.}
 
 \item{placement}{\code{"panel"} (default) draws the label in the image panel. \code{"caption"}
 puts a right-aligned caption below each image panel and ignores \code{x} and \code{y}.}
+
+\item{slice_index}{Optional integer vector of 1-based slice positions to label.
+Default \code{NULL} does not restrict by position.}
+
+\item{plane}{Optional character vector of anatomical planes to label: \code{"sagittal"}, \code{"coronal"},
+or \code{"axial"} (or axis aliases \code{"x"}, \code{"y"}, \code{"z"}, case-insensitive). Default \code{NULL} does not
+restrict by plane.}
+
+\item{coord}{Optional character vector of slice coordinates to label (for example,
+\code{"x = -35.1"}, \code{"z = 48.5"}, \code{"x = 25\%"}, or \code{"k = 1"}), matching the same rules as
+\code{\link[=annotate_slice]{annotate_slice()}}. Default \code{NULL} does not restrict by coordinate.}
 }
 \value{
 a \code{ggb} object with the action 'add_annotations', used in a \code{ggbrain} addition chain
@@ -38,6 +52,9 @@ With panel placement, \code{y = "top"} and \code{y = "bottom"} reserve a band of
 background for text or label annotations. \code{x = "left"} and \code{x = "right"} inset
 the label and supply inward horizontal justification by default. Use a caption
 for narrow panels or large text, where the panel band may be too small.
+
+Restrict coordinate labels to a subset of slices with \code{slice_index}, \code{plane}, or \code{coord}.
+Combining selectors intersects them; omitting all three labels every slice.
 
 For quantile positions, \code{"q1"} means 1\% and \code{"q1.0"} means 100\% (equivalent to \code{"q100"}).
 }

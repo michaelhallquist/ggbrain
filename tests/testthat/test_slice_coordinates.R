@@ -195,3 +195,63 @@ test_that("slice coordinate captions sit directly beneath panels above bottom le
   c_lay <- child_gt$layout
   expect_true(all(c_lay$b[grepl("^caption-[12]$", c_lay$name)] < c_lay$t[c_lay$name == "guide-box"]))
 })
+
+test_that("annotate_coordinates() targets slices by plane, coord, and slice_index across panel and caption placements", {
+  t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
+  base <- ggbrain() +
+    images(c(underlay = t1)) +
+    slices(c("x = -35", "z = 10", "z = 40")) +
+    geom_brain("underlay", show_legend = FALSE)
+
+  panel_coord_labels <- function(panel) {
+    built <- ggplot2::ggplot_build(panel)
+    out <- character()
+    for (i in seq_along(panel$layers)) {
+      if (inherits(panel$layers[[i]]$geom, "GeomText") && "label" %in% names(built$data[[i]])) {
+        out <- c(out, as.character(built$data[[i]]$label))
+      }
+    }
+    out
+  }
+
+  # Target by plane (panel placement on sagittal, caption placement on axial)
+  pw_plane <- render(
+    base +
+      annotate_coordinates(plane = "sagittal", x = "left", y = "top") +
+      annotate_coordinates(plane = "Z", placement = "caption", hjust = 0.5)
+  )
+  expect_match(panel_coord_labels(pw_plane[[1L]]), "^x = ")
+  expect_null(pw_plane[[1L]]$labels$caption)
+  expect_length(panel_coord_labels(pw_plane[[2L]]), 0L)
+  expect_match(pw_plane[[2L]]$labels$caption, "^z = ")
+  expect_length(panel_coord_labels(pw_plane[[3L]]), 0L)
+  expect_match(pw_plane[[3L]]$labels$caption, "^z = ")
+
+  # Target by coord (world coordinate, snapped label, or voxel/percentage) regardless of slice order
+  pw_coord <- render(
+    base +
+      annotate_coordinates(coord = "x = -35", placement = "caption", hjust = 0.5) +
+      annotate_coordinates(coord = "z = 40", x = "middle", y = "bottom")
+  )
+  expect_match(pw_coord[[1L]]$labels$caption, "^x = ")
+  expect_null(pw_coord[[2L]]$labels$caption)
+  expect_length(panel_coord_labels(pw_coord[[2L]]), 0L)
+  expect_match(panel_coord_labels(pw_coord[[3L]]), "^z = ")
+  expect_null(pw_coord[[3L]]$labels$caption)
+
+  # Intersect plane and slice_index; non-matching plane yields no labels without error
+  pw_int <- render(
+    base +
+      annotate_coordinates(plane = "axial", slice_index = c(1, 2), placement = "caption") +
+      annotate_coordinates(plane = "coronal", placement = "caption")
+  )
+  expect_null(pw_int[[1L]]$labels$caption)
+  expect_match(pw_int[[2L]]$labels$caption, "^z = ")
+  expect_null(pw_int[[3L]]$labels$caption)
+
+  # Eager input validation matches annotate_slice()
+  expect_error(annotate_coordinates(slice_index = "x = -35"), "coord = .*plane =")
+  expect_error(annotate_coordinates(plane = "oblique"), "Invalid plane")
+  expect_error(annotate_coordinates(coord = "w = 10"), "Invalid slice coordinate")
+  expect_error(annotate_coordinates(placement = "caption", bogus = 1), "subset")
+})

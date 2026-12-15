@@ -1,5 +1,9 @@
 # ggbrain 1.0 (28Nov2026)
 
+* `annotate_coordinates()` now accepts `slice_index`, `plane`, and `coord`
+  targeting arguments (matching `annotate_slice()` and `annotate_orientation()`)
+  for both `"panel"` and `"caption"` placements, intersecting combined selectors
+  and validating inputs eagerly.
 * `theme_figure()` (and `plot_annotation(theme = ...)`) now propagates explicit
   `legend.*` styling elements (such as `legend.text`, `legend.title`,
   `legend.key.size`, and `legend.margin`) alongside `legend.position` and
