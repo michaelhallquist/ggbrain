@@ -14,7 +14,7 @@ test_that("slices, crosshairs and tables agree on calculated counts and named in
   check_limit <- function(n, expected_planes) {
     expect_equal(cluster_table(base, stat = "cl", n = n)$peak_k, expected_planes)
     p <- base + slices(cluster_slices("cl", n = n, at = "peak")) +
-      geom_brain("z") + annotate_crosshairs(stat = "cl", n = n)
+      geom_brain("z") + annotate_crosshairs(stat = "cl", n = n, gap = 0)
     fig <- render(p)
     expect_equal(p$ggb_plot$slices$slice_number, expected_planes)
     for (i in seq_along(p$ggb_plot$slices$slice_number)) {
@@ -61,7 +61,7 @@ test_that("nearest cluster voxels are selected by physical distance", {
   base <- ggbrain(images = img) + define(clusters := cluster_voxels(map, nn = 1)) + geom_brain("map")
   for (at in c("center_of_mass", "nearest")) {
     p <- base + slices(cluster_slices("clusters", n = 1, plane = "x", at = at)) +
-      slices("i = 4") + annotate_crosshairs(stat = "clusters", at = at)
+      slices("i = 4") + annotate_crosshairs(stat = "clusters", at = at, gap = 0)
     fig <- render(p)
     expect_equal(p$ggb_plot$slices$slice_number, c(if (at == "nearest") 2 else 3, 4))
     expect_equal(nrow(crosshair_segments(fig[[1]])), 2L)
@@ -88,7 +88,7 @@ test_that("peak slices and crosshairs use exact voxels even on a fine grid", {
     slices(cluster_slices("clusters", n = 2, at = "peak")) +
     geom_brain("active", name = "Activation") +
     annotate_crosshairs(stat = "clusters", color = "gold", linewidth = 0.8,
-                        linetype = "solid", lineend = "round")
+                        gap = 0, linetype = "solid", lineend = "round")
 
   expect_silent(figure <- render(p))
   expect_equal(p$ggb_plot$slices$slice_number, c(2, 2, 1))
@@ -126,12 +126,12 @@ test_that("peak crosshairs work on nearest-voxel selections and coexist with wor
     define(clusters := cluster_voxels(map)) +
     slices(cluster_slices("clusters", n = 1, at = "nearest")) +
     geom_brain("map") +
-    annotate_crosshairs(stat = "clusters")
+    annotate_crosshairs(stat = "clusters", gap = 0)
 
   expect_silent(figure <- render(p))
   expect_equal(nrow(crosshair_segments(figure[[1]])), 2L)
 
-  with_xyz <- p + annotate_crosshairs(data.frame(x = 2, y = 2, z = NA))
+  with_xyz <- p + annotate_crosshairs(data.frame(x = 2, y = 2, z = NA), gap = 0)
   manual <- crosshair_segments(render(with_xyz)[[1]])
   expect_equal(nrow(manual), 4L)
   expect_setequal(manual$x[manual$x == manual$xend], c(1, 2))

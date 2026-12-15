@@ -3,11 +3,12 @@
 #' @param xyz A numeric matrix, data.frame, or named numeric vector with elements \code{x}, \code{y},
 #'   and \code{z} giving world-space coordinates (in mm) at which to draw crosshairs (e.g.,
 #'   \code{c(x = 0, y = 0, z = 20)} or \code{data.frame(x = 0, y = 0, z = NA)}).
-#' @param color Line color for the crosshairs. If \code{NULL} (default), uses the panel's text color
-#'   (which automatically contrasts with the panel background).
-#' @param linewidth Line width passed to `ggplot2::annotate`. Default: 0.4.
-#' @param alpha Line alpha. Default: 0.7.
-#' @param linetype Line type (e.g., "dashed"). Default: "dashed".
+#' @param color Line color. By default, crosshairs inherit the panel's text color.
+#'   Unless you set `text_color`, this is `"gray10"` on light backgrounds and
+#'   `"gray90"` on dark backgrounds, based on each panel's `bg_color`.
+#' @param linewidth Width of the central line, excluding its outline. Defaults to 0.65.
+#' @param alpha Line opacity from 0 (transparent) to 1 (opaque). Defaults to 0.7.
+#' @param linetype Line type. Defaults to `"solid"`.
 #' @param tol Tolerance (in mm) for matching a coordinate to a displayed slice along its
 #'   slicing axis (and as a minimum in-plane edge tolerance) when using `xyz`. Default: 1.
 #' @param ... Additional arguments passed to `ggplot2::annotate` for the crosshair segments.
@@ -16,6 +17,12 @@
 #'   Defaults to `"peak"`. See [cluster_slices()] for `"center_of_mass"` and `"nearest"`.
 #' @param n Maximum number of clusters to mark when using `stat`, ranked by decreasing
 #'   voxel count (positive integer or `Inf`). Defaults to `Inf` (mark every retained cluster).
+#' @param gap Radius in image millimeters to leave clear around the focus. The
+#'   default of 6 leaves a 12 mm opening. Arms shorter than the gap are omitted.
+#'   Use a smaller radius for tight crops or `gap = 0` for intersecting lines.
+#' @param outline_width Width of a contrasting border on each side of the line,
+#'   in the same units as `linewidth`. Defaults to 0.15. Set to 0 to disable
+#'   the border. The border is white for dark lines and black for light lines.
 #'
 #' @details
 #' Crosshairs are drawn on slices whose slicing axis (e.g., z for axial) falls within
@@ -30,7 +37,9 @@
 #' Each selected cluster location is marked on every displayed slice through its native
 #' voxel. When `n` is finite, only the `n` largest clusters are marked (matching the size
 #' ranking of [cluster_slices()] and [cluster_table()]). Multiple clusters can contribute
-#' crosshairs to one slice.
+#' crosshairs to one slice. On a continuously resampled grid, the center can lie
+#' between display pixels. With nearest-neighbor resizing, the crosshair is
+#' centered on the displayed block of pixels for the closest voxel.
 #'
 #' @examples
 #' t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
@@ -40,13 +49,13 @@
 #'   images(c(underlay = t1)) +
 #'   slices(c("z = 20", "z = 40")) +
 #'   geom_brain("underlay") +
-#'   annotate_crosshairs(c(x = 0, y = 0, z = NA), linewidth = 0.6)
+#'   annotate_crosshairs(c(x = 0, y = 0, z = NA))
 #'
 #' @return A `ggb` object with action "add_annotations"
 #' @export
-annotate_crosshairs <- function(xyz = NULL, color = NULL, linewidth = 0.4, alpha = 0.7,
-                                linetype = "dashed", tol = 1, ..., at = NULL, stat = NULL,
-                                n = Inf) {
+annotate_crosshairs <- function(xyz = NULL, color = NULL, linewidth = 0.65, alpha = 0.7,
+                                linetype = "solid", tol = 1, ..., at = NULL, stat = NULL,
+                                n = Inf, gap = 6, outline_width = 0.15) {
   n <- validate_cluster_n(n)
   if (!is.null(stat)) {
     checkmate::assert_string(stat, min.chars = 1L)
@@ -57,12 +66,15 @@ annotate_crosshairs <- function(xyz = NULL, color = NULL, linewidth = 0.4, alpha
     if (is.finite(n)) stop("Supply a named 'stat' when using 'n'.")
   }
   checkmate::assert_number(tol, lower = 0, finite = TRUE)
+  checkmate::assert_number(gap, lower = 0, finite = TRUE)
+  checkmate::assert_number(outline_width, lower = 0, finite = TRUE)
   if (!is.null(at) && !is.null(xyz)) {
     stop("Arguments 'xyz' and 'stat' are mutually exclusive.")
   }
   if (is.null(xyz) && is.null(at)) return(ggb$new())
 
   extra <- list(...)
+  if (outline_width > 0) extra$outline_width <- outline_width
   if ("colour" %in% names(extra)) {
     color <- extra$colour
     extra$colour <- NULL
@@ -97,6 +109,7 @@ annotate_crosshairs <- function(xyz = NULL, color = NULL, linewidth = 0.4, alpha
     linewidth = linewidth,
     alpha = alpha,
     linetype = linetype,
+    gap = gap,
     tol = tol,
     extra = extra
   )
@@ -105,8 +118,8 @@ annotate_crosshairs <- function(xyz = NULL, color = NULL, linewidth = 0.4, alpha
 }
 
 # Internal helper: build crosshair annotations for a given slice
-crosshair_annotations_for_slice <- function(slices_obj, slice_index, xyz, color = NULL, linewidth = 0.4, alpha = 0.7,
-                                            linetype = "dashed", tol = 1, extra = NULL, ijk = NULL) {
+crosshair_annotations_for_slice <- function(slices_obj, slice_index, xyz, color = NULL, linewidth = 0.65, alpha = 0.7,
+                                            linetype = "solid", tol = 1, extra = NULL, ijk = NULL, gap = 6) {
   grid <- slices_obj$slice_grid[[slice_index]]
   positions <- ijk %||% xyz
   if (is.null(grid) || NROW(positions) == 0L) return(NULL)
@@ -142,7 +155,7 @@ crosshair_annotations_for_slice <- function(slices_obj, slice_index, xyz, color 
     dim1 <- grid$dim1_vox
     dim2 <- grid$dim2_vox
     # A peak may lie between resampled centres or in a single-pixel slice.
-    # Check against the source crop, then find the nearest displayed pixel.
+    # Check against the source crop before projecting to display coordinates.
     bounds <- grid$voxel_bounds %||% list(range(dim1, na.rm = TRUE), range(dim2, na.rm = TRUE))
     axis_match <- axis_match &
       positions[[axes[2L]]] >= bounds[[1L]][1L] & positions[[axes[2L]]] <= bounds[[1L]][2L] &
@@ -153,17 +166,19 @@ crosshair_annotations_for_slice <- function(slices_obj, slice_index, xyz, color 
   keep <- which(axis_match)
   if (!length(keep)) return(NULL)
 
-  nearest_index <- function(vec, target, max_dist = NULL) {
+  display_index <- function(vec, target, max_dist = NULL) {
     valid <- which(!is.na(vec))
     if (!length(valid)) return(NA_real_)
     vals <- vec[valid]
     dists <- abs(vals - target)
     best <- which.min(dists)
     if (!is.null(max_dist) && dists[best] > max_dist) return(NA_real_)
-    # With nearest-neighbour upsampling a voxel can occupy several pixels.
-    # Place the crosshair inside the middle of that voxel's displayed block.
-    block <- valid[vals == vals[best]]
-    block[(length(block) + 1L) %/% 2L]
+    # Padding has no coordinates. Keep its offset and center even-sized blocks
+    # between their middle pixels. Continuous axes can run in either direction.
+    if (isTRUE(grid$nearest) || vals[1L] == vals[length(vals)]) {
+      return(mean(valid[vals == vals[best]]))
+    }
+    stats::approx(vals, valid, xout = target, rule = 2)$y
   }
 
   base_args <- list(
@@ -200,33 +215,71 @@ crosshair_annotations_for_slice <- function(slices_obj, slice_index, xyz, color 
 
     if (is.na(dim1_target) || is.na(dim2_target)) return(NULL) # need both in-plane coords
 
-    x_idx <- nearest_index(dim1, dim1_target, max_dist = dim1_tol)
-    y_idx <- nearest_index(dim2, dim2_target, max_dist = dim2_tol)
+    x_idx <- display_index(dim1, dim1_target, max_dist = dim1_tol)
+    y_idx <- display_index(dim2, dim2_target, max_dist = dim2_tol)
     if (is.na(x_idx) || is.na(y_idx)) return(NULL)
 
-    vert <- tibble::tibble(
-      geom = "segment",
-      x = x_idx,
-      xend = x_idx,
-      y = 1,
-      yend = grid$dim2_len
-    )
-    horiz <- tibble::tibble(
-      geom = "segment",
-      x = 1,
-      xend = grid$dim1_len,
-      y = y_idx,
-      yend = y_idx
-    )
-
-    if (ncol(seg_tbl) > 0L) {
-      vert <- dplyr::bind_cols(vert, seg_tbl)
-      horiz <- dplyr::bind_cols(horiz, seg_tbl)
+    if (gap == 0) {
+      segments <- tibble::tibble(
+        geom = "segment", x = c(x_idx, 1), xend = c(x_idx, grid$dim1_len),
+        y = c(1, y_idx), yend = c(grid$dim2_len, y_idx)
+      )
+    } else {
+      # Start every arm at the opening so even dashed lines have a fixed phase.
+      radius <- gap / grid$pixel_spacing
+      segments <- tibble::tibble(
+        geom = "segment",
+        x = c(x_idx, x_idx, x_idx - radius[1L], x_idx + radius[1L]),
+        xend = c(x_idx, x_idx, 1, grid$dim1_len),
+        y = c(y_idx - radius[2L], y_idx + radius[2L], y_idx, y_idx),
+        yend = c(1, grid$dim2_len, y_idx, y_idx)
+      )
+      # Omit arms that would run backwards or have zero length at a crop edge.
+      visible <- c(segments$y[1] > 1, segments$y[2] < grid$dim2_len,
+                   segments$x[3] > 1, segments$x[4] < grid$dim1_len)
+      if (!any(visible)) return(NULL)
+      segments <- segments[visible, ]
     }
-    dplyr::bind_rows(vert, horiz)
+    dplyr::bind_cols(segments, seg_tbl)
   })
 
   ret <- dplyr::bind_rows(ann_list)
   if (nrow(ret) == 0L) return(NULL)
+  if (!is.null(extra_args$outline_width)) ret$geom <- "outlined_crosshair"
   ret
 }
+
+# Each annotation is one axis-aligned segment. Offset its edges in physical
+# units so resizing the panel never changes their thickness or the focus gap.
+GeomOutlinedCrosshair <- ggplot2::ggproto("GeomOutlinedCrosshair", ggplot2::GeomSegment,
+  draw_panel = function(data, panel_params, coord, outline_width, arrow = NULL,
+                        arrow.fill = NULL, lineend = "butt", linejoin = "round", na.rm = FALSE) {
+    line <- ggplot2::GeomSegment$draw_panel(
+      data, panel_params, coord, arrow = arrow, arrow.fill = arrow.fill,
+      lineend = lineend, linejoin = linejoin, na.rm = na.rm
+    )
+    if (!inherits(line, "segments")) return(line)
+
+    # Thin side strokes leave the translucent center untouched. Devices scale
+    # dash lengths by line width, so offset full-width copies for broken lines.
+    solid <- data$linetype %in% c("solid", "1")
+    edge_width <- outline_width * ggplot2::.pt
+    offset <- if (solid) (line$gp$lwd + edge_width) / 2 else edge_width
+    # R graphics devices express line widths in multiples of 1/96 inch.
+    shift <- grid::unit(c(-offset, offset) / 96, "inches")
+    edge <- line
+    edge$name <- paste0(line$name, ".outline")
+    edge$arrow <- NULL
+    if (solid) edge$gp$lwd <- edge_width
+    contrast <- infer_text_color_from_bg(data$colour, light = "white", dark = "black", threshold = 0.179)
+    edge$gp$col <- ggplot2::alpha(contrast, data$alpha)
+    if (data$x == data$xend) {
+      edge$x0 <- edge$x0 + shift
+      edge$x1 <- edge$x1 + shift
+    } else {
+      edge$y0 <- edge$y0 + shift
+      edge$y1 <- edge$y1 + shift
+    }
+    grid::grobTree(edge, line)
+  }
+)

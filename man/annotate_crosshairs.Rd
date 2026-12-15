@@ -7,14 +7,16 @@
 annotate_crosshairs(
   xyz = NULL,
   color = NULL,
-  linewidth = 0.4,
+  linewidth = 0.65,
   alpha = 0.7,
-  linetype = "dashed",
+  linetype = "solid",
   tol = 1,
   ...,
   at = NULL,
   stat = NULL,
-  n = Inf
+  n = Inf,
+  gap = 6,
+  outline_width = 0.15
 )
 }
 \arguments{
@@ -22,14 +24,15 @@ annotate_crosshairs(
 and \code{z} giving world-space coordinates (in mm) at which to draw crosshairs (e.g.,
 \code{c(x = 0, y = 0, z = 20)} or \code{data.frame(x = 0, y = 0, z = NA)}).}
 
-\item{color}{Line color for the crosshairs. If \code{NULL} (default), uses the panel's text color
-(which automatically contrasts with the panel background).}
+\item{color}{Line color. By default, crosshairs inherit the panel's text color.
+Unless you set \code{text_color}, this is \code{"gray10"} on light backgrounds and
+\code{"gray90"} on dark backgrounds, based on each panel's \code{bg_color}.}
 
-\item{linewidth}{Line width passed to \code{ggplot2::annotate}. Default: 0.4.}
+\item{linewidth}{Width of the central line, excluding its outline. Defaults to 0.65.}
 
-\item{alpha}{Line alpha. Default: 0.7.}
+\item{alpha}{Line opacity from 0 (transparent) to 1 (opaque). Defaults to 0.7.}
 
-\item{linetype}{Line type (e.g., "dashed"). Default: "dashed".}
+\item{linetype}{Line type. Defaults to \code{"solid"}.}
 
 \item{tol}{Tolerance (in mm) for matching a coordinate to a displayed slice along its
 slicing axis (and as a minimum in-plane edge tolerance) when using \code{xyz}. Default: 1.}
@@ -43,6 +46,14 @@ Defaults to \code{"peak"}. See \code{\link[=cluster_slices]{cluster_slices()}} f
 
 \item{n}{Maximum number of clusters to mark when using \code{stat}, ranked by decreasing
 voxel count (positive integer or \code{Inf}). Defaults to \code{Inf} (mark every retained cluster).}
+
+\item{gap}{Radius in image millimeters to leave clear around the focus. The
+default of 6 leaves a 12 mm opening. Arms shorter than the gap are omitted.
+Use a smaller radius for tight crops or \code{gap = 0} for intersecting lines.}
+
+\item{outline_width}{Width of a contrasting border on each side of the line,
+in the same units as \code{linewidth}. Defaults to 0.15. Set to 0 to disable
+the border. The border is white for dark lines and black for light lines.}
 }
 \value{
 A \code{ggb} object with action "add_annotations"
@@ -63,7 +74,9 @@ to match the \code{slices()} API.
 Each selected cluster location is marked on every displayed slice through its native
 voxel. When \code{n} is finite, only the \code{n} largest clusters are marked (matching the size
 ranking of \code{\link[=cluster_slices]{cluster_slices()}} and \code{\link[=cluster_table]{cluster_table()}}). Multiple clusters can contribute
-crosshairs to one slice.
+crosshairs to one slice. On a continuously resampled grid, the center can lie
+between display pixels. With nearest-neighbor resizing, the crosshair is
+centered on the displayed block of pixels for the closest voxel.
 }
 \examples{
 t1 <- system.file("extdata", "mni_template_2009c_2mm.nii.gz", package = "ggbrain")
@@ -73,6 +86,6 @@ gg_obj <- ggbrain() +
   images(c(underlay = t1)) +
   slices(c("z = 20", "z = 40")) +
   geom_brain("underlay") +
-  annotate_crosshairs(c(x = 0, y = 0, z = NA), linewidth = 0.6)
+  annotate_crosshairs(c(x = 0, y = 0, z = NA))
 
 }
