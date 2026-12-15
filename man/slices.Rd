@@ -30,7 +30,7 @@ select locations from a named cluster statistic.}
 \item{text_color}{the color used for text displayed on the panels. If NULL (default), the plot's
 text color is used; when the plot text color is automatic, it is chosen for contrast against the panel background.}
 
-\item{border_color}{the color used for drawing a border around on the panels. Default: \code{'gray50'}
+\item{border_color}{the color used for drawing a border around on the panels. Default: \code{'gray60'}
 (though borders are not drawn by default).}
 
 \item{border_size}{the size of the border line drawn around the panels. Default: NULL. If this value is

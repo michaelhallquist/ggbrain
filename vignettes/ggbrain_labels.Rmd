@@ -453,6 +453,17 @@ ann <- abspe_gg +
 plot(ann)
 ```
 
+To check why a particular name appears, inspect the rows that passed the label and `min_px` filters. The coordinates are the label anchors before any repulsion. The outline and label layers both use the atlas, so select the text layer by its name in `built$layers`.
+
+```{r inspect_region_labels}
+built <- ggbrain_build(ann)
+built$layers[c("index", "name", "source", "geom")]
+labels <- ggbrain_layer_data(built, layer = "region_label", slice = 1)
+head(labels[c(".ggbrain_label", "n", "dim1", "dim2")])
+```
+
+For a mapped text color, `.ggbrain_color` holds the value supplied to the scale. Fixed colors such as the black text above require no color scale.
+
 That's clearly too busy! And those region labels are pretty long. We might instead use the automated labels alongside domain knowledge to create custom labels that are both potentially more accurate and also easier to read. Here, I've labeled a few of the regions in the DAN by looking at relevant literature and comparing it against anatomical labels. Although these labels are imperfect, they are more useful for visualization than the long labels.
 
 ```{r, echo=FALSE}

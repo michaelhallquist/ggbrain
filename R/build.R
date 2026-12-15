@@ -1,0 +1,278 @@
+select_slice_data <- function(slice_data, image_name, slice_index, as_matrix) {
+  checkmate::assert_flag(as_matrix)
+  # Subset by slice index if requested
+  if (!is.null(slice_index)) {
+    slice_index <- checkmate::assert_integerish(slice_index, lower = 1, upper = length(slice_data),
+                                              min.len = 1L, any.missing = FALSE, coerce = TRUE)
+    slice_data <- slice_data[slice_index]
+  }
+
+  # Extract specific image if requested
+  if (!is.null(image_name)) {
+    checkmate::assert_string(image_name)
+    available_images <- names(slice_data[[1]])
+    if (!image_name %in% available_images) {
+      stop(glue::glue(
+        "Image '{image_name}' not found. Available images: {paste(available_images, collapse = ', ')}"
+      ))
+    }
+    slice_data <- lapply(slice_data, function(s) s[[image_name]])
+  }
+
+  # Convert to matrices if requested
+  if (isTRUE(as_matrix)) {
+    if (!is.null(image_name)) {
+      # slice_data is a flat list of data.frames (one per slice)
+      slice_data <- lapply(slice_data, df2mat)
+    } else {
+      # slice_data is a nested list (slice -> image -> data.frame), so use nested lapply
+      slice_data <- lapply(slice_data, function(s) lapply(s, df2mat))
+    }
+  }
+
+  slice_data
+}
+
+#' Build and inspect a ggbrain montage
+#'
+#' Build a single montage to check how native voxels become display pixels,
+#' how mappings change their values, and which scales the panels share.
+#' This step creates no ggplots or patchwork and leaves the specification
+#' and [ggplot2::last_plot()] alone. Use [render()] on the result to reuse
+#' the calculations. For a composition, inspect each montage separately.
+#'
+#' @param x A complete [ggbrain()] specification. The extractors also accept a
+#'   saved build, which avoids repeating the calculations. For
+#'   `ggbrain_slice_data()`, images and slices suffice without any geoms.
+#' @param layer One 1-based layer index, exact layer name, or unique source name.
+#' @param slice One 1-based position in display order, after duplicate slices
+#'   have been removed. This can differ from the native voxel index.
+#' @param image_name Optional image or contrast name. The default selects all.
+#' @param slice_index Optional vector of 1-based slice positions. The default
+#'   selects every displayed slice.
+#' @param as_matrix Return matrices of pixel values instead of data frames.
+#' @return `ggbrain_build()` returns a `ggbrain_built` snapshot. Treat its
+#'   fields as inspection results. To change the plot, edit the specification
+#'   and build again.
+#'   * `volumes` holds named native images, calculated contrasts, and cluster
+#'     membership before display resampling. Retaining these can use substantial
+#'     memory. Ordinary rendering releases derived volumes after extraction.
+#'   * `slices` has one row per panel, with coordinates, pixel data, region
+#'     summaries, matrices and grid geometry.
+#'   * `layers` lists the index, name, geom, source, definition, mappings
+#'     and per-slice data in drawing order, including region text and labels.
+#'   * `scales` reports the resolved domain of each mapped aesthetic per slice.
+#'     Numeric limits use transformed scale units. Signed scales have separate
+#'     positive and negative rows. Identity colors and
+#'     continuous scales without enough data to resolve their limits have a
+#'     `NULL` domain.
+#'   * `panels` lists resolved panel settings and annotations in display order.
+#'   * `clusters` contains the named native cluster results, including membership
+#'     (`labels`) and the full table (`report$clusters`).
+#'
+#'   `ggbrain_slice_data()` returns a list by slice, nested by image if
+#'   `image_name` is omitted, before layer mappings and cleanup.
+#'   `ggbrain_layer_data()` returns one data frame after cleanup and mapping,
+#'   before palette lookup and text placement. Inspect `.ggbrain_fill` and
+#'   `.ggbrain_alpha` for raster pixels, `.ggbrain_color` and (when grouped)
+#'   `.ggbrain_group` for traced boundaries, and `.ggbrain_label` for visible
+#'   region text. A signed raster remains one layer here.
+#' @examples
+#' img <- RNifti::asNifti(array(1:18, c(3, 3, 2)))
+#' p <- ggbrain() + images(list(z = img)) +
+#'   define(centered := z - 9) + slices(c("k = 1", "k = 2")) +
+#'   geom_brain("centered", ggplot2::aes(fill = abs(value)), name = "magnitude")
+#' built <- ggbrain_build(p)
+#' built$slices[c("slice_index", "coord_label")]
+#' built$scales
+#' ggbrain_slice_data(built, "centered", 1, as_matrix = TRUE)
+#' head(ggbrain_layer_data(built, "magnitude", 1))
+#' figure <- render(built)
+#' @export
+ggbrain_build <- function(x) {
+  if (!inherits(x, "ggb")) {
+    stop("Supply a single ggbrain specification. Build each montage separately.", call. = FALSE)
+  }
+  needed <- missing_plot_components(x)
+  if (length(needed)) {
+    stop("Incomplete ggbrain specification. Add ", paste(needed, collapse = ", "), ".", call. = FALSE)
+  }
+
+  # The destination owns its cache, even when x has already been rendered.
+  plot <- x$ggb_plot$clone()
+  plot$slices <- NULL
+  volumes <- NULL
+  resolved <- x$prepare(plot, volume_callback = function(data) volumes <<- data)
+  panels <- lapply(resolved$panels, function(panel) {
+    panel$prepared <- lapply(panel$layers, function(layer) layer$prepare_data())
+    panel
+  })
+  layers <- build_layer_table(panels)
+  settings <- lapply(panels, function(panel) {
+    panel[setdiff(names(panel), c("layers", "region_labels", "prepared", "label_color_scale"))]
+  })
+  structure(
+    list(volumes = volumes, slices = plot$slices$as_tibble(), layers = layers,
+         scales = build_scale_table(panels, layers), panels = settings, clusters = resolved$clusters),
+    class = "ggbrain_built", plot = plot, panel_args = panels
+  )
+}
+
+#' @export
+print.ggbrain_built <- function(x, ...) {
+  cat("<ggbrain_built>\n",
+      "  Slices: ", nrow(x$slices), "\n",
+      "  Layers: ", paste(x$layers$name, collapse = ", "), "\n",
+      "  Volumes: ", paste(names(x$volumes), collapse = ", "), "\n", sep = "")
+  invisible(x)
+}
+
+#' @rdname render
+#' @export
+render.ggbrain_built <- function(x, guides = NULL, ...) {
+  rlang::check_dots_empty()
+  plot <- attr(x, "plot")$clone()
+  panels <- lapply(attr(x, "panel_args"), function(panel) {
+    # Panel construction supplies defaults such as text color on local copies.
+    panel$region_labels <- lapply(panel$region_labels, function(label) label$clone(deep = TRUE))
+    panel
+  })
+  plot$assemble_panels(panels)
+  figure <- plot$plot(guides)
+  figure
+}
+
+#' @rdname ggbrain_build
+#' @export
+ggbrain_slice_data <- function(x, image_name = NULL, slice_index = NULL, as_matrix = FALSE) {
+  if (inherits(x, "ggb")) {
+    # Extracting raw pixels does not require evaluating any aesthetic mappings.
+    slices <- x$prepare(plot = x$ggb_plot$clone(), slices_only = TRUE)
+    data <- slices$slice_data
+  } else {
+    checkmate::assert_class(x, "ggbrain_built")
+    data <- x$slices$slice_data
+  }
+  select_slice_data(data, image_name, slice_index, as_matrix)
+}
+
+#' @rdname ggbrain_build
+#' @export
+ggbrain_layer_data <- function(x, layer = 1L, slice = 1L) {
+  if (!inherits(x, "ggbrain_built")) x <- ggbrain_build(x)
+  if (is.character(layer)) {
+    checkmate::assert_string(layer)
+    i <- which(x$layers$name == layer)
+    if (!length(i)) i <- which(x$layers$source == layer)
+    if (length(i) != 1L) {
+      stop(if (length(i)) "Ambiguous source '" else "Unknown layer '", layer,
+           "'. Choose a layer by name or index from ", paste(x$layers$name, collapse = ", "), ".", call. = FALSE)
+    }
+    layer <- i
+  }
+  layer <- checkmate::assert_int(layer, lower = 1L, upper = nrow(x$layers), coerce = TRUE)
+  slice <- checkmate::assert_int(slice, lower = 1L, upper = nrow(x$slices), coerce = TRUE)
+  x$layers$data[[layer]][[slice]]
+}
+
+build_layer_table <- function(panels) {
+  first <- panels[[1L]]
+  geoms <- c(first$layers, first$region_labels)
+  info <- lapply(seq_along(geoms), function(j) {
+    obj <- geoms[[j]]
+    region <- inherits(obj, "ggbrain_label")
+    geom <- if (region) paste0("region_", obj$geom) else if (inherits(obj, "ggbrain_layer_outline")) "outline" else "brain"
+    data <- lapply(panels, function(panel) {
+      if (region) return(panel$region_labels[[j - length(first$layers)]]$get_data())
+      layer <- panel$layers[[j]]
+      if (geom == "outline") {
+        raster <- panel$prepared[[j]]
+        df <- raster$df %||% rbind(raster$df_neg, raster$df_pos)
+        df <- df[!is.na(df$value) & !is.na(df[[raster$vcol]]), , drop = FALSE]
+        df$.ggbrain_color <- df[[".ggbrain_colour"]] %||% rep(layer$color, nrow(df))
+        df$.ggbrain_colour <- NULL
+        return(df)
+      }
+      df <- layer$get_data()
+      df$.ggbrain_fill <- if (is.null(layer$fill_column)) rep(layer$fill, nrow(df)) else df[[layer$fill_column]]
+      if (is.null(df[[".ggbrain_alpha"]])) df$.ggbrain_alpha <- rep(layer$alpha %||% 1, nrow(df))
+      df$.ggbrain_alpha[is.na(df$.ggbrain_fill) | is.na(df$.ggbrain_alpha)] <- 0
+      if (is.null(layer$fill_column)) df$.ggbrain_alpha[is.na(df$value)] <- 0
+      df
+    })
+    tibble::tibble(
+      index = j, name = if (region) geom else obj$name, geom = geom,
+      source = if (region) obj$image else obj$source,
+      definition = if (region) obj$image else obj$definition,
+      mapping = list(obj$mapping), data = list(data)
+    )
+  })
+  result <- dplyr::bind_rows(info)
+  result$name <- make.unique(result$name)
+  result
+}
+
+# Keep only scale domains in the public table. Training a private discrete
+# scale preserves user limits, level order, and drop = FALSE across panels.
+scale_domain <- function(scale, values = NULL) {
+  if (inherits(scale, c("ScaleDiscreteIdentity", "ScaleContinuousIdentity", "AsIs"))) {
+    return(list(type = "identity", limits = NULL))
+  }
+  if (scale$is_discrete()) {
+    scale <- scale$clone()
+    scale$train(scale$transform(values))
+    return(list(type = "discrete", limits = scale$get_limits()))
+  }
+  # With no finite values, automatic endpoints or a limits function can
+  # remain unresolved. An empty domain has no numeric limits.
+  limits <- scale$limits
+  if (is.function(limits) || anyNA(limits)) limits <- NULL
+  list(type = "continuous", limits = limits)
+}
+
+build_scale_table <- function(panels, layers) {
+  rows <- list()
+  add <- function(aesthetic, domain, side = NA_character_) {
+    tibble::tibble(slice = i, layer = layers$name[j], aesthetic = aesthetic,
+                   side = side, type = domain$type, limits = list(domain$limits))
+  }
+  for (i in seq_along(panels)) {
+    panel <- panels[[i]]
+    # A single panel normally lets ggplot2 infer the shared text color domain.
+    shared <- panel$label_color_scale
+    if (is.null(shared)) {
+      defaults <- Filter(function(x) is.null(x$color_scale), panel$region_labels)
+      shared <- train_region_color_scale(defaults)
+    }
+    # ggplot2::lims() returns a named list of scales.
+    if (is.list(shared) && !inherits(shared, "Scale")) shared <- shared$colour
+    for (j in layers$index) {
+      df <- layers$data[[j]][[i]]
+      if (j > length(panel$layers)) {
+        label <- panel$region_labels[[j - length(panel$layers)]]
+        if (is.null(label$mapping$colour)) next
+        scale <- label$color_scale %||% shared
+        colors <- df[[".ggbrain_color"]]
+        if (inherits(colors, "AsIs")) scale <- colors
+        # ggplot2 still infers a continuous scale when all visible colors are NA_real_.
+        if (is.null(scale) && is.numeric(colors)) scale <- ggplot2::scale_color_continuous()
+        if (!is.null(scale)) rows[[length(rows) + 1L]] <- add("color", scale_domain(scale, colors))
+        next
+      }
+      raster <- panel$prepared[[j]]
+      aesthetic <- if (layers$geom[j] == "outline") "color" else "fill"
+      if (isTRUE(raster$bisided)) {
+        rows[[length(rows) + 1L]] <- add(aesthetic, scale_domain(raster$fill_scale_neg), "negative")
+        rows[[length(rows) + 1L]] <- add(aesthetic, scale_domain(raster$fill_scale_pos), "positive")
+      } else if (!is.null(panel$layers[[j]]$fill_column) && !is.null(raster$fill_scale)) {
+        rows[[length(rows) + 1L]] <- add(aesthetic, scale_domain(raster$fill_scale, raster$df[[raster$vcol]]))
+      }
+      if (!is.null(panel$layers[[j]]$data[[".ggbrain_alpha"]])) {
+        rows[[length(rows) + 1L]] <- add("alpha", list(type = "identity", limits = c(0, 1)))
+      }
+    }
+  }
+  empty <- tibble::tibble(slice = integer(), layer = character(), aesthetic = character(),
+                           side = character(), type = character(), limits = list())
+  dplyr::bind_rows(empty, rows)
+}

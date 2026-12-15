@@ -76,6 +76,20 @@ p1 / p2
 
 Note that removing specks can, at the extreme, misrepresent the data, so use this feature judiciously.
 
+### Check which pixels were removed
+
+Compare the same slice before and after cleanup. `ggbrain_slice_data()` returns the extracted image on the display grid. `ggbrain_layer_data()` shows the values after the layer's cleanup and aesthetic mappings. The color scale uses the remaining values across both slices.
+
+```{r inspect_specks}
+cleaned <- ggbrain_build(p2)
+before <- ggbrain_slice_data(cleaned, "overlay", slice_index = 1)[[1]]
+after <- ggbrain_layer_data(cleaned, layer = "overlay", slice = 1)
+c(before = sum(!is.na(before$value)), after = sum(!is.na(after$.ggbrain_fill)))
+cleaned$scales$limits[cleaned$scales$layer == cleaned$layers$name[2]]
+```
+
+Use `.ggbrain_alpha` to check opacity. A missing mapped value has zero opacity. Signed layers have separate negative and positive limits in `cleaned$scales`, while the layer extractor keeps the original signed values together.
+
 ## Filling small holes (`fill_holes`)
 
 Another common aesthetic issue is small holes inside clusters. These may reflect voxels that fall slightly below a statistical threshold. The `fill_holes` argument specifies the size of holes (in pixels) that should be filled on the rendered slices using nearest neighbor imputation.

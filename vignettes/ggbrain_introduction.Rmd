@@ -240,6 +240,24 @@ large_view <- analysis +
 
 Within a layer, use unprefixed columns such as `aes(fill = voxels)` or `aes(fill = side, alpha = voxels)` with `alpha_cutoff = 100`. In expressions, the prefix in `regions.voxels` identifies the source. A plot can define several cluster analyses. With no source specified, `cluster_table()` reports each once and identifies it in `cluster_source` when there are several. To compare connectivity or sidedness, name each analysis in its own `define()` call.
 
+### Inspect the montage before drawing
+
+Which cluster IDs actually appear on the second panel? Build the montage once and compare the IDs in the layer with the full set of clusters. The panel number follows display order. The `slice_number` column gives the corresponding native plane index.
+
+```{r inspect_peak_view}
+built <- ggbrain_build(peak_view)
+built$slices[c("slice_index", "plane", "slice_number", "coord_label")]
+built$layers[c("index", "name", "geom", "source")]
+pixels <- ggbrain_layer_data(built, layer = "regions", slice = 2)
+table(pixels$.ggbrain_fill)
+built$clusters$regions$report$clusters[c("cluster_index", "voxels")]
+figure <- render(built)
+```
+
+Zero counts identify levels retained for a consistent legend across panels. The native membership array is available in `built$volumes$regions`. The resolved settings and crosshairs for the second panel are in `built$panels[[2]]`.
+
+Building leaves the current plot unchanged. `render(built)` assembles the prepared panels without running clustering, extracting slices or evaluating mappings again. Keep the build while inspecting it, then discard it to release the native volumes. To change a layer, edit `peak_view` and build again. For a composition such as `peak_view | large_view`, inspect each montage separately.
+
 ### Draw outlines on the selected slices
 
 Use `geom_outline()` to control which boundaries appear. Grouping by `cluster_id` preserves boundaries even when positive and negative clusters touch. Here the three largest clusters choose the planes and the outline layer traces every retained cluster visible on them.

@@ -1,3 +1,5 @@
+panel_defaults <- list(border_color = "gray60", clip = "off")
+
 #' R6 class for a single panel of a ggbrain image
 #' @details 
 #'   Note that this class is exported only for power users and rarely needs to be called directly
@@ -21,13 +23,13 @@ ggbrain_panel <- R6::R6Class(
     pvt_base_size = 14, # font size
     pvt_bg_color = "gray10", # nearly black
     pvt_text_color = NULL,
-    pvt_border_color = "gray60", # default panel border color, if requested
+    pvt_border_color = panel_defaults$border_color, # default panel border color, if requested
     pvt_border_size = NULL, # no border
     pvt_xlab = NULL,
     pvt_ylab = NULL,
     pvt_theme_custom = NULL,
     pvt_default_theme = NULL,
-    pvt_clip = "off", # panel clipping mode for coord_fixed()
+    pvt_clip = panel_defaults$clip, # panel clipping mode for coord_fixed()
     pvt_annotations = NULL, # a data.frame of annotations to add to this panel
     pvt_region_labels = NULL,
     pvt_label_color_scale = NULL,
@@ -60,7 +62,7 @@ ggbrain_panel <- R6::R6Class(
         )
       )
     },
-    generate_ggplot = function() {
+    generate_ggplot = function(prepared = NULL) {
       empty <- sapply(private$pvt_layer_objs, function(x) x$is_empty())
       to_plot <- private$pvt_layer_objs[!empty]
       grid_df <- if (length(to_plot) > 0L) {
@@ -70,8 +72,15 @@ ggbrain_panel <- R6::R6Class(
       }
       blank_gg <- ggplot(data = grid_df, mapping = aes(x = dim1, y = dim2))
 
-      # use reduce to add layers from left to right in the list
-      gg <- Reduce("+", to_plot, init = blank_gg)
+      # Add layers in drawing order. A saved build already contains the raster data.
+      if (is.null(prepared)) {
+        gg <- Reduce("+", to_plot, init = blank_gg)
+      } else {
+        gg <- blank_gg
+        for (i in which(!empty)) {
+          gg <- private$pvt_layer_objs[[i]]$add_to_gg(gg, prepared[[i]])
+        }
+      }
       if (length(gg$layers) == 0L && nrow(grid_df) > 0L) {
         gg <- gg + ggplot2::geom_blank()
       }
@@ -334,7 +343,7 @@ ggbrain_panel <- R6::R6Class(
     #' @param bg_color the color used for the background of the plot. Default: 'gray10' (nearly black)
     #' @param text_color the color used for text displayed on the plot. If NULL (default), a contrasting
     #'   color is chosen based on the panel background.
-    #' @param border_color the color used for drawing a border around on the plot. Default: 'gray50'
+    #' @param border_color the color used for drawing a border around on the plot. Default: 'gray60'
     #'   (though borders are not drawn by default).
     #' @param border_size the size of the border line drawn around the panel. Default: NULL. If this value is
     #'   greater than zero, a border of this size and with color \code{border_color} will be drawn around the panel
@@ -353,11 +362,12 @@ ggbrain_panel <- R6::R6Class(
     #' @param base_theme Optional base theme shared by panels with the same font size.
     #'   Defaults to \code{theme_void(base_size = base_size)}.
     #' @param shared_themes List of themes applied after panel defaults and before `theme_custom`.
+    #' @param prepared Optional list of resolved raster data, one entry per layer.
     initialize = function(
       layers = NULL, title = NULL, bg_color = NULL, text_color = NULL, border_color = NULL, border_size = NULL,
       xlab = NULL, ylab = NULL, theme_custom = NULL, annotations = NULL, region_labels = NULL, base_size = NULL,
       clip = NULL, pixel_aspect = 1, base_theme = NULL, label_color_scale = NULL, shared_themes = list(),
-      subtitle = NULL
+      subtitle = NULL, prepared = NULL
     ) {
       # convert singleton layer object into a list
       if (checkmate::test_class(layers, "ggbrain_layer")) {
@@ -473,7 +483,7 @@ ggbrain_panel <- R6::R6Class(
       private$set_default_theme(pixel_aspect, base_theme)
       private$pvt_default_theme <- c(private$pvt_default_theme, shared_themes)
 
-      private$generate_ggplot()
+      private$generate_ggplot(prepared)
     },
 
     #' @description Reset the scale limits for the specified layers

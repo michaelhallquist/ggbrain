@@ -61,6 +61,7 @@ is added across many panels}
     \item \href{#method-ggbrain_layer-set_pos_breaks}{\code{ggbrain_layer$set_pos_breaks()}}
     \item \href{#method-ggbrain_layer-set_neg_breaks}{\code{ggbrain_layer$set_neg_breaks()}}
     \item \href{#method-ggbrain_layer-plot}{\code{ggbrain_layer$plot()}}
+    \item \href{#method-ggbrain_layer-prepare_data}{\code{ggbrain_layer$prepare_data()}}
     \item \href{#method-ggbrain_layer-add_to_gg}{\code{ggbrain_layer$add_to_gg()}}
     \item \href{#method-ggbrain_layer-get_data}{\code{ggbrain_layer$get_data()}}
     \item \href{#method-ggbrain_layer-is_empty}{\code{ggbrain_layer$is_empty()}}
@@ -245,19 +246,32 @@ or a character vector of category names for a discrete scale}
 }
 
 \if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-ggbrain_layer-prepare_data"></a>}}
+\if{latex}{\out{\hypertarget{method-ggbrain_layer-prepare_data}{}}}
+\subsection{\code{ggbrain_layer$prepare_data()}}{
+  Resolve raster data and scales, including outline tracing and sign splitting.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ggbrain_layer$prepare_data()}
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-ggbrain_layer-add_to_gg"></a>}}
 \if{latex}{\out{\hypertarget{method-ggbrain_layer-add_to_gg}{}}}
 \subsection{\code{ggbrain_layer$add_to_gg()}}{
   method to add this layer to an existing ggplot object
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{ggbrain_layer$add_to_gg(base_gg)}
+    \preformatted{ggbrain_layer$add_to_gg(base_gg, prepared = NULL)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{base_gg}}{the ggplot object to which we add the layer}
+      \item{\code{prepared}}{Optional raster data returned by \code{prepare_data()}.}
     }
     \if{html}{\out{</div>}}
   }
