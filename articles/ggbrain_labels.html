@@ -308,9 +308,9 @@ let all of the parcels on these slices get to play.)</p>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">gg_obj</span><span class="op">)</span></span></code></pre></div>
 <p><img src="ggbrain_labels_files/figure-html/unnamed-chunk-10-1.png" class="r-plt" alt="" width="576"></p>
-<p>If we do not provide a color palette using the
-<code>fill_scale</code> argument, it defaults to <a href="https://colorbrewer2.org/#type=qualitative&amp;scheme=Set3&amp;n=12" class="external-link">ColorBrewer’s
-“Set3”</a>, <code>scale_fill_brewer(palette = "Set3")</code>.</p>
+<p>For up to 12 categories, the default fill palette is <a href="https://colorbrewer2.org/#type=qualitative&amp;scheme=Set3&amp;n=12" class="external-link">ColorBrewer’s
+“Set3”</a>, <code>scale_fill_brewer(palette = "Set3")</code>. Larger
+sets use an HCL palette that supplies a color for every level.</p>
 <p>What if we wanted to use the same coloration as in the original Yeo
 et al. 2011 paper? These colors are provided in the
 <code>Yeo2011_7Networks_ColorLUT.txt</code> file from <a href="https://surfer.nmr.mgh.harvard.edu/fswiki/CorticalParcellation_Yeo2011" class="external-link">FreeSurfer</a>.</p>

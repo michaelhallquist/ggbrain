@@ -43,6 +43,8 @@ cluster_table(
   [`define()`](https://michaelhallquist.github.io/ggbrain/reference/define.md)
   to a
   [`cluster_voxels()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_voxels.md)
+  or
+  [`subcluster_voxels()`](https://michaelhallquist.github.io/ggbrain/reference/subcluster_voxels.md)
   result. By default, report every statistic once. Multiple results are
   distinguished by `cluster_source`.
 
@@ -113,7 +115,11 @@ Define membership with
 [`define()`](https://michaelhallquist.github.io/ggbrain/reference/define.md)
 and
 [`cluster_voxels()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_voxels.md)
-before calling `cluster_table()`. No rendering, layers or slice
+before calling `cluster_table()`. For
+[`subcluster_voxels()`](https://michaelhallquist.github.io/ggbrain/reference/subcluster_voxels.md),
+the cluster and overlap tables also include `parent_index`,
+`subcluster_index` and `subcluster_id`. Formatted tables display the
+hierarchical ID in the Cluster column. No rendering, layers or slice
 selection are required. The `cluster_index` is the integer value of the
 named cluster image and matches its `cluster_id`.
 

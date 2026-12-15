@@ -129,6 +129,8 @@
 - [`slices()`](https://michaelhallquist.github.io/ggbrain/reference/slices.md)
   : Adds slices to the ggbrain plot, including additional panel
   aesthetics
+- [`subcluster_voxels()`](https://michaelhallquist.github.io/ggbrain/reference/subcluster_voxels.md)
+  : Partition connected components by a peak-seeded watershed
 - [`target_resolution()`](https://michaelhallquist.github.io/ggbrain/reference/target_resolution.md)
   : Set the target resolution for resampling slices in a ggbrain plot
 - [`theme_figure()`](https://michaelhallquist.github.io/ggbrain/reference/theme_figure.md)

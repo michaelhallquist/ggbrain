@@ -5,17 +5,21 @@ Name a derived volume or a cluster analysis
 ## Usage
 
 ``` r
-define(contrasts = NULL)
+define(contrasts = NULL, ...)
 ```
 
 ## Arguments
 
 - contrasts:
 
-  One or more named contrast definitions. The preferred form is a single
+  One or more named contrast definitions. The preferred form is an
   unquoted expression, `<name> := <expression>`. Character strings using
   that syntax and named character vectors are retained for compatibility
   and for defining several results in one call.
+
+- ...:
+
+  Additional unquoted `name := expression` definitions.
 
 ## Value
 
@@ -59,6 +63,9 @@ or refer to joined columns in another definition such as
 filtered volume. Cluster reports refer to the original membership and
 IDs established by
 [`cluster_voxels()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_voxels.md).
+Use
+[`subcluster_voxels()`](https://michaelhallquist.github.io/ggbrain/reference/subcluster_voxels.md)
+to partition those components into peak-based regions.
 
 Named and inline contrasts are evaluated on complete aligned volumes
 before slicing and display resampling. For example,
@@ -86,8 +93,9 @@ Unmatched voxels remain missing unless a final `TRUE ~ "Other"` clause
 is supplied. The legacy semicolon form is still accepted in character
 definitions and follows the same first-match precedence.
 
-A single unquoted contrast can be supplied per `define()` call. To
-define several contrasts at once, use a named character vector:
+To define several results at once, use
+`define(regions := cluster_voxels(z), parts := subcluster_voxels(regions))`
+or a named character vector such as
 `define(c(diff = "img1 - img2", sum = "img1 + img2"))`. The older
 character form, `define("diff := img1 - img2")`, also remains supported.
 

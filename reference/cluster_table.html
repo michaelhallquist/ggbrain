@@ -87,7 +87,7 @@ labeling/overlap – from a <code>ggb</code> object built with <code><a href="gg
 
 
 <dt id="arg-stat">stat<a class="anchor" aria-label="anchor" href="#arg-stat"></a></dt>
-<dd><p>Name assigned by <code><a href="define.html">define()</a></code> to a <code><a href="cluster_voxels.html">cluster_voxels()</a></code> result. By default, report every
+<dd><p>Name assigned by <code><a href="define.html">define()</a></code> to a <code><a href="cluster_voxels.html">cluster_voxels()</a></code> or <code><a href="subcluster_voxels.html">subcluster_voxels()</a></code> result. By default, report every
 statistic once. Multiple results are distinguished by <code>cluster_source</code>.</p></dd>
 
 
@@ -152,6 +152,9 @@ list with <code>clusters</code> and <code>overlap</code> tibbles).</p>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Define membership with <code><a href="define.html">define()</a></code> and <code><a href="cluster_voxels.html">cluster_voxels()</a></code> before calling <code>cluster_table()</code>.
+For <code><a href="subcluster_voxels.html">subcluster_voxels()</a></code>, the cluster and overlap tables also include
+<code>parent_index</code>, <code>subcluster_index</code> and <code>subcluster_id</code>. Formatted tables
+display the hierarchical ID in the Cluster column.
 No rendering, layers or slice selection are required. The <code>cluster_index</code>
 is the integer value of the named cluster image and matches its <code>cluster_id</code>.</p>
 <p>Hemisphere labels (<code>"L"</code>, <code>"R"</code>, <code>"Midline"</code>, and <code>"Bilateral"</code> for primary clusters with at

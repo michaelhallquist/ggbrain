@@ -25,6 +25,8 @@ cluster_slices(
   [`define()`](https://michaelhallquist.github.io/ggbrain/reference/define.md)
   to a
   [`cluster_voxels()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_voxels.md)
+  or
+  [`subcluster_voxels()`](https://michaelhallquist.github.io/ggbrain/reference/subcluster_voxels.md)
   result.
 
 - n:

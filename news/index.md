@@ -1,5 +1,16 @@
 # Changelog
 
+## ggbrain (development version)
+
+- [`subcluster_voxels()`](https://michaelhallquist.github.io/ggbrain/reference/subcluster_voxels.md)
+  partitions selected 3D components by a peak-seeded watershed.
+  Subcluster IDs link plots, slices, crosshairs and atlas tables to
+  their original parents. A single
+  [`define()`](https://michaelhallquist.github.io/ggbrain/reference/define.md)
+  can now contain several unquoted assignments.
+- Default discrete scales use an HCL palette above 12 levels so larger
+  cluster and atlas maps retain every category.
+
 ## ggbrain 1.0 (28Nov2026)
 
 - [`annotate_coordinates()`](https://michaelhallquist.github.io/ggbrain/reference/annotate_coordinates.md)

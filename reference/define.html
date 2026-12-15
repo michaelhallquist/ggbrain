@@ -51,7 +51,7 @@
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">define</span><span class="op">(</span>contrasts <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">define</span><span class="op">(</span>contrasts <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -60,9 +60,13 @@
 
 <dl><dt id="arg-contrasts">contrasts<a class="anchor" aria-label="anchor" href="#arg-contrasts"></a></dt>
 <dd><p>One or more named contrast definitions. The preferred form is
-a single unquoted expression, <code>&lt;name&gt; := &lt;expression&gt;</code>. Character strings
+an unquoted expression, <code>&lt;name&gt; := &lt;expression&gt;</code>. Character strings
 using that syntax and named character vectors are retained for compatibility
 and for defining several results in one call.</p></dd>
+
+
+<dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
+<dd><p>Additional unquoted <code>name := expression</code> definitions.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -88,7 +92,8 @@ variables from the caller. In character definitions, supply literal options.
 Use the name with <code><a href="cluster_slices.html">cluster_slices()</a></code> or <code><a href="cluster_table.html">cluster_table()</a></code>, or refer to joined
 columns in another definition such as <code>define(large := active[regions.voxels &gt;= 100])</code>.
 The latter defines a filtered volume. Cluster reports refer to the original
-membership and IDs established by <code><a href="cluster_voxels.html">cluster_voxels()</a></code>.</p>
+membership and IDs established by <code><a href="cluster_voxels.html">cluster_voxels()</a></code>. Use <code><a href="subcluster_voxels.html">subcluster_voxels()</a></code>
+to partition those components into peak-based regions.</p>
 <p>Named and inline contrasts are evaluated on complete aligned volumes before
 slicing and display resampling. For example, <code>img1[img1 &gt; mean(img1)]</code> uses
 the mean of the entire volume, including background zeros. Changing the
@@ -109,8 +114,9 @@ Category labels must be quoted strings and become factor levels. Unmatched
 voxels remain missing unless a final <code>TRUE ~ "Other"</code> clause is supplied.
 The legacy semicolon form is still accepted in character definitions and
 follows the same first-match precedence.</p>
-<p>A single unquoted contrast can be supplied per <code>define()</code> call. To define
-several contrasts at once, use a named character vector:
+<p>To define several results at once, use
+<code>define(regions := cluster_voxels(z), parts := subcluster_voxels(regions))</code>
+or a named character vector such as
 <code>define(c(diff = "img1 - img2", sum = "img1 + img2"))</code>. The older character
 form, <code>define("diff := img1 - img2")</code>, also remains supported.</p>
 <p>Defining a contrast does not draw it. Add a layer that refers to the contrast

@@ -394,6 +394,76 @@ own
 [`define()`](https://michaelhallquist.github.io/ggbrain/reference/define.md)
 call.
 
+#### Subdivide a large connected component
+
+A narrow bridge can connect several peaks within one corrected
+component. To see the surrounding territory of each peak, keep the
+corrected mask and grow regions using the original statistic. This
+example partitions only the largest component of the absolute
+prediction-error map.
+
+``` r
+
+parts <- ggbrain() +
+  images(c(underlay = pe_underlay, corrected = abspe_corrected,
+           raw_z = abspe_unthresholded)) +
+  define(
+    clusters := cluster_voxels(corrected, nn = 1, min_clust_size = 20),
+    regions := subcluster_voxels(clusters, stat = raw_z, parents = 1,
+                                 min_prominence = 3, min_peak_dist = 12,
+                                 min_size = 50)
+  )
+
+regions <- cluster_table(parts, stat = "regions")
+regions[c("subcluster_id", "voxels", "peak_value", "peak_x", "peak_y", "peak_z")]
+```
+
+    ## # A tibble: 14 × 6
+    ##    subcluster_id voxels peak_value peak_x  peak_y peak_z
+    ##    <chr>          <int>      <dbl>  <dbl>   <dbl>  <dbl>
+    ##  1 1a              5319       9.68 -37.4  -95.2    -4.40
+    ##  2 1b              3278       7.10  24.7  -65.3    37.0 
+    ##  3 1c              3090       7.26  -7.50  10.6    -4.40
+    ##  4 1d              2182       6.89  43.1  -60.7   -11.3 
+    ##  5 1e              1440       7.01   6.30   1.40   30.1 
+    ##  6 1f              1345       7.61 -46.6    3.70   25.5 
+    ##  7 1g              1245       5.98  -5.20 -76.8   -41.2 
+    ##  8 1h               929       6.62  31.6   17.5     2.50
+    ##  9 1i               506       7.44  17.8   10.6    -6.70
+    ## 10 1j               468       6.73 -32.8   15.2     2.50
+    ## 11 1k               297       6.41 -39.7   -3.20   14.0 
+    ## 12 1l               296       6.06  17.8  -37.7     2.50
+    ## 13 1m               201       6.27  43.1   -0.900   7.10
+    ## 14 1n               164       6.25 -23.6  -42.3   -43.5
+
+``` r
+
+stopifnot(sum(regions$voxels) == cluster_table(parts, "clusters", n = 1)$voxels)
+
+region_view <- parts +
+  slices(cluster_slices("regions", n = 4, at = "peak")) +
+  geom_brain("underlay") +
+  geom_brain("regions", aes(fill = subcluster_id)) +
+  annotate_crosshairs(stat = "regions", n = 4)
+plot(region_view)
+```
+
+![](ggbrain_introduction_files/figure-html/watershed_regions-1.png)
+
+Prominence measures how far the absolute statistic must fall to reach a
+stronger peak inside the same parent. Increasing the minimum prominence
+suppresses shallow peaks. Here the seeds are at least 12 mm apart.
+Regions smaller than 50 voxels merge with neighbors, preserving the full
+extent of Component 1. The resulting regions describe the map and have
+no separate significance tests.
+
+Use `subcluster_id` for labels such as 1a and 1b. The number identifies
+the parent and the letters rank its regions by decreasing voxel count.
+For multiple parents, `cluster_index` ranks all regions together. Omit
+`parents` to partition every component. To report local maxima without
+assigning territories, use
+`cluster_table(analysis, "regions", subpeaks = TRUE)`.
+
 #### Inspect the montage before drawing
 
 Which cluster IDs actually appear on the second panel? Build the montage

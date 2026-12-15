@@ -59,6 +59,7 @@ In expressions prefix columns with the statistic name, e.g.
 
 ## See also
 
+[`subcluster_voxels()`](https://michaelhallquist.github.io/ggbrain/reference/subcluster_voxels.md),
 [`cluster_slices()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_slices.md),
 [`annotate_crosshairs()`](https://michaelhallquist.github.io/ggbrain/reference/annotate_crosshairs.md)
 

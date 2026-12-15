@@ -227,10 +227,10 @@ plot(gg_obj)
 
 ![](ggbrain_labels_files/figure-html/unnamed-chunk-10-1.png)
 
-If we do not provide a color palette using the `fill_scale` argument, it
-defaults to [ColorBrewer’s
+For up to 12 categories, the default fill palette is [ColorBrewer’s
 “Set3”](https://colorbrewer2.org/#type=qualitative&scheme=Set3&n=12),
-`scale_fill_brewer(palette = "Set3")`.
+`scale_fill_brewer(palette = "Set3")`. Larger sets use an HCL palette
+that supplies a color for every level.
 
 What if we wanted to use the same coloration as in the original Yeo et
 al. 2011 paper? These colors are provided in the
