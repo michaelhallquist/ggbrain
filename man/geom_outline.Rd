@@ -51,7 +51,7 @@ desired order for a discrete scale.}
 
 \item{breaks}{if provided, a function to draw the breaks on the color scale}
 
-\item{show_legend}{if TRUE, show the stroke color scale in the plot legend}
+\item{show_legend}{if TRUE, show the stroke color scale in the plot legend. Discrete outline legends display hollow stroked boxes to distinguish contours from filled layers.}
 
 \item{interpolate}{retained for the common raster layer interface. Boundary pixels are drawn as tiles.}
 

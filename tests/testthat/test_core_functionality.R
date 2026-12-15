@@ -175,8 +175,8 @@ test_that("orientation offsets accept percentages", {
   panels <- ggb_obj$ggb_plot$.__enclos_env__$private$pvt_ggbrain_panels
   ann <- panels[[1]]$.__enclos_env__$private$pvt_annotations[[1]]
   x_range <- range(panels[[1]]$get_data()[[1]]$dim1)
-  width <- diff(x_range)
-  expected_left <- x_range[1] - 0.1 * width
+  width <- diff(x_range) + 1
+  expected_left <- (x_range[1] - 0.5) - 0.1 * width
   expect_true(any(abs(ann$x - expected_left) < 1e-6))
 })
 

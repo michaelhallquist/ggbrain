@@ -2,9 +2,10 @@
 #'
 #' @param size Text size passed to ggplot2::annotate
 #' @param color Text color passed to ggplot2::annotate. If NULL, defaults to the panel text color.
-#' @param offset Offset to nudge labels away from the image edge. Can be scalar or length 4 (left, right, bottom, top).
-#'   Numeric values are in data units; percentage strings (e.g., "10%") are interpreted relative to the panel width (left/right)
-#'   or height (bottom/top).
+#' @param offset Offset to nudge labels away from the outer edge of the slice raster. Can be scalar or length 4
+#'   (left, right, bottom, top). Numeric values are in pixel units; percentage strings (e.g., `"3%"`, `"10%"`)
+#'   are interpreted relative to the slice raster width (left/right) or height (bottom/top). Use `0` to place
+#'   labels flush against the outer pixel boundary, or negative values to nudge labels inward. Default: `"3%"`.
 #' @param show Character vector controlling which orientation labels to display (case-insensitive).
 #'   Accepts anatomical directions \code{c("A", "P", "I", "S", "L", "R")}, panel-edge keywords
 #'   \code{"horizontal"} (left/right edges of each panel: P/A on sagittal, L/R on axial and coronal)
@@ -17,7 +18,8 @@
 #'   (case-insensitive). Default \code{NULL} applies to all planes.
 #' @param slice_index Optional integer vector of panel indices (1-based, in slice wrapping order) to
 #'   restrict orientation labels to specific slices (e.g., \code{slice_index = 1} to label only the
-#'   first slice of a montage). Default \code{NULL} applies to all slices.
+#'   first slice of a montage). Other slices in the same plane reserve matching space
+#'   so the labels do not change the relative size of the images. Default \code{NULL} applies to all slices.
 #'
 #' @details
 #' Uses RNifti::orientation on the first image in the ggbrain object (cached in the slices object) to infer axis labels and places
@@ -45,7 +47,7 @@
 #'
 #' @return a `ggb` object with action "add_annotations"
 #' @export
-annotate_orientation <- function(size = 3, color = NULL, offset = 0, show = "all", ...,
+annotate_orientation <- function(size = 3, color = NULL, offset = "3%", show = "all", ...,
                                  plane = NULL, slice_index = NULL) {
   show <- normalize_orientation_show(show)
   plane <- normalize_orientation_plane(plane)
@@ -97,7 +99,7 @@ normalize_orientation_plane <- function(plane) {
 }
 
 # internal helper: build orientation annotations as data.frame rows for a given panel
-orientation_annotations_for_slice <- function(panel_index, slices_obj, size = 3, color = NULL, offset = 0,
+orientation_annotations_for_slice <- function(panel_index, slices_obj, size = 3, color = NULL, offset = "3%",
                                               show = "all", bg_color = NULL, plane = NULL, ...) {
   ori <- slices_obj$get_orientation_labels()
   if (is.null(ori)) return(NULL)
@@ -113,6 +115,9 @@ orientation_annotations_for_slice <- function(panel_index, slices_obj, size = 3,
   dims <- slice_data[[1]]
   x_range <- range(dims$dim1, na.rm = TRUE)
   y_range <- range(dims$dim2, na.rm = TRUE)
+  # Slice coordinates are pixel centers; raster tiles extend 0.5 units beyond each center.
+  x_edge <- c(x_range[1] - 0.5, x_range[2] + 0.5)
+  y_edge <- c(y_range[1] - 0.5, y_range[2] + 0.5)
 
   map <- switch(
     slice_plane,
@@ -136,15 +141,15 @@ orientation_annotations_for_slice <- function(panel_index, slices_obj, size = 3,
     val
   }
   offs <- vapply(seq_along(offs), function(i) {
-    len <- if (i <= 2) diff(x_range) else diff(y_range)
+    len <- if (i <= 2) diff(x_edge) else diff(y_edge)
     parse_off(offs[[i]], len)
   }, numeric(1))
   if (is.null(color) || length(color) == 0L) color <- infer_text_color_from_bg(bg_color)
 
   ann_df <- tibble::tibble(
     label = c(x_labels[1], x_labels[2], y_labels[1], y_labels[2]),
-    x = c(x_range[1] - offs[1], x_range[2] + offs[2], mean(x_range), mean(x_range)),
-    y = c(mean(y_range), mean(y_range), y_range[1] - offs[3], y_range[2] + offs[4]),
+    x = c(x_edge[1] - offs[1], x_edge[2] + offs[2], mean(x_edge), mean(x_edge)),
+    y = c(mean(y_edge), mean(y_edge), y_edge[1] - offs[3], y_edge[2] + offs[4]),
     hjust = c(1, 0, 0.5, 0.5),
     vjust = c(0.5, 0.5, 1, 0),
     geom = "text",
