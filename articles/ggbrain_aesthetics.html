@@ -493,8 +493,19 @@ world (xyz) coordinates. If the coordinate along the slicing axis is
 remaining axes match (within the nearest in-plane voxel). The
 <code>tol</code> argument (in mm) controls how closely a coordinate must
 match a slice along the slicing axis (default: 1 mm).</p>
+<p>By default, four solid arms stop 6 mm from the focus, leaving a 12 mm
+opening. For a tight crop, reduce <code>gap</code> or set
+<code>gap = 0</code> to draw intersecting lines. The lines are 70%
+opaque (<code>alpha = 0.7</code>) and inherit the panel’s text color.
+Unless you set <code>text_color</code> or a crosshair
+<code>color</code>, ggbrain selects dark gray on light panel backgrounds
+and light gray on dark ones. The default line
+(<code>linewidth = 0.65</code>) has a thin border on each side
+(<code>outline_width = 0.15</code>). The border is white on dark lines
+and black on light lines to keep the crosshair visible across the
+anatomy. Set <code>outline_width = 0</code> to remove it.</p>
 <div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">gg_cross</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ggbrain.html">ggbrain</a></span><span class="op">(</span>bg_color <span class="op">=</span> <span class="st">"gray90"</span>, text_color <span class="op">=</span> <span class="st">"black"</span><span class="op">)</span> <span class="op">+</span></span>
+<code class="sourceCode R"><span><span class="va">gg_cross</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ggbrain.html">ggbrain</a></span><span class="op">(</span>bg_color <span class="op">=</span> <span class="st">"gray90"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">pe_underlay</span>, overlay <span class="op">=</span> <span class="va">pe_corrected</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/slices.html">slices</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"z = 20"</span>, <span class="st">"z = 40"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span>definition <span class="op">=</span> <span class="st">"underlay"</span><span class="op">)</span> <span class="op">+</span></span>
@@ -503,7 +514,7 @@ match a slice along the slicing axis (default: 1 mm).</p>
 <span>    fill_scale <span class="op">=</span> <span class="fu"><a href="../reference/scale_fill_bisided.html">scale_fill_bisided</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>    remove_specks <span class="op">=</span> <span class="fl">15</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/annotate_crosshairs.html">annotate_crosshairs</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fl">0</span>, y <span class="op">=</span> <span class="fl">0</span>, z <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span>, color <span class="op">=</span> <span class="st">"white"</span>, linewidth <span class="op">=</span> <span class="fl">0.6</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/annotate_crosshairs.html">annotate_crosshairs</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fl">0</span>, y <span class="op">=</span> <span class="fl">0</span>, z <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">gg_cross</span><span class="op">)</span></span></code></pre></div>
 <p><img src="ggbrain_aesthetics_files/figure-html/crosshair_annotations-1.png" class="r-plt" alt="" width="768"></p>

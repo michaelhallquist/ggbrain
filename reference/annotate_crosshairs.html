@@ -54,14 +54,16 @@
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">annotate_crosshairs</span><span class="op">(</span></span>
 <span>  xyz <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  color <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  linewidth <span class="op">=</span> <span class="fl">0.4</span>,</span>
+<span>  linewidth <span class="op">=</span> <span class="fl">0.65</span>,</span>
 <span>  alpha <span class="op">=</span> <span class="fl">0.7</span>,</span>
-<span>  linetype <span class="op">=</span> <span class="st">"dashed"</span>,</span>
+<span>  linetype <span class="op">=</span> <span class="st">"solid"</span>,</span>
 <span>  tol <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  <span class="va">...</span>,</span>
 <span>  at <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  stat <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  n <span class="op">=</span> <span class="cn">Inf</span></span>
+<span>  n <span class="op">=</span> <span class="cn">Inf</span>,</span>
+<span>  gap <span class="op">=</span> <span class="fl">6</span>,</span>
+<span>  outline_width <span class="op">=</span> <span class="fl">0.15</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -76,20 +78,21 @@ and <code>z</code> giving world-space coordinates (in mm) at which to draw cross
 
 
 <dt id="arg-color">color<a class="anchor" aria-label="anchor" href="#arg-color"></a></dt>
-<dd><p>Line color for the crosshairs. If <code>NULL</code> (default), uses the panel's text color
-(which automatically contrasts with the panel background).</p></dd>
+<dd><p>Line color. By default, crosshairs inherit the panel's text color.
+Unless you set <code>text_color</code>, this is <code>"gray10"</code> on light backgrounds and
+<code>"gray90"</code> on dark backgrounds, based on each panel's <code>bg_color</code>.</p></dd>
 
 
 <dt id="arg-linewidth">linewidth<a class="anchor" aria-label="anchor" href="#arg-linewidth"></a></dt>
-<dd><p>Line width passed to <code><a href="https://ggplot2.tidyverse.org/reference/annotate.html" class="external-link">ggplot2::annotate</a></code>. Default: 0.4.</p></dd>
+<dd><p>Width of the central line, excluding its outline. Defaults to 0.65.</p></dd>
 
 
 <dt id="arg-alpha">alpha<a class="anchor" aria-label="anchor" href="#arg-alpha"></a></dt>
-<dd><p>Line alpha. Default: 0.7.</p></dd>
+<dd><p>Line opacity from 0 (transparent) to 1 (opaque). Defaults to 0.7.</p></dd>
 
 
 <dt id="arg-linetype">linetype<a class="anchor" aria-label="anchor" href="#arg-linetype"></a></dt>
-<dd><p>Line type (e.g., "dashed"). Default: "dashed".</p></dd>
+<dd><p>Line type. Defaults to <code>"solid"</code>.</p></dd>
 
 
 <dt id="arg-tol">tol<a class="anchor" aria-label="anchor" href="#arg-tol"></a></dt>
@@ -114,6 +117,18 @@ Defaults to <code>"peak"</code>. See <code><a href="cluster_slices.html">cluster
 <dd><p>Maximum number of clusters to mark when using <code>stat</code>, ranked by decreasing
 voxel count (positive integer or <code>Inf</code>). Defaults to <code>Inf</code> (mark every retained cluster).</p></dd>
 
+
+<dt id="arg-gap">gap<a class="anchor" aria-label="anchor" href="#arg-gap"></a></dt>
+<dd><p>Radius in image millimeters to leave clear around the focus. The
+default of 6 leaves a 12 mm opening. Arms shorter than the gap are omitted.
+Use a smaller radius for tight crops or <code>gap = 0</code> for intersecting lines.</p></dd>
+
+
+<dt id="arg-outline-width">outline_width<a class="anchor" aria-label="anchor" href="#arg-outline-width"></a></dt>
+<dd><p>Width of a contrasting border on each side of the line,
+in the same units as <code>linewidth</code>. Defaults to 0.15. Set to 0 to disable
+the border. The border is white for dark lines and black for light lines.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -132,7 +147,9 @@ to match the <code><a href="slices.html">slices()</a></code> API.</p>
 <p>Each selected cluster location is marked on every displayed slice through its native
 voxel. When <code>n</code> is finite, only the <code>n</code> largest clusters are marked (matching the size
 ranking of <code><a href="cluster_slices.html">cluster_slices()</a></code> and <code><a href="cluster_table.html">cluster_table()</a></code>). Multiple clusters can contribute
-crosshairs to one slice.</p>
+crosshairs to one slice. On a continuously resampled grid, the center can lie
+between display pixels. With nearest-neighbor resizing, the crosshair is
+centered on the displayed block of pixels for the closest voxel.</p>
     </div>
 
     <div class="section level2">
@@ -144,7 +161,7 @@ crosshairs to one slice.</p>
 <span class="r-in"><span>  <span class="fu"><a href="images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">t1</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="slices.html">slices</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"z = 20"</span>, <span class="st">"z = 40"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"underlay"</span><span class="op">)</span> <span class="op">+</span></span></span>
-<span class="r-in"><span>  <span class="fu">annotate_crosshairs</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fl">0</span>, y <span class="op">=</span> <span class="fl">0</span>, z <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span>, linewidth <span class="op">=</span> <span class="fl">0.6</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu">annotate_crosshairs</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fl">0</span>, y <span class="op">=</span> <span class="fl">0</span>, z <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

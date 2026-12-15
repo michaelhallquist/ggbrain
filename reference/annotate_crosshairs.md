@@ -8,14 +8,16 @@ Annotate crosshairs at world coordinates or cluster locations
 annotate_crosshairs(
   xyz = NULL,
   color = NULL,
-  linewidth = 0.4,
+  linewidth = 0.65,
   alpha = 0.7,
-  linetype = "dashed",
+  linetype = "solid",
   tol = 1,
   ...,
   at = NULL,
   stat = NULL,
-  n = Inf
+  n = Inf,
+  gap = 6,
+  outline_width = 0.15
 )
 ```
 
@@ -30,22 +32,21 @@ annotate_crosshairs(
 
 - color:
 
-  Line color for the crosshairs. If `NULL` (default), uses the panel's
-  text color (which automatically contrasts with the panel background).
+  Line color. By default, crosshairs inherit the panel's text color.
+  Unless you set `text_color`, this is `"gray10"` on light backgrounds
+  and `"gray90"` on dark backgrounds, based on each panel's `bg_color`.
 
 - linewidth:
 
-  Line width passed to
-  [`ggplot2::annotate`](https://ggplot2.tidyverse.org/reference/annotate.html).
-  Default: 0.4.
+  Width of the central line, excluding its outline. Defaults to 0.65.
 
 - alpha:
 
-  Line alpha. Default: 0.7.
+  Line opacity from 0 (transparent) to 1 (opaque). Defaults to 0.7.
 
 - linetype:
 
-  Line type (e.g., "dashed"). Default: "dashed".
+  Line type. Defaults to `"solid"`.
 
 - tol:
 
@@ -82,6 +83,19 @@ annotate_crosshairs(
   decreasing voxel count (positive integer or `Inf`). Defaults to `Inf`
   (mark every retained cluster).
 
+- gap:
+
+  Radius in image millimeters to leave clear around the focus. The
+  default of 6 leaves a 12 mm opening. Arms shorter than the gap are
+  omitted. Use a smaller radius for tight crops or `gap = 0` for
+  intersecting lines.
+
+- outline_width:
+
+  Width of a contrasting border on each side of the line, in the same
+  units as `linewidth`. Defaults to 0.15. Set to 0 to disable the
+  border. The border is white for dark lines and black for light lines.
+
 ## Value
 
 A `ggb` object with action "add_annotations"
@@ -106,7 +120,10 @@ clusters are marked (matching the size ranking of
 [`cluster_slices()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_slices.md)
 and
 [`cluster_table()`](https://michaelhallquist.github.io/ggbrain/reference/cluster_table.md)).
-Multiple clusters can contribute crosshairs to one slice.
+Multiple clusters can contribute crosshairs to one slice. On a
+continuously resampled grid, the center can lie between display pixels.
+With nearest-neighbor resizing, the crosshair is centered on the
+displayed block of pixels for the closest voxel.
 
 ## Examples
 
@@ -118,5 +135,5 @@ gg_obj <- ggbrain() +
   images(c(underlay = t1)) +
   slices(c("z = 20", "z = 40")) +
   geom_brain("underlay") +
-  annotate_crosshairs(c(x = 0, y = 0, z = NA), linewidth = 0.6)
+  annotate_crosshairs(c(x = 0, y = 0, z = NA))
 ```

@@ -459,9 +459,19 @@ every slice for which the remaining axes match (within the nearest
 in-plane voxel). The `tol` argument (in mm) controls how closely a
 coordinate must match a slice along the slicing axis (default: 1 mm).
 
+By default, four solid arms stop 6 mm from the focus, leaving a 12 mm
+opening. For a tight crop, reduce `gap` or set `gap = 0` to draw
+intersecting lines. The lines are 70% opaque (`alpha = 0.7`) and inherit
+the panel’s text color. Unless you set `text_color` or a crosshair
+`color`, ggbrain selects dark gray on light panel backgrounds and light
+gray on dark ones. The default line (`linewidth = 0.65`) has a thin
+border on each side (`outline_width = 0.15`). The border is white on
+dark lines and black on light lines to keep the crosshair visible across
+the anatomy. Set `outline_width = 0` to remove it.
+
 ``` r
 
-gg_cross <- ggbrain(bg_color = "gray90", text_color = "black") +
+gg_cross <- ggbrain(bg_color = "gray90") +
   images(c(underlay = pe_underlay, overlay = pe_corrected)) +
   slices(c("z = 20", "z = 40")) +
   geom_brain(definition = "underlay") +
@@ -470,7 +480,7 @@ gg_cross <- ggbrain(bg_color = "gray90", text_color = "black") +
     fill_scale = scale_fill_bisided(),
     remove_specks = 15
   ) +
-  annotate_crosshairs(data.frame(x = 0, y = 0, z = NA), color = "white", linewidth = 0.6)
+  annotate_crosshairs(data.frame(x = 0, y = 0, z = NA))
 
 plot(gg_cross)
 ```
