@@ -31,7 +31,7 @@ in typical use of the package. Instead, look at \code{geom_outline()}.
     \item{\code{dil_ero}}{controls the number of pixels to dilate (> 0) or erode (< 0) the outline}
 
     \item{\code{method}}{controls the outline algorithm: \code{"raster"} (pixel-aligned boundary tiles)
-or \code{"contour"} (marching-squares vector paths via \code{grDevices::contourLines()}).}
+or \code{"contour"} (marching-squares vector paths via \code{isoband::isolines()}).}
 
     \item{\code{linewidth}}{stroke width in mm when \code{method = "contour"}.}
 
@@ -123,7 +123,7 @@ and "value" as columns}
       \item{\code{color}}{Fixed stroke color.}
       \item{\code{color_scale}}{A ggplot2 color scale for the outline stroke.}
       \item{\code{method}}{outline algorithm: \code{"raster"} (default) draws pixel-aligned boundary tiles,
-whereas \code{"contour"} traces smooth marching-squares vector paths via \code{grDevices::contourLines()}.}
+whereas \code{"contour"} traces marching-squares vector paths via \code{isoband::isolines()}.}
       \item{\code{linewidth}}{stroke width in mm when \code{method = "contour"}. Default: 0.5.}
       \item{\code{linetype}}{line type when \code{method = "contour"}. Default: \code{"solid"}.}
     }

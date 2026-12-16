@@ -211,3 +211,77 @@ test_that("geom_outline(method = 'contour') handles empty slices, dil_ero, and p
   expect_no_warning(grob <- patchwork::patchworkGrob(render(combined)))
   expect_s3_class(grob, "gtable")
 })
+
+trace_contour_mask <- function(mask, ...) {
+  d <- expand.grid(dim1 = seq_len(nrow(mask)), dim2 = seq_len(ncol(mask)))
+  d$value <- ifelse(as.vector(mask), 1, NA_real_)
+  layer <- ggbrain_layer_outline$new(definition = "mask", data = d, method = "contour", ...)
+  layer$prepare_data()$df
+}
+
+test_that("corner contacts stay separate in both orientations on a rectangular grid", {
+  mask <- matrix(FALSE, 4, 7)
+  mask[2, 5] <- mask[3, 6] <- TRUE
+  for (m in list(mask, mask[4:1, ])) {
+    d <- trace_contour_mask(m)
+    paths <- split(d[c("dim1", "dim2")], d$.ggbrain_contour_id)
+    expect_length(paths, 2L)
+    for (path in paths) {
+      expect_equal(nrow(path), 5L)
+      expect_equal(unlist(path[1, ]), unlist(path[nrow(path), ]))
+      expect_true(m[mean(range(path$dim1)), mean(range(path$dim2))])
+    }
+  }
+  # A face contact should still join, and erosion can remove all paths.
+  mask[2, 6] <- TRUE
+  expect_length(unique(trace_contour_mask(mask)$.ggbrain_contour_id), 1L)
+  expect_equal(nrow(trace_contour_mask(mask, dil_ero = -1L)), 0L)
+})
+
+test_that("a long comb boundary closes without losing any edge crossings", {
+  mask <- matrix(FALSE, 240, 240)
+  mask[seq(2, 238, 2), 2:239] <- TRUE
+  mask[2:238, 2] <- TRUE
+  # Each change between horizontal or vertical neighbours contributes one vertex.
+  edges <- sum(abs(diff(mask))) + sum(abs(diff(t(mask))))
+  expect_gt(edges, 25000L)
+  expect_no_warning(d <- trace_contour_mask(mask))
+  expect_length(unique(d$.ggbrain_contour_id), 1L)
+  expect_equal(nrow(d), edges + 1L)
+  expect_equal(unlist(d[1, ]), unlist(d[nrow(d), ]))
+})
+
+test_that("stacked contours draw only their own legend keys", {
+  fx <- make_contour_fixture()
+  on.exit(unlink(fx$files), add = TRUE)
+  p <- ggbrain() + images(fx$paths) +
+    images(c(atlas = fx$atlas), labels = fx$labels) + slices("z = 2") +
+    geom_brain("atlas", ggplot2::aes(fill = network)) +
+    geom_outline("stat[stat > 0]", ggplot2::aes(color = "Positive"), method = "contour",
+                 color_scale = ggplot2::scale_color_manual(NULL, values = "red")) +
+    geom_outline("stat[stat < 0]", ggplot2::aes(color = "Negative"), method = "contour",
+                 color_scale = ggplot2::scale_color_manual(NULL, values = "blue"), linetype = "dashed") +
+    geom_region_text("atlas", ggplot2::aes(label = network, color = network),
+                     color_scale = ggplot2::scale_color_manual("Label", values = c("green", "purple")))
+  gt <- ggplot2::ggplotGrob(render(p) + ggplot2::theme(legend.key = ggplot2::element_blank()))
+  box <- gt$grobs[[which(gt$layout$name == "guide-box-right")]]
+  guides <- box$grobs[box$layout$name == "guides"]
+  expect_length(guides, 4L)
+  for (guide in guides) {
+    labels <- unlist(extract_grob_labels(guide))
+    # ggplot2 4.x groups glyphs into a gTree, 3.5.x lists them individually.
+    keys <- guide$grobs[startsWith(guide$layout$name, "key-")]
+    children <- unlist(lapply(keys, function(g) {
+      if (inherits(g, "gTree")) as.list(g$children) else list(g)
+    }), recursive = FALSE)
+    strokes <- Filter(function(g) inherits(g, "rect") && isTRUE(is.na(g$gp$fill)), children)
+    if (any(c("Positive", "Negative") %in% labels)) {
+      positive <- "Positive" %in% labels
+      expect_length(strokes, 1L)
+      expect_equal(strokes[[1]]$gp$col, if (positive) "#FF0000FF" else "#0000FFFF")
+      expect_equal(strokes[[1]]$gp$lty, if (positive) "solid" else "dashed")
+    } else {
+      expect_length(strokes, 0L)
+    }
+  }
+})

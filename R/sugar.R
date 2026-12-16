@@ -572,11 +572,12 @@ geom_brain <- function(definition = NULL, mapping = NULL, name = NULL, fill = NU
 #' @param colour Alternate spelling of `color`.
 #' @param colour_scale Alternate spelling of `color_scale`.
 #' @param method Outline algorithm: `"raster"` (default) traces pixel-aligned
-#'   boundary tiles, whereas `"contour"` traces smooth marching-squares vector
-#'   paths via [grDevices::contourLines()] and draws them with [ggplot2::geom_path()].
-#'   Use `"contour"` for resolution-independent hairlines, dashed/dotted strokes,
-#'   or crisp vector outlines on coarse voxel grids; use `"raster"` for
-#'   watertight pixel boundaries between adjacent atlas parcels.
+#'   boundary tiles, whereas `"contour"` traces marching-squares vector
+#'   paths via [isoband::isolines()] and draws them with [ggplot2::geom_path()].
+#'   Contours join pixels that share an edge and keep corner-only contacts
+#'   separate on the display grid. This does not affect 3D cluster membership.
+#'   Use thinner strokes in small panels to keep narrow gaps visible.
+#'   Use `"raster"` for pixel boundaries between adjacent atlas parcels.
 #' @param linewidth Stroke width in mm when `method = "contour"`. Default: `0.5`.
 #' @param linetype Line type (e.g., `"solid"`, `"dashed"`, `"dotted"`) when
 #'   `method = "contour"`. Default: `"solid"`.

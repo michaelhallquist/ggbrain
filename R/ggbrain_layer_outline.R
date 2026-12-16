@@ -147,7 +147,9 @@ ggbrain_layer_outline <- R6::R6Class(
           colour = rlang::sym(new_val)
         ))
         path_args$key_glyph <- outline_key_glyph(private$pvt_alpha, linetype = private$pvt_linetype)
-        path_args$show.legend <- c(colour = isTRUE(private$pvt_show_legend))
+        # A length-one TRUE also opts into unrelated guides in ggplot2.
+        # Only colour needs a key, even when ggnewscale renames it.
+        path_args$show.legend <- c(colour = isTRUE(private$pvt_show_legend), group = FALSE)
 
         gg <- gg + do.call(ggplot2::geom_path, path_args) + colour_scale
         if (!isTRUE(private$pvt_show_legend)) {
@@ -263,34 +265,21 @@ ggbrain_layer_outline <- R6::R6Class(
         padded[rows, cols] <- slc_img
 
         if (use_contour) {
-          # Marching-squares isolines at 0.5 on the 1-pixel zero-padded grid
-          # align directly with raster tile coordinates (pixel centers at 1..N).
-          lines <- grDevices::contourLines(
-            x = seq_len(max_dim1 + 2L) - 1,
-            y = seq_len(max_dim2 + 2L) - 1,
-            z = padded,
+          # isoband indexes rows by y. Invert the binary mask so that at
+          # diagonal ties the foreground stays 4-connected in either orientation.
+          # Padding puts the first pixel centre at (1, 1) and closes edge paths.
+          iso <- isoband::isolines(
+            x = seq_len(nrow(padded)) - 1,
+            y = seq_len(ncol(padded)) - 1,
+            z = t(1 - padded),
             levels = 0.5
+          )[[1L]]
+          ret <- data.frame(
+            dim1 = iso$x,
+            dim2 = iso$y,
+            value = rep(1, length(iso$id)),
+            .ggbrain_contour_id = paste0(group_idx, "_", iso$id, recycle0 = TRUE)
           )
-          if (length(lines) == 0L) {
-            ret <- data.frame(
-              dim1 = numeric(0),
-              dim2 = numeric(0),
-              value = numeric(0),
-              .ggbrain_contour_id = character(0),
-              stringsAsFactors = FALSE
-            )
-          } else {
-            ret <- dplyr::bind_rows(lapply(seq_along(lines), function(k) {
-              n_pts <- length(lines[[k]]$x)
-              data.frame(
-                dim1 = as.numeric(lines[[k]]$x),
-                dim2 = as.numeric(lines[[k]]$y),
-                value = rep(1, n_pts),
-                .ggbrain_contour_id = rep(paste0(group_idx, "_", k), n_pts),
-                stringsAsFactors = FALSE
-              )
-            }))
-          }
         } else {
           b <- imager::boundary(imager::as.cimg(padded), depth = private$pvt_size)
           if (!is.null(blur_sigma)) {
@@ -449,7 +438,7 @@ ggbrain_layer_outline <- R6::R6Class(
     },
 
     #' @field method controls the outline algorithm: `"raster"` (pixel-aligned boundary tiles)
-    #'   or `"contour"` (marching-squares vector paths via `grDevices::contourLines()`).
+    #'   or `"contour"` (marching-squares vector paths via `isoband::isolines()`).
     method = function(value) {
       if (missing(value)) {
         private$pvt_method
@@ -506,7 +495,7 @@ ggbrain_layer_outline <- R6::R6Class(
     #' @param trim_threads the minimum number of neighboring pixels (including diagonals) that must be present to keep a pixel
     #' @param dil_ero the number of pixels to dilate (> 0) or erode (<0) the outline.
     #' @param method outline algorithm: `"raster"` (default) draws pixel-aligned boundary tiles,
-    #'   whereas `"contour"` traces smooth marching-squares vector paths via `grDevices::contourLines()`.
+    #'   whereas `"contour"` traces marching-squares vector paths via `isoband::isolines()`.
     #' @param linewidth stroke width in mm when `method = "contour"`. Default: 0.5.
     #' @param linetype line type when `method = "contour"`. Default: `"solid"`.
     #' @param data the data.frame containing image data for this layer. Must contain "dim1", "dim2",

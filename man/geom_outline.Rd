@@ -87,11 +87,12 @@ to display. Specks are small clusters that may be distracting and contribute to 
 \item{colour_scale}{Alternate spelling of \code{color_scale}.}
 
 \item{method}{Outline algorithm: \code{"raster"} (default) traces pixel-aligned
-boundary tiles, whereas \code{"contour"} traces smooth marching-squares vector
-paths via \code{\link[grDevices:contourLines]{grDevices::contourLines()}} and draws them with \code{\link[ggplot2:geom_path]{ggplot2::geom_path()}}.
-Use \code{"contour"} for resolution-independent hairlines, dashed/dotted strokes,
-or crisp vector outlines on coarse voxel grids; use \code{"raster"} for
-watertight pixel boundaries between adjacent atlas parcels.}
+boundary tiles, whereas \code{"contour"} traces marching-squares vector
+paths via \code{\link[isoband:isolines]{isoband::isolines()}} and draws them with \code{\link[ggplot2:geom_path]{ggplot2::geom_path()}}.
+Contours join pixels that share an edge and keep corner-only contacts
+separate on the display grid. This does not affect 3D cluster membership.
+Use thinner strokes in small panels to keep narrow gaps visible.
+Use \code{"raster"} for pixel boundaries between adjacent atlas parcels.}
 
 \item{linewidth}{Stroke width in mm when \code{method = "contour"}. Default: \code{0.5}.}
 
