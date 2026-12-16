@@ -325,3 +325,28 @@ test_that("region guides follow interleaved layers and respect explicit override
   expect_identical(guide_titles(render(base + shared + fill() + shared + border)),
                    c("region", "Regions", "Edges"))
 })
+
+test_that("interleaved vector contours keep independent colors and shared text guides", {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  atlas <- RNifti::asNifti(array(rep(1:2, each = 8), c(4, 4, 2)))
+  base <- ggbrain() +
+    images(list(atlas = atlas), labels = data.frame(value = 1:2, region = c("A", "B")))
+  text <- geom_region_text("atlas", ggplot2::aes(label = region, color = region))
+  contour <- geom_outline("atlas", ggplot2::aes(color = "ROI"), method = "contour",
+                          color_scale = ggplot2::scale_color_manual("Border", values = "navy"))
+  for (coords in list("k=1", c("k=1", "k=2"))) {
+    p <- base + slices(coords) + text + contour + text
+    built <- ggbrain_build(p)
+    expect_identical(built$layers$geom, c("region_text", "outline", "region_text"))
+    for (fig in list(render(p), render(built))) {
+      expect_identical(guide_titles(fig), c("region", "Border"))
+      marks <- ggplot2::ggplot_build(fig[[1]])$data
+      expect_length(marks, 3L)
+      colors <- lapply(marks, function(d) unique(d[[grep("^colour", names(d), value = TRUE)[1L]]]))
+      expect_identical(colors[[1]], colors[[3]])
+      expect_identical(colors[[2]], "navy")
+      expect_false(identical(colors[[1]], "navy"))
+    }
+  }
+})

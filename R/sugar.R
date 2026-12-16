@@ -566,7 +566,7 @@ geom_brain <- function(definition = NULL, mapping = NULL, name = NULL, fill = NU
 #'   [scale_color_lut()], or [scale_color_bisided()]. Requires a mapping in
 #'   `aes(color = ...)` and cannot be combined with a fixed `color` or literal
 #'   `aes(color = I(...))` colors.
-#' @param size the size of outlines to be drawn in pixel units. Default: 1
+#' @param size the size of outlines to be drawn in pixel units when `method = "raster"`. Default: 1
 #' @param limits Numeric bounds for a continuous scale or category names in the
 #'   desired order for a discrete scale.
 #' @param breaks if provided, a function to draw the breaks on the color scale
@@ -578,7 +578,7 @@ geom_brain <- function(definition = NULL, mapping = NULL, name = NULL, fill = NU
 #' @param unify_scales if TRUE, when this layer is reused across panels, unify the scales to match
 #' @param alpha a number between 0 and 1 that sets the alpha transparency of this layer. Default: 1
 #' @param blur_edge the standard deviation (sigma) of a Gaussian kernel applied to the edge of this layer to
-#'   smooth it. This makes the layer less jagged in appearance and is akin to antialiasing.
+#'   smooth it when `method = "raster"`. This makes the layer less jagged in appearance and is akin to antialiasing.
 #' @param fill_holes An optional positive integer specifying the size of holes (in pixels) inside clusters
 #'   to be filled by nearest neighbor imputation. Default: 0.
 #' @param remove_specks An optional positive integer specifying the size of specks (in pixels) to be removed from each slice prior
@@ -587,6 +587,16 @@ geom_brain <- function(definition = NULL, mapping = NULL, name = NULL, fill = NU
 #' @param dil_ero the number of pixels to dilate (> 0) or erode (< 0) the outline for display purposes. Default: 0L
 #' @param colour Alternate spelling of `color`.
 #' @param colour_scale Alternate spelling of `color_scale`.
+#' @param method Outline algorithm: `"raster"` (default) traces pixel-aligned
+#'   boundary tiles, whereas `"contour"` traces marching-squares vector
+#'   paths via [isoband::isolines()] and draws them with [ggplot2::geom_path()].
+#'   Contours join pixels that share an edge and keep corner-only contacts
+#'   separate on the display grid. This does not affect 3D cluster membership.
+#'   Use thinner strokes in small panels to keep narrow gaps visible.
+#'   Use `"raster"` for pixel boundaries between adjacent atlas parcels.
+#' @param linewidth Stroke width in mm when `method = "contour"`. Default: `0.5`.
+#' @param linetype Line type (e.g., `"solid"`, `"dashed"`, `"dotted"`) when
+#'   `method = "contour"`. Default: `"solid"`.
 #'
 #' @details An unmapped logical image outlines its TRUE pixels. Mapping the logical
 #'   values to group or color can draw both TRUE and FALSE regions.
@@ -616,6 +626,19 @@ geom_brain <- function(definition = NULL, mapping = NULL, name = NULL, fill = NU
 #'     geom_brain("underlay") +
 #'     geom_outline(definition="overlay[overlay > 2]", color="cyan")
 #'
+#'   # Smooth marching-squares vector contours with dashed linetype
+#'   gg_contour <- ggbrain() +
+#'     images(c(underlay = t1, overlay = signed_pe)) +
+#'     slices(c("x = 25%", "x = 75%")) +
+#'     geom_brain("underlay") +
+#'     geom_outline(
+#'       "overlay[overlay > 2]",
+#'       color = "black",
+#'       method = "contour",
+#'       linewidth = 0.4,
+#'       linetype = "dashed"
+#'     )
+#'
 #'   # Single-color outline with a hollow legend key (standard ggplot2 pattern)
 #'   gg_keyed <- ggbrain() +
 #'     images(c(underlay = t1, overlay = signed_pe)) +
@@ -631,8 +654,10 @@ geom_outline <- function(definition = NULL, mapping = ggplot2::aes(), name = NUL
       color_scale = NULL, size = NULL, limits = NULL, breaks = NULL,
       show_legend = TRUE, interpolate = FALSE, unify_scales=TRUE, alpha = 1.0,
       blur_edge = NULL, fill_holes = NULL, remove_specks = NULL, trim_threads = NULL, dil_ero = 0L,
-      colour = NULL, colour_scale = NULL) {
+      colour = NULL, colour_scale = NULL, method = c("raster", "contour"),
+      linewidth = NULL, linetype = NULL) {
 
+  method <- match.arg(method)
   if (!is.null(colour) && !is.null(color)) {
     stop("Supply either colour or color, not both.", call. = FALSE)
   }
@@ -643,7 +668,8 @@ geom_outline <- function(definition = NULL, mapping = ggplot2::aes(), name = NUL
   colour_scale <- colour_scale %||% color_scale
 
   arglist <- named_list(definition, name, limits, breaks, show_legend, interpolate, unify_scales,
-                        alpha, mapping, colour, colour_scale, size, blur_edge, fill_holes, remove_specks, trim_threads, dil_ero)
+                        alpha, mapping, colour, colour_scale, size, blur_edge, fill_holes, remove_specks, trim_threads, dil_ero,
+                        method, linewidth, linetype)
 
   # only pass through non-NULLs so that default arguments of layer are used when no input is provided
   arglist <- arglist[!sapply(arglist, is.null)]

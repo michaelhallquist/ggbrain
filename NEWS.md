@@ -12,6 +12,9 @@
   appears on a later slice. Color bars with distinct break positions stay
   separate, and hiding a directed figure legend works with collected guides.
 
+* `geom_outline(method = "contour")` draws vector paths with configurable
+  `linewidth` and `linetype`. Pixels that meet only at a corner have separate
+  outlines. The default remains `method = "raster"`.
 * `annotate_crosshairs()` now draws solid lines with a 6 mm clear radius
   around the focus, a line width of 0.65 and a contrasting outline of 0.15
   on each side. For the previous style, use `linetype = "dashed"`,

@@ -29,6 +29,13 @@ in typical use of the package. Instead, look at \code{geom_outline()}.
     \item{\code{size}}{controls size of outline drawn around non-NA (valid) voxels}
 
     \item{\code{dil_ero}}{controls the number of pixels to dilate (> 0) or erode (< 0) the outline}
+
+    \item{\code{method}}{controls the outline algorithm: \code{"raster"} (pixel-aligned boundary tiles)
+or \code{"contour"} (marching-squares vector paths via \code{isoband::isolines()}).}
+
+    \item{\code{linewidth}}{stroke width in mm when \code{method = "contour"}.}
+
+    \item{\code{linetype}}{ggplot2 line type (e.g., \code{"solid"}, \code{"dashed"}, \code{"dotted"}) when \code{method = "contour"}.}
   }
   \if{html}{\out{</div>}}
 }
@@ -81,7 +88,10 @@ in typical use of the package. Instead, look at \code{geom_outline()}.
   dil_ero = NULL,
   data = NULL,
   color = NULL,
-  color_scale = NULL
+  color_scale = NULL,
+  method = "raster",
+  linewidth = NULL,
+  linetype = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -101,9 +111,9 @@ to allow layers to be defined without data in advance of the plot.}
       \item{\code{mapping}}{the ggplot2 aesthetic mapping between the data columns and the display}
       \item{\code{colour}}{Alternate spelling of \code{color}.}
       \item{\code{colour_scale}}{Alternate spelling of \code{color_scale}.}
-      \item{\code{size}}{controls the thickness of outlines}
+      \item{\code{size}}{controls the thickness of outlines in pixel units when \code{method = "raster"}}
       \item{\code{blur_edge}}{the standard deviation (sigma) of a Gaussian kernel applied to the edge of this layer to
-smooth it. This makes the layer less jagged in appearance and is akin to antialiasing.}
+smooth it when \code{method = "raster"}. This makes the layer less jagged in appearance and is akin to antialiasing.}
       \item{\code{fill_holes}}{the size of holes (in pixels) inside clusters to be filled by nearest neighbor imputation prior to display}
       \item{\code{remove_specks}}{the size of specks (in pixels) to be removed from each slice prior to display}
       \item{\code{trim_threads}}{the minimum number of neighboring pixels (including diagonals) that must be present to keep a pixel}
@@ -112,6 +122,10 @@ smooth it. This makes the layer less jagged in appearance and is akin to antiali
 and "value" as columns}
       \item{\code{color}}{Fixed stroke color.}
       \item{\code{color_scale}}{A ggplot2 color scale for the outline stroke.}
+      \item{\code{method}}{outline algorithm: \code{"raster"} (default) draws pixel-aligned boundary tiles,
+whereas \code{"contour"} traces marching-squares vector paths via \code{isoband::isolines()}.}
+      \item{\code{linewidth}}{stroke width in mm when \code{method = "contour"}. Default: 0.5.}
+      \item{\code{linetype}}{line type when \code{method = "contour"}. Default: \code{"solid"}.}
     }
     \if{html}{\out{</div>}}
   }

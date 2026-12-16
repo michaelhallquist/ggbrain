@@ -564,7 +564,9 @@ ggbrain_plot <- R6::R6Class(
           })
         })
       }
-      label_scale <- shared_region_color_scale(labels_by_slice)
+      label_scale <- shared_region_color_scale(
+        labels_by_slice, separate = any(vapply(layers, is_mapped_contour, logical(1)))
+      )
 
       lapply(seq_len(nrow(slice_df)), function(i) {
         slc_layers <- layers_by_slice[[i]]

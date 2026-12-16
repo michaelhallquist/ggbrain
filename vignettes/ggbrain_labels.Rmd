@@ -428,6 +428,8 @@ plot(ann)
 
 The rectangle above draws over the existing atlas outline. Add a label after the rectangle to keep the text on top. To put the rectangle behind the outline, insert it before `geom_outline()` in the original specification. All four region text and label geoms follow this rule, including repelled labels.
 
+For example, you can place a vector outline between two text layers. With `geom_outline(method = "contour")`, the outline has its own color scale. Text layers using the default color scale still share colors and a legend across that outline.
+
 ```{r inspect_targeted_rectangle}
 marked <- ann +
   geom_region_text("atlas", aes(label = custom_label), min_px = 10)

@@ -97,8 +97,8 @@ ggbrain_panel <- R6::R6Class(
       plan <- plan_panel_guide_orders(private$pvt_layer_objs, private$pvt_region_labels, steps)
       annotations <- private$prepare_annotations()
 
-      # Keep the active text scale across interleaved layers. A custom text
-      # scale starts its own color aesthetic, while defaults share a domain.
+      # A mapped contour and a mapped label both use ggplot2's color
+      # aesthetic. Track which scale is active as the drawing order changes.
       active <- NULL
       default_legend_shown <- FALSE
       has_image <- FALSE
@@ -107,8 +107,12 @@ ggbrain_panel <- R6::R6Class(
         if (step$type == "layer") {
           if (!empty[j]) {
             before <- length(gg$layers)
-            gg <- private$pvt_layer_objs[[j]]$add_to_gg(gg, prepared[[j]], guide_order = plan$layers[[j]])
-            has_image <- has_image || length(gg$layers) > before
+            layer <- private$pvt_layer_objs[[j]]
+            gg <- layer$add_to_gg(gg, prepared[[j]], guide_order = plan$layers[[j]])
+            if (length(gg$layers) > before) {
+              has_image <- TRUE
+              if (is_mapped_contour(layer)) active <- "contour"
+            }
           }
           next
         }
