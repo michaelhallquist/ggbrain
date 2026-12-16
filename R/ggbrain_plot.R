@@ -1,3 +1,32 @@
+# One step per graphical call. Indices refer to the separately prepared
+# collections, so empty layers and multi-mark annotations keep their positions.
+drawing_steps <- function(order, layers, annotations, labels) {
+  types <- c("layer", "annotation", "label")
+  counts <- c(length(layers), length(annotations), length(labels))
+  if (is.null(order)) order <- rep(types, counts)
+  if (!identical(tabulate(match(order, types), nbins = 3L), counts) || length(order) != sum(counts)) {
+    stop("Drawing order does not match the supplied layers, annotations and labels.", call. = FALSE)
+  }
+  indices <- integer(length(order))
+  for (i in seq_along(types)) indices[order == types[i]] <- seq_len(counts[i])
+  lapply(seq_along(order), function(i) {
+    step <- list(type = order[i], index = indices[i])
+    if (step$type == "annotation") {
+      fields <- names(annotations[[step$index]])
+      step$geom <- if ("crosshair_params" %in% fields) {
+        "annotate_crosshairs"
+      } else if ("orientation_params" %in% fields) {
+        "annotate_orientation"
+      } else if ("coord_placement" %in% fields) {
+        "annotate_coordinates"
+      } else {
+        "annotate_slice"
+      }
+    }
+    step
+  })
+}
+
 #' @title An R6 class for constructing a ggbrain plot from a ggbrain_slices object
 #' @details 
 #'   Note that this class is exported only for power users and rarely needs to be called directly
@@ -29,8 +58,9 @@ ggbrain_plot <- R6::R6Class(
     # compile all annotations into a slice-wise list that can be added to each panel
     compiled_annotations = function(slice_df) {
       if (is.null(private$pvt_annotations)) return(NULL) # nothing to add
-      empty <- tibble::tibble(slice_index = integer(), annotate_settings = list())
-      all_ann <- dplyr::bind_rows(lapply(private$pvt_annotations, function(adf) {
+      empty <- tibble::tibble(slice_index = integer(), annotation_index = integer(), annotate_settings = list())
+      all_ann <- dplyr::bind_rows(lapply(seq_along(private$pvt_annotations), function(index) {
+        adf <- private$pvt_annotations[[index]]
         stopifnot(inherits(adf, "data.frame")) # sanity check
 
         if ("slice_target" %in% names(adf)) {
@@ -96,6 +126,7 @@ ggbrain_plot <- R6::R6Class(
         # Always convert into a nested data.frame with slice_index as key and all other columns as a list. This allows for
         #   different data types across each element of the pvt_annotations list (e.g., x as character versus x as numeric).
         adf <- adf %>% tidyr::nest(annotate_settings=-slice_index)
+        adf$annotation_index <- rep.int(index, nrow(adf))
 
         return(adf)
       }))
@@ -303,7 +334,7 @@ ggbrain_plot <- R6::R6Class(
 
     #' @description generate the plot
     #' @param layers a list of layers to be displayed on each panel, the order of which yields the
-    #'   bottom-to-to drawing order within ggplot2. Each element of \code{layers} should be a list
+    #'   bottom-to-top drawing order within ggplot2. Each element of \code{layers} should be a list
     #'   that follows the approximate structure of the ggbrain_layer class, minimally including
     #'   the layer \code{name}, which is used to lookup data of images or contrasts within the
     #'   slice_data object. If NULL, all layers in the slices object will be plotted. If only
@@ -330,7 +361,8 @@ ggbrain_plot <- R6::R6Class(
     #' @param layers Optional layer selection, as in `generate_plot()`.
     #' @param slice_indices Optional subset of slices in the stored data.
     #' @param cluster_locations Function resolving a statistic and location to native voxels.
-    prepare_panels = function(layers = NULL, slice_indices = NULL, cluster_locations = NULL) {
+    #' @param draw_order Optional sequence of component types from the specification.
+    prepare_panels = function(layers = NULL, slice_indices = NULL, cluster_locations = NULL, draw_order = NULL) {
       possible_layer_names <- names(private$pvt_layers)
       if (is.null(layers)) {
         if (!is.null(private$pvt_layers)) {
@@ -403,7 +435,8 @@ ggbrain_plot <- R6::R6Class(
         panel_settings <- panel_settings[slice_df$slice_index]
       }
 
-      # get a list of the same length as the slice data that contains annotations for each slice
+      # Compile a common drawing order and retain annotation indices after panel targeting.
+      steps <- drawing_steps(draw_order, layers, private$pvt_annotations, private$pvt_region_labels)
       all_annotations <- private$compiled_annotations(slice_df)
 
       # Prepare each layer once. Train scales on exactly the pixels that will
@@ -550,7 +583,9 @@ ggbrain_plot <- R6::R6Class(
 
         # add crosshair and orientation annotations if requested
         slice_index <- slice_df$slice_index[i]
-        annotations <- lapply(all_annotations[[slice_index]]$annotate_settings, function(ann_list) {
+        selected <- all_annotations[[slice_index]]
+        annotations <- vector("list", length(private$pvt_annotations))
+        annotations[selected$annotation_index] <- lapply(selected$annotate_settings, function(ann_list) {
           if ("crosshair_params" %in% names(ann_list)) {
             has_ch <- which(!vapply(ann_list$crosshair_params, is.null, logical(1)))
             ch_ann <- NULL
@@ -629,6 +664,7 @@ ggbrain_plot <- R6::R6Class(
 
         list(
           layers = slc_layers,
+          steps = steps,
           title = pan_i$title,
           subtitle = pan_i$subtitle,
           bg_color = pan_i$bg_color,

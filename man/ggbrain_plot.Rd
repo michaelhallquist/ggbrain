@@ -133,7 +133,7 @@ specifies the settings for that layer. Example: \verb{list(list(name='hello', fi
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{layers}}{a list of layers to be displayed on each panel, the order of which yields the
-bottom-to-to drawing order within ggplot2. Each element of \code{layers} should be a list
+bottom-to-top drawing order within ggplot2. Each element of \code{layers} should be a list
 that follows the approximate structure of the ggbrain_layer class, minimally including
 the layer \code{name}, which is used to lookup data of images or contrasts within the
 slice_data object. If NULL, all layers in the slices object will be plotted. If only
@@ -181,7 +181,8 @@ a character string is passed, then those layers will be plotted with default sca
     \preformatted{ggbrain_plot$prepare_panels(
   layers = NULL,
   slice_indices = NULL,
-  cluster_locations = NULL
+  cluster_locations = NULL,
+  draw_order = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -191,6 +192,7 @@ a character string is passed, then those layers will be plotted with default sca
       \item{\code{layers}}{Optional layer selection, as in \code{generate_plot()}.}
       \item{\code{slice_indices}}{Optional subset of slices in the stored data.}
       \item{\code{cluster_locations}}{Function resolving a statistic and location to native voxels.}
+      \item{\code{draw_order}}{Optional sequence of component types from the specification.}
     }
     \if{html}{\out{</div>}}
   }

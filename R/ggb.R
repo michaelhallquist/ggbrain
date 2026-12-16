@@ -73,6 +73,9 @@ ggb <- R6::R6Class(
     #' @field ggb_contrasts a character vector of contrasts to be computed as part of this plot
     ggb_contrasts = NULL,
 
+    #' @field ggb_draw_order Sequence of image layers, annotations and region labels added with `+`.
+    ggb_draw_order = character(),
+
     #' @field ggb_layers a list of ggbrain_layer objects containing the bottom-to-top layers to be plotted
     ggb_layers = NULL,
 
@@ -159,6 +162,7 @@ ggb <- R6::R6Class(
 
       ilist <- lapply(ilist, function(x) x$clone(deep = TRUE))
       self$ggb_layers <- c(self$ggb_layers, ilist)
+      self$ggb_draw_order <- c(self$ggb_draw_order, rep("layer", length(ilist)))
 
       names(self$ggb_layers) <- sapply(self$ggb_layers, "[[", "name")
       return(self)
@@ -265,6 +269,7 @@ ggb <- R6::R6Class(
 
         # crosshair annotations carry params and will be expanded later
         if (rlang::has_name(aa, "crosshair_params")) {
+          if (is.data.frame(aa)) return(tibble::as_tibble(aa))
           return(tibble::tibble(crosshair_params = list(aa$crosshair_params)))
         }
 
@@ -278,6 +283,7 @@ ggb <- R6::R6Class(
 
       # append annotations
       self$ggb_annotations <- c(self$ggb_annotations, ann)
+      self$ggb_draw_order <- c(self$ggb_draw_order, rep("annotation", length(ann)))
     },
 
     #' @description add labels to a given image
@@ -317,6 +323,7 @@ ggb <- R6::R6Class(
       sapply(labels, function(x) checkmate::assert_class(x, "ggbrain_label"))
       labels <- lapply(labels, function(x) x$clone(deep = TRUE))
       self$ggb_region_labels <- c(self$ggb_region_labels, labels)
+      self$ggb_draw_order <- c(self$ggb_draw_order, rep("label", length(labels)))
     },
 
     #' @description Compile a plot into a patchwork of ggplot2 panels. The original
@@ -410,7 +417,7 @@ ggb <- R6::R6Class(
       plot$panel_settings <- panel_settings
       plot$annotations <- self$ggb_annotations
       plot$region_labels <- self$ggb_region_labels
-      list(panels = plot$prepare_panels(cluster_locations = locations), clusters = stats)
+      list(panels = plot$prepare_panels(cluster_locations = locations, draw_order = self$ggb_draw_order), clusters = stats)
     },
 
     #' @description get the slice data from the plot for inspection
@@ -770,6 +777,10 @@ figure_component <- function(x) {
       oc <- do.call(oc$render, render_args)
     }
   }
-  
+
+  # Reusable fragments are copied by type above. Preserve their original interleaving.
+  if (inherits(o2, "ggb") && is.null(o2$action)) {
+    oc$ggb_draw_order <- c(o1$ggb_draw_order, o2$ggb_draw_order)
+  }
   return(oc)
 }

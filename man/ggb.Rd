@@ -24,6 +24,8 @@ this object becomes a simple storage class that contains all relevant objects
 
     \item{\code{ggb_contrasts}}{a character vector of contrasts to be computed as part of this plot}
 
+    \item{\code{ggb_draw_order}}{Sequence of image layers, annotations and region labels added with \code{+}.}
+
     \item{\code{ggb_layers}}{a list of ggbrain_layer objects containing the bottom-to-top layers to be plotted}
 
     \item{\code{ggb_plot}}{a ggbrain_plot object containing the specification of the plot}

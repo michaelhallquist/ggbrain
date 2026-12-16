@@ -71,7 +71,7 @@ gg_obj
 
 Consistent with the `ggplot2` approach, additional elements can be added using the `+` operator, as we elaborate below. You can add figure labels (`labs()`, `ggtitle()`), themes (`theme()`, `theme_*()`), and patchwork `plot_layout()` or `plot_annotation()` directly to a `ggbrain` specification in any order. Arrange complete figures with `|` or `/`. Use `render()` to edit individual slice panels.
 
-You can add `images()` and `slices()` in either order. Drawing order matters for image layers, so add the anatomical underlay before the statistical overlay.
+You can add `images()` and `slices()` in either order. Within each panel, ggbrain draws every geom and annotation in the order you add it with `+`. Start with the anatomical underlay, then add the statistical overlay. Add text last to keep it legible above both images. A group of layers saved in a variable keeps its internal order when you add it to another plot.
 
 ## When does ggbrain evaluate expressions?
 
@@ -281,9 +281,13 @@ built$slices[c("slice_index", "plane", "slice_number", "coord_label")]
 built$layers[c("index", "name", "geom", "source")]
 pixels <- ggbrain_layer_data(built, layer = "regions", slice = 2)
 table(pixels$.ggbrain_fill)
+arms <- ggbrain_layer_data(built, layer = "annotate_crosshairs", slice = 2)
+nrow(arms)
 built$clusters$regions$report$clusters[c("cluster_index", "voxels")]
 figure <- render(built)
 ```
+
+The crosshairs occupy a single row of `built$layers` above the two image layers. The extracted data have one row per arm on this slice. Numeric layer indices count annotation calls, so using a name such as `"regions"` keeps the lookup stable when you move a layer.
 
 Zero counts identify levels retained for a consistent legend across panels. The native membership array is available in `built$volumes$regions`. The resolved settings and crosshairs for the second panel are in `built$panels[[2]]`.
 

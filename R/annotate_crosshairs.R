@@ -1,5 +1,9 @@
 #' Annotate crosshairs at world coordinates or cluster locations
 #'
+#' All arms of a crosshair draw together at the position of this call in
+#' the [ggbrain()] specification. Add crosshairs after the anatomical layer
+#' and before an overlay to let the overlay cover the lines.
+#'
 #' @param xyz A numeric matrix, data.frame, or named numeric vector with elements \code{x}, \code{y},
 #'   and \code{z} giving world-space coordinates (in mm) at which to draw crosshairs (e.g.,
 #'   \code{c(x = 0, y = 0, z = 20)} or \code{data.frame(x = 0, y = 0, z = NA)}).

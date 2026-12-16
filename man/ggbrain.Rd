@@ -38,6 +38,24 @@ automatically at the console. Use \code{print(p)} in a loop or function, and
 save with \code{ggplot2::ggsave("brain.pdf", plot = p)}. See \link[=plot.ggb]{the plot methods} for
 drawing behavior and \link[=ggbrain_composition]{figure composition} for arranging plots.
 }
+\section{Drawing order}{
+
+ggbrain draws image layers, outlines, annotations and region text or labels
+in the order you add them with \code{+}. Later marks can cover earlier ones.
+For example, add \code{\link[=annotate_crosshairs]{annotate_crosshairs()}} between the anatomy and a thresholded
+overlay to keep the activation colors visible where the lines cross them.
+Move the crosshairs to the end to draw them above the overlay.
+
+A reusable group keeps its internal order. Slice targeting can omit a mark
+from one panel while preserving its position on the others. Coordinates
+placed in the caption stay outside the image. Images, definitions, slice
+selection and figure settings do not occupy drawing positions.
+
+Default legends follow the layers from bottom to top. Mapped opacity stays
+with its layer and explicit guide orders take precedence. Use
+\code{\link[=ggbrain_build]{ggbrain_build()}} to inspect the sequence, including annotations.
+}
+
 \section{Styling a figure}{
 
 Add any of the following with \code{+} before or after the brain layers. Each

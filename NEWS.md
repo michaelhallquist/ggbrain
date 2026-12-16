@@ -1,5 +1,17 @@
 # ggbrain (development version)
 
+* **Drawing order has changed.** Images, outlines, annotations and region
+  labels now draw in the order you add them with `+`, including within
+  reusable groups. Move labels or annotations to the end if they should
+  stay above every image. Default legends follow the same order, with
+  explicit guide orders taking precedence.
+* `ggbrain_build(p)$layers` now includes one row per annotation call.
+  Numeric indices in `ggbrain_layer_data()` count these rows. The extractor
+  returns zero rows on slices where an annotation has no marks.
+* On ggplot2 3.5.x, collected legends keep their order when a layer first
+  appears on a later slice. Color bars with distinct break positions stay
+  separate, and hiding a directed figure legend works with collected guides.
+
 * `annotate_crosshairs()` now draws solid lines with a 6 mm clear radius
   around the focus, a line width of 0.65 and a contrasting outline of 0.15
   on each side. For the previous style, use `linetype = "dashed"`,

@@ -299,3 +299,29 @@ test_that("collected outline guides follow layer and sign order regardless of th
     expect_identical(guide_titles(render(signed)), c("Z", ""))
   }
 })
+
+test_that("region guides follow interleaved layers and respect explicit overrides", {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  atlas <- RNifti::asNifti(array(1:2, c(4, 4, 2)))
+  base <- ggbrain() +
+    images(list(atlas = atlas), labels = data.frame(value = 1:2, region = c("A", "B"))) +
+    slices(c("k=1", "k=2"))
+  colors <- c("navy", "green")
+  label <- geom_region_text("atlas", ggplot2::aes(label = region, color = region),
+                            color_scale = ggplot2::scale_color_manual("Text", values = colors))
+  border <- geom_outline("atlas", ggplot2::aes(color = region),
+                         color_scale = ggplot2::scale_color_manual("Edges", values = colors))
+  fill <- function(order = 0L) {
+    geom_brain("atlas", ggplot2::aes(fill = region),
+               fill_scale = ggplot2::scale_fill_manual("Regions", values = colors,
+                                                        guide = ggplot2::guide_legend(order = order)))
+  }
+  p <- base + border + annotate_slice(1, x = 1, y = 1, label = "A") + label + fill()
+  expect_identical(guide_titles(render(p)), c("Edges", "Text", "Regions"))
+  expect_identical(guide_titles(render(ggbrain_build(p))), c("Edges", "Text", "Regions"))
+  expect_identical(guide_titles(render(base + label + border + fill(1L))), c("Regions", "Text", "Edges"))
+  shared <- geom_region_text("atlas", ggplot2::aes(label = region, color = region))
+  expect_identical(guide_titles(render(base + shared + fill() + shared + border)),
+                   c("region", "Regions", "Edges"))
+})

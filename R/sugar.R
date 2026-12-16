@@ -7,6 +7,22 @@
 #' save with `ggplot2::ggsave("brain.pdf", plot = p)`. See [the plot methods][plot.ggb] for
 #' drawing behavior and [figure composition][ggbrain_composition] for arranging plots.
 #'
+#' @section Drawing order:
+#' ggbrain draws image layers, outlines, annotations and region text or labels
+#' in the order you add them with `+`. Later marks can cover earlier ones.
+#' For example, add [annotate_crosshairs()] between the anatomy and a thresholded
+#' overlay to keep the activation colors visible where the lines cross them.
+#' Move the crosshairs to the end to draw them above the overlay.
+#'
+#' A reusable group keeps its internal order. Slice targeting can omit a mark
+#' from one panel while preserving its position on the others. Coordinates
+#' placed in the caption stay outside the image. Images, definitions, slice
+#' selection and figure settings do not occupy drawing positions.
+#'
+#' Default legends follow the layers from bottom to top. Mapped opacity stays
+#' with its layer and explicit guide orders take precedence. Use
+#' [ggbrain_build()] to inspect the sequence, including annotations.
+#'
 #' @section Styling a figure:
 #' Add any of the following with `+` before or after the brain layers. Each
 #' addition returns a new specification that you can extend or save directly.
@@ -830,6 +846,9 @@ match_slice_coord_targets <- function(slice_df, coord_targets) {
 #'   exact slice world positions; voxel coordinates (\code{i}, \code{j}, \code{k}) match the resolved
 #'   slice number on that plane. Default \code{NULL} does not restrict by coordinate.
 #' @details
+#'   Add the annotation before a layer to place it underneath that layer, or
+#'   after the layer to place it on top. See [ggbrain()] for drawing order.
+#'
 #'   Target slices by position (\code{slice_index}), anatomical \code{plane}, or slice \code{coord}.
 #'   Combining selectors intersects them (for example, \code{plane = "sagittal", slice_index = c(1, 2)}
 #'   annotates sagittal slices among panels 1 and 2). Omitting all three selectors applies the
