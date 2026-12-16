@@ -94,6 +94,7 @@ outline_key_glyph <- function(alpha = NULL, linetype = NULL) {
 #'     in typical use of the package. Instead, look at `geom_outline()`.
 #' @importFrom checkmate assert_data_frame assert_class assert_numeric assert_logical
 #' @importFrom Matrix sparseMatrix
+#' @importFrom isoband isolines
 #' @importFrom imager as.cimg erode_square isoblur boundary px.circle dilate
 #' @return a `ggbrain_layer_outline` R6 class with fields related to a brain visual layer (relates to `geom_outline`)
 #' @export
@@ -272,7 +273,7 @@ ggbrain_layer_outline <- R6::R6Class(
           # isoband indexes rows by y. Invert the binary mask so that at
           # diagonal ties the foreground stays 4-connected in either orientation.
           # Padding puts the first pixel centre at (1, 1) and closes edge paths.
-          iso <- isoband::isolines(
+          iso <- isolines(
             x = seq_len(nrow(padded)) - 1,
             y = seq_len(ncol(padded)) - 1,
             z = t(1 - padded),
