@@ -25,7 +25,10 @@ geom_outline(
   trim_threads = NULL,
   dil_ero = 0L,
   colour = NULL,
-  colour_scale = NULL
+  colour_scale = NULL,
+  method = c("raster", "contour"),
+  linewidth = NULL,
+  linetype = NULL
 )
 ```
 
@@ -72,7 +75,8 @@ geom_outline(
 
 - size:
 
-  the size of outlines to be drawn in pixel units. Default: 1
+  the size of outlines to be drawn in pixel units when
+  `method = "raster"`. Default: 1
 
 - limits:
 
@@ -108,8 +112,8 @@ geom_outline(
 - blur_edge:
 
   the standard deviation (sigma) of a Gaussian kernel applied to the
-  edge of this layer to smooth it. This makes the layer less jagged in
-  appearance and is akin to antialiasing.
+  edge of this layer to smooth it when `method = "raster"`. This makes
+  the layer less jagged in appearance and is akin to antialiasing.
 
 - fill_holes:
 
@@ -141,6 +145,28 @@ geom_outline(
 - colour_scale:
 
   Alternate spelling of `color_scale`.
+
+- method:
+
+  Outline algorithm: `"raster"` (default) traces pixel-aligned boundary
+  tiles, whereas `"contour"` traces marching-squares vector paths via
+  [`isoband::isolines()`](http://isoband.r-lib.org/reference/isobands.md)
+  and draws them with
+  [`ggplot2::geom_path()`](https://ggplot2.tidyverse.org/reference/geom_path.html).
+  Contours join pixels that share an edge and keep corner-only contacts
+  separate on the display grid. This does not affect 3D cluster
+  membership. Use thinner strokes in small panels to keep narrow gaps
+  visible. Use `"raster"` for pixel boundaries between adjacent atlas
+  parcels.
+
+- linewidth:
+
+  Stroke width in mm when `method = "contour"`. Default: `0.5`.
+
+- linetype:
+
+  Line type (e.g., `"solid"`, `"dashed"`, `"dotted"`) when
+  `method = "contour"`. Default: `"solid"`.
 
 ## Value
 
@@ -180,6 +206,19 @@ For literal per-group colors without a scale or legend, use
     slices(c("x = 25%", "x = 75%")) +
     geom_brain("underlay") +
     geom_outline(definition="overlay[overlay > 2]", color="cyan")
+
+  # Smooth marching-squares vector contours with dashed linetype
+  gg_contour <- ggbrain() +
+    images(c(underlay = t1, overlay = signed_pe)) +
+    slices(c("x = 25%", "x = 75%")) +
+    geom_brain("underlay") +
+    geom_outline(
+      "overlay[overlay > 2]",
+      color = "black",
+      method = "contour",
+      linewidth = 0.4,
+      linetype = "dashed"
+    )
 
   # Single-color outline with a hollow legend key (standard ggplot2 pattern)
   gg_keyed <- ggbrain() +

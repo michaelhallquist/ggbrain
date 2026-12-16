@@ -47,6 +47,8 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="ggbrain-development-version">ggbrain (development version)<a class="anchor" aria-label="anchor" href="#ggbrain-development-version"></a></h2>
 <ul><li>
+<code>geom_outline(method = "contour")</code> draws vector paths with configurable <code>linewidth</code> and <code>linetype</code>. Pixels that meet only at a corner have separate outlines. The default remains <code>method = "raster"</code>.</li>
+<li>
 <code><a href="../reference/annotate_crosshairs.html">annotate_crosshairs()</a></code> now draws solid lines with a 6 mm clear radius around the focus, a line width of 0.65 and a contrasting outline of 0.15 on each side. For the previous style, use <code>linetype = "dashed"</code>, <code>gap = 0</code>, <code>linewidth = 0.4</code> and <code>outline_width = 0</code>. Crosshairs retain fractional display positions and center on repeated pixels after nearest-neighbor resizing.</li>
 <li>Downsampled continuous slices use the centers of the averaged bins for coordinate lookup and alignment of categorical overlays.</li>
 <li>

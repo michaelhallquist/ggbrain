@@ -91,6 +91,19 @@ in typical use of the package. Instead, look at <code><a href="geom_outline.html
 <dd><p>controls the number of pixels to dilate (&gt; 0) or erode (&lt; 0) the outline</p></dd>
 
 
+    <dt><code>method</code></dt>
+<dd><p>controls the outline algorithm: <code>"raster"</code> (pixel-aligned boundary tiles)
+or <code>"contour"</code> (marching-squares vector paths via <code><a href="http://isoband.r-lib.org/reference/isobands.html" class="external-link">isoband::isolines()</a></code>).</p></dd>
+
+
+    <dt><code>linewidth</code></dt>
+<dd><p>stroke width in mm when <code>method = "contour"</code>.</p></dd>
+
+
+    <dt><code>linetype</code></dt>
+<dd><p>ggplot2 line type (e.g., <code>"solid"</code>, <code>"dashed"</code>, <code>"dotted"</code>) when <code>method = "contour"</code>.</p></dd>
+
+
 </dl><p></p></div>
     </div>
     <div class="section level2">
@@ -135,7 +148,10 @@ in typical use of the package. Instead, look at <code><a href="geom_outline.html
 <span>  dil_ero <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  data <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  color <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  color_scale <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  color_scale <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  method <span class="op">=</span> <span class="st">"raster"</span>,</span>
+<span>  linewidth <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  linetype <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h4>
@@ -175,11 +191,11 @@ to allow layers to be defined without data in advance of the plot.</p></dd>
 <dd><p>Alternate spelling of <code>color_scale</code>.</p></dd>
 
       <dt><code>size</code></dt>
-<dd><p>controls the thickness of outlines</p></dd>
+<dd><p>controls the thickness of outlines in pixel units when <code>method = "raster"</code></p></dd>
 
       <dt><code>blur_edge</code></dt>
 <dd><p>the standard deviation (sigma) of a Gaussian kernel applied to the edge of this layer to
-smooth it. This makes the layer less jagged in appearance and is akin to antialiasing.</p></dd>
+smooth it when <code>method = "raster"</code>. This makes the layer less jagged in appearance and is akin to antialiasing.</p></dd>
 
       <dt><code>fill_holes</code></dt>
 <dd><p>the size of holes (in pixels) inside clusters to be filled by nearest neighbor imputation prior to display</p></dd>
@@ -202,6 +218,16 @@ and "value" as columns</p></dd>
 
       <dt><code>color_scale</code></dt>
 <dd><p>A ggplot2 color scale for the outline stroke.</p></dd>
+
+      <dt><code>method</code></dt>
+<dd><p>outline algorithm: <code>"raster"</code> (default) draws pixel-aligned boundary tiles,
+whereas <code>"contour"</code> traces marching-squares vector paths via <code><a href="http://isoband.r-lib.org/reference/isobands.html" class="external-link">isoband::isolines()</a></code>.</p></dd>
+
+      <dt><code>linewidth</code></dt>
+<dd><p>stroke width in mm when <code>method = "contour"</code>. Default: 0.5.</p></dd>
+
+      <dt><code>linetype</code></dt>
+<dd><p>line type when <code>method = "contour"</code>. Default: <code>"solid"</code>.</p></dd>
 
 
 </dl><p></p></div>

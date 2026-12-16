@@ -70,7 +70,10 @@
 <span>  trim_threads <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  dil_ero <span class="op">=</span> <span class="fl">0L</span>,</span>
 <span>  colour <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  colour_scale <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  colour_scale <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"raster"</span>, <span class="st">"contour"</span><span class="op">)</span>,</span>
+<span>  linewidth <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  linetype <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -110,7 +113,7 @@ Setting a fixed color outside <code>aes()</code> never creates a legend, matchin
 
 
 <dt id="arg-size">size<a class="anchor" aria-label="anchor" href="#arg-size"></a></dt>
-<dd><p>the size of outlines to be drawn in pixel units. Default: 1</p></dd>
+<dd><p>the size of outlines to be drawn in pixel units when <code>method = "raster"</code>. Default: 1</p></dd>
 
 
 <dt id="arg-limits">limits<a class="anchor" aria-label="anchor" href="#arg-limits"></a></dt>
@@ -143,7 +146,7 @@ contours from filled layers.</p></dd>
 
 <dt id="arg-blur-edge">blur_edge<a class="anchor" aria-label="anchor" href="#arg-blur-edge"></a></dt>
 <dd><p>the standard deviation (sigma) of a Gaussian kernel applied to the edge of this layer to
-smooth it. This makes the layer less jagged in appearance and is akin to antialiasing.</p></dd>
+smooth it when <code>method = "raster"</code>. This makes the layer less jagged in appearance and is akin to antialiasing.</p></dd>
 
 
 <dt id="arg-fill-holes">fill_holes<a class="anchor" aria-label="anchor" href="#arg-fill-holes"></a></dt>
@@ -170,6 +173,25 @@ to display. Specks are small clusters that may be distracting and contribute to 
 
 <dt id="arg-colour-scale">colour_scale<a class="anchor" aria-label="anchor" href="#arg-colour-scale"></a></dt>
 <dd><p>Alternate spelling of <code>color_scale</code>.</p></dd>
+
+
+<dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
+<dd><p>Outline algorithm: <code>"raster"</code> (default) traces pixel-aligned
+boundary tiles, whereas <code>"contour"</code> traces marching-squares vector
+paths via <code><a href="http://isoband.r-lib.org/reference/isobands.html" class="external-link">isoband::isolines()</a></code> and draws them with <code><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">ggplot2::geom_path()</a></code>.
+Contours join pixels that share an edge and keep corner-only contacts
+separate on the display grid. This does not affect 3D cluster membership.
+Use thinner strokes in small panels to keep narrow gaps visible.
+Use <code>"raster"</code> for pixel boundaries between adjacent atlas parcels.</p></dd>
+
+
+<dt id="arg-linewidth">linewidth<a class="anchor" aria-label="anchor" href="#arg-linewidth"></a></dt>
+<dd><p>Stroke width in mm when <code>method = "contour"</code>. Default: <code>0.5</code>.</p></dd>
+
+
+<dt id="arg-linetype">linetype<a class="anchor" aria-label="anchor" href="#arg-linetype"></a></dt>
+<dd><p>Line type (e.g., <code>"solid"</code>, <code>"dashed"</code>, <code>"dotted"</code>) when
+<code>method = "contour"</code>. Default: <code>"solid"</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -206,6 +228,19 @@ For literal per-group colors without a scale or legend, use <code>aes(color = I(
 <span class="r-in"><span>    <span class="fu"><a href="slices.html">slices</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"x = 25%"</span>, <span class="st">"x = 75%"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"underlay"</span><span class="op">)</span> <span class="op">+</span></span></span>
 <span class="r-in"><span>    <span class="fu">geom_outline</span><span class="op">(</span>definition<span class="op">=</span><span class="st">"overlay[overlay &gt; 2]"</span>, color<span class="op">=</span><span class="st">"cyan"</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span>  <span class="co"># Smooth marching-squares vector contours with dashed linetype</span></span></span>
+<span class="r-in"><span>  <span class="va">gg_contour</span> <span class="op">&lt;-</span> <span class="fu"><a href="ggbrain.html">ggbrain</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">t1</span>, overlay <span class="op">=</span> <span class="va">signed_pe</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="slices.html">slices</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"x = 25%"</span>, <span class="st">"x = 75%"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"underlay"</span><span class="op">)</span> <span class="op">+</span></span></span>
+<span class="r-in"><span>    <span class="fu">geom_outline</span><span class="op">(</span></span></span>
+<span class="r-in"><span>      <span class="st">"overlay[overlay &gt; 2]"</span>,</span></span>
+<span class="r-in"><span>      color <span class="op">=</span> <span class="st">"black"</span>,</span></span>
+<span class="r-in"><span>      method <span class="op">=</span> <span class="st">"contour"</span>,</span></span>
+<span class="r-in"><span>      linewidth <span class="op">=</span> <span class="fl">0.4</span>,</span></span>
+<span class="r-in"><span>      linetype <span class="op">=</span> <span class="st">"dashed"</span></span></span>
+<span class="r-in"><span>    <span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>  <span class="co"># Single-color outline with a hollow legend key (standard ggplot2 pattern)</span></span></span>
 <span class="r-in"><span>  <span class="va">gg_keyed</span> <span class="op">&lt;-</span> <span class="fu"><a href="ggbrain.html">ggbrain</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span></span>

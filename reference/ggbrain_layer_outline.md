@@ -45,6 +45,21 @@ layer (relates to `geom_outline`)
   controls the number of pixels to dilate (\> 0) or erode (\< 0) the
   outline
 
+- `method`:
+
+  controls the outline algorithm: `"raster"` (pixel-aligned boundary
+  tiles) or `"contour"` (marching-squares vector paths via
+  [`isoband::isolines()`](http://isoband.r-lib.org/reference/isobands.md)).
+
+- `linewidth`:
+
+  stroke width in mm when `method = "contour"`.
+
+- `linetype`:
+
+  ggplot2 line type (e.g., `"solid"`, `"dashed"`, `"dotted"`) when
+  `method = "contour"`.
+
 ## Methods
 
 ### Public methods
@@ -95,7 +110,10 @@ create a new ggbrain_layer object
       dil_ero = NULL,
       data = NULL,
       color = NULL,
-      color_scale = NULL
+      color_scale = NULL,
+      method = "raster",
+      linewidth = NULL,
+      linetype = NULL
     )
 
 #### Arguments
@@ -153,13 +171,14 @@ create a new ggbrain_layer object
 
 - `size`:
 
-  controls the thickness of outlines
+  controls the thickness of outlines in pixel units when
+  `method = "raster"`
 
 - `blur_edge`:
 
   the standard deviation (sigma) of a Gaussian kernel applied to the
-  edge of this layer to smooth it. This makes the layer less jagged in
-  appearance and is akin to antialiasing.
+  edge of this layer to smooth it when `method = "raster"`. This makes
+  the layer less jagged in appearance and is akin to antialiasing.
 
 - `fill_holes`:
 
@@ -192,6 +211,20 @@ create a new ggbrain_layer object
 - `color_scale`:
 
   A ggplot2 color scale for the outline stroke.
+
+- `method`:
+
+  outline algorithm: `"raster"` (default) draws pixel-aligned boundary
+  tiles, whereas `"contour"` traces marching-squares vector paths via
+  [`isoband::isolines()`](http://isoband.r-lib.org/reference/isobands.md).
+
+- `linewidth`:
+
+  stroke width in mm when `method = "contour"`. Default: 0.5.
+
+- `linetype`:
+
+  line type when `method = "contour"`. Default: `"solid"`.
 
 #### Details
 
