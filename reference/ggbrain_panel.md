@@ -68,7 +68,8 @@ create a new ggbrain_panel object
       label_color_scale = NULL,
       shared_themes = list(),
       subtitle = NULL,
-      prepared = NULL
+      prepared = NULL,
+      steps = NULL
     )
 
 #### Arguments
@@ -161,6 +162,11 @@ create a new ggbrain_panel object
 - `prepared`:
 
   Optional list of resolved raster data, one entry per layer.
+
+- `steps`:
+
+  Optional ordered references to the prepared components, supplied by
+  ggbrain.
 
 ------------------------------------------------------------------------
 

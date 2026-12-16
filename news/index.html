@@ -46,14 +46,14 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="ggbrain-development-version">ggbrain (development version)<a class="anchor" aria-label="anchor" href="#ggbrain-development-version"></a></h2>
-<ul><li>
-<code>geom_outline(method = "contour")</code> draws vector paths with configurable <code>linewidth</code> and <code>linetype</code>. Pixels that meet only at a corner have separate outlines. The default remains <code>method = "raster"</code>.</li>
-<li>
-<code><a href="../reference/annotate_crosshairs.html">annotate_crosshairs()</a></code> now draws solid lines with a 6 mm clear radius around the focus, a line width of 0.65 and a contrasting outline of 0.15 on each side. For the previous style, use <code>linetype = "dashed"</code>, <code>gap = 0</code>, <code>linewidth = 0.4</code> and <code>outline_width = 0</code>. Crosshairs retain fractional display positions and center on repeated pixels after nearest-neighbor resizing.</li>
-<li>Downsampled continuous slices use the centers of the averaged bins for coordinate lookup and alignment of categorical overlays.</li>
-<li>
-<code><a href="../reference/subcluster_voxels.html">subcluster_voxels()</a></code> partitions selected 3D components by a peak-seeded watershed. Subcluster IDs link plots, slices, crosshairs and atlas tables to their original parents. A single <code><a href="../reference/define.html">define()</a></code> can now contain several unquoted assignments.</li>
-<li>Default discrete scales use an HCL palette above 12 levels so larger cluster and atlas maps retain every category.</li>
+<ul><li><p><strong>Drawing order has changed.</strong> Images, outlines, annotations and region labels now draw in the order you add them with <code>+</code>, including within reusable groups. Move labels or annotations to the end if they should stay above every image. Default legends follow the same order, with explicit guide orders taking precedence.</p></li>
+<li><p><code>ggbrain_build(p)$layers</code> now includes one row per annotation call. Numeric indices in <code><a href="../reference/ggbrain_build.html">ggbrain_layer_data()</a></code> count these rows. The extractor returns zero rows on slices where an annotation has no marks.</p></li>
+<li><p>On ggplot2 3.5.x, collected legends keep their order when a layer first appears on a later slice. Color bars with distinct break positions stay separate, and hiding a directed figure legend works with collected guides.</p></li>
+<li><p><code>geom_outline(method = "contour")</code> draws vector paths with configurable <code>linewidth</code> and <code>linetype</code>. Pixels that meet only at a corner have separate outlines. The default remains <code>method = "raster"</code>.</p></li>
+<li><p><code><a href="../reference/annotate_crosshairs.html">annotate_crosshairs()</a></code> now draws solid lines with a 6 mm clear radius around the focus, a line width of 0.65 and a contrasting outline of 0.15 on each side. For the previous style, use <code>linetype = "dashed"</code>, <code>gap = 0</code>, <code>linewidth = 0.4</code> and <code>outline_width = 0</code>. Crosshairs retain fractional display positions and center on repeated pixels after nearest-neighbor resizing.</p></li>
+<li><p>Downsampled continuous slices use the centers of the averaged bins for coordinate lookup and alignment of categorical overlays.</p></li>
+<li><p><code><a href="../reference/subcluster_voxels.html">subcluster_voxels()</a></code> partitions selected 3D components by a peak-seeded watershed. Subcluster IDs link plots, slices, crosshairs and atlas tables to their original parents. A single <code><a href="../reference/define.html">define()</a></code> can now contain several unquoted assignments.</p></li>
+<li><p>Default discrete scales use an HCL palette above 12 levels so larger cluster and atlas maps retain every category.</p></li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.0" id="ggbrain-10-28nov2026">ggbrain 1.0 (28Nov2026)<a class="anchor" aria-label="anchor" href="#ggbrain-10-28nov2026"></a></h2>

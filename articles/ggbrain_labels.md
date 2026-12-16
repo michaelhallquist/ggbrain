@@ -638,6 +638,46 @@ plot(ann)
 
 ![](ggbrain_labels_files/figure-html/unnamed-chunk-17-1.png)
 
+The rectangle above draws over the existing atlas outline. Add a label
+after the rectangle to keep the text on top. To put the rectangle behind
+the outline, insert it before
+[`geom_outline()`](https://michaelhallquist.github.io/ggbrain/reference/geom_outline.md)
+in the original specification. All four region text and label geoms
+follow this rule, including repelled labels.
+
+For example, you can place a vector outline between two text layers.
+With `geom_outline(method = "contour")`, the outline has its own color
+scale. Text layers using the default color scale still share colors and
+a legend across that outline.
+
+``` r
+
+marked <- ann +
+  geom_region_text("atlas", aes(label = custom_label), min_px = 10)
+inspection <- ggbrain_build(marked)
+inspection$layers[c("index", "geom", "name")]
+```
+
+    ## # A tibble: 6 × 3
+    ##   index geom                 name                
+    ##   <int> <chr>                <chr>               
+    ## 1     1 brain                layer               
+    ## 2     2 brain                layer.1             
+    ## 3     3 outline              layer.2             
+    ## 4     4 annotate_coordinates annotate_coordinates
+    ## 5     5 annotate_slice       annotate_slice      
+    ## 6     6 region_text          region_text
+
+``` r
+
+vapply(1:2, function(i) nrow(ggbrain_layer_data(inspection, "annotate_slice", i)), integer(1))
+```
+
+    ## [1] 1 0
+
+The rectangle has one row on the first slice and zero on the second. Its
+position in the layer sequence stays the same on both slices.
+
 ## Adding labels systematically
 
 Finally, we may wish to label points more systematically based on a
@@ -693,13 +733,14 @@ built <- ggbrain_build(ann)
 built$layers[c("index", "name", "source", "geom")]
 ```
 
-    ## # A tibble: 4 × 4
-    ##   index name         source   geom        
-    ##   <int> <chr>        <chr>    <chr>       
-    ## 1     1 layer        underlay brain       
-    ## 2     2 layer.1      overlay  brain       
-    ## 3     3 layer.2      atlas    outline     
-    ## 4     4 region_label atlas    region_label
+    ## # A tibble: 5 × 4
+    ##   index name                 source   geom                
+    ##   <int> <chr>                <chr>    <chr>               
+    ## 1     1 layer                underlay brain               
+    ## 2     2 layer.1              overlay  brain               
+    ## 3     3 layer.2              atlas    outline             
+    ## 4     4 annotate_coordinates NA       annotate_coordinates
+    ## 5     5 region_label         atlas    region_label
 
 ``` r
 

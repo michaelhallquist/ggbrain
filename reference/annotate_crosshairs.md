@@ -1,6 +1,10 @@
 # Annotate crosshairs at world coordinates or cluster locations
 
-Annotate crosshairs at world coordinates or cluster locations
+All arms of a crosshair draw together at the position of this call in
+the
+[`ggbrain()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain.md)
+specification. Add crosshairs after the anatomical layer and before an
+overlay to let the overlay cover the lines.
 
 ## Usage
 

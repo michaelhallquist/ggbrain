@@ -67,7 +67,12 @@ build again.
   summaries, matrices and grid geometry.
 
 - `layers` lists the index, name, geom, source, definition, mappings and
-  per-slice data in drawing order, including region text and labels.
+  per-slice data in the order added with `+`. Every geom and annotation
+  call occupies one row, even when it draws several marks or skips a
+  slice. Annotation names follow the function name, with suffixes for
+  repeats (for example, `annotate_slice` and `annotate_slice.1`).
+  Numeric layer indices include annotations. Use a layer name for a
+  stable lookup.
 
 - `scales` reports the resolved domain of each mapped aesthetic per
   slice. Numeric limits use transformed scale units. Signed scales have
@@ -87,7 +92,10 @@ build again.
 before palette lookup and text placement. Inspect `.ggbrain_fill` and
 `.ggbrain_alpha` for raster pixels, `.ggbrain_color` and (when grouped)
 `.ggbrain_group` for traced boundaries, and `.ggbrain_label` for visible
-region text. A signed raster remains one layer here.
+region text. A signed raster remains one layer here. For annotations the
+result contains the settings for that slice, including any position
+keywords that are resolved at render time. An untargeted slice has zero
+rows.
 
 ## Examples
 

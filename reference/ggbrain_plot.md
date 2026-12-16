@@ -164,7 +164,7 @@ generate the plot
 - `layers`:
 
   a list of layers to be displayed on each panel, the order of which
-  yields the bottom-to-to drawing order within ggplot2. Each element of
+  yields the bottom-to-top drawing order within ggplot2. Each element of
   `layers` should be a list that follows the approximate structure of
   the ggbrain_layer class, minimally including the layer `name`, which
   is used to lookup data of images or contrasts within the slice_data
@@ -217,7 +217,8 @@ Resolve layer data, shared scales, and panel settings without drawing.
     ggbrain_plot$prepare_panels(
       layers = NULL,
       slice_indices = NULL,
-      cluster_locations = NULL
+      cluster_locations = NULL,
+      draw_order = NULL
     )
 
 #### Arguments
@@ -233,6 +234,10 @@ Resolve layer data, shared scales, and panel settings without drawing.
 - `cluster_locations`:
 
   Function resolving a statistic and location to native voxels.
+
+- `draw_order`:
+
+  Optional sequence of component types from the specification.
 
 ------------------------------------------------------------------------
 

@@ -88,7 +88,9 @@ slice number on that plane. Default <code>NULL</code> does not restrict by coord
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Target slices by position (<code>slice_index</code>), anatomical <code>plane</code>, or slice <code>coord</code>.
+    <p>Add the annotation before a layer to place it underneath that layer, or
+after the layer to place it on top. See <code><a href="ggbrain.html">ggbrain()</a></code> for drawing order.</p>
+<p>Target slices by position (<code>slice_index</code>), anatomical <code>plane</code>, or slice <code>coord</code>.
 Combining selectors intersects them (for example, <code>plane = "sagittal", slice_index = c(1, 2)</code>
 annotates sagittal slices among panels 1 and 2). Omitting all three selectors applies the
 annotation to every slice.</p>

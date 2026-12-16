@@ -2,10 +2,28 @@
 
 ## ggbrain (development version)
 
+- **Drawing order has changed.** Images, outlines, annotations and
+  region labels now draw in the order you add them with `+`, including
+  within reusable groups. Move labels or annotations to the end if they
+  should stay above every image. Default legends follow the same order,
+  with explicit guide orders taking precedence.
+
+- `ggbrain_build(p)$layers` now includes one row per annotation call.
+  Numeric indices in
+  [`ggbrain_layer_data()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_build.md)
+  count these rows. The extractor returns zero rows on slices where an
+  annotation has no marks.
+
+- On ggplot2 3.5.x, collected legends keep their order when a layer
+  first appears on a later slice. Color bars with distinct break
+  positions stay separate, and hiding a directed figure legend works
+  with collected guides.
+
 - `geom_outline(method = "contour")` draws vector paths with
   configurable `linewidth` and `linetype`. Pixels that meet only at a
   corner have separate outlines. The default remains
   `method = "raster"`.
+
 - [`annotate_crosshairs()`](https://michaelhallquist.github.io/ggbrain/reference/annotate_crosshairs.md)
   now draws solid lines with a 6 mm clear radius around the focus, a
   line width of 0.65 and a contrasting outline of 0.15 on each side. For
@@ -13,14 +31,17 @@
   `linewidth = 0.4` and `outline_width = 0`. Crosshairs retain
   fractional display positions and center on repeated pixels after
   nearest-neighbor resizing.
+
 - Downsampled continuous slices use the centers of the averaged bins for
   coordinate lookup and alignment of categorical overlays.
+
 - [`subcluster_voxels()`](https://michaelhallquist.github.io/ggbrain/reference/subcluster_voxels.md)
   partitions selected 3D components by a peak-seeded watershed.
   Subcluster IDs link plots, slices, crosshairs and atlas tables to
   their original parents. A single
   [`define()`](https://michaelhallquist.github.io/ggbrain/reference/define.md)
   can now contain several unquoted assignments.
+
 - Default discrete scales use an HCL palette above 12 levels so larger
   cluster and atlas maps retain every category.
 

@@ -46,6 +46,11 @@ a `ggb` object with the relevant annotations field and an action of
 
 ## Details
 
+Add the annotation before a layer to place it underneath that layer, or
+after the layer to place it on top. See
+[`ggbrain()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain.md)
+for drawing order.
+
 Target slices by position (`slice_index`), anatomical `plane`, or slice
 `coord`. Combining selectors intersects them (for example,
 `plane = "sagittal", slice_index = c(1, 2)` annotates sagittal slices

@@ -30,6 +30,11 @@ A `ggb` R6 class object storing plot specifications for
 
   a character vector of contrasts to be computed as part of this plot
 
+- `ggb_draw_order`:
+
+  Sequence of image layers, annotations and region labels added with
+  `+`.
+
 - `ggb_layers`:
 
   a list of ggbrain_layer objects containing the bottom-to-top layers to

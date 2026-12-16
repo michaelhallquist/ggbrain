@@ -658,6 +658,34 @@ highlight the occipital region here.</p>
 <span>                 color<span class="op">=</span><span class="st">"blue"</span>, fill<span class="op">=</span><span class="st">"transparent"</span>, linewidth<span class="op">=</span><span class="fl">1.5</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">ann</span><span class="op">)</span></span></code></pre></div>
 <p><img src="ggbrain_labels_files/figure-html/unnamed-chunk-17-1.png" class="r-plt" alt="" width="672"></p>
+<p>The rectangle above draws over the existing atlas outline. Add a
+label after the rectangle to keep the text on top. To put the rectangle
+behind the outline, insert it before <code><a href="../reference/geom_outline.html">geom_outline()</a></code> in the
+original specification. All four region text and label geoms follow this
+rule, including repelled labels.</p>
+<p>For example, you can place a vector outline between two text layers.
+With <code>geom_outline(method = "contour")</code>, the outline has its
+own color scale. Text layers using the default color scale still share
+colors and a legend across that outline.</p>
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">marked</span> <span class="op">&lt;-</span> <span class="va">ann</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/geom_region_text.html">geom_region_text</a></span><span class="op">(</span><span class="st">"atlas"</span>, <span class="fu">aes</span><span class="op">(</span>label <span class="op">=</span> <span class="va">custom_label</span><span class="op">)</span>, min_px <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
+<span><span class="va">inspection</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ggbrain_build.html">ggbrain_build</a></span><span class="op">(</span><span class="va">marked</span><span class="op">)</span></span>
+<span><span class="va">inspection</span><span class="op">$</span><span class="va">layers</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"index"</span>, <span class="st">"geom"</span>, <span class="st">"name"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
+<pre><code><span><span class="co">## <span style="color: #949494;"># A tibble: 6 × 3</span></span></span>
+<span><span class="co">##   index geom                 name                </span></span>
+<span><span class="co">##   <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>               </span></span>
+<span><span class="co">## <span style="color: #BCBCBC;">1</span>     1 brain                layer               </span></span>
+<span><span class="co">## <span style="color: #BCBCBC;">2</span>     2 brain                layer.1             </span></span>
+<span><span class="co">## <span style="color: #BCBCBC;">3</span>     3 outline              layer.2             </span></span>
+<span><span class="co">## <span style="color: #BCBCBC;">4</span>     4 annotate_coordinates annotate_coordinates</span></span>
+<span><span class="co">## <span style="color: #BCBCBC;">5</span>     5 annotate_slice       annotate_slice      </span></span>
+<span><span class="co">## <span style="color: #BCBCBC;">6</span>     6 region_text          region_text</span></span></code></pre>
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span>, <span class="kw">function</span><span class="op">(</span><span class="va">i</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="fu"><a href="../reference/ggbrain_build.html">ggbrain_layer_data</a></span><span class="op">(</span><span class="va">inspection</span>, <span class="st">"annotate_slice"</span>, <span class="va">i</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">integer</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<pre><code><span><span class="co">## [1] 1 0</span></span></code></pre>
+<p>The rectangle has one row on the first slice and zero on the second.
+Its position in the layer sequence stays the same on both slices.</p>
 </div>
 <div class="section level2">
 <h2 id="adding-labels-systematically">Adding labels systematically<a class="anchor" aria-label="anchor" href="#adding-labels-systematically"></a>
@@ -691,7 +719,7 @@ parcellation regions comprising the three DAN areas of MT+, PPC, and
 Premotor. These labels already exist in our
 <code>schaefer200_atlas_labels</code> data.frame. Let’s use the
 MNI_Glasser_HCP_v1.0 labels.</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ann</span> <span class="op">&lt;-</span> <span class="va">abspe_gg</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/geom_region_label.html">geom_region_label</a></span><span class="op">(</span><span class="st">"atlas"</span>, <span class="fu">aes</span><span class="op">(</span>label <span class="op">=</span> <span class="va">MNI_Glasser_HCP_v1.0</span><span class="op">)</span>, size <span class="op">=</span> <span class="fl">3</span>, color <span class="op">=</span> <span class="st">"black"</span><span class="op">)</span></span>
 <span></span>
@@ -702,17 +730,18 @@ the label and <code>min_px</code> filters. The coordinates are the label
 anchors before any repulsion. The outline and label layers both use the
 atlas, so select the text layer by its name in
 <code>built$layers</code>.</p>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">built</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ggbrain_build.html">ggbrain_build</a></span><span class="op">(</span><span class="va">ann</span><span class="op">)</span></span>
 <span><span class="va">built</span><span class="op">$</span><span class="va">layers</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"index"</span>, <span class="st">"name"</span>, <span class="st">"source"</span>, <span class="st">"geom"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
-<pre><code><span><span class="co">## <span style="color: #949494;"># A tibble: 4 × 4</span></span></span>
-<span><span class="co">##   index name         source   geom        </span></span>
-<span><span class="co">##   <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>       </span></span>
-<span><span class="co">## <span style="color: #BCBCBC;">1</span>     1 layer        underlay brain       </span></span>
-<span><span class="co">## <span style="color: #BCBCBC;">2</span>     2 layer.1      overlay  brain       </span></span>
-<span><span class="co">## <span style="color: #BCBCBC;">3</span>     3 layer.2      atlas    outline     </span></span>
-<span><span class="co">## <span style="color: #BCBCBC;">4</span>     4 region_label atlas    region_label</span></span></code></pre>
-<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
+<pre><code><span><span class="co">## <span style="color: #949494;"># A tibble: 5 × 4</span></span></span>
+<span><span class="co">##   index name                 source   geom                </span></span>
+<span><span class="co">##   <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>               </span></span>
+<span><span class="co">## <span style="color: #BCBCBC;">1</span>     1 layer                underlay brain               </span></span>
+<span><span class="co">## <span style="color: #BCBCBC;">2</span>     2 layer.1              overlay  brain               </span></span>
+<span><span class="co">## <span style="color: #BCBCBC;">3</span>     3 layer.2              atlas    outline             </span></span>
+<span><span class="co">## <span style="color: #BCBCBC;">4</span>     4 annotate_coordinates <span style="color: #BB0000;">NA</span>       annotate_coordinates</span></span>
+<span><span class="co">## <span style="color: #BCBCBC;">5</span>     5 region_label         atlas    region_label</span></span></code></pre>
+<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">labels</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ggbrain_build.html">ggbrain_layer_data</a></span><span class="op">(</span><span class="va">built</span>, layer <span class="op">=</span> <span class="st">"region_label"</span>, slice <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">labels</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">".ggbrain_label"</span>, <span class="st">"n"</span>, <span class="st">"dim1"</span>, <span class="st">"dim2"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##                          .ggbrain_label  n     dim1     dim2</span></span>
@@ -768,7 +797,7 @@ visualization than the long labels.</p>
 explicit group order keeps colors aligned even when a group has no
 visible text. The outline legend already identifies the groups, so hide
 the label legend.</p>
-<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ann</span> <span class="op">&lt;-</span> <span class="va">abspe_gg</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/geom_region_label_repel.html">geom_region_label_repel</a></span><span class="op">(</span></span>
 <span>    <span class="st">"atlas"</span>, <span class="fu">aes</span><span class="op">(</span>label <span class="op">=</span> <span class="va">custom_label</span>, color <span class="op">=</span> <span class="va">dan_group</span><span class="op">)</span>,</span>
@@ -787,7 +816,7 @@ Here the number identifies the parcel and its color shows the mean
 on every slice, even if one slice contains only positive values. Set
 explicit <code>limits</code> on the scale when you also want to compare
 separate figures.</p>
-<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">numeric_labels</span> <span class="op">&lt;-</span> <span class="va">roi_base</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/geom_region_label_repel.html">geom_region_label_repel</a></span><span class="op">(</span></span>
 <span>    <span class="st">"atlas"</span>, <span class="fu">aes</span><span class="op">(</span>label <span class="op">=</span> <span class="va">value</span>, color <span class="op">=</span> <span class="va">mean_z</span><span class="op">)</span>, min_px <span class="op">=</span> <span class="fl">60</span>,</span>
@@ -814,7 +843,7 @@ IntraParietal ventral</strong> label. Setting
 <code>avoid_leader_lines = TRUE</code> lets ggbrain try nearby positions
 for labels that obscure a straight leader. The same option works with
 <code><a href="../reference/geom_region_text_repel.html">geom_region_text_repel()</a></code>.</p>
-<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">parcel_labels</span> <span class="op">&lt;-</span> <span class="va">dan_labels</span> <span class="op">%&gt;%</span></span>
 <span>  <span class="fu">mutate</span><span class="op">(</span>label <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">gsub</a></span><span class="op">(</span><span class="st">"_"</span>, <span class="st">" "</span>, <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">sub</a></span><span class="op">(</span><span class="st">"^(L|R)_"</span>, <span class="st">""</span>, <span class="va">MNI_Glasser_HCP_v1.0</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>

@@ -85,8 +85,11 @@ You can add
 [`images()`](https://michaelhallquist.github.io/ggbrain/reference/images.md)
 and
 [`slices()`](https://michaelhallquist.github.io/ggbrain/reference/slices.md)
-in either order. Drawing order matters for image layers, so add the
-anatomical underlay before the statistical overlay.
+in either order. Within each panel, ggbrain draws every geom and
+annotation in the order you add it with `+`. Start with the anatomical
+underlay, then add the statistical overlay. Add text last to keep it
+legible above both images. A group of layers saved in a variable keeps
+its internal order when you add it to another plot.
 
 ### When does ggbrain evaluate expressions?
 
@@ -489,11 +492,12 @@ built$slices[c("slice_index", "plane", "slice_number", "coord_label")]
 built$layers[c("index", "name", "geom", "source")]
 ```
 
-    ## # A tibble: 2 × 4
-    ##   index name    geom  source  
-    ##   <int> <chr>   <chr> <chr>   
-    ## 1     1 layer   brain underlay
-    ## 2     2 layer.1 brain regions
+    ## # A tibble: 3 × 4
+    ##   index name                geom                source  
+    ##   <int> <chr>               <chr>               <chr>   
+    ## 1     1 layer               brain               underlay
+    ## 2     2 layer.1             brain               regions 
+    ## 3     3 annotate_crosshairs annotate_crosshairs NA
 
 ``` r
 
@@ -504,6 +508,14 @@ table(pixels$.ggbrain_fill)
     ## 
     ##   1   2   3   4   5 
     ## 792  57   0   0   0
+
+``` r
+
+arms <- ggbrain_layer_data(built, layer = "annotate_crosshairs", slice = 2)
+nrow(arms)
+```
+
+    ## [1] 4
 
 ``` r
 
@@ -523,6 +535,11 @@ built$clusters$regions$report$clusters[c("cluster_index", "voxels")]
 
 figure <- render(built)
 ```
+
+The crosshairs occupy a single row of `built$layers` above the two image
+layers. The extracted data have one row per arm on this slice. Numeric
+layer indices count annotation calls, so using a name such as
+`"regions"` keeps the lookup stable when you move a layer.
 
 Zero counts identify levels retained for a consistent legend across
 panels. The native membership array is available in

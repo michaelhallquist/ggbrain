@@ -106,6 +106,23 @@ a high-contrast color is chosen based on <code>bg_color</code>.</p></dd>
 text color, and font size</p>
     </div>
     <div class="section level2">
+    <h2 id="drawing-order">Drawing order<a class="anchor" aria-label="anchor" href="#drawing-order"></a></h2>
+
+
+<p>ggbrain draws image layers, outlines, annotations and region text or labels
+in the order you add them with <code>+</code>. Later marks can cover earlier ones.
+For example, add <code><a href="annotate_crosshairs.html">annotate_crosshairs()</a></code> between the anatomy and a thresholded
+overlay to keep the activation colors visible where the lines cross them.
+Move the crosshairs to the end to draw them above the overlay.</p>
+<p>A reusable group keeps its internal order. Slice targeting can omit a mark
+from one panel while preserving its position on the others. Coordinates
+placed in the caption stay outside the image. Images, definitions, slice
+selection and figure settings do not occupy drawing positions.</p>
+<p>Default legends follow the layers from bottom to top. Mapped opacity stays
+with its layer and explicit guide orders take precedence. Use
+<code><a href="ggbrain_build.html">ggbrain_build()</a></code> to inspect the sequence, including annotations.</p>
+    </div>
+    <div class="section level2">
     <h2 id="styling-a-figure">Styling a figure<a class="anchor" aria-label="anchor" href="#styling-a-figure"></a></h2>
 
 

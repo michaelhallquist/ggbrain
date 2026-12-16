@@ -54,6 +54,27 @@ ggbrain(
 a `ggb` object containing basic information for a `ggbrain` plot such as
 background color, text color, and font size
 
+## Drawing order
+
+ggbrain draws image layers, outlines, annotations and region text or
+labels in the order you add them with `+`. Later marks can cover earlier
+ones. For example, add
+[`annotate_crosshairs()`](https://michaelhallquist.github.io/ggbrain/reference/annotate_crosshairs.md)
+between the anatomy and a thresholded overlay to keep the activation
+colors visible where the lines cross them. Move the crosshairs to the
+end to draw them above the overlay.
+
+A reusable group keeps its internal order. Slice targeting can omit a
+mark from one panel while preserving its position on the others.
+Coordinates placed in the caption stay outside the image. Images,
+definitions, slice selection and figure settings do not occupy drawing
+positions.
+
+Default legends follow the layers from bottom to top. Mapped opacity
+stays with its layer and explicit guide orders take precedence. Use
+[`ggbrain_build()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_build.md)
+to inspect the sequence, including annotations.
+
 ## Styling a figure
 
 Add any of the following with `+` before or after the brain layers. Each

@@ -192,7 +192,7 @@ specifies the settings for that layer. Example: <code>list(list(name='hello', fi
 <h4 id="arguments-2">Arguments<a class="anchor" aria-label="anchor" href="#arguments-2"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>layers</code></dt>
 <dd><p>a list of layers to be displayed on each panel, the order of which yields the
-bottom-to-to drawing order within ggplot2. Each element of <code>layers</code> should be a list
+bottom-to-top drawing order within ggplot2. Each element of <code>layers</code> should be a list
 that follows the approximate structure of the ggbrain_layer class, minimally including
 the layer <code>name</code>, which is used to lookup data of images or contrasts within the
 slice_data object. If NULL, all layers in the slices object will be plotted. If only
@@ -240,7 +240,8 @@ a character string is passed, then those layers will be plotted with default sca
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ggbrain_plot</span><span class="op">$</span><span class="fu">prepare_panels</span><span class="op">(</span></span>
 <span>  layers <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  slice_indices <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  cluster_locations <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  cluster_locations <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  draw_order <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments-4">Arguments<a class="anchor" aria-label="anchor" href="#arguments-4"></a></h4>
@@ -252,6 +253,9 @@ a character string is passed, then those layers will be plotted with default sca
 
       <dt><code>cluster_locations</code></dt>
 <dd><p>Function resolving a statistic and location to native voxels.</p></dd>
+
+      <dt><code>draw_order</code></dt>
+<dd><p>Optional sequence of component types from the specification.</p></dd>
 
 
 </dl><p></p></div>
