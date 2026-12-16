@@ -386,6 +386,19 @@ gg_cross <- ggbrain(bg_color = "gray90") +
 plot(gg_cross)
 ```
 
+In `gg_cross`, the crosshairs draw above the statistical map. To keep the colors of the activation map visible where the lines pass through it, draw the crosshairs between the anatomy and the overlay. Both halves of the signed scale draw together. The legend order follows the layers, with opacity keys next to their parent layer. An explicit `order` in a scale's guide takes precedence.
+
+```{r crosshairs_under_activation}
+behind <- ggbrain(bg_color = "gray90") +
+  images(c(underlay = pe_underlay, overlay = pe_corrected)) +
+  slices(c("z = 20", "z = 40")) +
+  geom_brain("underlay") +
+  annotate_crosshairs(c(x = 0, y = 0, z = NA)) +
+  geom_brain("overlay", fill_scale = scale_fill_bisided(), remove_specks = 15)
+
+ggbrain_build(behind)$layers[c("index", "geom", "source")]
+```
+
 Select slices and mark locations independently. The selector below uses the two largest clusters. Crosshairs mark every retained peak on the displayed slices, including any smaller clusters whose peaks share those planes. Both functions accept `at = "peak"`, `"center_of_mass"` or `"nearest"`. The selector defaults to the center of mass and crosshairs default to the peak.
 
 ```{r peak_crosshairs, fig.width=8, fig.height=4}

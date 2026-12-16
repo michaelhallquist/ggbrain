@@ -53,6 +53,23 @@ The signed and absolute prediction-error maps share a 2.3 mm grid. Pair them wit
 
 Supply images on the same voxel grid. ggbrain checks their dimensions, voxel sizes, and voxel-to-world transforms. For a 4D NIfTI file, select a single 1-based volume with `images(c(activation = path), volumes = 3)`.
 
+## Choose what appears on top
+
+Each geom and annotation draws in the order you add it. Here the activation map covers the crosshair lines wherever the map is opaque. To keep the lines visible over the activation, move `annotate_crosshairs()` to the end.
+
+```r
+marked <- ggbrain() +
+  images(c(underlay = anatomy, activation = activation)) +
+  slices("z = 20") +
+  geom_brain("underlay") +
+  annotate_crosshairs(c(x = 0, y = 0, z = 20)) +
+  geom_brain("activation", name = "PE z")
+
+ggbrain_build(marked)$layers[c("index", "geom", "name")]
+```
+
+Default legends follow the same order. Numeric layer indices include annotations, so use an explicit layer name when you plan to rearrange the plot.
+
 ## Inspect a montage before drawing
 
 Use `ggbrain_build()` to check the data behind a figure. For example, look up the second panel by its display position, check the mapped values and inspect the limits of the signed color scales.

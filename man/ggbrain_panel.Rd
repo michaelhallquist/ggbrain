@@ -59,7 +59,8 @@ in typical use of the package. Instead, look at \code{slices()}.
   label_color_scale = NULL,
   shared_themes = list(),
   subtitle = NULL,
-  prepared = NULL
+  prepared = NULL,
+  steps = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -92,6 +93,7 @@ Defaults to \code{theme_void(base_size = base_size)}.}
       \item{\code{shared_themes}}{List of themes applied after panel defaults and before \code{theme_custom}.}
       \item{\code{subtitle}}{an optional subtitle for the panel added to the ggplot object using \code{ggplot2::labs()}}
       \item{\code{prepared}}{Optional list of resolved raster data, one entry per layer.}
+      \item{\code{steps}}{Optional ordered references to the prepared components, supplied by ggbrain.}
     }
     \if{html}{\out{</div>}}
   }

@@ -16,6 +16,7 @@ ggbrain_panel <- R6::R6Class(
   classname = "ggbrain_panel",
   private = list(
     ggobj = NULL,
+    pvt_steps = NULL,
     pvt_layer_objs = NULL, # list of layers
     pvt_title = NULL,
     pvt_subtitle = NULL,
@@ -63,26 +64,14 @@ ggbrain_panel <- R6::R6Class(
       )
     },
     generate_ggplot = function(prepared = NULL) {
-      empty <- sapply(private$pvt_layer_objs, function(x) x$is_empty())
+      empty <- vapply(private$pvt_layer_objs, function(x) x$is_empty(), logical(1L))
       to_plot <- private$pvt_layer_objs[!empty]
       grid_df <- if (length(to_plot) > 0L) {
         to_plot[[1L]]$get_data()[, c("dim1", "dim2"), drop = FALSE]
       } else {
         data.frame(dim1 = numeric(0), dim2 = numeric(0))
       }
-      blank_gg <- ggplot(data = grid_df, mapping = aes(x = dim1, y = dim2))
-
-      plan <- plan_panel_guide_orders(private$pvt_layer_objs, private$pvt_region_labels)
-
-      # Add layers in drawing order. A saved build already contains the raster data.
-      gg <- blank_gg
-      for (i in which(!empty)) {
-        prep_i <- if (is.null(prepared)) NULL else prepared[[i]]
-        gg <- private$pvt_layer_objs[[i]]$add_to_gg(gg, prep_i, guide_order = plan$layers[[i]])
-      }
-      if (length(gg$layers) == 0L && nrow(grid_df) > 0L) {
-        gg <- gg + ggplot2::geom_blank()
-      }
+      gg <- ggplot(data = grid_df, mapping = aes(x = dim1, y = dim2))
 
       # always start with default panel theme
       gg <- gg + private$pvt_default_theme + private$pvt_theme_custom
@@ -104,29 +93,39 @@ ggbrain_panel <- R6::R6Class(
 
       gg <- gg + private$pvt_addl
 
-      if (!is.null(private$pvt_annotations)) {
-        # add_annotations looks up dim1/dim2 positions for any aesthetics that use convenience mappings like 'left'
-        # it then returns a list of ggplot2 annotate objects that are added to the panel
-        gg <- gg + private$add_annotations()
-      }
+      steps <- private$pvt_steps
+      plan <- plan_panel_guide_orders(private$pvt_layer_objs, private$pvt_region_labels, steps)
+      annotations <- private$prepare_annotations()
 
-      # A custom text scale gets its own color aesthetic. Default mappings share
-      # a common color domain; suppress duplicate legends if a custom layer sits
-      # between two default layers. Fixed colors never open a new scale.
-      # If a preceding layer (e.g., geom_outline(method = "contour")) already
-      # registered a colour scale, open a fresh colour slot before mapping labels.
-      has_layer_colour <- any(vapply(
-        gg$scales$scales,
-        function(s) "colour" %in% s$aesthetics,
-        logical(1)
-      ))
-      active <- if (has_layer_colour) "layer" else NULL
+      # A mapped contour and a mapped label both use ggplot2's color
+      # aesthetic. Track which scale is active as the drawing order changes.
+      active <- NULL
       default_legend_shown <- FALSE
-      for (j in seq_along(private$pvt_region_labels)) {
+      has_image <- FALSE
+      for (step in steps) {
+        j <- step$index
+        if (step$type == "layer") {
+          if (!empty[j]) {
+            before <- length(gg$layers)
+            layer <- private$pvt_layer_objs[[j]]
+            gg <- layer$add_to_gg(gg, prepared[[j]], guide_order = plan$layers[[j]])
+            if (length(gg$layers) > before) {
+              has_image <- TRUE
+              if (is_mapped_contour(layer)) active <- "contour"
+            }
+          }
+          next
+        }
+        if (step$type == "annotation") {
+          if (length(annotations[[j]])) gg <- gg + annotations[[j]]
+          next
+        }
+
         label <- private$pvt_region_labels[[j]]
         apply_implicit_default_order <- FALSE
         if (length(label$mapped_colors)) {
           custom <- !is.null(label$color_scale)
+          shows_legend <- !isFALSE(label$show_legend) && !isFALSE(label$addl_args[["show.legend"]])
           if (custom || !identical(active, "default")) {
             if (!is.null(active)) gg <- gg + ggnewscale::new_scale_color()
             if (!custom && !is.null(private$pvt_label_color_scale)) {
@@ -142,14 +141,15 @@ ggbrain_panel <- R6::R6Class(
                 scale <- set_default_guide_order(scale, plan$default_label)
               }
               gg <- gg + scale
-            } else if (!custom && !default_legend_shown && !is.null(plan$default_label) &&
-                       !isFALSE(label$show_legend) && !isFALSE(label$addl_args[["show.legend"]]) &&
-                       !inherits(label$mapped_colors, "AsIs") && !is_untyped_na(label$mapped_colors)) {
-              apply_implicit_default_order <- TRUE
             }
             active <- if (custom) "custom" else "default"
           }
-          if (!custom && !isFALSE(label$show_legend) && !isFALSE(label$addl_args[["show.legend"]])) {
+          if (!custom && is.null(private$pvt_label_color_scale) && !default_legend_shown &&
+              !is.null(plan$default_label) && shows_legend &&
+              !inherits(label$mapped_colors, "AsIs") && !is_untyped_na(label$mapped_colors)) {
+            apply_implicit_default_order <- TRUE
+          }
+          if (!custom && shows_legend) {
             default_legend_shown <- TRUE
           }
         }
@@ -164,6 +164,8 @@ ggbrain_panel <- R6::R6Class(
         }
       }
 
+      # Keep the display grid on slices with annotations but no visible outline.
+      if (!has_image && nrow(grid_df) > 0L) gg <- gg + ggplot2::geom_blank()
       if (length(plan$ranks)) gg$guides <- ranked_guides(gg$guides, plan$ranks)
 
       # A rendered montage can later inherit shared themes in a composition.
@@ -176,12 +178,12 @@ ggbrain_panel <- R6::R6Class(
 
     # lookup annotation positions just before adding it to the ggplot object
     # this allows us to use the internal 'left', 'right' etc. naming
-    add_annotations = function() {
-      if (is.null(private$pvt_annotations)) return(NULL) # no annotations
+    prepare_annotations = function() {
+      if (!any(lengths(private$pvt_annotations))) return(private$pvt_annotations)
 
       # data associated with this panel
       dat_list <- Filter(function(x) is.data.frame(x) && nrow(x) > 0L, self$get_data())
-      if (length(dat_list) == 0L) return(NULL)
+      if (length(dat_list) == 0L) return(vector("list", length(private$pvt_annotations)))
       df <- bind_rows(lapply(dat_list, function(x) x[, c("dim1", "dim2"), drop = FALSE])) #just the dimensions are needed for position calculations
 
       quant <- function(x, p, na.rm=TRUE) {
@@ -261,7 +263,8 @@ ggbrain_panel <- R6::R6Class(
       # Each row of the tibble is an annotation to add to the plot
 
       # Resolve each row separately so different kinds of annotations can share a panel.
-      gg_ann_list <- do.call(c, lapply(private$pvt_annotations, function(ann_df) {
+      lapply(private$pvt_annotations, function(ann_df) {
+        if (is.null(ann_df)) return(NULL)
         if (nrow(ann_df) && all(ann_df$geom == "blank")) {
           return(list(ggplot2::expand_limits(x = ann_df$x, y = ann_df$y)))
         }
@@ -293,9 +296,7 @@ ggbrain_panel <- R6::R6Class(
           if (identical(this_ann$geom, "outlined_crosshair")) this_ann$geom <- GeomOutlinedCrosshair
           do.call(ggplot2::annotate, this_ann)
         })
-      }))
-
-      return(gg_ann_list)
+      })
     },
 
     coordinate_caption = function(annotation) {
@@ -388,11 +389,12 @@ ggbrain_panel <- R6::R6Class(
     #'   Defaults to \code{theme_void(base_size = base_size)}.
     #' @param shared_themes List of themes applied after panel defaults and before `theme_custom`.
     #' @param prepared Optional list of resolved raster data, one entry per layer.
+    #' @param steps Optional ordered references to the prepared components, supplied by ggbrain.
     initialize = function(
       layers = NULL, title = NULL, bg_color = NULL, text_color = NULL, border_color = NULL, border_size = NULL,
       xlab = NULL, ylab = NULL, theme_custom = NULL, annotations = NULL, region_labels = NULL, base_size = NULL,
       clip = NULL, pixel_aspect = 1, base_theme = NULL, label_color_scale = NULL, shared_themes = list(),
-      subtitle = NULL, prepared = NULL
+      subtitle = NULL, prepared = NULL, steps = NULL
     ) {
       # convert singleton layer object into a list
       if (checkmate::test_class(layers, "ggbrain_layer")) {
@@ -476,6 +478,7 @@ ggbrain_panel <- R6::R6Class(
 
         # fill in defaults
         annotations <- lapply(annotations, function(aa) {
+          if (is.null(aa) || (is.data.frame(aa) && !nrow(aa))) return(aa)
           if (!rlang::has_name(aa, "geom") || length(aa$geom) == 0L) aa$geom <- "text" # default to text labels
           aa$geom[is.na(aa$geom)] <- "text"
           if (length(aa$geom) > 0L && all(aa$geom == "text")) { # only add x, y, and size defaults for geom_text
@@ -502,6 +505,8 @@ ggbrain_panel <- R6::R6Class(
         })
         private$pvt_region_labels <- region_labels
       }
+
+      private$pvt_steps <- steps %||% drawing_steps(NULL, layers, annotations, region_labels)
 
       # populate default theme object (propagates background and text color)
       checkmate::assert_number(pixel_aspect, lower = .Machine$double.xmin, finite = TRUE)
@@ -548,6 +553,7 @@ ggbrain_panel <- R6::R6Class(
         stop("A layer of this name (", lname, ") already exists in the panel.")
       } else {
         private$pvt_layer_objs[[lname]] <- layer_obj
+        private$pvt_steps <- c(private$pvt_steps, list(list(type = "layer", index = length(private$pvt_layer_objs))))
       }
       private$generate_ggplot()
     },
@@ -561,6 +567,13 @@ ggbrain_panel <- R6::R6Class(
         stop("The following layers were requested for removal, but do not exist in the object: ", paste(nonexistent_layers, collapse=", "))
       }
       to_keep <- setdiff(names(private$pvt_layer_objs), layer_names)
+      keep <- match(to_keep, names(private$pvt_layer_objs))
+      private$pvt_steps <- Filter(Negate(is.null), lapply(private$pvt_steps, function(step) {
+        if (step$type != "layer") return(step)
+        if (!step$index %in% keep) return(NULL)
+        step$index <- match(step$index, keep)
+        step
+      }))
       private$pvt_layer_objs <- private$pvt_layer_objs[to_keep]
       private$generate_ggplot()
     },

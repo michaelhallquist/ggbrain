@@ -60,7 +60,11 @@ select_slice_data <- function(slice_data, image_name, slice_index, as_matrix) {
 #'   * `slices` has one row per panel, with coordinates, pixel data, region
 #'     summaries, matrices and grid geometry.
 #'   * `layers` lists the index, name, geom, source, definition, mappings
-#'     and per-slice data in drawing order, including region text and labels.
+#'     and per-slice data in the order added with `+`. Every geom and annotation
+#'     call occupies one row, even when it draws several marks or skips a slice.
+#'     Annotation names follow the function name, with suffixes for repeats
+#'     (for example, `annotate_slice` and `annotate_slice.1`). Numeric layer
+#'     indices include annotations. Use a layer name for a stable lookup.
 #'   * `scales` reports the resolved domain of each mapped aesthetic per slice.
 #'     Numeric limits use transformed scale units. Signed scales have separate
 #'     positive and negative rows. Identity colors and
@@ -76,7 +80,9 @@ select_slice_data <- function(slice_data, image_name, slice_index, as_matrix) {
 #'   before palette lookup and text placement. Inspect `.ggbrain_fill` and
 #'   `.ggbrain_alpha` for raster pixels, `.ggbrain_color` and (when grouped)
 #'   `.ggbrain_group` for traced boundaries, and `.ggbrain_label` for visible
-#'   region text. A signed raster remains one layer here.
+#'   region text. A signed raster remains one layer here. For annotations the
+#'   result contains the settings for that slice, including any position
+#'   keywords that are resolved at render time. An untargeted slice has zero rows.
 #' @examples
 #' img <- RNifti::asNifti(array(1:18, c(3, 3, 2)))
 #' p <- ggbrain() + images(list(z = img)) +
@@ -109,7 +115,9 @@ ggbrain_build <- function(x) {
   })
   layers <- build_layer_table(panels)
   settings <- lapply(panels, function(panel) {
-    panel[setdiff(names(panel), c("layers", "region_labels", "prepared", "label_color_scale"))]
+    out <- panel[setdiff(names(panel), c("layers", "region_labels", "prepared", "label_color_scale", "steps"))]
+    if (!is.null(out$annotations)) out$annotations <- Filter(Negate(is.null), out$annotations)
+    out
   })
   structure(
     list(volumes = volumes, slices = plot$slices$as_tibble(), layers = layers,
@@ -177,16 +185,29 @@ ggbrain_layer_data <- function(x, layer = 1L, slice = 1L) {
 
 build_layer_table <- function(panels) {
   first <- panels[[1L]]
-  geoms <- c(first$layers, first$region_labels)
-  info <- lapply(seq_along(geoms), function(j) {
-    obj <- geoms[[j]]
-    region <- inherits(obj, "ggbrain_label")
+  info <- lapply(seq_along(first$steps), function(j) {
+    step <- first$steps[[j]]
+    k <- step$index
+    if (step$type == "annotation") {
+      data <- lapply(panels, function(panel) {
+        rows <- panel$annotations[[k]]
+        # Orientation padding on a sibling slice only trains the axis.
+        if (is.null(rows) || !nrow(rows) || all(rows$geom == "blank")) return(tibble::tibble())
+        rows
+      })
+      return(tibble::tibble(
+        index = j, name = step$geom, geom = step$geom, source = NA_character_,
+        definition = NA_character_, mapping = list(NULL), data = list(data)
+      ))
+    }
+    region <- step$type == "label"
+    obj <- if (region) first$region_labels[[k]] else first$layers[[k]]
     geom <- if (region) paste0("region_", obj$geom) else if (inherits(obj, "ggbrain_layer_outline")) "outline" else "brain"
     data <- lapply(panels, function(panel) {
-      if (region) return(panel$region_labels[[j - length(first$layers)]]$get_data())
-      layer <- panel$layers[[j]]
+      if (region) return(panel$region_labels[[k]]$get_data())
+      layer <- panel$layers[[k]]
       if (geom == "outline") {
-        raster <- panel$prepared[[j]]
+        raster <- panel$prepared[[k]]
         df <- raster$df %||% rbind(raster$df_neg, raster$df_pos)
         df <- df[!is.na(df$value) & !is.na(df[[raster$vcol]]), , drop = FALSE]
         df$.ggbrain_color <- df[[".ggbrain_colour"]] %||% rep(layer$color, nrow(df))
@@ -247,9 +268,12 @@ build_scale_table <- function(panels, layers) {
     # ggplot2::lims() returns a named list of scales.
     if (is.list(shared) && !inherits(shared, "Scale")) shared <- shared$colour
     for (j in layers$index) {
+      step <- panel$steps[[j]]
+      if (step$type == "annotation") next
+      k <- step$index
       df <- layers$data[[j]][[i]]
-      if (j > length(panel$layers)) {
-        label <- panel$region_labels[[j - length(panel$layers)]]
+      if (step$type == "label") {
+        label <- panel$region_labels[[k]]
         if (is.null(label$mapping$colour)) next
         scale <- label$color_scale %||% shared
         colors <- df[[".ggbrain_color"]]
@@ -259,15 +283,15 @@ build_scale_table <- function(panels, layers) {
         if (!is.null(scale)) rows[[length(rows) + 1L]] <- add("color", scale_domain(scale, colors))
         next
       }
-      raster <- panel$prepared[[j]]
+      raster <- panel$prepared[[k]]
       aesthetic <- if (layers$geom[j] == "outline") "color" else "fill"
       if (isTRUE(raster$bisided)) {
         rows[[length(rows) + 1L]] <- add(aesthetic, scale_domain(raster$fill_scale_neg), "negative")
         rows[[length(rows) + 1L]] <- add(aesthetic, scale_domain(raster$fill_scale_pos), "positive")
-      } else if (!is.null(panel$layers[[j]]$fill_column) && !is.null(raster$fill_scale)) {
+      } else if (!is.null(panel$layers[[k]]$fill_column) && !is.null(raster$fill_scale)) {
         rows[[length(rows) + 1L]] <- add(aesthetic, scale_domain(raster$fill_scale, raster$df[[raster$vcol]]))
       }
-      if (!is.null(panel$layers[[j]]$data[[".ggbrain_alpha"]])) {
+      if (!is.null(panel$layers[[k]]$data[[".ggbrain_alpha"]])) {
         rows[[length(rows) + 1L]] <- add("alpha", list(type = "identity", limits = c(0, 1)))
       }
     }

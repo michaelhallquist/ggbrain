@@ -59,7 +59,9 @@ the border. The border is white for dark lines and black for light lines.}
 A \code{ggb} object with action "add_annotations"
 }
 \description{
-Annotate crosshairs at world coordinates or cluster locations
+All arms of a crosshair draw together at the position of this call in
+the \code{\link[=ggbrain]{ggbrain()}} specification. Add crosshairs after the anatomical layer
+and before an overlay to let the overlay cover the lines.
 }
 \details{
 Crosshairs are drawn on slices whose slicing axis (e.g., z for axial) falls within

@@ -37,18 +37,30 @@ collect_panel_guides <- function(x) {
 collecting_guides <- function(parent, duplicate, skip_assemble = TRUE) {
   # Give each panel a private ggproto child. Mutating the original Guides
   # would affect later draws, including render(..., guides = "keep").
-  draw <- function(self, ...) {
-    grobs <- ggplot2::ggproto_parent(parent, self)$draw(...)
+  tag_guides <- function(grobs, params) {
     grobs <- lapply(grobs, retain_colourbar_positions)
-    if (length(grobs) == length(self$params)) {
-      for (i in seq_along(grobs)) {
-        attr(grobs[[i]], "ggbrain_order") <- self$params[[i]]$order
-      }
+    if (length(grobs) == length(params)) {
+      for (i in seq_along(grobs)) attr(grobs[[i]], "ggbrain_order") <- params[[i]]$order
     }
     grobs
   }
+  draw <- function(self, ...) {
+    grobs <- ggplot2::ggproto_parent(parent, self)$draw(...)
+    tag_guides(grobs, self$params)
+  }
   if (!isTRUE(skip_assemble)) {
-    return(ggplot2::ggproto(NULL, parent, draw = draw))
+    # ggplot2 3.5 splits guides by position before returning from draw().
+    # Apply order and break metadata to the individual grobs in each group.
+    return(ggplot2::ggproto(NULL, parent,
+      draw = function(self, theme, default_position = "right", ...) {
+        groups <- ggplot2::ggproto_parent(parent, self)$draw(theme, default_position, ...)
+        positions <- vapply(self$params, function(p) p$position[1L] %||% default_position, character(1))
+        for (pos in names(groups)) {
+          groups[[pos]] <- tag_guides(groups[[pos]], self$params[positions == pos])
+        }
+        groups
+      }
+    ))
   }
   ggplot2::ggproto(NULL, parent,
     assemble = function(self, theme, ...) {
@@ -68,6 +80,12 @@ collecting_guides <- function(parent, duplicate, skip_assemble = TRUE) {
 # first appear on a later slice. Sort the surviving guides within the montage,
 # moving their row heights or column widths with them and leaving gaps intact.
 collected_patchwork_grob <- function(x) {
+  # Suppress hidden guides on the drawing copy only. In ggplot2 3.5
+  # assembling a box at position "none" with a direction can fail.
+  if (!inherits(x, "ggplot2::ggplot") && identical(x$patches$layout$guides, "collect") &&
+      identical(x$patches$annotation$theme$legend.position, "none")) {
+    x <- align_collected_guides(x, ggplot2::theme(legend.position = "none"), standalone = TRUE)
+  }
   gt <- patchwork::patchworkGrob(collect_panel_guides(x))
   if (!isTRUE(attr(x, "ggbrain_montage"))) return(gt)
   idx <- which(gt$layout$name == "guide-box")

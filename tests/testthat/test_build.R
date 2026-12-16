@@ -22,8 +22,8 @@ test_that("building and extracting never render or change a specification", {
   expect_length(b$panels[[1]]$annotations, 1L)
   expect_equal(dim(b$volumes$centered), c(3, 3, 2))
   expect_equal(as.numeric(b$volumes$centered), 1:18 - 10)
-  expect_equal(b$layers$name, "activation")
-  expect_equal(b$layers$source, "centered")
+  expect_equal(b$layers$name, c("activation", "annotate_coordinates"))
+  expect_equal(b$layers$source, c("centered", NA_character_))
   expect_length(b$clusters, 0L)
 
   pixels <- ggbrain_layer_data(b, "activation", 2)

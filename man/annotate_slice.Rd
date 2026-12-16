@@ -30,6 +30,9 @@ a \code{ggb} object with the relevant annotations field and an action of "add_an
 Adds custom annotations to one or more panels on the ggbrain plot
 }
 \details{
+Add the annotation before a layer to place it underneath that layer, or
+after the layer to place it on top. See \code{\link[=ggbrain]{ggbrain()}} for drawing order.
+
 Target slices by position (\code{slice_index}), anatomical \code{plane}, or slice \code{coord}.
 Combining selectors intersects them (for example, \code{plane = "sagittal", slice_index = c(1, 2)}
 annotates sagittal slices among panels 1 and 2). Omitting all three selectors applies the

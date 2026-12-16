@@ -1,3 +1,7 @@
+is_mapped_contour <- function(layer) {
+  inherits(layer, "ggbrain_layer_outline") && identical(layer$method, "contour") && !is.null(layer$mapping$colour)
+}
+
 outline_groups <- function(mapping, data) {
   if (!is.null(mapping$group)) return(rlang::eval_tidy(mapping$group, data))
   if (is.null(mapping$colour)) return(NULL)
@@ -90,6 +94,7 @@ outline_key_glyph <- function(alpha = NULL, linetype = NULL) {
 #'     in typical use of the package. Instead, look at `geom_outline()`.
 #' @importFrom checkmate assert_data_frame assert_class assert_numeric assert_logical
 #' @importFrom Matrix sparseMatrix
+#' @importFrom isoband isolines
 #' @importFrom imager as.cimg erode_square isoblur boundary px.circle dilate
 #' @return a `ggbrain_layer_outline` R6 class with fields related to a brain visual layer (relates to `geom_outline`)
 #' @export
@@ -131,7 +136,12 @@ ggbrain_layer_outline <- R6::R6Class(
           function(s) "colour" %in% s$aesthetics,
           logical(1)
         ))
-        if (has_colour_scale) {
+        has_colour_layer <- any(vapply(
+          gg$layers,
+          function(l) "colour" %in% names(l$mapping),
+          logical(1)
+        ))
+        if (has_colour_scale || has_colour_layer) {
           gg <- gg + ggnewscale::new_scale_colour()
         }
 
@@ -268,7 +278,7 @@ ggbrain_layer_outline <- R6::R6Class(
           # isoband indexes rows by y. Invert the binary mask so that at
           # diagonal ties the foreground stays 4-connected in either orientation.
           # Padding puts the first pixel centre at (1, 1) and closes edge paths.
-          iso <- isoband::isolines(
+          iso <- isolines(
             x = seq_len(nrow(padded)) - 1,
             y = seq_len(ncol(padded)) - 1,
             z = t(1 - padded),

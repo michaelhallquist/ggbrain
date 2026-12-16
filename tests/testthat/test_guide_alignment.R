@@ -299,3 +299,112 @@ test_that("collected outline guides follow layer and sign order regardless of th
     expect_identical(guide_titles(render(signed)), c("Z", ""))
   }
 })
+
+test_that("region guides follow interleaved layers and respect explicit overrides", {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  atlas <- RNifti::asNifti(array(1:2, c(4, 4, 2)))
+  base <- ggbrain() +
+    images(list(atlas = atlas), labels = data.frame(value = 1:2, region = c("A", "B"))) +
+    slices(c("k=1", "k=2"))
+  colors <- c("navy", "green")
+  label <- geom_region_text("atlas", ggplot2::aes(label = region, color = region),
+                            color_scale = ggplot2::scale_color_manual("Text", values = colors))
+  border <- geom_outline("atlas", ggplot2::aes(color = region),
+                         color_scale = ggplot2::scale_color_manual("Edges", values = colors))
+  fill <- function(order = 0L) {
+    geom_brain("atlas", ggplot2::aes(fill = region),
+               fill_scale = ggplot2::scale_fill_manual("Regions", values = colors,
+                                                        guide = ggplot2::guide_legend(order = order)))
+  }
+  p <- base + border + annotate_slice(1, x = 1, y = 1, label = "A") + label + fill()
+  expect_identical(guide_titles(render(p)), c("Edges", "Text", "Regions"))
+  expect_identical(guide_titles(render(ggbrain_build(p))), c("Edges", "Text", "Regions"))
+  expect_identical(guide_titles(render(base + label + border + fill(1L))), c("Regions", "Text", "Edges"))
+  shared <- geom_region_text("atlas", ggplot2::aes(label = region, color = region))
+  expect_identical(guide_titles(render(base + shared + fill() + shared + border)),
+                   c("region", "Regions", "Edges"))
+})
+
+test_that("interleaved vector contours keep independent colors and shared text guides", {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  atlas <- RNifti::asNifti(array(rep(1:2, each = 8), c(4, 4, 2)))
+  base <- ggbrain() +
+    images(list(atlas = atlas), labels = data.frame(value = 1:2, region = c("A", "B")))
+  text <- geom_region_text("atlas", ggplot2::aes(label = region, color = region))
+  contour <- geom_outline("atlas", ggplot2::aes(color = "ROI"), method = "contour",
+                          color_scale = ggplot2::scale_color_manual("Border", values = "navy"))
+  for (coords in list("k=1", c("k=1", "k=2"))) {
+    p <- base + slices(coords) + text + contour + text
+    built <- ggbrain_build(p)
+    expect_identical(built$layers$geom, c("region_text", "outline", "region_text"))
+    for (fig in list(render(p), render(built))) {
+      expect_identical(guide_titles(fig), c("region", "Border"))
+      marks <- ggplot2::ggplot_build(fig[[1]])$data
+      expect_length(marks, 3L)
+      colors <- lapply(marks, function(d) unique(d[[grep("^colour", names(d), value = TRUE)[1L]]]))
+      expect_identical(colors[[1]], colors[[3]])
+      expect_identical(colors[[2]], "navy")
+      expect_false(identical(colors[[1]], "navy"))
+    }
+  }
+})
+
+test_that("hidden or literal earlier region labels do not distort default legend order", {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  stat <- RNifti::asNifti(array(1:32, c(4, 4, 2)))
+  atlas <- RNifti::asNifti(array(1:2, c(4, 4, 2)))
+  sparse_arr <- array(0, c(4, 4, 2))
+  sparse_arr[1:2, 1:2, 2] <- 1
+  sparse_arr[3:4, 3:4, 2] <- 2
+  sparse <- RNifti::asNifti(sparse_arr)
+  labs_df <- data.frame(value = 1:2, region = c("A", "B"), score = c(1.5, 4.5), lit = I(c("yellow", "cyan")))
+  base1 <- ggbrain() +
+    images(list(stat = stat, atlas = atlas), labels = list(atlas = labs_df)) +
+    slices("k=1")
+  border <- geom_outline("atlas", ggplot2::aes(color = region),
+                         color_scale = ggplot2::scale_color_manual("Edges", values = c("navy", "green")))
+
+  # Single-slice hidden default label before a shown default label (discrete & continuous).
+  p_disc <- base1 +
+    geom_region_text("atlas", ggplot2::aes(label = region, color = region), show_legend = FALSE) +
+    geom_brain("stat", name = "Stat") +
+    geom_region_text("atlas", ggplot2::aes(label = region, color = region), show_legend = TRUE) +
+    border
+  expect_identical(guide_titles(render(p_disc)), c("Stat", "region", "Edges"))
+
+  p_dot <- base1 +
+    geom_region_text("atlas", ggplot2::aes(label = region, color = region), show.legend = FALSE) +
+    geom_brain("stat", name = "Stat") +
+    geom_region_text("atlas", ggplot2::aes(label = region, color = region), show.legend = TRUE) +
+    border
+  expect_identical(guide_titles(render(p_dot)), c("Stat", "region", "Edges"))
+
+  p_cont <- base1 +
+    geom_region_text("atlas", ggplot2::aes(label = region, color = score), show_legend = FALSE) +
+    geom_brain("stat", name = "Stat") +
+    geom_region_text("atlas", ggplot2::aes(label = region, color = score), show_legend = TRUE) +
+    border
+  expect_identical(guide_titles(render(p_cont)), c("Stat", "score", "Edges"))
+
+  # Literal AsIs colors (inline I() or pre-wrapped column, including an empty first slice) do not claim a legend slot.
+  for (coords in list("k=1", c("k=1", "k=2"))) {
+    p_lit <- ggbrain() +
+      images(list(stat = stat, atlas = atlas), labels = list(atlas = labs_df)) +
+      slices(coords) +
+      geom_region_text("atlas", ggplot2::aes(label = region, color = I("yellow"))) +
+      geom_brain("stat", name = "Stat") +
+      geom_region_text("atlas", ggplot2::aes(label = region, color = region))
+    expect_identical(guide_titles(render(p_lit)), c("Stat", "region"))
+  }
+
+  p_sparse <- ggbrain() +
+    images(list(stat = stat, sparse = sparse), labels = list(sparse = labs_df)) +
+    slices(c("k=1", "k=2")) +
+    geom_region_text("sparse", ggplot2::aes(label = region, color = lit)) +
+    geom_brain("stat", name = "Stat") +
+    geom_region_text("sparse", ggplot2::aes(label = region, color = region))
+  expect_identical(guide_titles(render(p_sparse)), c("Stat", "region"))
+})

@@ -23,6 +23,7 @@ ggbrain_label <- R6::R6Class(
     pvt_color_scale = NULL,
     pvt_show_legend = NULL,
     pvt_aesthetics = NULL,
+    pvt_identity_color = FALSE,
     pvt_min_px = 1L, # minimum number of pixels on a slice required to display a label
 
     map_data = function(df, mapping) {
@@ -276,8 +277,19 @@ ggbrain_label <- R6::R6Class(
 
 # Train on visible regions across the requested slices. Explicit scales belong
 # to one layer. Layers using ggplot2 defaults share a common color domain.
-shared_region_color_scale <- function(labels_by_slice) {
+shared_region_color_scale <- function(labels_by_slice, separate = FALSE) {
   if (!length(labels_by_slice)) return(NULL)
+  for (i in seq_along(labels_by_slice[[1L]])) {
+    layers <- lapply(labels_by_slice, "[[", i)
+    is_lit <- any(vapply(
+      layers,
+      function(l) inherits(l$.__enclos_env__$private$pvt_aesthetics[["color"]], "AsIs"),
+      logical(1)
+    ))
+    if (is_lit) {
+      for (layer in layers) layer$.__enclos_env__$private$pvt_identity_color <- TRUE
+    }
+  }
   custom <- vapply(labels_by_slice[[1L]], function(label) !is.null(label$color_scale), logical(1))
   # Only the per-render copies receive resolved limits. Keep the original
   # layer specifications reusable for other slice selections.
@@ -288,9 +300,17 @@ shared_region_color_scale <- function(labels_by_slice) {
       for (layer in layers) layer$color_scale <- trained
     }
   }
-  if (length(labels_by_slice) < 2L && !any(custom)) return(NULL)
+  # Even a single slice needs an explicit text scale when a later contour
+  # must start its own color scale, or another label must reuse this domain.
+  if (length(labels_by_slice) < 2L && !any(custom) && !separate) return(NULL)
   defaults <- lapply(labels_by_slice, "[", !custom)
-  train_region_color_scale(unlist(defaults, recursive = FALSE, use.names = FALSE))
+  defaults <- unlist(defaults, recursive = FALSE, use.names = FALSE)
+  scale <- train_region_color_scale(defaults)
+  if (separate && is.null(scale) && any(vapply(defaults, function(x) length(x$mapped_colors) > 0L, logical(1)))) {
+    # Numeric colors can all be missing on this slice.
+    scale <- ggplot2::scale_color_continuous()
+  }
+  scale
 }
 
 train_region_color_scale <- function(layers, scale = NULL) {

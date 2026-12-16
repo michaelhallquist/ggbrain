@@ -40,7 +40,11 @@ memory. Ordinary rendering releases derived volumes after extraction.
 \item \code{slices} has one row per panel, with coordinates, pixel data, region
 summaries, matrices and grid geometry.
 \item \code{layers} lists the index, name, geom, source, definition, mappings
-and per-slice data in drawing order, including region text and labels.
+and per-slice data in the order added with \code{+}. Every geom and annotation
+call occupies one row, even when it draws several marks or skips a slice.
+Annotation names follow the function name, with suffixes for repeats
+(for example, \code{annotate_slice} and \code{annotate_slice.1}). Numeric layer
+indices include annotations. Use a layer name for a stable lookup.
 \item \code{scales} reports the resolved domain of each mapped aesthetic per slice.
 Numeric limits use transformed scale units. Signed scales have separate
 positive and negative rows. Identity colors and
@@ -57,7 +61,9 @@ continuous scales without enough data to resolve their limits have a
 before palette lookup and text placement. Inspect \code{.ggbrain_fill} and
 \code{.ggbrain_alpha} for raster pixels, \code{.ggbrain_color} and (when grouped)
 \code{.ggbrain_group} for traced boundaries, and \code{.ggbrain_label} for visible
-region text. A signed raster remains one layer here.
+region text. A signed raster remains one layer here. For annotations the
+result contains the settings for that slice, including any position
+keywords that are resolved at render time. An untargeted slice has zero rows.
 }
 \description{
 Build a single montage to check how native voxels become display pixels,

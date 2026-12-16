@@ -124,7 +124,7 @@ set_default_guide_order <- function(scale, order) {
 # Assign canonical bottom-to-top default legend orders (<= 98) across a panel's
 # layers and region labels so ggnewscale layers follow layer order rather than
 # ggplot2's guide hash. Explicit user orders (1..98) are preserved and precede defaults.
-plan_panel_guide_orders <- function(layers, region_labels = NULL) {
+plan_panel_guide_orders <- function(layers, region_labels, steps) {
   n_layers <- length(layers)
   n_labels <- length(region_labels)
   empty_plan <- list(
@@ -143,7 +143,32 @@ plan_panel_guide_orders <- function(layers, region_labels = NULL) {
     next_slot
   }
 
-  for (i in seq_len(n_layers)) {
+  for (step in steps) {
+    if (step$type == "annotation") next
+    if (step$type == "label") {
+      j <- step$index
+      label <- region_labels[[j]]
+      lpriv <- label$.__enclos_env__$private
+      is_literal <- isTRUE(lpriv$pvt_identity_color) ||
+        inherits(lpriv$pvt_aesthetics[["color"]], "AsIs") ||
+        (!is.null(label$mapping$colour) && rlang::is_call(rlang::get_expr(label$mapping$colour), "I"))
+      if (is.null(label$mapping$colour) || is_literal ||
+          isFALSE(label$show_legend) || isFALSE(label$addl_args[["show.legend"]])) {
+        next
+      }
+      scale <- label$color_scale
+      if (!is.null(scale)) {
+        explicit_orders <- c(explicit_orders, scale_explicit_guide_orders(scale))
+        if (!guide_is_suppressed(scale$guide) && guide_explicit_order(scale$guide) == 0L) {
+          label_slots[[j]] <- alloc()
+        }
+      } else if (is.null(default_label_slot)) {
+        default_label_slot <- alloc()
+      }
+      next
+    }
+
+    i <- step$index
     layer <- layers[[i]]
     if (isFALSE(layer$show_legend)) next
 
@@ -186,22 +211,6 @@ plan_panel_guide_orders <- function(layers, region_labels = NULL) {
     }
 
     layer_slots[[i]] <- slots
-  }
-
-  for (j in seq_len(n_labels)) {
-    label <- region_labels[[j]]
-    if (is.null(label$mapping$colour) || isFALSE(label$show_legend) || isFALSE(label$addl_args[["show.legend"]])) {
-      next
-    }
-    scale <- label$color_scale
-    if (!is.null(scale)) {
-      explicit_orders <- c(explicit_orders, scale_explicit_guide_orders(scale))
-      if (!guide_is_suppressed(scale$guide) && guide_explicit_order(scale$guide) == 0L) {
-        label_slots[[j]] <- alloc()
-      }
-    } else if (is.null(default_label_slot)) {
-      default_label_slot <- alloc()
-    }
   }
 
   explicit_orders <- sort(unique(explicit_orders))
@@ -518,8 +527,8 @@ ggbrain_layer <- R6::R6Class(
         # The lookup table or an aligned image may already supply value1, value2, ...
         new_val <- make.unique(c(names(df), new_val))[ncol(df) + 1L]
         names(df)[match(value_col, names(df))] <- new_val
-        if (n_layers > 0L) {
-          # if there is already a layer, we need to create a new slot for a fill aesthetic
+        # Earlier annotations and region text need no separate fill scale.
+        if (!is.null(gg$scales$get_scales("fill"))) {
           gg <- gg + ggnewscale::new_scale_fill()
         }
 
