@@ -136,7 +136,12 @@ ggbrain_layer_outline <- R6::R6Class(
           function(s) "colour" %in% s$aesthetics,
           logical(1)
         ))
-        if (has_colour_scale) {
+        has_colour_layer <- any(vapply(
+          gg$layers,
+          function(l) "colour" %in% names(l$mapping),
+          logical(1)
+        ))
+        if (has_colour_scale || has_colour_layer) {
           gg <- gg + ggnewscale::new_scale_colour()
         }
 

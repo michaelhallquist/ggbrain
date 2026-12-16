@@ -125,6 +125,7 @@ ggbrain_panel <- R6::R6Class(
         apply_implicit_default_order <- FALSE
         if (length(label$mapped_colors)) {
           custom <- !is.null(label$color_scale)
+          shows_legend <- !isFALSE(label$show_legend) && !isFALSE(label$addl_args[["show.legend"]])
           if (custom || !identical(active, "default")) {
             if (!is.null(active)) gg <- gg + ggnewscale::new_scale_color()
             if (!custom && !is.null(private$pvt_label_color_scale)) {
@@ -140,14 +141,15 @@ ggbrain_panel <- R6::R6Class(
                 scale <- set_default_guide_order(scale, plan$default_label)
               }
               gg <- gg + scale
-            } else if (!custom && !default_legend_shown && !is.null(plan$default_label) &&
-                       !isFALSE(label$show_legend) && !isFALSE(label$addl_args[["show.legend"]]) &&
-                       !inherits(label$mapped_colors, "AsIs") && !is_untyped_na(label$mapped_colors)) {
-              apply_implicit_default_order <- TRUE
             }
             active <- if (custom) "custom" else "default"
           }
-          if (!custom && !isFALSE(label$show_legend) && !isFALSE(label$addl_args[["show.legend"]])) {
+          if (!custom && is.null(private$pvt_label_color_scale) && !default_legend_shown &&
+              !is.null(plan$default_label) && shows_legend &&
+              !inherits(label$mapped_colors, "AsIs") && !is_untyped_na(label$mapped_colors)) {
+            apply_implicit_default_order <- TRUE
+          }
+          if (!custom && shows_legend) {
             default_legend_shown <- TRUE
           }
         }

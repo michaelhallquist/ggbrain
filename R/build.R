@@ -82,7 +82,7 @@ select_slice_data <- function(slice_data, image_name, slice_index, as_matrix) {
 #'   `.ggbrain_group` for traced boundaries, and `.ggbrain_label` for visible
 #'   region text. A signed raster remains one layer here. For annotations the
 #'   result contains the settings for that slice, including any position
-#'   keywords resolved at render time. An untargeted slice has zero rows.
+#'   keywords that are resolved at render time. An untargeted slice has zero rows.
 #' @examples
 #' img <- RNifti::asNifti(array(1:18, c(3, 3, 2)))
 #' p <- ggbrain() + images(list(z = img)) +
@@ -115,7 +115,9 @@ ggbrain_build <- function(x) {
   })
   layers <- build_layer_table(panels)
   settings <- lapply(panels, function(panel) {
-    panel[setdiff(names(panel), c("layers", "region_labels", "prepared", "label_color_scale", "steps"))]
+    out <- panel[setdiff(names(panel), c("layers", "region_labels", "prepared", "label_color_scale", "steps"))]
+    if (!is.null(out$annotations)) out$annotations <- Filter(Negate(is.null), out$annotations)
+    out
   })
   structure(
     list(volumes = volumes, slices = plot$slices$as_tibble(), layers = layers,

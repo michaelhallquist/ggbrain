@@ -63,7 +63,7 @@ before palette lookup and text placement. Inspect \code{.ggbrain_fill} and
 \code{.ggbrain_group} for traced boundaries, and \code{.ggbrain_label} for visible
 region text. A signed raster remains one layer here. For annotations the
 result contains the settings for that slice, including any position
-keywords resolved at render time. An untargeted slice has zero rows.
+keywords that are resolved at render time. An untargeted slice has zero rows.
 }
 \description{
 Build a single montage to check how native voxels become display pixels,

@@ -148,7 +148,12 @@ plan_panel_guide_orders <- function(layers, region_labels, steps) {
     if (step$type == "label") {
       j <- step$index
       label <- region_labels[[j]]
-      if (is.null(label$mapping$colour) || isFALSE(label$show_legend) || isFALSE(label$addl_args[["show.legend"]])) {
+      lpriv <- label$.__enclos_env__$private
+      is_literal <- isTRUE(lpriv$pvt_identity_color) ||
+        inherits(lpriv$pvt_aesthetics[["color"]], "AsIs") ||
+        (!is.null(label$mapping$colour) && rlang::is_call(rlang::get_expr(label$mapping$colour), "I"))
+      if (is.null(label$mapping$colour) || is_literal ||
+          isFALSE(label$show_legend) || isFALSE(label$addl_args[["show.legend"]])) {
         next
       }
       scale <- label$color_scale

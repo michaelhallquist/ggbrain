@@ -350,3 +350,61 @@ test_that("interleaved vector contours keep independent colors and shared text g
     }
   }
 })
+
+test_that("hidden or literal earlier region labels do not distort default legend order", {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  stat <- RNifti::asNifti(array(1:32, c(4, 4, 2)))
+  atlas <- RNifti::asNifti(array(1:2, c(4, 4, 2)))
+  sparse_arr <- array(0, c(4, 4, 2))
+  sparse_arr[1:2, 1:2, 2] <- 1
+  sparse_arr[3:4, 3:4, 2] <- 2
+  sparse <- RNifti::asNifti(sparse_arr)
+  labs_df <- data.frame(value = 1:2, region = c("A", "B"), score = c(1.5, 4.5), lit = I(c("yellow", "cyan")))
+  base1 <- ggbrain() +
+    images(list(stat = stat, atlas = atlas), labels = list(atlas = labs_df)) +
+    slices("k=1")
+  border <- geom_outline("atlas", ggplot2::aes(color = region),
+                         color_scale = ggplot2::scale_color_manual("Edges", values = c("navy", "green")))
+
+  # Single-slice hidden default label before a shown default label (discrete & continuous).
+  p_disc <- base1 +
+    geom_region_text("atlas", ggplot2::aes(label = region, color = region), show_legend = FALSE) +
+    geom_brain("stat", name = "Stat") +
+    geom_region_text("atlas", ggplot2::aes(label = region, color = region), show_legend = TRUE) +
+    border
+  expect_identical(guide_titles(render(p_disc)), c("Stat", "region", "Edges"))
+
+  p_dot <- base1 +
+    geom_region_text("atlas", ggplot2::aes(label = region, color = region), show.legend = FALSE) +
+    geom_brain("stat", name = "Stat") +
+    geom_region_text("atlas", ggplot2::aes(label = region, color = region), show.legend = TRUE) +
+    border
+  expect_identical(guide_titles(render(p_dot)), c("Stat", "region", "Edges"))
+
+  p_cont <- base1 +
+    geom_region_text("atlas", ggplot2::aes(label = region, color = score), show_legend = FALSE) +
+    geom_brain("stat", name = "Stat") +
+    geom_region_text("atlas", ggplot2::aes(label = region, color = score), show_legend = TRUE) +
+    border
+  expect_identical(guide_titles(render(p_cont)), c("Stat", "score", "Edges"))
+
+  # Literal AsIs colors (inline I() or pre-wrapped column, including an empty first slice) do not claim a legend slot.
+  for (coords in list("k=1", c("k=1", "k=2"))) {
+    p_lit <- ggbrain() +
+      images(list(stat = stat, atlas = atlas), labels = list(atlas = labs_df)) +
+      slices(coords) +
+      geom_region_text("atlas", ggplot2::aes(label = region, color = I("yellow"))) +
+      geom_brain("stat", name = "Stat") +
+      geom_region_text("atlas", ggplot2::aes(label = region, color = region))
+    expect_identical(guide_titles(render(p_lit)), c("Stat", "region"))
+  }
+
+  p_sparse <- ggbrain() +
+    images(list(stat = stat, sparse = sparse), labels = list(sparse = labs_df)) +
+    slices(c("k=1", "k=2")) +
+    geom_region_text("sparse", ggplot2::aes(label = region, color = lit)) +
+    geom_brain("stat", name = "Stat") +
+    geom_region_text("sparse", ggplot2::aes(label = region, color = region))
+  expect_identical(guide_titles(render(p_sparse)), c("Stat", "region"))
+})

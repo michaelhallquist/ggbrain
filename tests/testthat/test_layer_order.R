@@ -124,3 +124,44 @@ test_that("a nested fragment retains crosshair settings and matching order acros
   expect_identical(drawn_marks(render(b)[[1]]),
                    c("GeomLabelRepel", "GeomOutlinedCrosshair", "GeomOutlinedCrosshair", "GeomRaster"))
 })
+
+test_that("panel$add_layer isolates a mapped contour from an implicit region color scale", {
+  stat <- RNifti::asNifti(array(1:72, c(6, 6, 2)))
+  atlas <- RNifti::asNifti(array(1:2, c(6, 6, 2)))
+  base <- ggbrain() +
+    images(list(stat = stat, atlas = atlas),
+           labels = list(atlas = data.frame(value = 1:2, region = c("A", "B")))) +
+    slices("k=1")
+  p <- base +
+    geom_brain("stat", name = "Stat") +
+    geom_region_text("atlas", ggplot2::aes(label = region, color = region))
+  invisible(render(p))
+  panel <- p$ggb_plot$.__enclos_env__$private$pvt_ggbrain_panels[[1]]
+
+  p_edge <- base +
+    geom_outline("atlas", ggplot2::aes(color = "ROI"), method = "contour",
+                 color_scale = ggplot2::scale_color_manual("Border", values = "navy"), name = "Edge")
+  invisible(render(p_edge))
+  edge_layer <- p_edge$ggb_plot$.__enclos_env__$private$pvt_ggbrain_panels[[1]]$get_layers()[["Edge"]]
+
+  panel$add_layer(edge_layer)
+  marks <- ggplot2::ggplot_build(panel$gg)$data
+  text_cols <- unique(marks[[2]][[grep("^colour", names(marks[[2]]), value = TRUE)[1L]]])
+  edge_cols <- unique(marks[[3]][[grep("^colour", names(marks[[3]]), value = TRUE)[1L]]])
+  expect_false(anyNA(text_cols))
+  expect_identical(edge_cols, "navy")
+  expect_false(identical(text_cols, "navy"))
+})
+
+test_that("built$panels omits NULL placeholders for untargeted annotations", {
+  p <- ordered_fixture() +
+    geom_brain("stat", name = "Stat") +
+    annotate_slice(2, geom = "point", x = 2, y = 2, color = "blue")
+  b <- ggbrain_build(p)
+  expect_length(b$panels[[1]]$annotations, 0L)
+  expect_length(b$panels[[2]]$annotations, 1L)
+  expect_equal(nrow(ggbrain_layer_data(b, "annotate_slice", 1)), 0L)
+  expect_equal(nrow(ggbrain_layer_data(b, "annotate_slice", 2)), 1L)
+  expect_identical(drawn_marks(render(b)[[1]]), "GeomRaster")
+  expect_identical(drawn_marks(render(b)[[2]]), c("GeomRaster", "GeomPoint"))
+})
