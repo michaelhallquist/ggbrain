@@ -465,7 +465,7 @@ ggbrain_plot <- R6::R6Class(
           next
         }
         if (outline && discrete) {
-          scale <- layer$fill_scale %||% ggplot2::scale_fill_brewer(palette = "Set3")
+          scale <- layer$fill_scale %||% default_categorical_scale()
           scale$na.translate <- FALSE
           for (v in by_slice) scale$train(v)
           lims <- scale$get_limits()
@@ -568,6 +568,7 @@ ggbrain_plot <- R6::R6Class(
                   linewidth = params$linewidth,
                   alpha = params$alpha,
                   linetype = params$linetype,
+                  gap = params$gap %||% 6,
                   tol = params$tol,
                   extra = params$extra,
                   ijk = if (!is.null(params$stat)) {

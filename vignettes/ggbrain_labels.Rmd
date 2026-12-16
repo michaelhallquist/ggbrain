@@ -168,7 +168,7 @@ gg_obj <- gg_base +
 plot(gg_obj)
 ```
 
-If we do not provide a color palette using the `fill_scale` argument, it defaults to [ColorBrewer's "Set3"](https://colorbrewer2.org/#type=qualitative&scheme=Set3&n=12), `scale_fill_brewer(palette = "Set3")`.
+For up to 12 categories, the default fill palette is [ColorBrewer's "Set3"](https://colorbrewer2.org/#type=qualitative&scheme=Set3&n=12), `scale_fill_brewer(palette = "Set3")`. Larger sets use an HCL palette that supplies a color for every level.
 
 What if we wanted to use the same coloration as in the original Yeo et al. 2011 paper? These colors are provided in the `Yeo2011_7Networks_ColorLUT.txt` file from [FreeSurfer](https://surfer.nmr.mgh.harvard.edu/fswiki/CorticalParcellation_Yeo2011).
 

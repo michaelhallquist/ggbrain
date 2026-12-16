@@ -275,9 +275,10 @@ montage <- function(plane = NULL, n = 12, min = 0.1, max = 0.9, min_coord = NULL
 
 #' Name a derived volume or a cluster analysis
 #' @param contrasts One or more named contrast definitions. The preferred form is
-#'   a single unquoted expression, \code{<name> := <expression>}. Character strings
+#'   an unquoted expression, \code{<name> := <expression>}. Character strings
 #'   using that syntax and named character vectors are retained for compatibility
 #'   and for defining several results in one call.
+#' @param ... Additional unquoted `name := expression` definitions.
 #' @details
 #' `define()` names a derived image that can subsequently be used by
 #' `geom_brain()` or `geom_outline()`. A definition has two parts:
@@ -300,7 +301,8 @@ montage <- function(plane = NULL, n = 12, min = 0.1, max = 0.9, min_coord = NULL
 #' Use the name with [cluster_slices()] or [cluster_table()], or refer to joined
 #' columns in another definition such as `define(large := active[regions.voxels >= 100])`.
 #' The latter defines a filtered volume. Cluster reports refer to the original
-#' membership and IDs established by `cluster_voxels()`.
+#' membership and IDs established by `cluster_voxels()`. Use [subcluster_voxels()]
+#' to partition those components into peak-based regions.
 #'
 #' Named and inline contrasts are evaluated on complete aligned volumes before
 #' slicing and display resampling. For example, `img1[img1 > mean(img1)]` uses
@@ -328,8 +330,9 @@ montage <- function(plane = NULL, n = 12, min = 0.1, max = 0.9, min_coord = NULL
 #' The legacy semicolon form is still accepted in character definitions and
 #' follows the same first-match precedence.
 #'
-#' A single unquoted contrast can be supplied per `define()` call. To define
-#' several contrasts at once, use a named character vector:
+#' To define several results at once, use
+#' `define(regions := cluster_voxels(z), parts := subcluster_voxels(regions))`
+#' or a named character vector such as
 #' `define(c(diff = "img1 - img2", sum = "img1 + img2"))`. The older character
 #' form, `define("diff := img1 - img2")`, also remains supported.
 #'
@@ -379,17 +382,22 @@ montage <- function(plane = NULL, n = 12, min = 0.1, max = 0.9, min_coord = NULL
 #'   legacy <- define("difference := signed_pe - abspe")
 #' @return A ggbrain component registering the named definitions.
 #' @export
-define <- function(contrasts = NULL) {
+define <- function(contrasts = NULL, ...) {
   captured <- substitute(contrasts)
   unquoted <- rlang::is_call(captured, ":=")
-  if (unquoted) {
-    if (length(captured) != 3L || !is.symbol(captured[[2L]])) {
-      stop("Unquoted define() syntax must use a simple name on the left side of :=")
-    }
-
-    contrast_name <- as.character(captured[[2L]])
-    contrast_value <- paste(deparse(captured[[3L]], width.cutoff = 500L), collapse = " ")
-    contrasts <- paste(contrast_name, ":=", contrast_value)
+  if (unquoted || ...length()) {
+    calls <- c(list(captured), as.list(substitute(list(...)))[-1L])
+    ids <- vapply(calls, function(expr) {
+      if (!rlang::is_call(expr, ":=") || length(expr) != 3L || !is.symbol(expr[[2L]])) {
+        stop("Unquoted define() syntax must use a simple name on the left side of :=")
+      }
+      as.character(expr[[2L]])
+    }, character(1L))
+    if (anyDuplicated(ids)) stop("Duplicate name in define().")
+    names(calls) <- ids
+    contrasts <- vapply(calls, function(expr) {
+      paste(deparse(expr[[3L]], width.cutoff = 500L), collapse = " ")
+    }, character(1L))
   }
 
   checkmate::assert_character(contrasts)
@@ -402,14 +410,20 @@ define <- function(contrasts = NULL) {
     if (!grepl("cluster_voxels", value, fixed = TRUE)) next
     # Existing contrasts can include legacy semicolon syntax. Leave their
     # parsing to the contrast evaluator.
-    rhs <- if (unquoted) captured[[3L]] else tryCatch(rlang::parse_expr(value), error = function(e) NULL)
+    rhs <- if (unquoted) calls[[name]][[3L]] else tryCatch(rlang::parse_expr(value), error = function(e) NULL)
     while (rlang::is_call(rhs, "(")) rhs <- rhs[[2L]]
-    if (!rlang::is_call(rhs, "cluster_voxels", ns = c("", "ggbrain"))) next
+    subcluster <- rlang::is_call(rhs, "subcluster_voxels", ns = c("", "ggbrain"))
+    if (!subcluster && !rlang::is_call(rhs, "cluster_voxels", ns = c("", "ggbrain"))) next
     if (make.names(name) != name) stop("Cluster result must have a syntactically valid R name.")
     # Capture image symbols inside the constructor. Only the unquoted API
     # evaluates option expressions in the caller's environment.
-    rhs[[1L]] <- cluster_voxels
-    spec <- eval(rhs, envir = if (unquoted) parent.frame() else emptyenv())
+    rhs[[1L]] <- if (subcluster) subcluster_voxels else cluster_voxels
+    # Character definitions can supply a literal vector of parent ranks
+    # without granting access to other functions or caller variables.
+    options_env <- if (unquoted) parent.frame() else if (subcluster) {
+      list2env(list(c = base::c, ":" = base::":"), parent = emptyenv())
+    } else emptyenv()
+    spec <- eval(rhs, envir = options_env)
     ret$ggb_cluster_stats[[name]] <- spec
     ret$ggb_contrasts[[name]] <- NULL
   }

@@ -1,3 +1,20 @@
+# ggbrain (development version)
+
+* `annotate_crosshairs()` now draws solid lines with a 6 mm clear radius
+  around the focus, a line width of 0.65 and a contrasting outline of 0.15
+  on each side. For the previous style, use `linetype = "dashed"`,
+  `gap = 0`, `linewidth = 0.4` and `outline_width = 0`.
+  Crosshairs retain fractional display positions and center on repeated
+  pixels after nearest-neighbor resizing.
+* Downsampled continuous slices use the centers of the averaged bins for
+  coordinate lookup and alignment of categorical overlays.
+* `subcluster_voxels()` partitions selected 3D components by a peak-seeded
+  watershed. Subcluster IDs link plots, slices, crosshairs and atlas tables
+  to their original parents. A single `define()` can now contain several
+  unquoted assignments.
+* Default discrete scales use an HCL palette above 12 levels so larger
+  cluster and atlas maps retain every category.
+
 # ggbrain 1.0 (28Nov2026)
 
 * `annotate_coordinates()` now accepts `slice_index`, `plane`, and `coord`
