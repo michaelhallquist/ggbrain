@@ -476,9 +476,17 @@ define <- function(contrasts = NULL, ...) {
 #'   Numeric results use a continuous scale. Character, logical and factor results
 #'   use a discrete scale. Wrap literal colors in [I()] (for example, `aes(fill = I(color))`)
 #'   to use an identity scale. Missing source pixels remain transparent.
-#'   Mapped alpha must be numeric and between 0 and 1 unless you set `alpha_cutoff`.
+#'   By default, mapped alpha gives literal opacity between 0 and 1.
 #'   Set a constant color or opacity outside `aes()`. Each aesthetic can be
 #'   either mapped or fixed. Use [geom_outline()] to map stroke color.
+#' @param alpha_scale Optional ggplot2 scale for `aes(alpha = ...)`, such as
+#'   [ggplot2::scale_alpha_continuous()] for a statistic or
+#'   [ggplot2::scale_alpha_manual()] for categories. Set the input limits,
+#'   transformation, output range, breaks, labels and guide on this scale.
+#'   Output opacity must be between 0 and 1. Missing pixels remain transparent.
+#'   Use `guide = "none"` on the scale to hide just the opacity key.
+#'   Requires an alpha mapping and cannot be combined with fixed `alpha`
+#'   or `alpha_cutoff`.
 #' @param alpha_cutoff Positive statistic magnitude at which the layer is fully opaque.
 #'   Opacity is `pmin(1, abs(statistic) / alpha_cutoff)^alpha_power` on every slice.
 #'   The statistic defaults to the evaluated numeric fill after image cleanup, or `value` for fixed or categorical fills.
@@ -488,7 +496,7 @@ define <- function(contrasts = NULL, ...) {
 #'   The default of 2 gives quadratic fading. Use 1 for linear fading or a larger
 #'   exponent to make weak statistics more transparent. At half the cutoff, powers
 #'   of 1, 2 and 3 give 50%, 25% and 12.5% opacity, respectively.
-#' @param limits if provided, sets the scale limits: a 2-element numeric vector (allowing `NA` for automatic bounds)
+#' @param limits Optional fill scale limits. Supply a 2-element numeric vector (allowing `NA` for automatic bounds)
 #'   for continuous scales, or a character vector of category names for discrete scales
 #' @param breaks if provided, a function to draw the breaks on the fill scale
 #' @param show_legend if TRUE, show the fill and mapped opacity keys. Defaults to FALSE for `definition = "underlay"` and TRUE otherwise.
@@ -509,15 +517,19 @@ define <- function(contrasts = NULL, ...) {
 #'   columns. The resulting values determine the scale limits and the split
 #'   between positive and negative colors across the displayed slices.
 #'
-#'   Note that the fill_scale and limits must be specified at the time of the geom_brain creation
-#'   in order for them to be mapped properly within ggplot. Because we overlay many raster layers in a ggplot
-#'   object that all use the fill aesthetic mapping, it becomes hard to map the color scales after the layer is
-#'   created using the typical + scale_fill_* syntax, and similarly for scale limits.
+#'   Supply `fill_scale` and `alpha_scale` inside the geom so each image can
+#'   have its own scales. By default each scale trains on the displayed slices
+#'   after cleanup. Both halves of a signed fill share one opacity scale.
+#'   With `unify_scales = FALSE`, automatic limits can differ by slice.
+#'   Map `abs(z)` explicitly if opacity should depend on magnitude alone.
 #' @return a ggb object populated with the relevant geom_brain and the action of 'add_layers'
 #' @examples
 #'   # For an atlas with beta, se and confidence columns in its lookup table
 #'   estimates <- geom_brain("atlas", ggplot2::aes(fill = beta / se), name = "Estimate / SE")
 #'   mask <- geom_brain("atlas", ggplot2::aes(alpha = confidence), fill = "navy")
+#'   # Retain some color even for estimates close to zero
+#'   faded <- geom_brain("atlas", ggplot2::aes(fill = beta, alpha = abs(beta / se)),
+#'     alpha_scale = ggplot2::scale_alpha_continuous("Absolute z", range = c(0.2, 1)))
 #'
 #'   # T1-weighted template
 #'   t1 <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")
@@ -534,7 +546,7 @@ define <- function(contrasts = NULL, ...) {
 geom_brain <- function(definition = NULL, mapping = NULL, name = NULL, fill = NULL, fill_scale = NULL,
       limits = NULL, breaks = NULL, show_legend = TRUE, interpolate = FALSE, unify_scales = TRUE, alpha = NULL,
       blur_edge = NULL, fill_holes = NULL, remove_specks = NULL, trim_threads = NULL,
-      alpha_cutoff = NULL, alpha_power = 2) {
+      alpha_cutoff = NULL, alpha_power = 2, alpha_scale = NULL) {
   if (identical(definition, "underlay") && missing(show_legend)) show_legend <- FALSE
 
   layer <- ggbrain_layer_brain$new(
@@ -542,7 +554,7 @@ geom_brain <- function(definition = NULL, mapping = NULL, name = NULL, fill = NU
     limits = limits, breaks = breaks, show_legend = show_legend, interpolate = interpolate,
     unify_scales = unify_scales, alpha = alpha, blur_edge = blur_edge, fill_holes = fill_holes,
     remove_specks = remove_specks, trim_threads = trim_threads, alpha_cutoff = alpha_cutoff,
-    alpha_power = alpha_power
+    alpha_power = alpha_power, alpha_scale = alpha_scale
   )
   ggb$new(layers = layer, action = "add_layers")
 }

@@ -90,6 +90,23 @@ cleaned$scales$limits[cleaned$scales$layer == cleaned$layers$name[2]]
 
 Use `.ggbrain_alpha` to check opacity. A missing mapped value has zero opacity. Signed layers have separate negative and positive limits in `cleaned$scales`, while the layer extractor keeps the original signed values together.
 
+### Inspect an opacity scale
+
+Here color shows the signed statistic and opacity depends on its magnitude. A square-root transformation gives more of the available opacity range to smaller magnitudes. After cleanup, ggbrain trains the scale on the remaining pixels from both slices. The smallest magnitude gets 20% opacity, while missing pixels stay transparent.
+
+```{r inspect_alpha_scale}
+faded <- base_plot +
+  geom_brain("overlay", aes(alpha = abs(value)), remove_specks = 20,
+             alpha_scale = scale_alpha_continuous("Absolute z", transform = "sqrt",
+                                                  range = c(0.2, 1)))
+built <- ggbrain_build(faded)
+pixels <- ggbrain_layer_data(built, "overlay", 1)
+head(unique(na.omit(pixels[c(".ggbrain_alpha_input", ".ggbrain_alpha")])))
+built$scales$limits[built$scales$aesthetic == "alpha"]
+```
+
+`.ggbrain_alpha_input` is the absolute z statistic. The limits above are in square-root units, and `.ggbrain_alpha` is the final opacity. Use `unify_scales = FALSE` for a separate range on each slice if you only need within-slice comparisons. Set `guide = "none"` in the alpha scale to keep just the fill legend, or `show_legend = FALSE` in the geom to hide both.
+
 ## Filling small holes (`fill_holes`)
 
 Another common aesthetic issue is small holes inside clusters. These may reflect voxels that fall slightly below a statistical threshold. The `fill_holes` argument specifies the size of holes (in pixels) that should be filled on the rendered slices using nearest neighbor imputation.

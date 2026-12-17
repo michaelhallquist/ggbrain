@@ -31,6 +31,7 @@ ggbrain_layer_brain <- R6::R6Class(
   inherit = ggbrain_layer,
   private = list(
     alpha_cutoff = NULL,
+    pvt_alpha_scale = NULL,
     alpha_power = 2,
     pvt_default_fill = FALSE,
     threshold_opacity = function(statistic) {
@@ -77,22 +78,33 @@ ggbrain_layer_brain <- R6::R6Class(
     validate_layer = function() {
       private$store_fill(private$map_fill(private$pvt_data, private$pvt_mapping$fill))
     },
-    voxel_alpha = function(data, expr, fill) {
+    voxel_alpha = function(data, expr, fill, scale = private$pvt_alpha_scale) {
       if (is.null(expr)) {
         statistic <- if (is.numeric(fill)) fill else data$value
       } else {
         statistic <- rlang::eval_tidy(expr, data)
       }
-      checkmate::assert_numeric(statistic, any.missing = TRUE)
       if (!is.null(dim(statistic)) || !length(statistic) %in% c(1L, nrow(data))) {
         stop("Mapped alpha must have one value per pixel or one constant value")
       }
+      if (!is.null(scale)) {
+        if (is_untyped_na(statistic) && !scale$is_discrete()) statistic <- as.numeric(statistic)
+        valid <- if (scale$is_discrete()) is_discrete_colour(statistic) else is.numeric(statistic)
+        if (!valid || inherits(statistic, "AsIs")) {
+          stop("Mapped alpha and alpha_scale must both be continuous or both be discrete. Use unwrapped values.",
+               call. = FALSE)
+        }
+        # Keep the original units until the scale has seen all displayed slices.
+        if (length(statistic) == 1L) statistic <- rep(statistic, nrow(data))
+        return(statistic)
+      }
+      checkmate::assert_numeric(statistic, any.missing = TRUE)
       statistic <- rep_len(statistic, nrow(data))
       if (!is.null(private$alpha_cutoff)) {
         return(private$threshold_opacity(statistic))
       }
       if (any(statistic < 0 | statistic > 1, na.rm = TRUE)) {
-        stop("Mapped alpha must be between 0 and 1, or supply alpha_cutoff for a statistic")
+        stop("Mapped alpha must be between 0 and 1, or supply alpha_scale or alpha_cutoff for a statistic")
       }
       statistic
     },
@@ -141,6 +153,26 @@ ggbrain_layer_brain <- R6::R6Class(
       else stop("Cannot set default_fill field", call. = FALSE)
     },
 
+    #' @field alpha_scale Optional ggplot2 scale for the mapped opacity statistic.
+    alpha_scale = function(value) {
+      if (missing(value)) return(private$pvt_alpha_scale)
+      if (!is.null(value)) {
+        if (!inherits(value, "Scale") || !identical(value$aesthetics, "alpha")) {
+          stop("alpha_scale must be a ggplot2 scale for alpha only.", call. = FALSE)
+        }
+        if (!is.null(private$alpha_cutoff)) stop("Choose alpha_scale or alpha_cutoff.", call. = FALSE)
+        if (is.null(private$pvt_mapping$alpha)) stop("alpha_scale requires aes(alpha = ...).", call. = FALSE)
+        value <- value$clone()
+        if (value$is_discrete()) value$na.translate <- FALSE
+      }
+      if (!self$is_empty() && !is.null(private$pvt_mapping$alpha)) {
+        private$pvt_data[[".ggbrain_alpha"]] <- private$voxel_alpha(
+          private$pvt_data, private$pvt_mapping$alpha, NULL, scale = value
+        )
+      }
+      private$pvt_alpha_scale <- value
+    },
+
     #' @field mapping the ggplot2 aesthetic mapping between the data columns and the display
     #' @details Map `fill` and `alpha` to expressions evaluated on the displayed pixels of each slice.
     mapping = function(value) {
@@ -155,6 +187,9 @@ ggbrain_layer_brain <- R6::R6Class(
       }
       if (!is.null(value$fill) && !is.null(private$pvt_fill)) {
         stop("Supply either a fixed fill or aes(fill = ...).", call. = FALSE)
+      }
+      if (is.null(value$alpha) && !is.null(private$pvt_alpha_scale)) {
+        stop("alpha_scale requires aes(alpha = ...).", call. = FALSE)
       }
       mapped_alpha <- !is.null(value$alpha) || !is.null(private$alpha_cutoff)
       if (mapped_alpha && !is.null(private$pvt_alpha)) {
@@ -197,6 +232,7 @@ ggbrain_layer_brain <- R6::R6Class(
     #' @param alpha a number between 0 and 1 that sets the alpha transparency of this layer. Default: 1
     #' @param mapping An [ggplot2::aes()] mapping for fill and optional voxelwise alpha.
     #'   See [geom_brain()] for mapping columns, images and contrasts.
+    #' @param alpha_scale Optional ggplot2 scale for `aes(alpha = ...)`. See [geom_brain()].
     #' @param alpha_cutoff Positive statistic magnitude at which opacity reaches 1.
     #' @param alpha_power Positive, finite exponent for the fade below `alpha_cutoff`.
     #'   The default is 2 (quadratic). See [geom_brain()] for the opacity formula.
@@ -214,7 +250,7 @@ ggbrain_layer_brain <- R6::R6Class(
       limits = NULL, breaks = NULL, show_legend = TRUE, interpolate = NULL, unify_scales=TRUE, alpha = NULL,
       mapping = NULL, fill = NULL, fill_scale = NULL, blur_edge = NULL,
       fill_holes = NULL, remove_specks = NULL, trim_threads = NULL, data = NULL,
-      alpha_cutoff = NULL, alpha_power = 2) {
+      alpha_cutoff = NULL, alpha_power = 2, alpha_scale = NULL) {
       checkmate::assert_number(alpha_cutoff, finite = TRUE, lower = 0, null.ok = TRUE)
       if (!is.null(alpha_cutoff) && alpha_cutoff == 0) stop("alpha_cutoff must be positive")
       private$alpha_cutoff <- alpha_cutoff
@@ -232,6 +268,7 @@ ggbrain_layer_brain <- R6::R6Class(
       # fill-specific initialization steps
       if (!is.null(fill)) self$fill <- fill # fixed fill
       self$mapping <- mapping %||% ggplot2::aes()
+      if (!is.null(alpha_scale)) self$alpha_scale <- alpha_scale
       if (!is.null(fill_scale)) self$fill_scale <- fill_scale
       if (!is.null(data)) self$data <- data
     },
@@ -270,6 +307,13 @@ ggbrain_layer_brain <- R6::R6Class(
       labels <- breaks
       expr <- private$pvt_mapping$alpha
       title <- if (!is.null(expr)) rlang::as_label(expr) else "Opacity"
+      swatch_fill <- private$pvt_fill %||% "grey35"
+      alpha_order <- if (is.null(guide_order)) length(gg$layers) else (guide_order$alpha %||% 0L)
+      if (!is.null(private$pvt_alpha_scale)) {
+        scale <- raster_alpha_scale(private$pvt_alpha_scale)
+        if (is_waiver(scale$name)) scale$name <- title
+        return(gg + alpha_guide(scale, self$show_legend, alpha_order, swatch_fill))
+      }
       if (!is.null(cutoff)) {
         fcol <- private$pvt_fill_column
         source <- if (!is.null(expr)) {
@@ -284,17 +328,9 @@ ggbrain_layer_brain <- R6::R6Class(
         labels <- c("0", format(magnitudes[2L]), paste0("\u2265", format(cutoff)))
         breaks <- private$threshold_opacity(magnitudes)
       }
-      # Keep independent layers' alpha guides from merging and overprinting their swatches.
-      swatch_fill <- private$pvt_fill %||% "grey35"
-      alpha_order <- if (is.null(guide_order)) length(gg$layers) else (guide_order$alpha %||% 0L)
-      guide <- if (self$show_legend) {
-        ggplot2::guide_legend(
-          order = alpha_order,
-          override.aes = list(fill = swatch_fill, ggbrain_opacity_fill = swatch_fill)
-        )
-      } else "none"
-      gg + ggplot2::scale_alpha_identity(name = title, limits = c(0, 1), breaks = breaks,
-                                         labels = labels, guide = guide)
+      scale <- ggplot2::scale_alpha_identity(name = title, limits = c(0, 1), breaks = breaks,
+                                              labels = labels, guide = "legend")
+      gg + alpha_guide(scale, self$show_legend, alpha_order, swatch_fill)
     }
   )
 )

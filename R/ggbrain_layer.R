@@ -19,6 +19,27 @@ resolved_fill_limits <- function(scale, values) {
   transform_scale_limits(scale, bounds)
 }
 
+# Resolve domains on a private scale for mapped region colors or raster alpha.
+train_mapped_scale <- function(scale, inputs) {
+  if (!scale$is_discrete()) {
+    values <- unlist(lapply(inputs, function(x) if (is_untyped_na(x)) as.numeric(x) else x), use.names = FALSE)
+    limits <- resolved_fill_limits(scale, values)
+    if (!is.null(limits)) scale$limits <- limits
+    return(scale)
+  }
+
+  # Combine factor levels before dropping unused levels, even when a category
+  # first appears on a later slice. Delegate limits and transforms to ggplot2.
+  if (all(vapply(inputs, is.factor, logical(1)))) {
+    inputs <- list(unlist(inputs, use.names = FALSE))
+  }
+  for (values in inputs) {
+    scale$train(scale$transform(values))
+  }
+  if (!is.null(scale$range$range)) scale$limits <- scale$get_limits()
+  scale
+}
+
 transform_scale_limits <- function(scale, limits) {
   if (is.null(scale) || is.null(limits)) return(limits)
   tlim <- scale$transform(limits)
@@ -207,7 +228,11 @@ plan_panel_guide_orders <- function(layers, region_labels, steps) {
 
     if (inherits(layer, "ggbrain_layer_brain") &&
         (!is.null(layer$mapping$alpha) || !is.null(priv$alpha_cutoff))) {
-      slots$alpha <- alloc()
+      alpha <- layer$alpha_scale
+      explicit_orders <- c(explicit_orders, scale_explicit_guide_orders(alpha))
+      if (!guide_is_suppressed(alpha$guide) && guide_explicit_order(alpha$guide) == 0L) {
+        slots$alpha <- alloc()
+      }
     }
 
     layer_slots[[i]] <- slots
@@ -273,6 +298,7 @@ ggbrain_layer <- R6::R6Class(
   classname = "ggbrain_layer",
   private = list(
     deep_clone = function(name, value) {
+      if (name == "pvt_alpha_scale" && !is.null(value)) return(value$clone())
       if (name == "pvt_fill_scale") return(clone_fill_scale(value))
       if (inherits(value, "R6")) return(value$clone(deep = TRUE))
       value
@@ -512,7 +538,9 @@ ggbrain_layer <- R6::R6Class(
         if (is.null(raster_args$key_glyph)) raster_args$key_glyph <- draw_brain_key
         # Keep missing pixels in the raster grid with zero opacity.
         alpha_col <- private$pvt_alpha_column
-        df[[alpha_col]][is.na(df[[value_col]]) | is.na(df[[alpha_col]])] <- 0
+        # Zero can be a real input to a custom scale. Mask before transformation.
+        missing <- is.na(df[[value_col]]) | is.na(df[[alpha_col]])
+        df[[alpha_col]][missing] <- if (is.null(self$alpha_scale)) 0 else NA
         if (!is.null(fill_scale)) {
           fill_scale <- fill_scale$clone()
           fill_scale$na.value <- NA_character_
@@ -557,6 +585,9 @@ ggbrain_layer <- R6::R6Class(
         raster_args$show.legend <- c(fill=FALSE)
       }
       
+      if (voxel_alpha && !is.null(self$alpha_scale)) {
+        raster_args$show.legend["alpha"] <- private$pvt_show_legend
+      }
       raster_args$na.rm <- TRUE # suppress warnings about missing data
 
       # switch to geom_tile for outline layers -- it's about 20% slower but gets rid of spurious warnings

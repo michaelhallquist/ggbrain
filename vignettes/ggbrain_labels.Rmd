@@ -362,7 +362,7 @@ plot(p_roi_thr)
 
 ## Combining parcel effect size with opacity and contours
 
-Numeric ROI columns can also drive voxelwise opacity via `aes(alpha = ...)` and `alpha_cutoff`. This pairs naturally with the "highlight, don't hide" approach for parcellated data: every parcel's effect direction and magnitude is encoded by `fill`, its spatial consistency (`pct_gt2`) controls opacity, and a contour highlights parcels meeting a stricter criterion.
+The fill shows the mean z statistic in each parcel. Opacity shows the percentage of voxels above the threshold (`pct_gt2`). Setting `limits = c(0, 100)` gives percentages the same meaning across figures, even when the displayed parcels cover only part of that range. A parcel at 0% retains 20% opacity, one at 50% has 60% opacity, and missing parcels are transparent. The outline marks parcels with an absolute mean z above 3.
 
 ```{r parcel_stats_opacity, fig.height=3.5, fig.width=8}
 p_roi_alpha <- roi_base +
@@ -370,8 +370,10 @@ p_roi_alpha <- roi_base +
     "atlas", aes(fill = mean_z, alpha = pct_gt2),
     name = "Mean z",
     fill_scale = scale_fill_gradient2(low = "#2166AC", mid = "#F7F7F7", high = "#B2182B", midpoint = 0),
-    alpha_cutoff = 75,
-    alpha_power = 2
+    alpha_scale = scale_alpha_continuous(
+      "Voxels above threshold", limits = c(0, 100), range = c(0.2, 1),
+      breaks = c(0, 50, 100), labels = c("0%", "50%", "100%")
+    )
   ) +
   geom_outline("atlas[abs(atlas.mean_z) > 3]", color = "black", size = 1) +
   annotate_coordinates(placement = "caption")

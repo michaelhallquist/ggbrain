@@ -342,23 +342,7 @@ train_region_color_scale <- function(layers, scale = NULL) {
     }
   }
 
-  if (!scale$is_discrete()) {
-    values <- unlist(lapply(colors, function(x) if (is_untyped_na(x)) as.numeric(x) else x), use.names = FALSE)
-    limits <- resolved_fill_limits(scale, values)
-    if (!is.null(limits)) scale$limits <- limits
-    return(scale)
-  }
-
-  # Combine factor levels before dropping unused levels, even when a category
-  # first appears on a later slice. Delegate limits and transforms to ggplot2.
-  if (all(vapply(colors, is.factor, logical(1)))) {
-    colors <- list(unlist(colors, use.names = FALSE))
-  }
-  for (values in colors) {
-    scale$train(scale$transform(values))
-  }
-  if (!is.null(scale$range$range)) scale$limits <- scale$get_limits()
-  scale
+  train_mapped_scale(scale, colors)
 }
 
 #' S3 method to support adding ggbrain_label objects to an existing ggplot object

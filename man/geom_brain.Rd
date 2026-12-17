@@ -21,7 +21,8 @@ geom_brain(
   remove_specks = NULL,
   trim_threads = NULL,
   alpha_cutoff = NULL,
-  alpha_power = 2
+  alpha_power = 2,
+  alpha_scale = NULL
 )
 }
 \arguments{
@@ -41,7 +42,7 @@ categorical contrast.
 Numeric results use a continuous scale. Character, logical and factor results
 use a discrete scale. Wrap literal colors in \code{\link[=I]{I()}} (for example, \code{aes(fill = I(color))})
 to use an identity scale. Missing source pixels remain transparent.
-Mapped alpha must be numeric and between 0 and 1 unless you set \code{alpha_cutoff}.
+By default, mapped alpha gives literal opacity between 0 and 1.
 Set a constant color or opacity outside \code{aes()}. Each aesthetic can be
 either mapped or fixed. Use \code{\link[=geom_outline]{geom_outline()}} to map stroke color.}
 
@@ -55,7 +56,7 @@ the fill color, in distinction to color mapping via \code{aes(fill = <variable>)
 \item{fill_scale}{a ggplot scale_fill_* object used for mapping the fill column to the color of pixels in this layer.
 Cannot be combined with a fixed \code{fill}.}
 
-\item{limits}{if provided, sets the scale limits: a 2-element numeric vector (allowing \code{NA} for automatic bounds)
+\item{limits}{Optional fill scale limits. Supply a 2-element numeric vector (allowing \code{NA} for automatic bounds)
 for continuous scales, or a character vector of category names for discrete scales}
 
 \item{breaks}{if provided, a function to draw the breaks on the fill scale}
@@ -89,6 +90,15 @@ shows statistic magnitudes and is displayed when \code{show_legend = TRUE}.}
 The default of 2 gives quadratic fading. Use 1 for linear fading or a larger
 exponent to make weak statistics more transparent. At half the cutoff, powers
 of 1, 2 and 3 give 50\%, 25\% and 12.5\% opacity, respectively.}
+
+\item{alpha_scale}{Optional ggplot2 scale for \code{aes(alpha = ...)}, such as
+\code{\link[ggplot2:scale_alpha_continuous]{ggplot2::scale_alpha_continuous()}} for a statistic or
+\code{\link[ggplot2:scale_alpha_manual]{ggplot2::scale_alpha_manual()}} for categories. Set the input limits,
+transformation, output range, breaks, labels and guide on this scale.
+Output opacity must be between 0 and 1. Missing pixels remain transparent.
+Use \code{guide = "none"} on the scale to hide just the opacity key.
+Requires an alpha mapping and cannot be combined with fixed \code{alpha}
+or \code{alpha_cutoff}.}
 }
 \value{
 a ggb object populated with the relevant geom_brain and the action of 'add_layers'
@@ -103,15 +113,19 @@ interpolation. Use \code{aes()} for display mappings after resampling. For examp
 columns. The resulting values determine the scale limits and the split
 between positive and negative colors across the displayed slices.
 
-Note that the fill_scale and limits must be specified at the time of the geom_brain creation
-in order for them to be mapped properly within ggplot. Because we overlay many raster layers in a ggplot
-object that all use the fill aesthetic mapping, it becomes hard to map the color scales after the layer is
-created using the typical + scale_fill_* syntax, and similarly for scale limits.
+Supply \code{fill_scale} and \code{alpha_scale} inside the geom so each image can
+have its own scales. By default each scale trains on the displayed slices
+after cleanup. Both halves of a signed fill share one opacity scale.
+With \code{unify_scales = FALSE}, automatic limits can differ by slice.
+Map \code{abs(z)} explicitly if opacity should depend on magnitude alone.
 }
 \examples{
   # For an atlas with beta, se and confidence columns in its lookup table
   estimates <- geom_brain("atlas", ggplot2::aes(fill = beta / se), name = "Estimate / SE")
   mask <- geom_brain("atlas", ggplot2::aes(alpha = confidence), fill = "navy")
+  # Retain some color even for estimates close to zero
+  faded <- geom_brain("atlas", ggplot2::aes(fill = beta, alpha = abs(beta / se)),
+    alpha_scale = ggplot2::scale_alpha_continuous("Absolute z", range = c(0.2, 1)))
 
   # T1-weighted template
   t1 <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")

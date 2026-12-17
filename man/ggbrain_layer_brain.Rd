@@ -22,6 +22,8 @@ in the data, consistent with ggplot2 logic.}
 
     \item{\code{default_fill}}{read-only logical indicating whether the fill mapping was filled in by default}
 
+    \item{\code{alpha_scale}}{Optional ggplot2 scale for the mapped opacity statistic.}
+
     \item{\code{mapping}}{the ggplot2 aesthetic mapping between the data columns and the display}
   }
   \if{html}{\out{</div>}}
@@ -74,7 +76,8 @@ in the data, consistent with ggplot2 logic.}
   trim_threads = NULL,
   data = NULL,
   alpha_cutoff = NULL,
-  alpha_power = 2
+  alpha_power = 2,
+  alpha_scale = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -106,6 +109,7 @@ and "value" as columns}
       \item{\code{alpha_cutoff}}{Positive statistic magnitude at which opacity reaches 1.}
       \item{\code{alpha_power}}{Positive, finite exponent for the fade below \code{alpha_cutoff}.
 The default is 2 (quadratic). See \code{\link[=geom_brain]{geom_brain()}} for the opacity formula.}
+      \item{\code{alpha_scale}}{Optional ggplot2 scale for \code{aes(alpha = ...)}. See \code{\link[=geom_brain]{geom_brain()}}.}
     }
     \if{html}{\out{</div>}}
   }
