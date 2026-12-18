@@ -11,7 +11,10 @@ geom_region_text(
   ...,
   color_scale = NULL,
   show_legend = NULL,
-  colour_scale = NULL
+  colour_scale = NULL,
+  slice_index = NULL,
+  plane = NULL,
+  coord = NULL
 )
 }
 \arguments{
@@ -38,6 +41,17 @@ By default mapped colors contribute a key. Use \code{FALSE} to hide it without
 changing the colors or the legends of other layers.}
 
 \item{colour_scale}{Alternate spelling of \code{color_scale}.}
+
+\item{slice_index}{Optional vector of 1-based panel positions after duplicate
+slices are removed. Indices outside the montage raise an error at build time.}
+
+\item{plane}{Optional vector of anatomical planes (\code{"sagittal"}, \code{"coronal"},
+\code{"axial"} or \code{"x"}, \code{"y"}, \code{"z"}, case-insensitive).}
+
+\item{coord}{Optional vector of slice coordinates, such as \code{"z = 20"},
+\code{"x = 25\%"} or \code{"k = 3"}. Matching follows \code{\link[=annotate_slice]{annotate_slice()}}. The
+geom draws only where all supplied selectors match. With no selectors
+it draws on every slice. See \code{\link[=ggbrain]{ggbrain()}} for how this affects scales.}
 }
 \value{
 a \code{ggb} object with the relevant ggbrain_label field and an action of "add_region_labels"

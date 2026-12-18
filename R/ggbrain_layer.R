@@ -1,3 +1,9 @@
+# GeomRaster infers spacing again at draw time. Preserve NA fills through
+# handle_na() so the raster grob retains transparent gaps between pixels.
+raster_grid_geom <- function(geom) {
+  ggplot2::ggproto(NULL, geom, non_missing_aes = setdiff(geom$non_missing_aes, "fill"))
+}
+
 continuous_fill_limits <- function(scale, values) {
   if (!is.null(scale)) values <- scale$transform(values)
   values <- values[is.finite(values)]
@@ -197,6 +203,7 @@ plan_panel_guide_orders <- function(layers, region_labels, steps) {
     if (step$type == "label") {
       j <- step$index
       label <- region_labels[[j]]
+      if (is.null(label)) next
       lpriv <- label$.__enclos_env__$private
       is_literal <- isTRUE(lpriv$pvt_identity_color) ||
         inherits(lpriv$pvt_aesthetics[["color"]], "AsIs") ||
@@ -219,7 +226,7 @@ plan_panel_guide_orders <- function(layers, region_labels, steps) {
 
     i <- step$index
     layer <- layers[[i]]
-    if (isFALSE(layer$show_legend)) next
+    if (is.null(layer) || isFALSE(layer$show_legend)) next
 
     priv <- layer$.__enclos_env__$private
     scale <- layer$fill_scale
@@ -569,12 +576,14 @@ ggbrain_layer <- R6::R6Class(
         # Zero can be a real input to a custom scale. Mask before transformation.
         missing <- is.na(df[[value_col]]) | is.na(df[[alpha_col]])
         df[[alpha_col]][missing] <- if (is.null(self$alpha_scale)) 0 else NA
-        if (!is.null(fill_scale)) {
-          fill_scale <- fill_scale$clone()
-          fill_scale$na.value <- NA_character_
-        }
-      } else if (!is.null(private$pvt_alpha_column) || (!is.null(private$pvt_alpha) && private$pvt_alpha < 1)) {
-        df <- df %>% dplyr::filter(!is.na(!!rlang::sym(value_col)))
+      }
+      # Keep the full grid for GeomRaster. Dropping missing rows can make
+      # separated pixels look adjacent. NA stays transparent even when a
+      # fixed alpha would otherwise replace the opacity of "transparent".
+      if (!use_tile && !is.null(fill_scale) && (voxel_alpha || !is.null(private$pvt_alpha))) {
+        if (!voxel_alpha && private$pvt_alpha < 1 && all(is.na(df[[value_col]]))) return(gg)
+        fill_scale <- fill_scale$clone()
+        fill_scale$na.value <- NA_character_
       }
 
       if (!is.null(fill_scale)) {
@@ -599,9 +608,7 @@ ggbrain_layer <- R6::R6Class(
         raster_args$mapping <- do.call(ggplot2::aes, mapping_args)
         raster_args$show.legend <- c(fill = private$pvt_show_legend, suppress_garbage = NA) # random fix to not blacken lower layers
       } else {
-        # fixed fill layer -- always need to drop NAs from data because when fill is *set* (not mapped), any row in the
-        # data.frame will be filled with the specified color.
-        raster_args$data <- if (voxel_alpha) df else subset(df, !is.na(value))
+        raster_args$data <- df
         alpha_quo <- if (!is.null(private$pvt_alpha_column)) rlang::sym(private$pvt_alpha_column) else NULL
         mapping_args <- list(
           x = rlang::sym("dim1"),
@@ -610,6 +617,9 @@ ggbrain_layer <- R6::R6Class(
         if (!is.null(alpha_quo)) mapping_args$alpha <- alpha_quo
         raster_args$mapping <- do.call(ggplot2::aes, mapping_args)
         raster_args$fill <- private$pvt_fill
+        if (!use_tile && !voxel_alpha && anyNA(df$value)) {
+          raster_args$fill <- ifelse(is.na(df$value), NA_character_, private$pvt_fill)
+        }
         raster_args$show.legend <- c(fill=FALSE)
       }
       
@@ -627,6 +637,8 @@ ggbrain_layer <- R6::R6Class(
         if (!is.null(raster_args$interpolate)) {
           raster_args$interpolate <- NULL # geom_tile has no interpolate argument
         }
+        # A boundary tile always occupies one pixel, even for isolated voxels.
+        raster_args$width <- raster_args$height <- 1
         if (is.null(raster_args$key_glyph)) {
           # With blur, boundary tiles have an explicit opacity even when alpha is NULL.
           key_alpha <- if (is.null(private$pvt_alpha_column)) private$pvt_alpha else private$pvt_alpha %||% 1
@@ -634,6 +646,7 @@ ggbrain_layer <- R6::R6Class(
         }
       }
       robj <- do.call(geom_fun, raster_args)
+      if (!use_tile) robj$geom <- raster_grid_geom(robj$geom)
 
       gg <- gg + robj + fill_scale
       
@@ -863,7 +876,9 @@ ggbrain_layer <- R6::R6Class(
       # statistic units, even when the two scales use different transforms.
       negative <- neg_scale$trans$inverse(resolved_fill_limits(neg_scale, negative))
       positive <- pos_scale$trans$inverse(resolved_fill_limits(pos_scale, positive))
-      magnitudes <- abs(c(negative, positive))
+      values <- c(negative, positive)
+      if (!length(values)) return(invisible(NULL))
+      magnitudes <- abs(values)
       magnitudes <- magnitudes[is.finite(magnitudes)]
       if (!length(magnitudes)) return(invisible(NULL))
 
@@ -1130,6 +1145,9 @@ ggbrain_layer <- R6::R6Class(
 
   ),
   public = list(
+    #' @field slice_target Slice selectors resolved against the displayed montage by [ggbrain()].
+    slice_target = NULL,
+
     #' @description create a new ggbrain_layer object
     #' @param name the name of this layer, used for referencing in layer and panel modifications
     #' @param definition an optional character string defining the image or contrast that should be used
@@ -1411,6 +1429,7 @@ ggbrain_layer <- R6::R6Class(
     #' @param add_layer_name if TRUE, adds a \code{layer_name} column to the data.frame for record-keeping.
     #'   Default: FALSE.
     get_data = function(add_layer_name = FALSE) {
+      if (is.null(private$pvt_data)) return(NULL)
       if (isTRUE(add_layer_name)) {
         df <- private$pvt_data
         df$layer_name <- private$pvt_name

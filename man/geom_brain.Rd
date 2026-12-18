@@ -22,7 +22,10 @@ geom_brain(
   trim_threads = NULL,
   alpha_cutoff = NULL,
   alpha_power = 2,
-  alpha_scale = NULL
+  alpha_scale = NULL,
+  slice_index = NULL,
+  plane = NULL,
+  coord = NULL
 )
 }
 \arguments{
@@ -99,6 +102,17 @@ Output opacity must be between 0 and 1. Missing pixels remain transparent.
 Use \code{guide = "none"} on the scale to hide just the opacity key.
 Requires an alpha mapping and cannot be combined with fixed \code{alpha}
 or \code{alpha_cutoff}.}
+
+\item{slice_index}{Optional vector of 1-based panel positions after duplicate
+slices are removed. Indices outside the montage raise an error at build time.}
+
+\item{plane}{Optional vector of anatomical planes (\code{"sagittal"}, \code{"coronal"},
+\code{"axial"} or \code{"x"}, \code{"y"}, \code{"z"}, case-insensitive).}
+
+\item{coord}{Optional vector of slice coordinates, such as \code{"z = 20"},
+\code{"x = 25\%"} or \code{"k = 3"}. Matching follows \code{\link[=annotate_slice]{annotate_slice()}}. The
+geom draws only where all supplied selectors match. With no selectors
+it draws on every slice. See \code{\link[=ggbrain]{ggbrain()}} for how this affects scales.}
 }
 \value{
 a ggb object populated with the relevant geom_brain and the action of 'add_layers'

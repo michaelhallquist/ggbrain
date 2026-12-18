@@ -23,6 +23,20 @@
 #' with its layer and explicit guide orders take precedence. Use
 #' [ggbrain_build()] to inspect the sequence, including annotations.
 #'
+#' @section Targeting slices:
+#' Use `slice_index`, `plane` or `coord` on any geom to restrict where it
+#' draws. For example, `geom_brain("stat", plane = "axial")` draws on all
+#' axial slices. Add `slice_index = 1:3` to draw only on axial slices among
+#' the first three panels. Multiple values within one selector are alternatives.
+#' A slice must match every selector supplied. Omit all three for every slice.
+#'
+#' [slices()] chooses the montage. Targeting a geom leaves the panels in
+#' place, including panels with no visible layers. Only matching slices
+#' evaluate that geom's aesthetic mappings and contribute to its automatic
+#' scale limits. Native calculations in [define()] still use the full volume.
+#' See [annotate_slice()] for coordinate matching and [ggbrain_build()] for
+#' inspecting the result.
+#'
 #' @section Styling a figure:
 #' Add any of the following with `+` before or after the brain layers. Each
 #' addition returns a new specification that you can extend or save directly.
@@ -479,6 +493,14 @@ define <- function(contrasts = NULL, ...) {
 #'   By default, mapped alpha gives literal opacity between 0 and 1.
 #'   Set a constant color or opacity outside `aes()`. Each aesthetic can be
 #'   either mapped or fixed. Use [geom_outline()] to map stroke color.
+#' @param slice_index Optional vector of 1-based panel positions after duplicate
+#'   slices are removed. Indices outside the montage raise an error at build time.
+#' @param plane Optional vector of anatomical planes (`"sagittal"`, `"coronal"`,
+#'   `"axial"` or `"x"`, `"y"`, `"z"`, case-insensitive).
+#' @param coord Optional vector of slice coordinates, such as `"z = 20"`,
+#'   `"x = 25%"` or `"k = 3"`. Matching follows [annotate_slice()]. The
+#'   geom draws only where all supplied selectors match. With no selectors
+#'   it draws on every slice. See [ggbrain()] for how this affects scales.
 #' @param alpha_scale Optional ggplot2 scale for `aes(alpha = ...)`, such as
 #'   [ggplot2::scale_alpha_continuous()] for a statistic or
 #'   [ggplot2::scale_alpha_manual()] for categories. Set the input limits,
@@ -546,7 +568,8 @@ define <- function(contrasts = NULL, ...) {
 geom_brain <- function(definition = NULL, mapping = NULL, name = NULL, fill = NULL, fill_scale = NULL,
       limits = NULL, breaks = NULL, show_legend = TRUE, interpolate = FALSE, unify_scales = TRUE, alpha = NULL,
       blur_edge = NULL, fill_holes = NULL, remove_specks = NULL, trim_threads = NULL,
-      alpha_cutoff = NULL, alpha_power = 2, alpha_scale = NULL) {
+      alpha_cutoff = NULL, alpha_power = 2, alpha_scale = NULL,
+      slice_index = NULL, plane = NULL, coord = NULL) {
   if (identical(definition, "underlay") && missing(show_legend)) show_legend <- FALSE
 
   layer <- ggbrain_layer_brain$new(
@@ -556,12 +579,14 @@ geom_brain <- function(definition = NULL, mapping = NULL, name = NULL, fill = NU
     remove_specks = remove_specks, trim_threads = trim_threads, alpha_cutoff = alpha_cutoff,
     alpha_power = alpha_power, alpha_scale = alpha_scale
   )
+  layer$slice_target <- build_slice_target(slice_index, plane, coord)
   ggb$new(layers = layer, action = "add_layers")
 }
 
 
 #' Adds an outline layer to the ggbrain plot, displaying outlines from the non-missing pixels in the specified layer definition
 #'
+#' @inheritParams geom_brain slice_index plane coord
 #' @param definition a character string of the contrast or image definition used to define this layer.
 #'   Can be a simple image name (e.g., 'underlay') or a contrast string (e.g., \code{'overlay[overlay > 5]'})
 #' @param name the name of this layer, used for referencing in layer and panel modifications
@@ -667,7 +692,8 @@ geom_outline <- function(definition = NULL, mapping = ggplot2::aes(), name = NUL
       show_legend = TRUE, interpolate = FALSE, unify_scales=TRUE, alpha = 1.0,
       blur_edge = NULL, fill_holes = NULL, remove_specks = NULL, trim_threads = NULL, dil_ero = 0L,
       colour = NULL, colour_scale = NULL, method = c("raster", "contour"),
-      linewidth = NULL, linetype = NULL) {
+      linewidth = NULL, linetype = NULL,
+      slice_index = NULL, plane = NULL, coord = NULL) {
 
   method <- match.arg(method)
   if (!is.null(colour) && !is.null(color)) {
@@ -688,10 +714,12 @@ geom_outline <- function(definition = NULL, mapping = ggplot2::aes(), name = NUL
 
   l_obj <- do.call(ggbrain_layer_outline$new, arglist)
 
+  l_obj$slice_target <- build_slice_target(slice_index, plane, coord)
   ggb$new(layers = l_obj, action = "add_layers")
 }
 
 #' Variant of geom_text used for plotting region labels on slices
+#' @inheritParams geom_brain slice_index plane coord
 #' @param image The name of the image within the underlying ggbrain_slices object that contains the labeled data positions
 #' @param mapping A [ggplot2::aes()] mapping. The default uses the column named
 #'   `label`. Map `label` and optional `color` to columns or expressions in the
@@ -720,10 +748,12 @@ geom_outline <- function(definition = NULL, mapping = ggplot2::aes(), name = NUL
 #'                                         color = "black", fill = "white")
 #' @export
 geom_region_text <- function(image, mapping = NULL, min_px = 1L, ...,
-    color_scale = NULL, show_legend = NULL, colour_scale = NULL) {
+    color_scale = NULL, show_legend = NULL, colour_scale = NULL,
+    slice_index = NULL, plane = NULL, coord = NULL) {
   l_obj <- ggbrain_label$new(geom = "text", image = image, mapping = mapping, min_px = min_px,
                              ..., color_scale = color_scale, show_legend = show_legend,
                              colour_scale = colour_scale)
+  l_obj$slice_target <- build_slice_target(slice_index, plane, coord)
   ggb$new(region_labels = l_obj, action = "add_region_labels")
 }
 
@@ -733,10 +763,12 @@ geom_region_text <- function(image, mapping = NULL, min_px = 1L, ...,
 #' @return a `ggb` object with the relevant ggbrain_label field and an action of "add_region_labels"
 #' @export
 geom_region_label <- function(image, mapping = NULL, min_px = 1L, ...,
-    color_scale = NULL, show_legend = NULL, colour_scale = NULL) {
+    color_scale = NULL, show_legend = NULL, colour_scale = NULL,
+    slice_index = NULL, plane = NULL, coord = NULL) {
   l_obj <- ggbrain_label$new(geom = "label", image = image, mapping = mapping, min_px = min_px,
                              ..., color_scale = color_scale, show_legend = show_legend,
                              colour_scale = colour_scale)
+  l_obj$slice_target <- build_slice_target(slice_index, plane, coord)
   ggb$new(region_labels = l_obj, action = "add_region_labels")
 }
 
@@ -756,10 +788,12 @@ geom_region_label <- function(image, mapping = NULL, min_px = 1L, ...,
 #' @return a `ggb` object with the relevant ggbrain_label field and an action of "add_region_labels"
 #' @export
 geom_region_text_repel <- function(image, mapping = NULL, min_px = 1L, ...,
-    color_scale = NULL, show_legend = NULL, avoid_leader_lines = FALSE, colour_scale = NULL) {
+    color_scale = NULL, show_legend = NULL, avoid_leader_lines = FALSE, colour_scale = NULL,
+    slice_index = NULL, plane = NULL, coord = NULL) {
   l_obj <- ggbrain_label$new(geom = "text_repel", image = image, mapping = mapping, min_px = min_px,
                              ..., color_scale = color_scale, show_legend = show_legend,
                              avoid_leader_lines = avoid_leader_lines, colour_scale = colour_scale)
+  l_obj$slice_target <- build_slice_target(slice_index, plane, coord)
   ggb$new(region_labels = l_obj, action = "add_region_labels")
 }
 
@@ -770,10 +804,12 @@ geom_region_text_repel <- function(image, mapping = NULL, min_px = 1L, ...,
 #' @return a `ggb` object with the relevant ggbrain_label field and an action of "add_region_labels"
 #' @export
 geom_region_label_repel <- function(image, mapping = NULL, min_px = 1L, ...,
-    color_scale = NULL, show_legend = NULL, avoid_leader_lines = FALSE, colour_scale = NULL) {
+    color_scale = NULL, show_legend = NULL, avoid_leader_lines = FALSE, colour_scale = NULL,
+    slice_index = NULL, plane = NULL, coord = NULL) {
   l_obj <- ggbrain_label$new(geom = "label_repel", image = image, mapping = mapping, min_px = min_px,
                              ..., color_scale = color_scale, show_legend = show_legend,
                              avoid_leader_lines = avoid_leader_lines, colour_scale = colour_scale)
+  l_obj$slice_target <- build_slice_target(slice_index, plane, coord)
   ggb$new(region_labels = l_obj, action = "add_region_labels")
 }
 

@@ -159,6 +159,9 @@ ggbrain_label <- R6::R6Class(
     }
   ),
   public = list(
+    #' @field slice_target Slice selectors resolved against the displayed montage by [ggbrain()].
+    slice_target = NULL,
+
     #' @field region_map Optional matrix of ROI values on the panel's display grid, used for repel placement.
     region_map = NULL,
 

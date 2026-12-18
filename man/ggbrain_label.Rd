@@ -12,6 +12,8 @@ R6 class for adding labels to a ggbrain_panel
 \section{Public fields}{
   \if{html}{\out{<div class="r6-fields">}}
   \describe{
+    \item{\code{slice_target}}{Slice selectors resolved against the displayed montage by \code{\link[=ggbrain]{ggbrain()}}.}
+
     \item{\code{region_map}}{Optional matrix of ROI values on the panel's display grid, used for repel placement.}
 
     \item{\code{addl_args}}{a named list of additional argument to be passed to geom_text/geom_label at render}

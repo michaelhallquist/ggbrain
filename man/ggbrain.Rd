@@ -56,6 +56,22 @@ with its layer and explicit guide orders take precedence. Use
 \code{\link[=ggbrain_build]{ggbrain_build()}} to inspect the sequence, including annotations.
 }
 
+\section{Targeting slices}{
+
+Use \code{slice_index}, \code{plane} or \code{coord} on any geom to restrict where it
+draws. For example, \code{geom_brain("stat", plane = "axial")} draws on all
+axial slices. Add \code{slice_index = 1:3} to draw only on axial slices among
+the first three panels. Multiple values within one selector are alternatives.
+A slice must match every selector supplied. Omit all three for every slice.
+
+\code{\link[=slices]{slices()}} chooses the montage. Targeting a geom leaves the panels in
+place, including panels with no visible layers. Only matching slices
+evaluate that geom's aesthetic mappings and contribute to its automatic
+scale limits. Native calculations in \code{\link[=define]{define()}} still use the full volume.
+See \code{\link[=annotate_slice]{annotate_slice()}} for coordinate matching and \code{\link[=ggbrain_build]{ggbrain_build()}} for
+inspecting the result.
+}
+
 \section{Styling a figure}{
 
 Add any of the following with \code{+} before or after the brain layers. Each

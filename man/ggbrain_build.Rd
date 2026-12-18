@@ -46,6 +46,7 @@ Annotation names follow the function name, with suffixes for repeats
 (for example, \code{annotate_slice} and \code{annotate_slice.1}). Numeric layer
 indices include annotations. Use a layer name for a stable lookup.
 \item \code{scales} reports the resolved domain of each mapped aesthetic per slice.
+A geom skipped by its slice selectors has no scale rows on that slice.
 Numeric limits use transformed scale units. Signed scales have separate
 positive and negative rows. Identity colors and
 continuous scales without enough data to resolve their limits have a
@@ -65,7 +66,8 @@ before color lookup and text placement. For a custom \code{alpha_scale},
 \code{.ggbrain_group} for traced boundaries, and \code{.ggbrain_label} for visible
 region text. A signed raster remains one layer here. For annotations the
 result contains the settings for that slice, including any position
-keywords that are resolved at render time. An untargeted slice has zero rows.
+keywords that are resolved at render time. An untargeted geom or annotation
+keeps its layer index and returns zero rows on that slice.
 }
 \description{
 Build a single montage to check how native voxels become display pixels,

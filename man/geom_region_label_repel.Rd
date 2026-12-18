@@ -12,7 +12,10 @@ geom_region_label_repel(
   color_scale = NULL,
   show_legend = NULL,
   avoid_leader_lines = FALSE,
-  colour_scale = NULL
+  colour_scale = NULL,
+  slice_index = NULL,
+  plane = NULL,
+  coord = NULL
 )
 }
 \arguments{
@@ -43,6 +46,17 @@ label in the layer covers a straight leader line. This may lengthen leaders.
 Check the result at the intended export size. Defaults to \code{FALSE}.}
 
 \item{colour_scale}{Alternate spelling of \code{color_scale}.}
+
+\item{slice_index}{Optional vector of 1-based panel positions after duplicate
+slices are removed. Indices outside the montage raise an error at build time.}
+
+\item{plane}{Optional vector of anatomical planes (\code{"sagittal"}, \code{"coronal"},
+\code{"axial"} or \code{"x"}, \code{"y"}, \code{"z"}, case-insensitive).}
+
+\item{coord}{Optional vector of slice coordinates, such as \code{"z = 20"},
+\code{"x = 25\%"} or \code{"k = 3"}. Matching follows \code{\link[=annotate_slice]{annotate_slice()}}. The
+geom draws only where all supplied selectors match. With no selectors
+it draws on every slice. See \code{\link[=ggbrain]{ggbrain()}} for how this affects scales.}
 }
 \value{
 a \code{ggb} object with the relevant ggbrain_label field and an action of "add_region_labels"

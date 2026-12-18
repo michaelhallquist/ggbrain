@@ -26,7 +26,10 @@ geom_outline(
   colour_scale = NULL,
   method = c("raster", "contour"),
   linewidth = NULL,
-  linetype = NULL
+  linetype = NULL,
+  slice_index = NULL,
+  plane = NULL,
+  coord = NULL
 )
 }
 \arguments{
@@ -98,6 +101,17 @@ Use \code{"raster"} for pixel boundaries between adjacent atlas parcels.}
 
 \item{linetype}{Line type (e.g., \code{"solid"}, \code{"dashed"}, \code{"dotted"}) when
 \code{method = "contour"}. Default: \code{"solid"}.}
+
+\item{slice_index}{Optional vector of 1-based panel positions after duplicate
+slices are removed. Indices outside the montage raise an error at build time.}
+
+\item{plane}{Optional vector of anatomical planes (\code{"sagittal"}, \code{"coronal"},
+\code{"axial"} or \code{"x"}, \code{"y"}, \code{"z"}, case-insensitive).}
+
+\item{coord}{Optional vector of slice coordinates, such as \code{"z = 20"},
+\code{"x = 25\%"} or \code{"k = 3"}. Matching follows \code{\link[=annotate_slice]{annotate_slice()}}. The
+geom draws only where all supplied selectors match. With no selectors
+it draws on every slice. See \code{\link[=ggbrain]{ggbrain()}} for how this affects scales.}
 }
 \value{
 a ggb object populated with the geom_outline layer and the action of 'add_layers'
