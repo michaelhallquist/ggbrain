@@ -68,7 +68,8 @@
 <span>  remove_specks <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  trim_threads <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  alpha_cutoff <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  alpha_power <span class="op">=</span> <span class="fl">2</span></span>
+<span>  alpha_power <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>  alpha_scale <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -95,7 +96,7 @@ categorical contrast.
 Numeric results use a continuous scale. Character, logical and factor results
 use a discrete scale. Wrap literal colors in <code><a href="https://rdrr.io/r/base/AsIs.html" class="external-link">I()</a></code> (for example, <code>aes(fill = I(color))</code>)
 to use an identity scale. Missing source pixels remain transparent.
-Mapped alpha must be numeric and between 0 and 1 unless you set <code>alpha_cutoff</code>.
+By default, mapped alpha gives literal opacity between 0 and 1.
 Set a constant color or opacity outside <code>aes()</code>. Each aesthetic can be
 either mapped or fixed. Use <code><a href="geom_outline.html">geom_outline()</a></code> to map stroke color.</p></dd>
 
@@ -117,7 +118,7 @@ Cannot be combined with a fixed <code>fill</code>.</p></dd>
 
 
 <dt id="arg-limits">limits<a class="anchor" aria-label="anchor" href="#arg-limits"></a></dt>
-<dd><p>if provided, sets the scale limits: a 2-element numeric vector (allowing <code>NA</code> for automatic bounds)
+<dd><p>Optional fill scale limits. Supply a 2-element numeric vector (allowing <code>NA</code> for automatic bounds)
 for continuous scales, or a character vector of category names for discrete scales</p></dd>
 
 
@@ -174,6 +175,17 @@ The default of 2 gives quadratic fading. Use 1 for linear fading or a larger
 exponent to make weak statistics more transparent. At half the cutoff, powers
 of 1, 2 and 3 give 50%, 25% and 12.5% opacity, respectively.</p></dd>
 
+
+<dt id="arg-alpha-scale">alpha_scale<a class="anchor" aria-label="anchor" href="#arg-alpha-scale"></a></dt>
+<dd><p>Optional ggplot2 scale for <code>aes(alpha = ...)</code>, such as
+<code><a href="https://ggplot2.tidyverse.org/reference/scale_alpha.html" class="external-link">ggplot2::scale_alpha_continuous()</a></code> for a statistic or
+<code><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">ggplot2::scale_alpha_manual()</a></code> for categories. Set the input limits,
+transformation, output range, breaks, labels and guide on this scale.
+Output opacity must be between 0 and 1. Missing pixels remain transparent.
+Use <code>guide = "none"</code> on the scale to hide just the opacity key.
+Requires an alpha mapping and cannot be combined with fixed <code>alpha</code>
+or <code>alpha_cutoff</code>.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -186,10 +198,11 @@ interpolation. Use <code>aes()</code> for display mappings after resampling. For
 <code>geom_brain("atlas", aes(fill = beta / se))</code> maps the ratio of two joined
 columns. The resulting values determine the scale limits and the split
 between positive and negative colors across the displayed slices.</p>
-<p>Note that the fill_scale and limits must be specified at the time of the geom_brain creation
-in order for them to be mapped properly within ggplot. Because we overlay many raster layers in a ggplot
-object that all use the fill aesthetic mapping, it becomes hard to map the color scales after the layer is
-created using the typical + scale_fill_* syntax, and similarly for scale limits.</p>
+<p>Supply <code>fill_scale</code> and <code>alpha_scale</code> inside the geom so each image can
+have its own scales. By default each scale trains on the displayed slices
+after cleanup. Both halves of a signed fill share one opacity scale.
+With <code>unify_scales = FALSE</code>, automatic limits can differ by slice.
+Map <code>abs(z)</code> explicitly if opacity should depend on magnitude alone.</p>
     </div>
 
     <div class="section level2">
@@ -197,6 +210,9 @@ created using the typical + scale_fill_* syntax, and similarly for scale limits.
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span>  <span class="co"># For an atlas with beta, se and confidence columns in its lookup table</span></span></span>
 <span class="r-in"><span>  <span class="va">estimates</span> <span class="op">&lt;-</span> <span class="fu">geom_brain</span><span class="op">(</span><span class="st">"atlas"</span>, <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="va">beta</span> <span class="op">/</span> <span class="va">se</span><span class="op">)</span>, name <span class="op">=</span> <span class="st">"Estimate / SE"</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="va">mask</span> <span class="op">&lt;-</span> <span class="fu">geom_brain</span><span class="op">(</span><span class="st">"atlas"</span>, <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>alpha <span class="op">=</span> <span class="va">confidence</span><span class="op">)</span>, fill <span class="op">=</span> <span class="st">"navy"</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="co"># Retain some color even for estimates close to zero</span></span></span>
+<span class="r-in"><span>  <span class="va">faded</span> <span class="op">&lt;-</span> <span class="fu">geom_brain</span><span class="op">(</span><span class="st">"atlas"</span>, <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="va">beta</span>, alpha <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">beta</span> <span class="op">/</span> <span class="va">se</span><span class="op">)</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>    alpha_scale <span class="op">=</span> <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_alpha.html" class="external-link">scale_alpha_continuous</a></span><span class="op">(</span><span class="st">"Absolute z"</span>, range <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.2</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>  <span class="co"># T1-weighted template</span></span></span>
 <span class="r-in"><span>  <span class="va">t1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"mni_template_2009c_pe_grid.nii.gz"</span>, package <span class="op">=</span> <span class="st">"ggbrain"</span><span class="op">)</span></span></span>

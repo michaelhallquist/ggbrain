@@ -588,6 +588,9 @@ color.
 - `geom_brain("overlay", aes(alpha = confidence), fill = "navy")` draws
   a single color with varying opacity when `confidence` ranges from 0 to
   1.
+- `geom_brain("overlay", aes(alpha = abs(value)), alpha_scale = scale_alpha_continuous(range = c(0.2, 1)))`
+  gives the weakest visible response 20% opacity and the strongest 100%.
+  The same magnitude gets the same opacity on every slice.
 - `geom_brain("atlas", aes(fill = beta / se), alpha = 0.7)` combines two
   columns from an atlas lookup table and gives every parcel the same
   opacity.
@@ -761,6 +764,13 @@ quadratic default (`alpha_power = 2`) and 12.5% for a steeper fade
 to compare, and report both in the caption. The cutoff sets the display
 opacity. To indicate which voxels pass a statistical correction, draw
 the outline from the corresponding analysis mask.
+
+Use `alpha_cutoff` when you have a specific magnitude at which the layer
+should become fully opaque. Choose `alpha_scale` when you want to
+transform the statistic, set a minimum opacity, or customize the legend.
+With an explicit scale, map `abs(z)` to treat negative and positive
+responses of equal magnitude alike. Mapping `z` directly lets the scale
+distinguish their signs.
 
 An effect estimate and its uncertainty can also vary independently. The
 next example constructs two illustrative regions with equal peak effect

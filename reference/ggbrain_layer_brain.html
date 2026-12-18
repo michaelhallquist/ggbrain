@@ -73,6 +73,10 @@ in the data, consistent with ggplot2 logic.</p></dd>
 <dd><p>read-only logical indicating whether the fill mapping was filled in by default</p></dd>
 
 
+    <dt><code>alpha_scale</code></dt>
+<dd><p>Optional ggplot2 scale for the mapped opacity statistic.</p></dd>
+
+
     <dt><code>mapping</code></dt>
 <dd><p>the ggplot2 aesthetic mapping between the data columns and the display</p></dd>
 
@@ -120,7 +124,8 @@ in the data, consistent with ggplot2 logic.</p></dd>
 <span>  trim_threads <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  data <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  alpha_cutoff <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  alpha_power <span class="op">=</span> <span class="fl">2</span></span>
+<span>  alpha_power <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>  alpha_scale <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h4>
@@ -184,6 +189,9 @@ and "value" as columns</p></dd>
       <dt><code>alpha_power</code></dt>
 <dd><p>Positive, finite exponent for the fade below <code>alpha_cutoff</code>.
 The default is 2 (quadratic). See <code><a href="geom_brain.html">geom_brain()</a></code> for the opacity formula.</p></dd>
+
+      <dt><code>alpha_scale</code></dt>
+<dd><p>Optional ggplot2 scale for <code>aes(alpha = ...)</code>. See <code><a href="geom_brain.html">geom_brain()</a></code>.</p></dd>
 
 
 </dl><p></p></div>

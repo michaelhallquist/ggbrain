@@ -572,6 +572,10 @@ colors pixels by their displayed magnitude.</li>
 draws a single color with varying opacity when <code>confidence</code>
 ranges from 0 to 1.</li>
 <li>
+<code>geom_brain("overlay", aes(alpha = abs(value)), alpha_scale = scale_alpha_continuous(range = c(0.2, 1)))</code>
+gives the weakest visible response 20% opacity and the strongest 100%.
+The same magnitude gets the same opacity on every slice.</li>
+<li>
 <code>geom_brain("atlas", aes(fill = beta / se), alpha = 0.7)</code>
 combines two columns from an atlas lookup table and gives every parcel
 the same opacity.</li>
@@ -719,6 +723,13 @@ for panels you intend to compare, and report both in the caption. The
 cutoff sets the display opacity. To indicate which voxels pass a
 statistical correction, draw the outline from the corresponding analysis
 mask.</p>
+<p>Use <code>alpha_cutoff</code> when you have a specific magnitude at
+which the layer should become fully opaque. Choose
+<code>alpha_scale</code> when you want to transform the statistic, set a
+minimum opacity, or customize the legend. With an explicit scale, map
+<code>abs(z)</code> to treat negative and positive responses of equal
+magnitude alike. Mapping <code>z</code> directly lets the scale
+distinguish their signs.</p>
 <p>An effect estimate and its uncertainty can also vary independently.
 The next example constructs two illustrative regions with equal peak
 effect magnitudes in percent BOLD signal change. The standard errors are

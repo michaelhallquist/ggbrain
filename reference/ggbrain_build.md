@@ -89,13 +89,15 @@ build again.
 `ggbrain_slice_data()` returns a list by slice, nested by image if
 `image_name` is omitted, before layer mappings and cleanup.
 `ggbrain_layer_data()` returns one data frame after cleanup and mapping,
-before palette lookup and text placement. Inspect `.ggbrain_fill` and
-`.ggbrain_alpha` for raster pixels, `.ggbrain_color` and (when grouped)
-`.ggbrain_group` for traced boundaries, and `.ggbrain_label` for visible
-region text. A signed raster remains one layer here. For annotations the
-result contains the settings for that slice, including any position
-keywords that are resolved at render time. An untargeted slice has zero
-rows.
+before color lookup and text placement. For a custom `alpha_scale`,
+`.ggbrain_alpha_input` contains the statistic before transformation and
+`.ggbrain_alpha` gives the resulting opacity. Inspect `.ggbrain_fill`
+and `.ggbrain_alpha` for raster pixels, `.ggbrain_color` and (when
+grouped) `.ggbrain_group` for traced boundaries, and `.ggbrain_label`
+for visible region text. A signed raster remains one layer here. For
+annotations the result contains the settings for that slice, including
+any position keywords that are resolved at render time. An untargeted
+slice has zero rows.
 
 ## Examples
 

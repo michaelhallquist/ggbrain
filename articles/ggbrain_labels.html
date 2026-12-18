@@ -575,21 +575,23 @@ is visible.</p>
 <div class="section level3">
 <h3 id="combining-parcel-effect-size-with-opacity-and-contours">Combining parcel effect size with opacity and contours<a class="anchor" aria-label="anchor" href="#combining-parcel-effect-size-with-opacity-and-contours"></a>
 </h3>
-<p>Numeric ROI columns can also drive voxelwise opacity via
-<code>aes(alpha = ...)</code> and <code>alpha_cutoff</code>. This pairs
-naturally with the “highlight, don’t hide” approach for parcellated
-data: every parcel’s effect direction and magnitude is encoded by
-<code>fill</code>, its spatial consistency (<code>pct_gt2</code>)
-controls opacity, and a contour highlights parcels meeting a stricter
-criterion.</p>
+<p>The fill shows the mean z statistic in each parcel. Opacity shows the
+percentage of voxels above the threshold (<code>pct_gt2</code>). Setting
+<code>limits = c(0, 100)</code> gives percentages the same meaning
+across figures, even when the displayed parcels cover only part of that
+range. A parcel at 0% retains 20% opacity, one at 50% has 60% opacity,
+and missing parcels are transparent. The outline marks parcels with an
+absolute mean z above 3.</p>
 <div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p_roi_alpha</span> <span class="op">&lt;-</span> <span class="va">roi_base</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/geom_brain.html">geom_brain</a></span><span class="op">(</span></span>
 <span>    <span class="st">"atlas"</span>, <span class="fu">aes</span><span class="op">(</span>fill <span class="op">=</span> <span class="va">mean_z</span>, alpha <span class="op">=</span> <span class="va">pct_gt2</span><span class="op">)</span>,</span>
 <span>    name <span class="op">=</span> <span class="st">"Mean z"</span>,</span>
 <span>    fill_scale <span class="op">=</span> <span class="fu">scale_fill_gradient2</span><span class="op">(</span>low <span class="op">=</span> <span class="st">"#2166AC"</span>, mid <span class="op">=</span> <span class="st">"#F7F7F7"</span>, high <span class="op">=</span> <span class="st">"#B2182B"</span>, midpoint <span class="op">=</span> <span class="fl">0</span><span class="op">)</span>,</span>
-<span>    alpha_cutoff <span class="op">=</span> <span class="fl">75</span>,</span>
-<span>    alpha_power <span class="op">=</span> <span class="fl">2</span></span>
+<span>    alpha_scale <span class="op">=</span> <span class="fu">scale_alpha_continuous</span><span class="op">(</span></span>
+<span>      <span class="st">"Voxels above threshold"</span>, limits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">100</span><span class="op">)</span>, range <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.2</span>, <span class="fl">1</span><span class="op">)</span>,</span>
+<span>      breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">50</span>, <span class="fl">100</span><span class="op">)</span>, labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"0%"</span>, <span class="st">"50%"</span>, <span class="st">"100%"</span><span class="op">)</span></span>
+<span>    <span class="op">)</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/geom_outline.html">geom_outline</a></span><span class="op">(</span><span class="st">"atlas[abs(atlas.mean_z) &gt; 3]"</span>, color <span class="op">=</span> <span class="st">"black"</span>, size <span class="op">=</span> <span class="fl">1</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/annotate_coordinates.html">annotate_coordinates</a></span><span class="op">(</span>placement <span class="op">=</span> <span class="st">"caption"</span><span class="op">)</span></span>

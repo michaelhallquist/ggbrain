@@ -23,7 +23,8 @@ geom_brain(
   remove_specks = NULL,
   trim_threads = NULL,
   alpha_cutoff = NULL,
-  alpha_power = 2
+  alpha_power = 2,
+  alpha_scale = NULL
 )
 ```
 
@@ -52,10 +53,9 @@ geom_brain(
   Character, logical and factor results use a discrete scale. Wrap
   literal colors in [`I()`](https://rdrr.io/r/base/AsIs.html) (for
   example, `aes(fill = I(color))`) to use an identity scale. Missing
-  source pixels remain transparent. Mapped alpha must be numeric and
-  between 0 and 1 unless you set `alpha_cutoff`. Set a constant color or
-  opacity outside `aes()`. Each aesthetic can be either mapped or fixed.
-  Use
+  source pixels remain transparent. By default, mapped alpha gives
+  literal opacity between 0 and 1. Set a constant color or opacity
+  outside `aes()`. Each aesthetic can be either mapped or fixed. Use
   [`geom_outline()`](https://michaelhallquist.github.io/ggbrain/reference/geom_outline.md)
   to map stroke color.
 
@@ -79,7 +79,7 @@ geom_brain(
 
 - limits:
 
-  if provided, sets the scale limits: a 2-element numeric vector
+  Optional fill scale limits. Supply a 2-element numeric vector
   (allowing `NA` for automatic bounds) for continuous scales, or a
   character vector of category names for discrete scales
 
@@ -150,6 +150,18 @@ geom_brain(
   cutoff, powers of 1, 2 and 3 give 50%, 25% and 12.5% opacity,
   respectively.
 
+- alpha_scale:
+
+  Optional ggplot2 scale for `aes(alpha = ...)`, such as
+  [`ggplot2::scale_alpha_continuous()`](https://ggplot2.tidyverse.org/reference/scale_alpha.html)
+  for a statistic or
+  [`ggplot2::scale_alpha_manual()`](https://ggplot2.tidyverse.org/reference/scale_manual.html)
+  for categories. Set the input limits, transformation, output range,
+  breaks, labels and guide on this scale. Output opacity must be between
+  0 and 1. Missing pixels remain transparent. Use `guide = "none"` on
+  the scale to hide just the opacity key. Requires an alpha mapping and
+  cannot be combined with fixed `alpha` or `alpha_cutoff`.
+
 ## Value
 
 a ggb object populated with the relevant geom_brain and the action of
@@ -165,12 +177,12 @@ for display mappings after resampling. For example,
 joined columns. The resulting values determine the scale limits and the
 split between positive and negative colors across the displayed slices.
 
-Note that the fill_scale and limits must be specified at the time of the
-geom_brain creation in order for them to be mapped properly within
-ggplot. Because we overlay many raster layers in a ggplot object that
-all use the fill aesthetic mapping, it becomes hard to map the color
-scales after the layer is created using the typical + scale_fill\_\*
-syntax, and similarly for scale limits.
+Supply `fill_scale` and `alpha_scale` inside the geom so each image can
+have its own scales. By default each scale trains on the displayed
+slices after cleanup. Both halves of a signed fill share one opacity
+scale. With `unify_scales = FALSE`, automatic limits can differ by
+slice. Map `abs(z)` explicitly if opacity should depend on magnitude
+alone.
 
 ## Examples
 
@@ -178,6 +190,9 @@ syntax, and similarly for scale limits.
   # For an atlas with beta, se and confidence columns in its lookup table
   estimates <- geom_brain("atlas", ggplot2::aes(fill = beta / se), name = "Estimate / SE")
   mask <- geom_brain("atlas", ggplot2::aes(alpha = confidence), fill = "navy")
+  # Retain some color even for estimates close to zero
+  faded <- geom_brain("atlas", ggplot2::aes(fill = beta, alpha = abs(beta / se)),
+    alpha_scale = ggplot2::scale_alpha_continuous("Absolute z", range = c(0.2, 1)))
 
   # T1-weighted template
   t1 <- system.file("extdata", "mni_template_2009c_pe_grid.nii.gz", package = "ggbrain")

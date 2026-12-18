@@ -28,6 +28,10 @@ layer (relates to `geom_brain`)
   read-only logical indicating whether the fill mapping was filled in by
   default
 
+- `alpha_scale`:
+
+  Optional ggplot2 scale for the mapped opacity statistic.
+
 - `mapping`:
 
   the ggplot2 aesthetic mapping between the data columns and the display
@@ -83,7 +87,8 @@ create a new ggbrain_layer object
       trim_threads = NULL,
       data = NULL,
       alpha_cutoff = NULL,
-      alpha_power = 2
+      alpha_power = 2,
+      alpha_scale = NULL
     )
 
 #### Arguments
@@ -182,6 +187,11 @@ create a new ggbrain_layer object
   default is 2 (quadratic). See
   [`geom_brain()`](https://michaelhallquist.github.io/ggbrain/reference/geom_brain.md)
   for the opacity formula.
+
+- `alpha_scale`:
+
+  Optional ggplot2 scale for `aes(alpha = ...)`. See
+  [`geom_brain()`](https://michaelhallquist.github.io/ggbrain/reference/geom_brain.md).
 
 #### Details
 

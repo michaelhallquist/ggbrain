@@ -2,6 +2,13 @@
 
 ## ggbrain (development version)
 
+- [`geom_brain()`](https://michaelhallquist.github.io/ggbrain/reference/geom_brain.md)
+  now accepts `alpha_scale` for `aes(alpha = ...)`. Map statistics or
+  categories to opacity with a ggplot2 scale shared across displayed
+  slices. Inspect the input and final opacity with
+  [`ggbrain_layer_data()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_build.md).
+  Existing literal opacity and `alpha_cutoff` mappings are unchanged.
+
 - **Drawing order has changed.** Images, outlines, annotations and
   region labels now draw in the order you add them with `+`, including
   within reusable groups. Move labels or annotations to the end if they

@@ -110,6 +110,51 @@ opacity. Signed layers have separate negative and positive limits in
 `cleaned$scales`, while the layer extractor keeps the original signed
 values together.
 
+#### Inspect an opacity scale
+
+Here color shows the signed statistic and opacity depends on its
+magnitude. A square-root transformation gives more of the available
+opacity range to smaller magnitudes. After cleanup, ggbrain trains the
+scale on the remaining pixels from both slices. The smallest magnitude
+gets 20% opacity, while missing pixels stay transparent.
+
+``` r
+
+faded <- base_plot +
+  geom_brain("overlay", aes(alpha = abs(value)), remove_specks = 20,
+             alpha_scale = scale_alpha_continuous("Absolute z", transform = "sqrt",
+                                                  range = c(0.2, 1)))
+built <- ggbrain_build(faded)
+pixels <- ggbrain_layer_data(built, "overlay", 1)
+head(unique(na.omit(pixels[c(".ggbrain_alpha_input", ".ggbrain_alpha")])))
+```
+
+    ##     .ggbrain_alpha_input .ggbrain_alpha
+    ## 271             9.007186      0.6841374
+    ## 273             5.370830      0.2239220
+    ## 333            10.286569      0.8228503
+    ## 334             9.530812      0.7420295
+    ## 336             7.362998      0.4904686
+    ## 396            10.503377      0.8454832
+
+``` r
+
+built$scales$limits[built$scales$aesthetic == "alpha"]
+```
+
+    ## [[1]]
+    ## [1] 2.281967 3.470440
+    ## 
+    ## [[2]]
+    ## [1] 2.281967 3.470440
+
+`.ggbrain_alpha_input` is the absolute z statistic. The limits above are
+in square-root units, and `.ggbrain_alpha` is the final opacity. Use
+`unify_scales = FALSE` for a separate range on each slice if you only
+need within-slice comparisons. Set `guide = "none"` in the alpha scale
+to keep just the fill legend, or `show_legend = FALSE` in the geom to
+hide both.
+
 ### Filling small holes (`fill_holes`)
 
 Another common aesthetic issue is small holes inside clusters. These may
