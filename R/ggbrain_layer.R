@@ -576,6 +576,7 @@ ggbrain_layer <- R6::R6Class(
         }
       } else if (!is.null(private$pvt_alpha_column) || (!is.null(private$pvt_alpha) && private$pvt_alpha < 1)) {
         df <- df %>% dplyr::filter(!is.na(!!rlang::sym(value_col)))
+        if (nrow(df) == 0L) return(gg)
       }
 
       if (!is.null(fill_scale)) {
@@ -864,7 +865,9 @@ ggbrain_layer <- R6::R6Class(
       # statistic units, even when the two scales use different transforms.
       negative <- neg_scale$trans$inverse(resolved_fill_limits(neg_scale, negative))
       positive <- pos_scale$trans$inverse(resolved_fill_limits(pos_scale, positive))
-      magnitudes <- abs(c(negative, positive))
+      values <- c(negative, positive)
+      if (!length(values)) return(invisible(NULL))
+      magnitudes <- abs(values)
       magnitudes <- magnitudes[is.finite(magnitudes)]
       if (!length(magnitudes)) return(invisible(NULL))
 
@@ -1415,6 +1418,7 @@ ggbrain_layer <- R6::R6Class(
     #' @param add_layer_name if TRUE, adds a \code{layer_name} column to the data.frame for record-keeping.
     #'   Default: FALSE.
     get_data = function(add_layer_name = FALSE) {
+      if (is.null(private$pvt_data)) return(NULL)
       if (isTRUE(add_layer_name)) {
         df <- private$pvt_data
         df$layer_name <- private$pvt_name

@@ -148,3 +148,64 @@ test_that("subsetting the resolved montage retains original indices and retrains
   b <- ggbrain_build(p)
   expect_equal(b$scales$limits, rep(list(c(25, 72)), 2))
 })
+
+test_that("translucent targeted rasters and direct fallback_grid keep the full display extent", {
+  bg <- array(1, c(10, 10, 2))
+  sparse <- array(0, c(10, 10, 2))
+  sparse[4:6, 4:6, ] <- 1
+  all_na_second <- array(0, c(10, 10, 2))
+  all_na_second[4:6, 4:6, 1] <- 5
+
+  for (overlay in list(sparse, all_na_second)) {
+    p <- ggbrain() +
+      images(list(underlay = RNifti::asNifti(bg), mask = RNifti::asNifti(overlay))) +
+      slices(c("k=1", "k=2")) +
+      geom_brain("underlay", slice_index = 1) +
+      geom_brain("mask", alpha = 0.5, slice_index = 2)
+    fig <- render(p)
+    ext <- lapply(1:2, function(i) ggplot2::ggplot_build(fig[[i]])$layout$panel_params[[1L]])
+    expect_equal(ext[[1L]]$x.range, ext[[2L]]$x.range)
+    expect_equal(ext[[1L]]$y.range, ext[[2L]]$y.range)
+  }
+
+  # Direct ggbrain_panel construction should expand to fallback_grid even with a sparse layer.
+  sparse_layer <- ggbrain_layer_brain$new(name = "sparse", definition = "mask", fill = "red")
+  df <- expand.grid(dim1 = 4:6, dim2 = 4:6)
+  df$value <- 1
+  sparse_layer$data <- df
+  fg <- expand.grid(dim1 = 1:10, dim2 = 1:10)
+  panel <- ggbrain_panel$new(layers = sparse_layer, fallback_grid = fg)
+  pp <- ggplot2::ggplot_build(panel$gg)$layout$panel_params[[1L]]
+  expect_equal(pp$x.range, c(0, 11))
+  expect_equal(pp$y.range, c(0, 11))
+})
+
+test_that("skipped layers return NULL from panel$get_data() and empty tibbles from ggbrain_layer_data()", {
+  p <- target_fixture() +
+    geom_brain("stat", slice_index = 2, name = "signal") +
+    geom_region_text("atlas", slice_index = 2)
+  b <- ggbrain_build(p)
+  expect_s3_class(ggbrain_layer_data(b, 1, 1), "tbl_df")
+  expect_s3_class(ggbrain_layer_data(b, 2, 1), "tbl_df")
+  expect_equal(nrow(ggbrain_layer_data(b, 2, 1)), 0L)
+
+  invisible(render(p))
+  panels <- p$ggb_plot$.__enclos_env__$private$pvt_ggbrain_panels
+  expect_null(panels[[1L]]$get_data()$signal)
+  expect_s3_class(panels[[2L]]$get_data()$signal, "data.frame")
+})
+
+test_that("targeted symmetric bisided layers handle all-NA matched slices without error", {
+  bg <- array(1, c(10, 10, 2))
+  stat <- array(0, c(10, 10, 2))
+  stat[2:3, 2:3, 1] <- -5
+  stat[4:6, 4:6, 1] <- 5
+  p <- ggbrain() +
+    images(list(underlay = RNifti::asNifti(bg), stat = RNifti::asNifti(stat))) +
+    slices(c("k=1", "k=2")) +
+    geom_brain("underlay") +
+    geom_brain("stat", fill_scale = scale_fill_bisided(), slice_index = 2, name = "bi")
+  b <- ggbrain_build(p)
+  expect_true(all(vapply(b$scales$limits[b$scales$layer == "bi"], is.null, logical(1))))
+  expect_no_error(patchwork::patchworkGrob(render(b)))
+})

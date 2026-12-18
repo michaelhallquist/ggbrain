@@ -710,10 +710,11 @@ ggbrain_plot <- R6::R6Class(
           layers = slc_layers,
           steps = steps,
           guide_plan = guide_plan,
-          # Sparse outlines and fixed fills cannot supply the full raster
-          # extent when a background layer only appears on other slices.
+          # Sparse outlines, fixed fills and translucent rasters omit NA pixels,
+          # so keep the full display extent when a background only appears elsewhere.
           fallback_grid = if (partial_layers && !any(vapply(slc_layers, function(x) {
-            inherits(x, "ggbrain_layer_brain") && !x$is_empty() && !is.null(x$fill_column)
+            inherits(x, "ggbrain_layer_brain") && !x$is_empty() &&
+              !is.null(x$fill_column) && (is.null(x$alpha) || x$alpha >= 1)
           }, logical(1)))) slice_df$slice_data[[i]][[1L]][c("dim1", "dim2")],
           title = pan_i$title,
           subtitle = pan_i$subtitle,

@@ -416,7 +416,7 @@ behind <- ggbrain(bg_color = "gray90") +
 ggbrain_build(behind)$layers[c("index", "geom", "source")]
 ```
 
-Targeting a geom keeps its position in the drawing order. This example adds a contour only on the second slice. The first slice still has a row for the layer in `layers`, with no pixels or scale to draw there.
+Targeting a geom keeps its position in the drawing order. This example adds a contour only on the second slice. The layer still keeps its row in `layers`, with zero rows and no scale on the first slice.
 
 ```{r inspect_targeted_outline}
 targeted <- ggbrain_build(behind + geom_outline("overlay", name = "edge",

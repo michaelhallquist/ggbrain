@@ -166,9 +166,9 @@ ggbrain_panel <- R6::R6Class(
       }
 
       # A raster normally trains position scales out to the pixel edges.
-      if (!is.null(private$pvt_fallback_grid)) {
-        gg <- gg + ggplot2::expand_limits(x = range(grid_df$dim1) + c(-0.5, 0.5),
-                                          y = range(grid_df$dim2) + c(-0.5, 0.5))
+      if (!is.null(private$pvt_fallback_grid) && nrow(private$pvt_fallback_grid) > 0L) {
+        gg <- gg + ggplot2::expand_limits(x = range(private$pvt_fallback_grid$dim1) + c(-0.5, 0.5),
+                                          y = range(private$pvt_fallback_grid$dim2) + c(-0.5, 0.5))
       } else if (!has_image && nrow(grid_df) > 0L) {
         gg <- gg + ggplot2::geom_blank()
       }

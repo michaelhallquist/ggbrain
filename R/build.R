@@ -211,7 +211,10 @@ build_layer_table <- function(panels) {
     obj <- if (region) first$region_labels[[k]] else first$layers[[k]]
     geom <- if (region) paste0("region_", obj$geom) else if (inherits(obj, "ggbrain_layer_outline")) "outline" else "brain"
     data <- lapply(panels, function(panel) {
-      if (region) return(panel$region_labels[[k]]$get_data())
+      if (region) {
+        label <- panel$region_labels[[k]]
+        return(if (is.null(label$data)) tibble::tibble() else label$get_data())
+      }
       layer <- panel$layers[[k]]
       if (layer$is_empty()) return(tibble::tibble())
       if (geom == "outline") {
