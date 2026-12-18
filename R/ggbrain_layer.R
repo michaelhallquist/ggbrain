@@ -1,3 +1,9 @@
+# GeomRaster infers spacing again at draw time. Preserve NA fills through
+# handle_na() so the raster grob retains transparent gaps between pixels.
+raster_grid_geom <- function(geom) {
+  ggplot2::ggproto(NULL, geom, non_missing_aes = setdiff(geom$non_missing_aes, "fill"))
+}
+
 continuous_fill_limits <- function(scale, values) {
   if (!is.null(scale)) values <- scale$transform(values)
   values <- values[is.finite(values)]
@@ -570,13 +576,14 @@ ggbrain_layer <- R6::R6Class(
         # Zero can be a real input to a custom scale. Mask before transformation.
         missing <- is.na(df[[value_col]]) | is.na(df[[alpha_col]])
         df[[alpha_col]][missing] <- if (is.null(self$alpha_scale)) 0 else NA
-        if (!is.null(fill_scale)) {
-          fill_scale <- fill_scale$clone()
-          fill_scale$na.value <- NA_character_
-        }
-      } else if (!is.null(private$pvt_alpha_column) || (!is.null(private$pvt_alpha) && private$pvt_alpha < 1)) {
-        df <- df %>% dplyr::filter(!is.na(!!rlang::sym(value_col)))
-        if (nrow(df) == 0L) return(gg)
+      }
+      # Keep the full grid for GeomRaster. Dropping missing rows can make
+      # separated pixels look adjacent. NA stays transparent even when a
+      # fixed alpha would otherwise replace the opacity of "transparent".
+      if (!use_tile && !is.null(fill_scale) && (voxel_alpha || !is.null(private$pvt_alpha))) {
+        if (!voxel_alpha && private$pvt_alpha < 1 && all(is.na(df[[value_col]]))) return(gg)
+        fill_scale <- fill_scale$clone()
+        fill_scale$na.value <- NA_character_
       }
 
       if (!is.null(fill_scale)) {
@@ -601,9 +608,7 @@ ggbrain_layer <- R6::R6Class(
         raster_args$mapping <- do.call(ggplot2::aes, mapping_args)
         raster_args$show.legend <- c(fill = private$pvt_show_legend, suppress_garbage = NA) # random fix to not blacken lower layers
       } else {
-        # fixed fill layer -- always need to drop NAs from data because when fill is *set* (not mapped), any row in the
-        # data.frame will be filled with the specified color.
-        raster_args$data <- if (voxel_alpha) df else subset(df, !is.na(value))
+        raster_args$data <- df
         alpha_quo <- if (!is.null(private$pvt_alpha_column)) rlang::sym(private$pvt_alpha_column) else NULL
         mapping_args <- list(
           x = rlang::sym("dim1"),
@@ -612,6 +617,9 @@ ggbrain_layer <- R6::R6Class(
         if (!is.null(alpha_quo)) mapping_args$alpha <- alpha_quo
         raster_args$mapping <- do.call(ggplot2::aes, mapping_args)
         raster_args$fill <- private$pvt_fill
+        if (!use_tile && !voxel_alpha && anyNA(df$value)) {
+          raster_args$fill <- ifelse(is.na(df$value), NA_character_, private$pvt_fill)
+        }
         raster_args$show.legend <- c(fill=FALSE)
       }
       
@@ -629,6 +637,8 @@ ggbrain_layer <- R6::R6Class(
         if (!is.null(raster_args$interpolate)) {
           raster_args$interpolate <- NULL # geom_tile has no interpolate argument
         }
+        # A boundary tile always occupies one pixel, even for isolated voxels.
+        raster_args$width <- raster_args$height <- 1
         if (is.null(raster_args$key_glyph)) {
           # With blur, boundary tiles have an explicit opacity even when alpha is NULL.
           key_alpha <- if (is.null(private$pvt_alpha_column)) private$pvt_alpha else private$pvt_alpha %||% 1
@@ -636,6 +646,7 @@ ggbrain_layer <- R6::R6Class(
         }
       }
       robj <- do.call(geom_fun, raster_args)
+      if (!use_tile) robj$geom <- raster_grid_geom(robj$geom)
 
       gg <- gg + robj + fill_scale
       

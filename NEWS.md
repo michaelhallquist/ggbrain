@@ -4,6 +4,9 @@
   same matching rules as `annotate_slice()`. Only matching slices train
   the layer's scales. Skipped layers keep their drawing order and return
   zero rows from `ggbrain_layer_data()`.
+* Isolated pixels in fixed fills, translucent rasters and raster outlines
+  now retain their pixel size and transparent gaps, even on slices without
+  an anatomical background.
 * `geom_brain()` now accepts `alpha_scale` for `aes(alpha = ...)`. Map
   statistics or categories to opacity with a ggplot2 scale shared across
   displayed slices. Inspect the input and final opacity with

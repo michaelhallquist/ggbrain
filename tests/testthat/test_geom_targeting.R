@@ -209,3 +209,31 @@ test_that("targeted symmetric bisided layers handle all-NA matched slices withou
   expect_true(all(vapply(b$scales$limits[b$scales$layer == "bi"], is.null, logical(1))))
   expect_no_error(patchwork::patchworkGrob(render(b)))
 })
+
+test_that("isolated pixels keep unit spacing and transparent gaps on targeted slices", {
+  sparse <- array(0, c(10, 10, 2))
+  sparse[c(1, 10), c(1, 10), ] <- 1
+  base <- ggbrain() +
+    images(list(underlay = RNifti::asNifti(sparse + 1), mask = RNifti::asNifti(sparse))) +
+    slices(c("k=1", "k=2")) + geom_brain("underlay", slice_index = 1)
+  for (layer in list(geom_brain("mask", fill = "red", slice_index = 2),
+                     geom_brain("mask", alpha = 0.4, slice_index = 2),
+                     geom_brain("mask", ggplot2::aes(alpha = value), slice_index = 2),
+                     geom_outline("mask", slice_index = 2))) {
+    fig <- render(ggbrain_build(base + layer))
+    built <- ggplot2::ggplot_build(fig[[2]])
+    d <- built$data[[1]]
+    expect_true(all(d$xmax - d$xmin == 1 & d$ymax - d$ymin == 1))
+    expect_equal(built$layout$panel_params[[1]]$x.range, c(0, 11))
+    if (inherits(fig[[2]]$layers[[1]]$geom, "GeomTile")) {
+      expect_equal(nrow(d), 4L)
+    } else {
+      # GeomRaster computes spacing again when drawing, after NA handling.
+      gt <- ggplot2::ggplotGrob(fig[[2]])
+      panel <- gt$grobs[[which(gt$layout$name == "panel")]]
+      raster <- Filter(function(g) inherits(g, "rastergrob"), panel$children)[[1]]$raster
+      expect_equal(dim(raster), c(10, 10))
+      expect_equal(which(!is.na(raster)), c(1, 10, 91, 100))
+    }
+  }
+})
