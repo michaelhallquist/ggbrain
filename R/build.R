@@ -77,7 +77,9 @@ select_slice_data <- function(slice_data, image_name, slice_index, as_matrix) {
 #'   `ggbrain_slice_data()` returns a list by slice, nested by image if
 #'   `image_name` is omitted, before layer mappings and cleanup.
 #'   `ggbrain_layer_data()` returns one data frame after cleanup and mapping,
-#'   before palette lookup and text placement. Inspect `.ggbrain_fill` and
+#'   before color lookup and text placement. For a custom `alpha_scale`,
+#'   `.ggbrain_alpha_input` contains the statistic before transformation and
+#'   `.ggbrain_alpha` gives the resulting opacity. Inspect `.ggbrain_fill` and
 #'   `.ggbrain_alpha` for raster pixels, `.ggbrain_color` and (when grouped)
 #'   `.ggbrain_group` for traced boundaries, and `.ggbrain_label` for visible
 #'   region text. A signed raster remains one layer here. For annotations the
@@ -216,6 +218,11 @@ build_layer_table <- function(panels) {
       }
       df <- layer$get_data()
       df$.ggbrain_fill <- if (is.null(layer$fill_column)) rep(layer$fill, nrow(df)) else df[[layer$fill_column]]
+      if (!is.null(layer$alpha_scale)) {
+        scale <- raster_alpha_scale(layer$alpha_scale)
+        df$.ggbrain_alpha_input <- alpha_input(layer)
+        df$.ggbrain_alpha <- scale$map(scale$transform(df$.ggbrain_alpha_input))
+      }
       if (is.null(df[[".ggbrain_alpha"]])) df$.ggbrain_alpha <- rep(layer$alpha %||% 1, nrow(df))
       df$.ggbrain_alpha[is.na(df$.ggbrain_fill) | is.na(df$.ggbrain_alpha)] <- 0
       if (is.null(layer$fill_column)) df$.ggbrain_alpha[is.na(df$value)] <- 0
@@ -292,7 +299,13 @@ build_scale_table <- function(panels, layers) {
         rows[[length(rows) + 1L]] <- add(aesthetic, scale_domain(raster$fill_scale, raster$df[[raster$vcol]]))
       }
       if (!is.null(panel$layers[[k]]$data[[".ggbrain_alpha"]])) {
-        rows[[length(rows) + 1L]] <- add("alpha", list(type = "identity", limits = c(0, 1)))
+        scale <- panel$layers[[k]]$alpha_scale
+        domain <- if (is.null(scale)) {
+          list(type = "identity", limits = c(0, 1))
+        } else {
+          scale_domain(scale, df$.ggbrain_alpha_input)
+        }
+        rows[[length(rows) + 1L]] <- add("alpha", domain)
       }
     }
   }

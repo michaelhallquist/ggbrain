@@ -58,7 +58,9 @@ continuous scales without enough data to resolve their limits have a
 \code{ggbrain_slice_data()} returns a list by slice, nested by image if
 \code{image_name} is omitted, before layer mappings and cleanup.
 \code{ggbrain_layer_data()} returns one data frame after cleanup and mapping,
-before palette lookup and text placement. Inspect \code{.ggbrain_fill} and
+before color lookup and text placement. For a custom \code{alpha_scale},
+\code{.ggbrain_alpha_input} contains the statistic before transformation and
+\code{.ggbrain_alpha} gives the resulting opacity. Inspect \code{.ggbrain_fill} and
 \code{.ggbrain_alpha} for raster pixels, \code{.ggbrain_color} and (when grouped)
 \code{.ggbrain_group} for traced boundaries, and \code{.ggbrain_label} for visible
 region text. A signed raster remains one layer here. For annotations the

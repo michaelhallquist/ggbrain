@@ -477,8 +477,16 @@ ggbrain_plot <- R6::R6Class(
 
       for (j in seq_along(layers)) {
         layer <- layers[[j]]
-        if (!isTRUE(layer$unify_scales) || !length(layers_by_slice)) next
+        if (!length(layers_by_slice)) next
         panels <- lapply(layers_by_slice, "[[", j)
+        if (!is.null(layer$alpha_scale)) {
+          if (isTRUE(layer$unify_scales)) {
+            train_alpha_scale(panels)
+          } else {
+            for (panel in panels) train_alpha_scale(list(panel))
+          }
+        }
+        if (!isTRUE(layer$unify_scales)) next
         if (is.null(panels[[1L]]$fill_column)) next
         outline <- inherits(layer, "ggbrain_layer_outline")
         if (any(vapply(panels, function(p) isTRUE(p$identity_fill), logical(1)))) next

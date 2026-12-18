@@ -53,6 +53,17 @@ The signed and absolute prediction-error maps share a 2.3 mm grid. Pair them wit
 
 Supply images on the same voxel grid. ggbrain checks their dimensions, voxel sizes, and voxel-to-world transforms. For a 4D NIfTI file, select a single 1-based volume with `images(c(activation = path), volumes = 3)`.
 
+## Map opacity independently of color
+
+To keep weak responses visible, map the absolute z statistic to an opacity range starting at 20%. The signed value still determines color. All displayed slices share the same opacity scale by default.
+
+```r
+faded <- geom_brain("activation", ggplot2::aes(alpha = abs(value)),
+                    alpha_scale = ggplot2::scale_alpha_continuous("Absolute z", range = c(0.2, 1)))
+```
+
+Use this layer in place of `geom_brain("activation", name = "PE z")` above. Without a scale or cutoff, `aes(alpha = ...)` expects opacity values from 0 to 1.
+
 ## Choose what appears on top
 
 Each geom and annotation draws in the order you add it. Here the activation map covers the crosshair lines wherever the map is opaque. To keep the lines visible over the activation, move `annotate_crosshairs()` to the end.
