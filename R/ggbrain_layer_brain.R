@@ -98,7 +98,11 @@ ggbrain_layer_brain <- R6::R6Class(
         if (length(statistic) == 1L) statistic <- rep(statistic, nrow(data))
         return(statistic)
       }
-      checkmate::assert_numeric(statistic, any.missing = TRUE)
+      if (is_untyped_na(statistic)) statistic <- as.numeric(statistic)
+      if (!is.numeric(statistic)) {
+        stop("Mapped alpha must be numeric between 0 and 1, or supply a discrete alpha_scale such as scale_alpha_manual().",
+             call. = FALSE)
+      }
       statistic <- rep_len(statistic, nrow(data))
       if (!is.null(private$alpha_cutoff)) {
         return(private$threshold_opacity(statistic))

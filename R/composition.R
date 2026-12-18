@@ -541,6 +541,47 @@ retain_colourbar_positions <- function(guide) {
   guide
 }
 
+extract_rect_keys <- function(g, key_idx) {
+  if (!length(key_idx)) return(NULL)
+  nms <- g$layout$name
+  cells <- unique(g$layout[key_idx, c("t", "l"), drop = FALSE])
+  cells <- cells[order(cells$t, cells$l), , drop = FALSE]
+  keys <- vector("list", nrow(cells))
+
+  for (ci in seq_len(nrow(cells))) {
+    cell_idx <- key_idx[g$layout$t[key_idx] == cells$t[ci] & g$layout$l[key_idx] == cells$l[ci]]
+    fg <- list()
+    for (idx in cell_idx) {
+      gr <- g$grobs[[idx]]
+      if (inherits(gr, "zeroGrob")) next
+      if (inherits(gr, "gTree")) {
+        for (ch in gr$children) {
+          if (inherits(ch, "zeroGrob") || grepl("^legend\\.key", ch$name %||% "")) next
+          fg <- c(fg, list(ch))
+        }
+      } else if (!grepl("(^|[- ])bg$", nms[idx])) {
+        fg <- c(fg, list(gr))
+      }
+    }
+    if (length(fg) != 1L || !inherits(fg[[1L]], "rect")) return(NULL)
+    gp <- fg[[1L]]$gp
+    fill_rgba <- normalize_rgba(gp$fill)
+    col_rgba <- normalize_rgba(gp$col)
+    keys[[ci]] <- list(
+      fill = fill_rgba,
+      col = col_rgba,
+      lwd = if (!is.null(col_rgba)) gp$lwd else NULL,
+      lty = if (!is.null(col_rgba)) as.character(gp$lty %||% 1L) else NULL
+    )
+  }
+
+  list(
+    n_rows = length(unique(cells$t)),
+    n_cols = length(unique(cells$l)),
+    keys = keys
+  )
+}
+
 guide_signature <- function(g, outer_bg = NULL) {
   if (!inherits(g, "gtable") || !nrow(g$layout)) return(NULL)
   nms <- g$layout$name
@@ -588,50 +629,38 @@ guide_signature <- function(g, outer_bg = NULL) {
     ))
   }
 
+  # Binned rectangle-key legend (e.g. guide_bins() for scale_alpha_binned()).
+  keys_idx <- which(nms == "keys")
+  if (length(keys_idx) == 1L && inherits(g$grobs[[keys_idx]], "gtable")) {
+    ktbl <- g$grobs[[keys_idx]]
+    rect_keys <- extract_rect_keys(ktbl, which(grepl("^key", ktbl$layout$name)))
+    if (is.null(rect_keys)) return(NULL)
+    return(list(
+      kind = "binned_rect",
+      title = title_labs,
+      labels = labels,
+      n_rows = rect_keys$n_rows,
+      n_cols = rect_keys$n_cols,
+      keys = rect_keys$keys,
+      has_axis = any(nms == "axis_line"),
+      has_ticks = any(nms == "ticks"),
+      bg = bg
+    ))
+  }
+
   # Discrete rectangle-key legend (solid fills from geom_brain/geom_col/geom_tile or
   # hollow stroked keys from geom_outline). Other glyph types (points, lines, multi-layer)
   # return NULL and fall back to patchwork's exact grob equality check.
-  key_idx <- which(grepl("^key-", nms))
-  if (!length(key_idx)) return(NULL)
-
-  cells <- unique(g$layout[key_idx, c("t", "l"), drop = FALSE])
-  cells <- cells[order(cells$t, cells$l), , drop = FALSE]
-  keys <- vector("list", nrow(cells))
-
-  for (ci in seq_len(nrow(cells))) {
-    cell_idx <- key_idx[g$layout$t[key_idx] == cells$t[ci] & g$layout$l[key_idx] == cells$l[ci]]
-    fg <- list()
-    for (idx in cell_idx) {
-      gr <- g$grobs[[idx]]
-      if (inherits(gr, "zeroGrob")) next
-      if (inherits(gr, "gTree")) {
-        for (ch in gr$children) {
-          if (inherits(ch, "zeroGrob") || grepl("^legend\\.key", ch$name %||% "")) next
-          fg <- c(fg, list(ch))
-        }
-      } else if (!grepl("-bg$", nms[idx])) {
-        fg <- c(fg, list(gr))
-      }
-    }
-    if (length(fg) != 1L || !inherits(fg[[1L]], "rect")) return(NULL)
-    gp <- fg[[1L]]$gp
-    fill_rgba <- normalize_rgba(gp$fill)
-    col_rgba <- normalize_rgba(gp$col)
-    keys[[ci]] <- list(
-      fill = fill_rgba,
-      col = col_rgba,
-      lwd = if (!is.null(col_rgba)) gp$lwd else NULL,
-      lty = if (!is.null(col_rgba)) as.character(gp$lty %||% 1L) else NULL
-    )
-  }
+  rect_keys <- extract_rect_keys(g, which(grepl("^key-", nms)))
+  if (is.null(rect_keys)) return(NULL)
 
   list(
     kind = "discrete_rect",
     title = title_labs,
     labels = labels,
-    n_rows = length(unique(cells$t)),
-    n_cols = length(unique(cells$l)),
-    keys = keys,
+    n_rows = rect_keys$n_rows,
+    n_cols = rect_keys$n_cols,
+    keys = rect_keys$keys,
     bg = bg
   )
 }

@@ -9,7 +9,6 @@ alpha_input <- function(layer) {
 
 train_alpha_scale <- function(panels) {
   scale <- panels[[1L]]$alpha_scale$clone()
-  if (inherits(scale, "ScaleContinuousIdentity")) return(invisible(NULL))
   inputs <- lapply(panels, alpha_input)
   if (scale$is_discrete()) inputs <- Filter(Negate(is_untyped_na), inputs)
   trained <- train_mapped_scale(scale, inputs)
@@ -24,6 +23,9 @@ train_alpha_scale <- function(panels) {
   for (panel in panels) {
     local <- panel$alpha_scale
     local$limits <- trained$limits
+    if (is_waiver(local$breaks) && !is_waiver(trained$breaks)) {
+      local$breaks <- trained$breaks
+    }
   }
 }
 
@@ -36,8 +38,13 @@ raster_alpha_scale <- function(scale) {
   if (is.null(parent$palette)) parent$palette <- parent$fallback_palette
   ggplot2::ggproto(NULL, parent, map = function(self, x, ...) {
     opacity <- ggplot2::ggproto_parent(parent, self)$map(x, ...)
-    opacity[is.na(x) | is.na(opacity)] <- 0
-    if (!is.numeric(opacity) || any(opacity < 0 | opacity > 1)) {
+    if (length(opacity) == 1L && length(x) > 1L) opacity <- rep(opacity, length(x))
+    # Non-finite transformed inputs (e.g. log10(0) = -Inf) pass through oob_censor
+    # when only.finite = TRUE; mask them transparently unless oob mapped them to a
+    # finite opacity (such as oob_squish_any).
+    non_finite_input <- is.numeric(x) & !is.finite(x) & !is.finite(opacity)
+    opacity[is.na(x) | is.na(opacity) | non_finite_input] <- 0
+    if (!is.numeric(opacity) || any(!is.finite(opacity) | opacity < 0 | opacity > 1)) {
       stop("alpha_scale must produce numeric opacity between 0 and 1.", call. = FALSE)
     }
     opacity
@@ -48,7 +55,13 @@ alpha_guide <- function(scale, show, order, fill) {
   if (!show) scale$guide <- "none"
   scale <- set_default_guide_order(scale, order)
   guide <- scale$guide
-  if (identical(guide, "legend")) guide <- ggplot2::guide_legend()
+  if (is_waiver(guide)) {
+    guide <- if (inherits(scale, "ScaleBinned")) ggplot2::guide_bins() else ggplot2::guide_legend()
+  } else if (identical(guide, "legend")) {
+    guide <- ggplot2::guide_legend()
+  } else if (identical(guide, "bins")) {
+    guide <- ggplot2::guide_bins()
+  }
   if (inherits(guide, "GuideLegend")) {
     params <- guide$params
     params$override.aes$fill <- params$override.aes$fill %||% fill

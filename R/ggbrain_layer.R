@@ -4,19 +4,36 @@ continuous_fill_limits <- function(scale, values) {
   if (length(values)) range(values)
 }
 
+# Match ggplot2's ScaleBinned expansion when a domain collapses to one value.
+expand_binned_zero_range <- function(scale, limits) {
+  if (!inherits(scale, "ScaleBinned") || length(limits) != 2L || anyNA(limits) ||
+      !isTRUE(diff(limits) == 0)) {
+    return(limits)
+  }
+  data_lim <- scale$trans$inverse(limits)
+  tlim <- suppressWarnings(scale$transform(data_lim + c(-0.05, 0.05)))
+  limits[is.finite(tlim)] <- tlim[is.finite(tlim)]
+  if (length(limits) == 2L && !anyNA(limits) && limits[1L] > limits[2L]) {
+    rev(limits)
+  } else {
+    limits
+  }
+}
+
 # Resolve ggplot2's automatic endpoints and limit functions on the selected data.
 resolved_fill_limits <- function(scale, values) {
   limits <- scale$limits
-  if (is.numeric(limits) && !anyNA(limits)) return(limits)
+  if (is.numeric(limits) && !anyNA(limits)) return(expand_binned_zero_range(scale, limits))
   trained <- continuous_fill_limits(scale, values)
-  if (is.null(trained) || is.null(limits)) return(trained)
+  if (is.null(trained)) return(NULL)
+  if (is.null(limits)) return(expand_binned_zero_range(scale, trained))
 
   # Lower and upper bounds describe data values even when the transform is decreasing.
   data_range <- sort(scale$trans$inverse(trained))
   bounds <- if (is.function(limits)) limits(data_range) else scale$trans$inverse(limits)
   automatic <- is.na(bounds)
   bounds[automatic] <- data_range[automatic]
-  transform_scale_limits(scale, bounds)
+  expand_binned_zero_range(scale, transform_scale_limits(scale, bounds))
 }
 
 # Resolve domains on a private scale for mapped region colors or raster alpha.
@@ -24,7 +41,17 @@ train_mapped_scale <- function(scale, inputs) {
   if (!scale$is_discrete()) {
     values <- unlist(lapply(inputs, function(x) if (is_untyped_na(x)) as.numeric(x) else x), use.names = FALSE)
     limits <- resolved_fill_limits(scale, values)
-    if (!is.null(limits)) scale$limits <- limits
+    if (!is.null(limits)) {
+      if (inherits(scale, "ScaleBinned") && is_waiver(scale$breaks) &&
+          (is.null(scale$limits) ||
+           (is.numeric(scale$limits) && !anyNA(scale$limits) && isTRUE(diff(scale$limits) == 0)))) {
+        raw <- continuous_fill_limits(scale, values)
+        if (!is.null(raw) && isTRUE(diff(raw) == 0)) {
+          scale$breaks <- sort(scale$trans$inverse(limits))
+        }
+      }
+      scale$limits <- limits
+    }
     return(scale)
   }
 
@@ -73,7 +100,7 @@ guide_explicit_order <- function(g) {
 }
 
 guide_is_suppressed <- function(g) {
-  identical(g, "none") || isFALSE(g)
+  identical(g, "none") || isFALSE(g) || inherits(g, "GuideNone")
 }
 
 scale_explicit_guide_orders <- function(scale) {
@@ -116,12 +143,13 @@ set_default_guide_order <- function(scale, order) {
       new_guide <- ggplot2::ggproto(NULL, g, params = params)
     }
   } else if (is_waiver(g)) {
+    is_alpha <- identical(scale$aesthetics, "alpha")
     new_guide <- if (inherits(scale, "ScaleDiscrete")) {
       ggplot2::guide_legend(order = order)
     } else if (inherits(scale, "ScaleBinned")) {
-      ggplot2::guide_coloursteps(order = order)
+      if (is_alpha) ggplot2::guide_bins(order = order) else ggplot2::guide_coloursteps(order = order)
     } else if (inherits(scale, "ScaleContinuous")) {
-      ggplot2::guide_colourbar(order = order)
+      if (is_alpha) ggplot2::guide_legend(order = order) else ggplot2::guide_colourbar(order = order)
     }
   } else if (is.character(g) && length(g) == 1L) {
     new_guide <- switch(
