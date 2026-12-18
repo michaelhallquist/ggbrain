@@ -408,3 +408,16 @@ test_that("hidden or literal earlier region labels do not distort default legend
     geom_region_text("sparse", ggplot2::aes(label = region, color = region))
   expect_identical(guide_titles(render(p_sparse)), c("Stat", "region"))
 })
+
+test_that("targeted geoms keep collected guide order when the first panel skips a layer", {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  img <- RNifti::asNifti(array(1:24, c(3, 4, 2)))
+  p <- ggbrain(images = list(stat = img)) + slices(c("k=1", "k=2")) +
+    geom_brain("stat", fill_scale = ggplot2::scale_fill_gradient("First"), slice_index = 2) +
+    geom_brain("stat", fill_scale = ggplot2::scale_fill_gradient("Second")) +
+    geom_outline("stat", ggplot2::aes(color = "ROI"), slice_index = 1,
+                 color_scale = ggplot2::scale_color_manual("Third", values = "red"))
+  expect_identical(guide_titles(render(p)), c("First", "Second", "Third"))
+  expect_identical(guide_titles(render(ggbrain_build(p))), c("First", "Second", "Third"))
+})

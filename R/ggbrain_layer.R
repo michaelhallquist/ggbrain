@@ -197,6 +197,7 @@ plan_panel_guide_orders <- function(layers, region_labels, steps) {
     if (step$type == "label") {
       j <- step$index
       label <- region_labels[[j]]
+      if (is.null(label)) next
       lpriv <- label$.__enclos_env__$private
       is_literal <- isTRUE(lpriv$pvt_identity_color) ||
         inherits(lpriv$pvt_aesthetics[["color"]], "AsIs") ||
@@ -219,7 +220,7 @@ plan_panel_guide_orders <- function(layers, region_labels, steps) {
 
     i <- step$index
     layer <- layers[[i]]
-    if (isFALSE(layer$show_legend)) next
+    if (is.null(layer) || isFALSE(layer$show_legend)) next
 
     priv <- layer$.__enclos_env__$private
     scale <- layer$fill_scale
@@ -1130,6 +1131,9 @@ ggbrain_layer <- R6::R6Class(
 
   ),
   public = list(
+    #' @field slice_target Slice selectors resolved against the displayed montage by [ggbrain()].
+    slice_target = NULL,
+
     #' @description create a new ggbrain_layer object
     #' @param name the name of this layer, used for referencing in layer and panel modifications
     #' @param definition an optional character string defining the image or contrast that should be used

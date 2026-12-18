@@ -66,6 +66,7 @@ select_slice_data <- function(slice_data, image_name, slice_index, as_matrix) {
 #'     (for example, `annotate_slice` and `annotate_slice.1`). Numeric layer
 #'     indices include annotations. Use a layer name for a stable lookup.
 #'   * `scales` reports the resolved domain of each mapped aesthetic per slice.
+#'     A geom skipped by its slice selectors has no scale rows on that slice.
 #'     Numeric limits use transformed scale units. Signed scales have separate
 #'     positive and negative rows. Identity colors and
 #'     continuous scales without enough data to resolve their limits have a
@@ -84,7 +85,8 @@ select_slice_data <- function(slice_data, image_name, slice_index, as_matrix) {
 #'   `.ggbrain_group` for traced boundaries, and `.ggbrain_label` for visible
 #'   region text. A signed raster remains one layer here. For annotations the
 #'   result contains the settings for that slice, including any position
-#'   keywords that are resolved at render time. An untargeted slice has zero rows.
+#'   keywords that are resolved at render time. An untargeted geom or annotation
+#'   keeps its layer index and returns zero rows on that slice.
 #' @examples
 #' img <- RNifti::asNifti(array(1:18, c(3, 3, 2)))
 #' p <- ggbrain() + images(list(z = img)) +
@@ -112,12 +114,15 @@ ggbrain_build <- function(x) {
   volumes <- NULL
   resolved <- x$prepare(plot, volume_callback = function(data) volumes <<- data)
   panels <- lapply(resolved$panels, function(panel) {
-    panel$prepared <- lapply(panel$layers, function(layer) layer$prepare_data())
+    panel$prepared <- lapply(panel$layers, function(layer) {
+      if (!layer$is_empty()) layer$prepare_data()
+    })
     panel
   })
   layers <- build_layer_table(panels)
   settings <- lapply(panels, function(panel) {
-    out <- panel[setdiff(names(panel), c("layers", "region_labels", "prepared", "label_color_scale", "steps"))]
+    out <- panel[setdiff(names(panel), c("layers", "region_labels", "prepared", "label_color_scale", "steps",
+                                         "guide_plan", "fallback_grid"))]
     if (!is.null(out$annotations)) out$annotations <- Filter(Negate(is.null), out$annotations)
     out
   })
@@ -208,6 +213,7 @@ build_layer_table <- function(panels) {
     data <- lapply(panels, function(panel) {
       if (region) return(panel$region_labels[[k]]$get_data())
       layer <- panel$layers[[k]]
+      if (layer$is_empty()) return(tibble::tibble())
       if (geom == "outline") {
         raster <- panel$prepared[[k]]
         df <- raster$df %||% rbind(raster$df_neg, raster$df_pos)
@@ -281,7 +287,7 @@ build_scale_table <- function(panels, layers) {
       df <- layers$data[[j]][[i]]
       if (step$type == "label") {
         label <- panel$region_labels[[k]]
-        if (is.null(label$mapping$colour)) next
+        if (is.null(label$data) || is.null(label$mapping$colour)) next
         scale <- label$color_scale %||% shared
         colors <- df[[".ggbrain_color"]]
         if (inherits(colors, "AsIs")) scale <- colors
@@ -290,6 +296,7 @@ build_scale_table <- function(panels, layers) {
         if (!is.null(scale)) rows[[length(rows) + 1L]] <- add("color", scale_domain(scale, colors))
         next
       }
+      if (panel$layers[[k]]$is_empty()) next
       raster <- panel$prepared[[k]]
       aesthetic <- if (layers$geom[j] == "outline") "color" else "fill"
       if (isTRUE(raster$bisided)) {

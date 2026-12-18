@@ -338,6 +338,23 @@ that uses them.
 -   `unify_scales`: if TRUE (default), the color scale across panels (slices) will be equated. If FALSE, each panel will apply the color scale independently such that the min and max are slice-dependent.
 -   `fill_scale`: a `scale_fill_*` object use for mapping the numeric values in the data to the fill channel on the plot. Standard scales such as `scale_fill_viridis_c()` can be used for continuous layers. Note that the package also provides a `scale_fill_bisided()` option that, if added, creates separate color scales for the positive and negative pixels on the plot. This is a conventional approach in displays of fMRI activation maps where, for example, positive modulation is mapped to warm colors (reds) while negative modulation is mapped to cool colors (blues). Note that `scale_fill_bisided()` has arguments of `neg_scale` and `pos_scale` that allow the scales used for negative and positive values, respectively, to be specified directly.
 
+### Draw different layers on different slices
+
+Use `slices()` to choose the panels and the geom arguments to choose where each layer appears. Here the sagittal view provides anatomical context, the coronal view traces the corrected map, and the two axial views show the signed statistic in color.
+
+```{r geom_slice_targets, fig.width=8, fig.height=5}
+views <- ggbrain() +
+  images(c(underlay = pe_underlay, activation = pe_corrected)) +
+  slices(c("x = -35", "y = 0", "z = 20", "z = 40")) +
+  geom_brain("underlay") +
+  geom_outline("activation", plane = "coronal", color = "cyan") +
+  geom_brain("activation", plane = "axial", name = "Signed z") +
+  annotate_coordinates()
+plot(views)
+```
+
+The two axial slices train the color scale together. Use `coord = "z = 40"` to keep a layer on a specific slice when you reorder the panels. Use `slice_index = 4` to follow the fourth position instead. Positions count displayed slices after duplicates are removed. You can also combine selectors. For example, `plane = "axial", slice_index = 1:3` selects only the third panel here. A valid plane or coordinate that matches no slice leaves the layer out of the figure.
+
 ### Defining an image layer
 
 The `geom_brain()` function includes an argument called `definition`. This controls the numeric values that are selected for display on the layer. The simplest definition is to name the image to be displayed. Recall that when you use `images()`, you provide names for the images. These are used as a reference by `ggbrain` to interpret your layer definitions.

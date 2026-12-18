@@ -1,3 +1,22 @@
+# Resolve against the final, deduplicated montage. Subsetting a plot keeps
+# the original display indices, so check bounds before intersecting selectors.
+resolve_slice_target <- function(target, slice_df, nslices) {
+  matched <- slice_df$slice_index
+  if (!is.null(target$slice_index)) {
+    indices <- checkmate::assert_integerish(
+      target$slice_index, lower = 1L, upper = nslices, coerce = TRUE, .var.name = "slice_index"
+    )
+    matched <- intersect(matched, indices)
+  }
+  if (!is.null(target$plane)) {
+    matched <- intersect(matched, slice_df$slice_index[slice_df$plane %in% target$plane])
+  }
+  if (!is.null(target$coord)) {
+    matched <- intersect(matched, match_slice_coord_targets(slice_df, target$coord))
+  }
+  matched
+}
+
 # One step per graphical call. Indices refer to the separately prepared
 # collections, so empty layers and multi-mark annotations keep their positions.
 drawing_steps <- function(order, layers, annotations, labels) {
@@ -67,22 +86,7 @@ ggbrain_plot <- R6::R6Class(
           if (!nrow(adf)) return(empty)
           target <- adf$slice_target[[1L]]
           adf$slice_target <- NULL
-          matched <- slice_df$slice_index
-
-          if (!is.null(target$slice_index)) {
-            target_idx <- checkmate::assert_integerish(
-              target$slice_index, lower = 1L, upper = private$pvt_nslices, coerce = TRUE
-            )
-            matched <- intersect(matched, target_idx)
-          }
-          if (!is.null(target$plane)) {
-            plane_idx <- slice_df$slice_index[slice_df$plane %in% target$plane]
-            matched <- intersect(matched, plane_idx)
-          }
-          if (!is.null(target$coord)) {
-            coord_idx <- match_slice_coord_targets(slice_df, target$coord)
-            matched <- intersect(matched, coord_idx)
-          }
+          matched <- resolve_slice_target(target, slice_df, private$pvt_nslices)
           if (!length(matched)) return(empty)
           adf <- dplyr::bind_rows(lapply(matched, function(ss) {
             df_ss <- adf
@@ -438,6 +442,15 @@ ggbrain_plot <- R6::R6Class(
       # Compile a common drawing order and retain annotation indices after panel targeting.
       steps <- drawing_steps(draw_order, layers, private$pvt_annotations, private$pvt_region_labels)
       all_annotations <- private$compiled_annotations(slice_df)
+      # Match each call once. Keep empty copies in the drawing sequence so
+      # skipped layers retain their indices without evaluating their mappings.
+      targets <- function(spec) {
+        indices <- resolve_slice_target(spec$slice_target, slice_df, private$pvt_nslices)
+        slice_df$slice_index %in% indices
+      }
+      layer_targets <- lapply(layers, targets)
+      label_targets <- lapply(private$pvt_region_labels, targets)
+      partial_layers <- !all(vapply(layer_targets, all, logical(1)))
 
       # Prepare each layer once. Train scales on exactly the pixels that will
       # be drawn, including expression results and any spatial cleanup.
@@ -446,6 +459,10 @@ ggbrain_plot <- R6::R6Class(
 
         lapply(seq_along(layers), function(j) {
           l_obj <- layers[[j]]$clone(deep = TRUE)
+          if (!layer_targets[[j]][i]) {
+            l_obj$data <- NULL
+            return(l_obj)
+          }
           layer_data <- comb_data[[j]]
 
           # Fill and opacity can use unplotted images and named contrasts on the same display grid.
@@ -477,8 +494,9 @@ ggbrain_plot <- R6::R6Class(
 
       for (j in seq_along(layers)) {
         layer <- layers[[j]]
-        if (!length(layers_by_slice)) next
-        panels <- lapply(layers_by_slice, "[[", j)
+        selected <- layer_targets[[j]]
+        if (!any(selected)) next
+        panels <- lapply(layers_by_slice[selected], "[[", j)
         if (!is.null(layer$alpha_scale)) {
           if (isTRUE(layer$unify_scales)) {
             train_alpha_scale(panels)
@@ -498,7 +516,7 @@ ggbrain_plot <- R6::R6Class(
         # An empty first slice cannot determine the scale type for a montage.
         discrete <- all(vapply(panels, function(panel) panel$categorical_fill, logical(1)))
         if (!outline && discrete) {
-          declared <- attr(slice_df$slice_data[[1L]][[layer$source]], "categorical_fill_levels")
+          declared <- attr(slice_df$slice_data[[which(selected)[1L]]][[layer$source]], "categorical_fill_levels")
           if (is.null(declared) || !identical(panels[[1L]]$fill_column, "label")) {
             declared <- shared_fill_levels(by_slice)
           }
@@ -564,8 +582,12 @@ ggbrain_plot <- R6::R6Class(
       # use the same color for a given category or numeric value.
       labels_by_slice <- if (length(private$pvt_region_labels)) {
         lapply(seq_len(nrow(slice_df)), function(i) {
-          lapply(private$pvt_region_labels, function(spec) {
-            label <- spec$clone(deep = TRUE)
+          lapply(seq_along(private$pvt_region_labels), function(j) {
+            label <- private$pvt_region_labels[[j]]$clone(deep = TRUE)
+            if (!label_targets[[j]][i]) {
+              label$data <- NULL
+              return(label)
+            }
             label$data <- slice_df$slice_labels[[i]][[label$image]]
             label$region_map <- slice_df$slice_matrix[[i]][[label$image]]
             label
@@ -574,6 +596,18 @@ ggbrain_plot <- R6::R6Class(
       }
       label_scale <- shared_region_color_scale(
         labels_by_slice, separate = any(vapply(layers, is_mapped_contour, logical(1)))
+      )
+
+      # Use one order across panels, including layers absent from the first
+      # slice. A layer that never matches has no guide to reserve.
+      representatives <- function(objects, matches) {
+        lapply(seq_along(matches), function(j) {
+          if (any(matches[[j]])) objects[[which(matches[[j]])[1L]]][[j]]
+        })
+      }
+      guide_plan <- plan_panel_guide_orders(
+        representatives(layers_by_slice, layer_targets),
+        representatives(labels_by_slice, label_targets), steps
       )
 
       lapply(seq_len(nrow(slice_df)), function(i) {
@@ -675,6 +709,12 @@ ggbrain_plot <- R6::R6Class(
         list(
           layers = slc_layers,
           steps = steps,
+          guide_plan = guide_plan,
+          # Sparse outlines and fixed fills cannot supply the full raster
+          # extent when a background layer only appears on other slices.
+          fallback_grid = if (partial_layers && !any(vapply(slc_layers, function(x) {
+            inherits(x, "ggbrain_layer_brain") && !x$is_empty() && !is.null(x$fill_column)
+          }, logical(1)))) slice_df$slice_data[[i]][[1L]][c("dim1", "dim2")],
           title = pan_i$title,
           subtitle = pan_i$subtitle,
           bg_color = pan_i$bg_color,

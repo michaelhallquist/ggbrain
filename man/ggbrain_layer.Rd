@@ -10,6 +10,13 @@ a \code{ggbrain_layer} R6 class containing fields related to a visual layer on t
 Note that this class is exported only for power users and rarely needs to be called directly
 in typical use of the package. Instead, look at geom_brain() and geom_outline().
 }
+\section{Public fields}{
+  \if{html}{\out{<div class="r6-fields">}}
+  \describe{
+    \item{\code{slice_target}}{Slice selectors resolved against the displayed montage by \code{\link[=ggbrain]{ggbrain()}}.}
+  }
+  \if{html}{\out{</div>}}
+}
 \section{Active bindings}{
   \if{html}{\out{<div class="r6-active-bindings">}}
   \describe{

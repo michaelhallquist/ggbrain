@@ -17,6 +17,7 @@ ggbrain_panel <- R6::R6Class(
   private = list(
     ggobj = NULL,
     pvt_steps = NULL,
+    pvt_fallback_grid = NULL,
     pvt_layer_objs = NULL, # list of layers
     pvt_title = NULL,
     pvt_subtitle = NULL,
@@ -63,13 +64,13 @@ ggbrain_panel <- R6::R6Class(
         )
       )
     },
-    generate_ggplot = function(prepared = NULL) {
+    generate_ggplot = function(prepared = NULL, guide_plan = NULL) {
       empty <- vapply(private$pvt_layer_objs, function(x) x$is_empty(), logical(1L))
       to_plot <- private$pvt_layer_objs[!empty]
       grid_df <- if (length(to_plot) > 0L) {
         to_plot[[1L]]$get_data()[, c("dim1", "dim2"), drop = FALSE]
       } else {
-        data.frame(dim1 = numeric(0), dim2 = numeric(0))
+        private$pvt_fallback_grid %||% data.frame(dim1 = numeric(0), dim2 = numeric(0))
       }
       gg <- ggplot(data = grid_df, mapping = aes(x = dim1, y = dim2))
 
@@ -94,7 +95,7 @@ ggbrain_panel <- R6::R6Class(
       gg <- gg + private$pvt_addl
 
       steps <- private$pvt_steps
-      plan <- plan_panel_guide_orders(private$pvt_layer_objs, private$pvt_region_labels, steps)
+      plan <- guide_plan %||% plan_panel_guide_orders(private$pvt_layer_objs, private$pvt_region_labels, steps)
       annotations <- private$prepare_annotations()
 
       # A mapped contour and a mapped label both use ggplot2's color
@@ -164,8 +165,13 @@ ggbrain_panel <- R6::R6Class(
         }
       }
 
-      # Keep the display grid on slices with annotations but no visible outline.
-      if (!has_image && nrow(grid_df) > 0L) gg <- gg + ggplot2::geom_blank()
+      # A raster normally trains position scales out to the pixel edges.
+      if (!is.null(private$pvt_fallback_grid)) {
+        gg <- gg + ggplot2::expand_limits(x = range(grid_df$dim1) + c(-0.5, 0.5),
+                                          y = range(grid_df$dim2) + c(-0.5, 0.5))
+      } else if (!has_image && nrow(grid_df) > 0L) {
+        gg <- gg + ggplot2::geom_blank()
+      }
       if (length(plan$ranks)) gg$guides <- ranked_guides(gg$guides, plan$ranks)
 
       # A rendered montage can later inherit shared themes in a composition.
@@ -183,6 +189,7 @@ ggbrain_panel <- R6::R6Class(
 
       # data associated with this panel
       dat_list <- Filter(function(x) is.data.frame(x) && nrow(x) > 0L, self$get_data())
+      if (!length(dat_list) && !is.null(private$pvt_fallback_grid)) dat_list <- list(private$pvt_fallback_grid)
       if (length(dat_list) == 0L) return(vector("list", length(private$pvt_annotations)))
       df <- bind_rows(lapply(dat_list, function(x) x[, c("dim1", "dim2"), drop = FALSE])) #just the dimensions are needed for position calculations
 
@@ -389,12 +396,14 @@ ggbrain_panel <- R6::R6Class(
     #'   Defaults to \code{theme_void(base_size = base_size)}.
     #' @param shared_themes List of themes applied after panel defaults and before `theme_custom`.
     #' @param prepared Optional list of resolved raster data, one entry per layer.
+    #' @param guide_plan Optional shared legend order for the montage.
+    #' @param fallback_grid Display coordinates when targeted layers leave this slice without a full raster.
     #' @param steps Optional ordered references to the prepared components, supplied by ggbrain.
     initialize = function(
       layers = NULL, title = NULL, bg_color = NULL, text_color = NULL, border_color = NULL, border_size = NULL,
       xlab = NULL, ylab = NULL, theme_custom = NULL, annotations = NULL, region_labels = NULL, base_size = NULL,
       clip = NULL, pixel_aspect = 1, base_theme = NULL, label_color_scale = NULL, shared_themes = list(),
-      subtitle = NULL, prepared = NULL, steps = NULL
+      subtitle = NULL, prepared = NULL, steps = NULL, guide_plan = NULL, fallback_grid = NULL
     ) {
       # convert singleton layer object into a list
       if (checkmate::test_class(layers, "ggbrain_layer")) {
@@ -513,7 +522,8 @@ ggbrain_panel <- R6::R6Class(
       private$set_default_theme(pixel_aspect, base_theme)
       private$pvt_default_theme <- c(private$pvt_default_theme, shared_themes)
 
-      private$generate_ggplot(prepared)
+      private$pvt_fallback_grid <- fallback_grid
+      private$generate_ggplot(prepared, guide_plan)
     },
 
     #' @description Reset the scale limits for the specified layers
