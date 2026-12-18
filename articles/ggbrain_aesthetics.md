@@ -558,6 +558,19 @@ ggbrain_build(behind)$layers[c("index", "geom", "source")]
     ## 2     2 annotate_crosshairs NA      
     ## 3     3 brain               overlay
 
+Targeting a geom keeps its position in the drawing order. This example
+adds a contour only on the second slice. The layer still keeps its row
+in `layers`, with zero rows and no scale on the first slice.
+
+``` r
+
+targeted <- ggbrain_build(behind + geom_outline("overlay", name = "edge",
+                                               coord = "z = 40", method = "contour"))
+vapply(1:2, function(i) nrow(ggbrain_layer_data(targeted, "edge", i)), integer(1))
+```
+
+    ## [1]   0 552
+
 Select slices and mark locations independently. The selector below uses
 the two largest clusters. Crosshairs mark every retained peak on the
 displayed slices, including any smaller clusters whose peaks share those

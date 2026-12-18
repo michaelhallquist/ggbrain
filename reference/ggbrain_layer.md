@@ -9,6 +9,13 @@ geom_brain() and geom_outline().
 a `ggbrain_layer` R6 class containing fields related to a visual layer
 on the `ggbrain` plot
 
+## Public fields
+
+- `slice_target`:
+
+  Slice selectors resolved against the displayed montage by
+  [`ggbrain()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain.md).
+
 ## Active bindings
 
 - `name`:

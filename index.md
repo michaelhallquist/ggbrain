@@ -100,6 +100,24 @@ Use this layer in place of `geom_brain("activation", name = "PE z")`
 above. Without a scale or cutoff, `aes(alpha = ...)` expects opacity
 values from 0 to 1.
 
+## Draw a layer on selected slices
+
+Keep the anatomy on every slice and show the activation map on just the
+two superior slices.
+
+``` r
+
+ggbrain() +
+  images(c(underlay = anatomy, activation = activation)) +
+  slices(c("z = 0", "z = 20", "z = 40")) +
+  geom_brain("underlay") +
+  geom_brain("activation", coord = c("z = 20", "z = 40"))
+```
+
+All geoms accept `coord`, `plane` and `slice_index`. Use
+`plane = "axial"` for every axial slice or `slice_index = 1` for the
+first panel. When you combine selectors, a slice must match all of them.
+
 ## Choose what appears on top
 
 Each geom and annotation draws in the order you add it. Here the

@@ -2,6 +2,17 @@
 
 ## ggbrain (development version)
 
+- All six geoms now accept `slice_index`, `plane` and `coord` with the
+  same matching rules as
+  [`annotate_slice()`](https://michaelhallquist.github.io/ggbrain/reference/annotate_slice.md).
+  Only matching slices train the layer’s scales. Skipped layers keep
+  their drawing order and return zero rows from
+  [`ggbrain_layer_data()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_build.md).
+
+- Isolated pixels in fixed fills, translucent rasters and raster
+  outlines now retain their pixel size and transparent gaps, even on
+  slices without an anatomical background.
+
 - [`geom_brain()`](https://michaelhallquist.github.io/ggbrain/reference/geom_brain.md)
   now accepts `alpha_scale` for `aes(alpha = ...)`. Map statistics or
   categories to opacity with a ggplot2 scale shared across displayed

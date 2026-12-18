@@ -9,6 +9,11 @@ labels
 
 ## Public fields
 
+- `slice_target`:
+
+  Slice selectors resolved against the displayed montage by
+  [`ggbrain()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain.md).
+
 - `region_map`:
 
   Optional matrix of ROI values on the panel's display grid, used for

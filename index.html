@@ -116,10 +116,22 @@
 <p>Use this layer in place of <code>geom_brain("activation", name = "PE z")</code> above. Without a scale or cutoff, <code>aes(alpha = ...)</code> expects opacity values from 0 to 1.</p>
 </div>
 <div class="section level2">
+<h2 id="draw-a-layer-on-selected-slices">Draw a layer on selected slices<a class="anchor" aria-label="anchor" href="#draw-a-layer-on-selected-slices"></a>
+</h2>
+<p>Keep the anatomy on every slice and show the activation map on just the two superior slices.</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="reference/ggbrain.html">ggbrain</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="reference/images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">anatomy</span>, activation <span class="op">=</span> <span class="va">activation</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="reference/slices.html">slices</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"z = 0"</span>, <span class="st">"z = 20"</span>, <span class="st">"z = 40"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="reference/geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"underlay"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="reference/geom_brain.html">geom_brain</a></span><span class="op">(</span><span class="st">"activation"</span>, coord <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"z = 20"</span>, <span class="st">"z = 40"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p>All geoms accept <code>coord</code>, <code>plane</code> and <code>slice_index</code>. Use <code>plane = "axial"</code> for every axial slice or <code>slice_index = 1</code> for the first panel. When you combine selectors, a slice must match all of them.</p>
+</div>
+<div class="section level2">
 <h2 id="choose-what-appears-on-top">Choose what appears on top<a class="anchor" aria-label="anchor" href="#choose-what-appears-on-top"></a>
 </h2>
 <p>Each geom and annotation draws in the order you add it. Here the activation map covers the crosshair lines wherever the map is opaque. To keep the lines visible over the activation, move <code><a href="reference/annotate_crosshairs.html">annotate_crosshairs()</a></code> to the end.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">marked</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/ggbrain.html">ggbrain</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="reference/images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">anatomy</span>, activation <span class="op">=</span> <span class="va">activation</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="reference/slices.html">slices</a></span><span class="op">(</span><span class="st">"z = 20"</span><span class="op">)</span> <span class="op">+</span></span>
@@ -134,7 +146,7 @@
 <h2 id="inspect-a-montage-before-drawing">Inspect a montage before drawing<a class="anchor" aria-label="anchor" href="#inspect-a-montage-before-drawing"></a>
 </h2>
 <p>Use <code><a href="reference/ggbrain_build.html">ggbrain_build()</a></code> to check the data behind a figure. For example, look up the second panel by its display position, check the mapped values and inspect the limits of the signed color scales.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">built</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/ggbrain_build.html">ggbrain_build</a></span><span class="op">(</span><span class="va">styled</span><span class="op">)</span></span>
 <span><span class="va">built</span><span class="op">$</span><span class="va">slices</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"slice_index"</span>, <span class="st">"coord_label"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="va">built</span><span class="op">$</span><span class="va">layers</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"index"</span>, <span class="st">"name"</span>, <span class="st">"source"</span>, <span class="st">"geom"</span><span class="op">)</span><span class="op">]</span></span>
@@ -148,7 +160,7 @@
 <h2 id="compare-complete-figures">Compare complete figures<a class="anchor" aria-label="anchor" href="#compare-complete-figures"></a>
 </h2>
 <p>Use <code>|</code> for side-by-side views and <code>/</code> to stack figures. Each montage keeps its slice arrangement, title and legends. A regular ggplot can go on either side.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">anatomical</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/ggbrain.html">ggbrain</a></span><span class="op">(</span>base_size <span class="op">=</span> <span class="fl">11</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="reference/images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">anatomy</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="reference/slices.html">slices</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"z = 0"</span>, <span class="st">"z = 20"</span>, <span class="st">"z = 40"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
@@ -166,7 +178,7 @@
 <h2 id="use-the-same-clusters-for-a-figure-and-table">Use the same clusters for a figure and table<a class="anchor" aria-label="anchor" href="#use-the-same-clusters-for-a-figure-and-table"></a>
 </h2>
 <p><code><a href="reference/define.html">define()</a></code> names the 3D result of <code><a href="reference/cluster_voxels.html">cluster_voxels()</a></code> for other plot components to use. Here the figure selects slices through the peaks of the three largest clusters, while the table includes every cluster of at least 40 voxels.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">analysis</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/ggbrain.html">ggbrain</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="reference/images.html">images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>underlay <span class="op">=</span> <span class="va">anatomy</span>, z <span class="op">=</span> <span class="va">activation</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="reference/define.html">define</a></span><span class="op">(</span><span class="va">regions</span> <span class="op">:=</span> <span class="fu"><a href="reference/cluster_voxels.html">cluster_voxels</a></span><span class="op">(</span><span class="va">z</span><span class="op">[</span><span class="va">z</span> <span class="op">!=</span> <span class="fl">0</span><span class="op">]</span>, min_clust_size <span class="op">=</span> <span class="fl">40</span>, nn <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>

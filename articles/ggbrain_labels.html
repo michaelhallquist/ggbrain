@@ -709,6 +709,12 @@ are omitted. Only regions with visible labels that meet
 every label the same color, set <code>color = "black"</code> outside
 <code>aes()</code>. For a boxed label, <code>fill = "white"</code> sets
 its background.</p>
+<p>When a montage is crowded, keep the outlines on every view and label
+only one plane. For example, add
+<code>geom_region_label_repel("atlas", aes(label = custom_label), plane = "axial", seed = 42)</code>
+to <code>abspe_gg</code> to label the axial view alone. All four region
+geoms also accept <code>coord</code> and <code>slice_index</code>. A
+skipped view contributes no text colors to the shared scale.</p>
 <p>The <code>text</code> versus <code>label</code> distinction matches
 ggplot2, such that “label” annotations have a rectangle behind them
 while “text” annotations do not.</p>

@@ -123,6 +123,22 @@ with its layer and explicit guide orders take precedence. Use
 <code><a href="ggbrain_build.html">ggbrain_build()</a></code> to inspect the sequence, including annotations.</p>
     </div>
     <div class="section level2">
+    <h2 id="targeting-slices">Targeting slices<a class="anchor" aria-label="anchor" href="#targeting-slices"></a></h2>
+
+
+<p>Use <code>slice_index</code>, <code>plane</code> or <code>coord</code> on any geom to restrict where it
+draws. For example, <code>geom_brain("stat", plane = "axial")</code> draws on all
+axial slices. Add <code>slice_index = 1:3</code> to draw only on axial slices among
+the first three panels. Multiple values within one selector are alternatives.
+A slice must match every selector supplied. Omit all three for every slice.</p>
+<p><code><a href="slices.html">slices()</a></code> chooses the montage. Targeting a geom leaves the panels in
+place, including panels with no visible layers. Only matching slices
+evaluate that geom's aesthetic mappings and contribute to its automatic
+scale limits. Native calculations in <code><a href="define.html">define()</a></code> still use the full volume.
+See <code><a href="annotate_slice.html">annotate_slice()</a></code> for coordinate matching and <code><a href="ggbrain_build.html">ggbrain_build()</a></code> for
+inspecting the result.</p>
+    </div>
+    <div class="section level2">
     <h2 id="styling-a-figure">Styling a figure<a class="anchor" aria-label="anchor" href="#styling-a-figure"></a></h2>
 
 

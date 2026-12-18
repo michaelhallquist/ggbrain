@@ -24,7 +24,10 @@ geom_brain(
   trim_threads = NULL,
   alpha_cutoff = NULL,
   alpha_power = 2,
-  alpha_scale = NULL
+  alpha_scale = NULL,
+  slice_index = NULL,
+  plane = NULL,
+  coord = NULL
 )
 ```
 
@@ -161,6 +164,26 @@ geom_brain(
   0 and 1. Missing pixels remain transparent. Use `guide = "none"` on
   the scale to hide just the opacity key. Requires an alpha mapping and
   cannot be combined with fixed `alpha` or `alpha_cutoff`.
+
+- slice_index:
+
+  Optional vector of 1-based panel positions after duplicate slices are
+  removed. Indices outside the montage raise an error at build time.
+
+- plane:
+
+  Optional vector of anatomical planes (`"sagittal"`, `"coronal"`,
+  `"axial"` or `"x"`, `"y"`, `"z"`, case-insensitive).
+
+- coord:
+
+  Optional vector of slice coordinates, such as `"z = 20"`, `"x = 25%"`
+  or `"k = 3"`. Matching follows
+  [`annotate_slice()`](https://michaelhallquist.github.io/ggbrain/reference/annotate_slice.md).
+  The geom draws only where all supplied selectors match. With no
+  selectors it draws on every slice. See
+  [`ggbrain()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain.md)
+  for how this affects scales.
 
 ## Value
 

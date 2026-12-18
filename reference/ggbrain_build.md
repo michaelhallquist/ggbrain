@@ -75,6 +75,7 @@ build again.
   stable lookup.
 
 - `scales` reports the resolved domain of each mapped aesthetic per
+  slice. A geom skipped by its slice selectors has no scale rows on that
   slice. Numeric limits use transformed scale units. Signed scales have
   separate positive and negative rows. Identity colors and continuous
   scales without enough data to resolve their limits have a `NULL`
@@ -97,7 +98,8 @@ grouped) `.ggbrain_group` for traced boundaries, and `.ggbrain_label`
 for visible region text. A signed raster remains one layer here. For
 annotations the result contains the settings for that slice, including
 any position keywords that are resolved at render time. An untargeted
-slice has zero rows.
+geom or annotation keeps its layer index and returns zero rows on that
+slice.
 
 ## Examples
 

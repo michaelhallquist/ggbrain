@@ -75,6 +75,27 @@ stays with its layer and explicit guide orders take precedence. Use
 [`ggbrain_build()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_build.md)
 to inspect the sequence, including annotations.
 
+## Targeting slices
+
+Use `slice_index`, `plane` or `coord` on any geom to restrict where it
+draws. For example, `geom_brain("stat", plane = "axial")` draws on all
+axial slices. Add `slice_index = 1:3` to draw only on axial slices among
+the first three panels. Multiple values within one selector are
+alternatives. A slice must match every selector supplied. Omit all three
+for every slice.
+
+[`slices()`](https://michaelhallquist.github.io/ggbrain/reference/slices.md)
+chooses the montage. Targeting a geom leaves the panels in place,
+including panels with no visible layers. Only matching slices evaluate
+that geom's aesthetic mappings and contribute to its automatic scale
+limits. Native calculations in
+[`define()`](https://michaelhallquist.github.io/ggbrain/reference/define.md)
+still use the full volume. See
+[`annotate_slice()`](https://michaelhallquist.github.io/ggbrain/reference/annotate_slice.md)
+for coordinate matching and
+[`ggbrain_build()`](https://michaelhallquist.github.io/ggbrain/reference/ggbrain_build.md)
+for inspecting the result.
+
 ## Styling a figure
 
 Add any of the following with `+` before or after the brain layers. Each

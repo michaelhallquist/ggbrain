@@ -73,7 +73,10 @@
 <span>  colour_scale <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"raster"</span>, <span class="st">"contour"</span><span class="op">)</span>,</span>
 <span>  linewidth <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  linetype <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  linetype <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  slice_index <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  plane <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  coord <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -192,6 +195,23 @@ Use <code>"raster"</code> for pixel boundaries between adjacent atlas parcels.</
 <dt id="arg-linetype">linetype<a class="anchor" aria-label="anchor" href="#arg-linetype"></a></dt>
 <dd><p>Line type (e.g., <code>"solid"</code>, <code>"dashed"</code>, <code>"dotted"</code>) when
 <code>method = "contour"</code>. Default: <code>"solid"</code>.</p></dd>
+
+
+<dt id="arg-slice-index">slice_index<a class="anchor" aria-label="anchor" href="#arg-slice-index"></a></dt>
+<dd><p>Optional vector of 1-based panel positions after duplicate
+slices are removed. Indices outside the montage raise an error at build time.</p></dd>
+
+
+<dt id="arg-plane">plane<a class="anchor" aria-label="anchor" href="#arg-plane"></a></dt>
+<dd><p>Optional vector of anatomical planes (<code>"sagittal"</code>, <code>"coronal"</code>,
+<code>"axial"</code> or <code>"x"</code>, <code>"y"</code>, <code>"z"</code>, case-insensitive).</p></dd>
+
+
+<dt id="arg-coord">coord<a class="anchor" aria-label="anchor" href="#arg-coord"></a></dt>
+<dd><p>Optional vector of slice coordinates, such as <code>"z = 20"</code>,
+<code>"x = 25%"</code> or <code>"k = 3"</code>. Matching follows <code><a href="annotate_slice.html">annotate_slice()</a></code>. The
+geom draws only where all supplied selectors match. With no selectors
+it draws on every slice. See <code><a href="ggbrain.html">ggbrain()</a></code> for how this affects scales.</p></dd>
 
 </dl></div>
     <div class="section level2">

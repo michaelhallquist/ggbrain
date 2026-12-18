@@ -69,7 +69,10 @@
 <span>  trim_threads <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  alpha_cutoff <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  alpha_power <span class="op">=</span> <span class="fl">2</span>,</span>
-<span>  alpha_scale <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  alpha_scale <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  slice_index <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  plane <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  coord <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -185,6 +188,23 @@ Output opacity must be between 0 and 1. Missing pixels remain transparent.
 Use <code>guide = "none"</code> on the scale to hide just the opacity key.
 Requires an alpha mapping and cannot be combined with fixed <code>alpha</code>
 or <code>alpha_cutoff</code>.</p></dd>
+
+
+<dt id="arg-slice-index">slice_index<a class="anchor" aria-label="anchor" href="#arg-slice-index"></a></dt>
+<dd><p>Optional vector of 1-based panel positions after duplicate
+slices are removed. Indices outside the montage raise an error at build time.</p></dd>
+
+
+<dt id="arg-plane">plane<a class="anchor" aria-label="anchor" href="#arg-plane"></a></dt>
+<dd><p>Optional vector of anatomical planes (<code>"sagittal"</code>, <code>"coronal"</code>,
+<code>"axial"</code> or <code>"x"</code>, <code>"y"</code>, <code>"z"</code>, case-insensitive).</p></dd>
+
+
+<dt id="arg-coord">coord<a class="anchor" aria-label="anchor" href="#arg-coord"></a></dt>
+<dd><p>Optional vector of slice coordinates, such as <code>"z = 20"</code>,
+<code>"x = 25%"</code> or <code>"k = 3"</code>. Matching follows <code><a href="annotate_slice.html">annotate_slice()</a></code>. The
+geom draws only where all supplied selectors match. With no selectors
+it draws on every slice. See <code><a href="ggbrain.html">ggbrain()</a></code> for how this affects scales.</p></dd>
 
 </dl></div>
     <div class="section level2">

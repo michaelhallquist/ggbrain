@@ -636,6 +636,38 @@ on the layer that uses them.
   used for negative and positive values, respectively, to be specified
   directly.
 
+#### Draw different layers on different slices
+
+Use
+[`slices()`](https://michaelhallquist.github.io/ggbrain/reference/slices.md)
+to choose the panels and the geom arguments to choose where each layer
+appears. Here the sagittal view provides anatomical context, the coronal
+view traces the corrected map, and the two axial views show the signed
+statistic in color.
+
+``` r
+
+views <- ggbrain() +
+  images(c(underlay = pe_underlay, activation = pe_corrected)) +
+  slices(c("x = -35", "y = 0", "z = 20", "z = 40")) +
+  geom_brain("underlay") +
+  geom_outline("activation", plane = "coronal", color = "cyan") +
+  geom_brain("activation", plane = "axial", name = "Signed z") +
+  annotate_coordinates()
+plot(views)
+```
+
+![](ggbrain_introduction_files/figure-html/geom_slice_targets-1.png)
+
+The two axial slices train the color scale together. Use
+`coord = "z = 40"` to keep a layer on a specific slice when you reorder
+the panels. Use `slice_index = 4` to follow the fourth position instead.
+Positions count displayed slices after duplicates are removed. You can
+also combine selectors. For example,
+`plane = "axial", slice_index = 1:3` selects only the third panel here.
+A valid plane or coordinate that matches no slice leaves the layer out
+of the figure.
+
 #### Defining an image layer
 
 The

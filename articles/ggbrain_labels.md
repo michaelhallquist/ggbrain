@@ -701,6 +701,13 @@ shared text color scale. To give every label the same color, set
 `color = "black"` outside `aes()`. For a boxed label, `fill = "white"`
 sets its background.
 
+When a montage is crowded, keep the outlines on every view and label
+only one plane. For example, add
+`geom_region_label_repel("atlas", aes(label = custom_label), plane = "axial", seed = 42)`
+to `abspe_gg` to label the axial view alone. All four region geoms also
+accept `coord` and `slice_index`. A skipped view contributes no text
+colors to the shared scale.
+
 The `text` versus `label` distinction matches ggplot2, such that “label”
 annotations have a rectangle behind them while “text” annotations do
 not.

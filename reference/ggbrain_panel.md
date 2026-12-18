@@ -69,7 +69,9 @@ create a new ggbrain_panel object
       shared_themes = list(),
       subtitle = NULL,
       prepared = NULL,
-      steps = NULL
+      steps = NULL,
+      guide_plan = NULL,
+      fallback_grid = NULL
     )
 
 #### Arguments
@@ -167,6 +169,15 @@ create a new ggbrain_panel object
 
   Optional ordered references to the prepared components, supplied by
   ggbrain.
+
+- `guide_plan`:
+
+  Optional shared legend order for the montage.
+
+- `fallback_grid`:
+
+  Display coordinates when targeted layers leave this slice without a
+  full raster.
 
 ------------------------------------------------------------------------
 
