@@ -185,13 +185,15 @@ plan_panel_guide_orders <- function(layers, region_labels, steps) {
   empty_plan <- list(
     layers = replicate(n_layers, list(), simplify = FALSE),
     labels = vector("list", n_labels),
-    default_label = NULL
+    default_label = NULL,
+    label_fills = vector("list", n_labels),
+    default_label_fill = NULL
   )
 
   explicit_orders <- integer(0)
   layer_slots <- vector("list", n_layers)
-  label_slots <- vector("list", n_labels)
-  default_label_slot <- NULL
+  label_slots <- list(color = vector("list", n_labels), fill = vector("list", n_labels))
+  default_slots <- list()
   next_slot <- 0L
   alloc <- function() {
     next_slot <<- next_slot + 1L
@@ -204,22 +206,21 @@ plan_panel_guide_orders <- function(layers, region_labels, steps) {
       j <- step$index
       label <- region_labels[[j]]
       if (is.null(label)) next
+      if (isFALSE(label$show_legend) || isFALSE(label$addl_args[["show.legend"]])) next
       lpriv <- label$.__enclos_env__$private
-      is_literal <- isTRUE(lpriv$pvt_identity_color) ||
-        inherits(lpriv$pvt_aesthetics[["color"]], "AsIs") ||
-        (!is.null(label$mapping$colour) && rlang::is_call(rlang::get_expr(label$mapping$colour), "I"))
-      if (is.null(label$mapping$colour) || is_literal ||
-          isFALSE(label$show_legend) || isFALSE(label$addl_args[["show.legend"]])) {
-        next
-      }
-      scale <- label$color_scale
-      if (!is.null(scale)) {
-        explicit_orders <- c(explicit_orders, scale_explicit_guide_orders(scale))
-        if (!guide_is_suppressed(scale$guide) && guide_explicit_order(scale$guide) == 0L) {
-          label_slots[[j]] <- alloc()
+      for (aes in c("color", "fill")) {
+        mapping <- label$mapping[[if (aes == "color") "colour" else "fill"]]
+        if (is.null(mapping) || isTRUE(lpriv[[paste0("pvt_identity_", aes)]]) ||
+            inherits(lpriv$pvt_aesthetics[[aes]], "AsIs") || rlang::is_call(rlang::get_expr(mapping), "I")) next
+        scale <- label[[paste0(aes, "_scale")]]
+        if (!is.null(scale)) {
+          explicit_orders <- c(explicit_orders, scale_explicit_guide_orders(scale))
+          if (!guide_is_suppressed(scale$guide) && guide_explicit_order(scale$guide) == 0L) {
+            label_slots[[aes]][[j]] <- alloc()
+          }
+        } else if (is.null(default_slots[[aes]])) {
+          default_slots[[aes]] <- alloc()
         }
-      } else if (is.null(default_label_slot)) {
-        default_label_slot <- alloc()
       }
       next
     }
@@ -281,8 +282,10 @@ plan_panel_guide_orders <- function(layers, region_labels, steps) {
   shift <- function(slot) if (is.null(slot)) NULL else defaults[slot]
   list(
     layers = lapply(layer_slots, function(slots) lapply(slots, shift)),
-    labels = lapply(label_slots, shift),
-    default_label = shift(default_label_slot),
+    labels = lapply(label_slots$color, shift),
+    default_label = shift(default_slots$color),
+    label_fills = lapply(label_slots$fill, shift),
+    default_label_fill = shift(default_slots$fill),
     # A user order near 98 can leave too few higher numbers for the defaults.
     # Preserve the scale objects and rank only the trained guides before merging.
     ranks = if (any(explicit_orders > defaults[1L])) c(explicit_orders, defaults)

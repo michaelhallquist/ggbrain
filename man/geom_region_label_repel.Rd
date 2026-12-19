@@ -10,6 +10,7 @@ geom_region_label_repel(
   min_px = 1L,
   ...,
   color_scale = NULL,
+  fill_scale = NULL,
   show_legend = NULL,
   avoid_leader_lines = FALSE,
   colour_scale = NULL,
@@ -21,10 +22,10 @@ geom_region_label_repel(
 \arguments{
 \item{image}{The name of the image within the underlying ggbrain_slices object that contains the labeled data positions}
 
-\item{mapping}{A \code{\link[ggplot2:aes]{ggplot2::aes()}} mapping. The default uses the column named
-\code{label}. Map \code{label} and optional \code{color} to columns or expressions in the
-region table (one row per region on each slice). A fixed \code{color} belongs
-outside \code{aes()}. Mapped colors share a scale across the displayed slices.}
+\item{mapping}{A \code{\link[ggplot2:aes]{ggplot2::aes()}} mapping evaluated in the region table on
+each slice. Map \code{label} (default column \code{label}), \code{color} for the text and
+border, and \code{fill} for the background. Set fixed colors outside \code{aes()}.
+Use \code{aes(fill = I(hex))} for literal colors without a scale or legend.}
 
 \item{min_px}{The minimum number of pixels present on a slice that will result in a text label. Default: 1}
 
@@ -37,9 +38,15 @@ Only nonempty labels meeting \code{min_px} contribute to automatic limits.
 Layers without an explicit scale share the default text color scale.
 For literal colors use \code{aes(color = I(hex))} without a scale.}
 
-\item{show_legend}{Whether this layer contributes to the color legend.
-By default mapped colors contribute a key. Use \code{FALSE} to hide it without
-changing the colors or the legends of other layers.}
+\item{fill_scale}{A ggplot2 fill scale for this layer's \code{aes(fill = ...)},
+such as \code{\link[ggplot2:scale_fill_manual]{ggplot2::scale_fill_manual()}} or \code{\link[ggplot2:scale_fill_gradient2]{ggplot2::scale_fill_gradient2()}}.
+By default, boxed labels share a fill scale separate from image fills
+and text colors. Only nonempty labels meeting \code{min_px} on selected slices
+train the scale. The resulting palette applies across those slices.}
+
+\item{show_legend}{Whether to include mapped colors and fills in legends.
+Use \code{FALSE} to hide both or \code{guide = "none"} on one scale to hide only
+that guide.}
 
 \item{avoid_leader_lines}{Set to \code{TRUE} to try nearby positions when another
 label in the layer covers a straight leader line. This may lengthen leaders.
@@ -72,4 +79,11 @@ adjusts the final boxes on the graphics device, so crowded panels can
 still have overlaps. Supply \code{nudge_x}, \code{nudge_y}, or \code{position} to
 choose the starting positions yourself. Use \code{nudge_x = 0} for the
 original center-based placement.
+}
+\examples{
+geom_region_label_repel(
+  "atlas", ggplot2::aes(label = parcel, fill = mean_z), color = "black",
+  fill_scale = ggplot2::scale_fill_gradient2("Mean z", low = "skyblue", high = "salmon"),
+  seed = 42
+)
 }

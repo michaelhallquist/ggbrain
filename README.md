@@ -78,6 +78,20 @@ ggbrain() +
 
 All geoms accept `coord`, `plane` and `slice_index`. Use `plane = "axial"` for every axial slice or `slice_index = 1` for the first panel. When you combine selectors, a slice must match all of them.
 
+## Color label backgrounds by region
+
+For an atlas with `parcel` and `network` columns in its label table, keep the text black and use a light background to identify each network.
+
+```r
+boxes <- geom_region_label_repel(
+  "atlas", ggplot2::aes(label = parcel, fill = network), color = "black",
+  fill_scale = ggplot2::scale_fill_brewer("Network", palette = "Pastel1"),
+  seed = 42
+)
+```
+
+Add `boxes` to a plot containing the labeled atlas. Both `geom_region_label()` and `geom_region_label_repel()` keep the palette consistent across slices and independent of the underlying brain image.
+
 ## Choose what appears on top
 
 Each geom and annotation draws in the order you add it. Here the activation map covers the crosshair lines wherever the map is opaque. To keep the lines visible over the activation, move `annotate_crosshairs()` to the end.

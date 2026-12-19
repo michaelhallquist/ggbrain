@@ -757,16 +757,33 @@ geom_region_text <- function(image, mapping = NULL, min_px = 1L, ...,
   ggb$new(region_labels = l_obj, action = "add_region_labels")
 }
 
-#' Variant of geom_label used for plotting region labels on slices
+#' Draw boxed region labels on slices
 #' @inheritParams geom_region_text
+#' @param mapping A [ggplot2::aes()] mapping evaluated in the region table on
+#'   each slice. Map `label` (default column `label`), `color` for the text and
+#'   border, and `fill` for the background. Set fixed colors outside `aes()`.
+#'   Use `aes(fill = I(hex))` for literal colors without a scale or legend.
+#' @param fill_scale A ggplot2 fill scale for this layer's `aes(fill = ...)`,
+#'   such as [ggplot2::scale_fill_manual()] or [ggplot2::scale_fill_gradient2()].
+#'   By default, boxed labels share a fill scale separate from image fills
+#'   and text colors. Only nonempty labels meeting `min_px` on selected slices
+#'   train the scale. The resulting palette applies across those slices.
+#' @param show_legend Whether to include mapped colors and fills in legends.
+#'   Use `FALSE` to hide both or `guide = "none"` on one scale to hide only
+#'   that guide.
+#' @examples
+#' geom_region_label(
+#'   "atlas", ggplot2::aes(label = parcel, fill = network), color = "black",
+#'   fill_scale = ggplot2::scale_fill_brewer("Network", palette = "Pastel1")
+#' )
 #' @param ... All other parameters passed through to geom_label
 #' @return a `ggb` object with the relevant ggbrain_label field and an action of "add_region_labels"
 #' @export
 geom_region_label <- function(image, mapping = NULL, min_px = 1L, ...,
-    color_scale = NULL, show_legend = NULL, colour_scale = NULL,
+    color_scale = NULL, fill_scale = NULL, show_legend = NULL, colour_scale = NULL,
     slice_index = NULL, plane = NULL, coord = NULL) {
   l_obj <- ggbrain_label$new(geom = "label", image = image, mapping = mapping, min_px = min_px,
-                             ..., color_scale = color_scale, show_legend = show_legend,
+                             ..., color_scale = color_scale, fill_scale = fill_scale, show_legend = show_legend,
                              colour_scale = colour_scale)
   l_obj$slice_target <- build_slice_target(slice_index, plane, coord)
   ggb$new(region_labels = l_obj, action = "add_region_labels")
@@ -799,15 +816,22 @@ geom_region_text_repel <- function(image, mapping = NULL, min_px = 1L, ...,
 
 #' Place repelled boxed labels beside labeled regions on a slice
 #' @inherit geom_region_text_repel details
-#' @inheritParams geom_region_text_repel
+#' @inheritParams geom_region_label
+#' @inheritParams geom_region_text_repel avoid_leader_lines
+#' @examples
+#' geom_region_label_repel(
+#'   "atlas", ggplot2::aes(label = parcel, fill = mean_z), color = "black",
+#'   fill_scale = ggplot2::scale_fill_gradient2("Mean z", low = "skyblue", high = "salmon"),
+#'   seed = 42
+#' )
 #' @param ... All other parameters passed through to geom_label_repel
 #' @return a `ggb` object with the relevant ggbrain_label field and an action of "add_region_labels"
 #' @export
 geom_region_label_repel <- function(image, mapping = NULL, min_px = 1L, ...,
-    color_scale = NULL, show_legend = NULL, avoid_leader_lines = FALSE, colour_scale = NULL,
+    color_scale = NULL, fill_scale = NULL, show_legend = NULL, avoid_leader_lines = FALSE, colour_scale = NULL,
     slice_index = NULL, plane = NULL, coord = NULL) {
   l_obj <- ggbrain_label$new(geom = "label_repel", image = image, mapping = mapping, min_px = min_px,
-                             ..., color_scale = color_scale, show_legend = show_legend,
+                             ..., color_scale = color_scale, fill_scale = fill_scale, show_legend = show_legend,
                              avoid_leader_lines = avoid_leader_lines, colour_scale = colour_scale)
   l_obj$slice_target <- build_slice_target(slice_index, plane, coord)
   ggb$new(region_labels = l_obj, action = "add_region_labels")

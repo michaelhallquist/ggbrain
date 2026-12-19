@@ -62,7 +62,8 @@ in typical use of the package. Instead, look at \code{slices()}.
   prepared = NULL,
   steps = NULL,
   guide_plan = NULL,
-  fallback_grid = NULL
+  fallback_grid = NULL,
+  label_fill_scale = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -98,6 +99,7 @@ Defaults to \code{theme_void(base_size = base_size)}.}
       \item{\code{steps}}{Optional ordered references to the prepared components, supplied by ggbrain.}
       \item{\code{guide_plan}}{Optional shared legend order for the montage.}
       \item{\code{fallback_grid}}{Display coordinates when targeted layers leave this slice without a full raster.}
+      \item{\code{label_fill_scale}}{Optional fill scale shared by boxed region labels across panels.}
     }
     \if{html}{\out{</div>}}
   }

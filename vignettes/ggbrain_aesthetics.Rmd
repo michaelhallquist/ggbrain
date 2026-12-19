@@ -293,7 +293,14 @@ Both `geom_region_label_repel()` and `geom_region_text_repel()` look for nearby 
 
 If a straight leader passes behind another label, try `avoid_leader_lines = TRUE`. Compare the two layouts at your intended export size, since moving a label can lengthen its leader or crowd a smaller panel.
  
-Map parcel fill and label text to the same group. Reusing the named palette
+For both `geom_region_label()` and `geom_region_label_repel()`, `color`
+controls the text and border, and `fill` controls the box. To keep the
+text black and distinguish groups by background, use
+`aes(label = custom_label, fill = dan_group)` with `color = "black"` and
+`fill_scale = scale_fill_brewer(palette = "Pastel1")`. The label palette
+is independent of the image underneath.
+
+Here we map parcel fill and label text to the same group. Reusing the named palette
 `dan_colors` in both scales keeps each group's color consistent even when the
 labels cover only a subset of the parcels. The parcel legend explains both
 layers, so `show_legend = FALSE` hides the redundant text key. Only parcels

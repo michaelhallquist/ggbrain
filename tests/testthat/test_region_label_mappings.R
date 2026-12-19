@@ -80,7 +80,7 @@ test_that("single slices and montages use only visible labels for color limits",
   expect_equal(single$plot$scales$get_scales("colour")$get_limits(), c(1, 2))
   layer$mapping <- ggplot2::aes(label = NA_character_, color = id)
   expect_length((ggplot2::ggplot() + layer)$layers, 0L)
-  expect_null(shared_region_color_scale(list(list(layer), list(layer))))
+  expect_null(shared_region_scale(list(list(layer), list(layer))))
 })
 
 test_that("ordered color mappings preserve the atlas order and ggplot2 palette", {
@@ -91,7 +91,7 @@ test_that("ordered color mappings preserve the atlas order and ggplot2 palette",
   }
   a <- layer(1:2)
   b <- layer(2:3)
-  scale <- shared_region_color_scale(list(list(a), list(b)))
+  scale <- shared_region_scale(list(list(a), list(b)))
   expect_identical(scale$get_limits(), c("A", "B", "C"))
   full <- ggplot2::ggplot_build(ggplot2::ggplot() + layer(1:3))
   first <- ggplot2::ggplot_build(ggplot2::ggplot() + scale + a)
@@ -99,18 +99,18 @@ test_that("ordered color mappings preserve the atlas order and ggplot2 palette",
 
   local_order <- ggplot2::aes(color = ordered(label))
   slices <- list(list(layer(1:2, local_order)), list(layer(2:3, local_order)))
-  expect_setequal(shared_region_color_scale(slices)$get_limits(), c("A", "B", "C"))
+  expect_setequal(shared_region_scale(slices)$get_limits(), c("A", "B", "C"))
 })
 
 test_that("a slice with all missing colors can share a numeric scale", {
   d <- data.frame(dim1 = 1:2, dim2 = 1:2, n = 5L, label = c("A", "B"))
   a <- ggbrain_label$new(d, mapping = ggplot2::aes(color = NA))
   b <- ggbrain_label$new(d, mapping = ggplot2::aes(color = dim1))
-  scale <- shared_region_color_scale(list(list(a), list(b)))
+  scale <- shared_region_scale(list(list(a), list(b)))
   first <- ggplot2::ggplot_build(ggplot2::ggplot() + scale + a)
   expect_equal(first$plot$scales$get_scales("colour")$get_limits(), c(1, 2))
   a$mapping <- ggplot2::aes(color = label)
-  expect_error(shared_region_color_scale(list(list(a), list(b))), "discrete or all use continuous")
+  expect_error(shared_region_scale(list(list(a), list(b))), "discrete or all use continuous")
 })
 
 test_that("all four geoms train custom palettes across slices and control their legends", {
@@ -331,4 +331,111 @@ test_that("literal I() colors, reverse transforms and interleaved default scales
   montage2 <- patchwork::patchworkGrob(fig_hidden_first)
   legend2 <- montage2$grobs[[which(montage2$layout$name == "guide-box")]]
   expect_equal(sum(legend2$layout$name == "guides"), 2L)
+})
+
+test_that("boxed labels map fill and text color independently across slices", {
+  base <- region_color_fixture()
+  for (geom in list(geom_region_label, geom_region_label_repel)) {
+    p <- base + geom("atlas", ggplot2::aes(label = region, fill = network, color = value), min_px = 2)
+    built <- ggbrain_build(p)
+    df <- ggbrain_layer_data(built, layer = 2, slice = 1)
+    expect_identical(df$.ggbrain_fill, c("Front", "Motor"))
+    expect_equal(df$.ggbrain_color, c(1, 2))
+    domains <- built$scales[built$scales$layer == built$layers$name[2] & built$scales$aesthetic == "fill", ]
+    expect_identical(domains$limits[[1]], c("Front", "Motor", "Visual"))
+    expect_identical(domains$limits[[2]], domains$limits[[1]])
+
+    fig <- render(built)
+    panels <- lapply(1:2, function(i) ggplot2::ggplot_build(fig[[i]]))
+    first <- panels[[1]]$data[[2]]
+    second <- panels[[2]]$data[[2]]
+    expect_equal(first$fill[2], second$fill[1])
+    expect_equal(first$colour[2], second$colour[1])
+    expect_length(unique(first$fill), 2L)
+    expect_identical(fig[[1]]$labels$fill, "network")
+    expect_length(fig[[3]]$layers, 1L)
+    montage <- patchwork::patchworkGrob(fig)
+    legend <- montage$grobs[[which(montage$layout$name == "guide-box")]]
+    expect_equal(sum(legend$layout$name == "guides"), 2L)
+  }
+})
+
+test_that("custom box palettes respect filtering, slice targets, transforms and reuse", {
+  base <- region_color_fixture()
+  palette <- ggplot2::scale_fill_gradient(transform = "log10", limits = c(0.1, NA))
+  for (geom in list(geom_region_label, geom_region_label_repel)) {
+    layer <- function(index) geom(
+      "atlas", ggplot2::aes(label = ifelse(value == 4, "", region), fill = 10^value),
+      color = "black", fill_scale = palette, slice_index = index, show_legend = FALSE
+    )
+    fig <- render(base + layer(1:2))
+    expect_equal(fig[[1]]$scales$get_scales("fill")$get_limits(), c(-1, 3))
+    expect_equal(fig[[2]]$scales$get_scales("fill")$get_limits(), c(-1, 3))
+    expect_identical(unique(ggplot2::ggplot_build(fig[[1]])$data[[2]]$colour), "black")
+    expect_false("guide-box" %in% patchwork::patchworkGrob(fig)$layout$name)
+    targeted <- ggbrain_build(base + layer(1))
+    expect_equal(nrow(ggbrain_layer_data(targeted, layer = 2, slice = 2)), 0L)
+    expect_equal(targeted$scales$limits[[2]], c(-1, 2))
+    expect_equal(palette$limits, c(-1, NA_real_))
+    expect_null(palette$range$range)
+  }
+})
+
+test_that("default and custom box scales remain separate across raster layers", {
+  base <- region_color_fixture()
+  boxes <- function(show) geom_region_label(
+    "atlas", ggplot2::aes(label = region, fill = network), min_px = 2, show_legend = show
+  )
+  middle <- geom_region_label_repel(
+    "atlas", ggplot2::aes(label = region, fill = value), min_px = 2,
+    fill_scale = ggplot2::scale_fill_gradient("Number")
+  )
+  for (show in c(TRUE, FALSE)) {
+    fig <- render(base + boxes(show) + geom_brain("underlay") + middle + boxes(TRUE))
+    marks <- ggplot2::ggplot_build(fig[[1]])$data
+    fill <- function(d) d[[grep("^fill", names(d), value = TRUE)]]
+    expect_identical(fill(marks[[1]]), fill(marks[[3]]))
+    expect_identical(fill(marks[[2]]), fill(marks[[5]]))
+    expect_false(identical(fill(marks[[2]]), fill(marks[[4]])))
+    montage <- patchwork::patchworkGrob(fig)
+    legend <- montage$grobs[[which(montage$layout$name == "guide-box")]]
+    expect_equal(sum(legend$layout$name == "guides"), 2L)
+  }
+})
+
+test_that("literal label backgrounds bypass the image palette and legends", {
+  for (geom in list(geom_region_label, geom_region_label_repel)) {
+    built <- ggbrain_build(region_color_fixture() + geom(
+      "atlas", ggplot2::aes(label = region, fill = I(ifelse(value > 1, "red", "blue"))), min_px = 2
+    ))
+    expect_equal(built$scales$type[2], "identity")
+    fig <- render(built)
+    expect_equal(as.character(ggplot2::ggplot_build(fig[[1]])$data[[2]]$fill), c("blue", "red"))
+    expect_false("guide-box" %in% patchwork::patchworkGrob(fig)$layout$name)
+  }
+})
+
+test_that("only boxed region labels accept fill mappings and matching fill scales", {
+  mapping <- ggplot2::aes(label = region, fill = network)
+  scale <- ggplot2::scale_fill_discrete()
+  for (geom in list(geom_region_text, geom_region_text_repel)) {
+    expect_error(geom("atlas", mapping), "Unsupported region label mapping: fill")
+    expect_error(geom("atlas", fill_scale = scale), "boxed region labels")
+  }
+  for (geom in list(geom_region_label, geom_region_label_repel)) {
+    expect_error(geom("atlas", mapping, fill = "red"), "fixed fill")
+    expect_error(geom("atlas", fill_scale = scale), "fill_scale requires")
+    expect_error(geom("atlas", mapping, fill_scale = ggplot2::scale_color_discrete()), "scale_fill_")
+  }
+  base <- region_color_fixture()
+  expect_error(ggbrain_build(base + geom_region_label(
+    "atlas", mapping, fill_scale = ggplot2::scale_fill_gradient()
+  )), "both be discrete")
+  expect_error(ggbrain_build(base + geom_region_label(
+    "atlas", ggplot2::aes(label = region, fill = I("red")), fill_scale = scale
+  )), "literal fills")
+  expect_error(ggbrain_build(base + geom_region_label("atlas", ggplot2::aes(fill = 1:5, label = region))),
+               "fill mapping")
+  expect_error(ggbrain_build(base + geom_region_label("atlas", mapping) +
+    geom_region_label_repel("atlas", ggplot2::aes(label = region, fill = value))), "sharing a fill scale")
 })

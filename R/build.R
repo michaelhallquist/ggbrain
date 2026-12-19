@@ -83,7 +83,9 @@ select_slice_data <- function(slice_data, image_name, slice_index, as_matrix) {
 #'   `.ggbrain_alpha` gives the resulting opacity. Inspect `.ggbrain_fill` and
 #'   `.ggbrain_alpha` for raster pixels, `.ggbrain_color` and (when grouped)
 #'   `.ggbrain_group` for traced boundaries, and `.ggbrain_label` for visible
-#'   region text. A signed raster remains one layer here. For annotations the
+#'   region text. For region labels, `.ggbrain_color` and `.ggbrain_fill`
+#'   contain the mapped text and background values before palette lookup.
+#'   A signed raster remains one layer here. For annotations the
 #'   result contains the settings for that slice, including any position
 #'   keywords that are resolved at render time. An untargeted geom or annotation
 #'   keeps its layer index and returns zero rows on that slice.
@@ -121,8 +123,8 @@ ggbrain_build <- function(x) {
   })
   layers <- build_layer_table(panels)
   settings <- lapply(panels, function(panel) {
-    out <- panel[setdiff(names(panel), c("layers", "region_labels", "prepared", "label_color_scale", "steps",
-                                         "guide_plan", "fallback_grid"))]
+    out <- panel[setdiff(names(panel), c("layers", "region_labels", "prepared", "label_color_scale",
+                                         "label_fill_scale", "steps", "guide_plan", "fallback_grid"))]
     if (!is.null(out$annotations)) out$annotations <- Filter(Negate(is.null), out$annotations)
     out
   })
@@ -279,7 +281,7 @@ build_scale_table <- function(panels, layers) {
     shared <- panel$label_color_scale
     if (is.null(shared)) {
       defaults <- Filter(function(x) is.null(x$color_scale), panel$region_labels)
-      shared <- train_region_color_scale(defaults)
+      shared <- train_region_scale(defaults)
     }
     # ggplot2::lims() returns a named list of scales.
     if (is.list(shared) && !inherits(shared, "Scale")) shared <- shared$colour
@@ -290,13 +292,19 @@ build_scale_table <- function(panels, layers) {
       df <- layers$data[[j]][[i]]
       if (step$type == "label") {
         label <- panel$region_labels[[k]]
-        if (is.null(label$data) || is.null(label$mapping$colour)) next
-        scale <- label$color_scale %||% shared
-        colors <- df[[".ggbrain_color"]]
-        if (inherits(colors, "AsIs")) scale <- colors
-        # ggplot2 still infers a continuous scale when all visible colors are NA_real_.
-        if (is.null(scale) && is.numeric(colors)) scale <- ggplot2::scale_color_continuous()
-        if (!is.null(scale)) rows[[length(rows) + 1L]] <- add("color", scale_domain(scale, colors))
+        if (is.null(label$data)) next
+        for (aes in c("color", "fill")) {
+          if (is.null(label$mapping[[if (aes == "color") "colour" else "fill"]])) next
+          values <- df[[paste0(".ggbrain_", aes)]]
+          if (is.null(values)) next
+          scale <- if (aes == "color") label$color_scale %||% shared else label$fill_scale %||% panel$label_fill_scale
+          if (inherits(values, "AsIs")) scale <- values
+          # ggplot2 can infer a continuous scale even for all NA_real_ values.
+          if (is.null(scale) && is.numeric(values)) {
+            scale <- if (aes == "color") ggplot2::scale_color_continuous() else ggplot2::scale_fill_continuous()
+          }
+          if (!is.null(scale)) rows[[length(rows) + 1L]] <- add(aes, scale_domain(scale, values))
+        }
         next
       }
       if (panel$layers[[k]]$is_empty()) next

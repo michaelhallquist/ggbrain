@@ -421,3 +421,28 @@ test_that("targeted geoms keep collected guide order when the first panel skips 
   expect_identical(guide_titles(render(p)), c("First", "Second", "Third"))
   expect_identical(guide_titles(render(ggbrain_build(p))), c("First", "Second", "Third"))
 })
+
+test_that("boxed labels order color and fill guides independently of raster guides", {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  atlas <- RNifti::asNifti(array(rep(1:2, each = 8), c(4, 4, 2)))
+  base <- ggbrain() + images(list(atlas = atlas), labels = data.frame(value = 1:2, region = c("A", "B"))) +
+    slices("k=1") + geom_brain("atlas", ggplot2::aes(fill = value),
+                               fill_scale = ggplot2::scale_fill_gradient("Image"), show_legend = TRUE)
+  palette <- c(A = "pink", B = "cyan")
+  for (geom in list(geom_region_label, geom_region_label_repel)) {
+    boxes <- function(guide) geom(
+      "atlas", ggplot2::aes(label = region, color = value, fill = region),
+      color_scale = ggplot2::scale_color_gradient("Text"),
+      fill_scale = ggplot2::scale_fill_manual("Box", values = palette, guide = guide,
+                                              aesthetics = c("fill", "colour"))
+    )
+    fig <- render(base + boxes("legend"))
+    expect_identical(guide_titles(fig), c("Image", "Text", "Box"))
+    marks <- ggplot2::ggplot_build(fig[[1]])$data[[2]]
+    expect_equal(marks$fill, unname(palette[marks$label]))
+    expect_identical(guide_titles(render(base + boxes("none"))), c("Image", "Text"))
+    first <- boxes(ggplot2::guide_legend(order = 1))
+    expect_identical(guide_titles(render(base + first)), c("Box", "Image", "Text"))
+  }
+})

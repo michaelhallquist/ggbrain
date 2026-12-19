@@ -594,9 +594,10 @@ ggbrain_plot <- R6::R6Class(
           })
         })
       }
-      label_scale <- shared_region_color_scale(
+      label_scale <- shared_region_scale(
         labels_by_slice, separate = any(vapply(layers, is_mapped_contour, logical(1)))
       )
+      label_fill_scale <- shared_region_scale(labels_by_slice, aesthetic = "fill")
 
       # Use one order across panels, including layers absent from the first
       # slice. A layer that never matches has no guide to reserve.
@@ -729,6 +730,7 @@ ggbrain_plot <- R6::R6Class(
           annotations = if (length(annotations)) annotations else NULL,
           region_labels = labels_by_slice[[i]],
           label_color_scale = label_scale,
+          label_fill_scale = label_fill_scale,
           base_size = base_sizes[[i]],
           base_theme = base_themes[[theme_indices[[i]]]],
           clip = pan_i$clip %||% panel_defaults$clip,

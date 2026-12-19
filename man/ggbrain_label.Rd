@@ -28,17 +28,21 @@ The dim1 and dim2 columns control where the labels will appear on the panel}
 
     \item{\code{image}}{A character string specifying the image to which these labels pertain}
 
-    \item{\code{mapping}}{A ggplot2 aesthetic mapping for label text and optional text color.}
+    \item{\code{mapping}}{A ggplot2 aesthetic mapping for label text and optional text color and box fill.}
 
     \item{\code{color_scale}}{Optional ggplot2 color scale for this layer.}
 
+    \item{\code{fill_scale}}{Optional ggplot2 fill scale for label backgrounds.}
+
     \item{\code{colour_scale}}{Alternate spelling of \code{color_scale}.}
 
-    \item{\code{show_legend}}{Whether the layer contributes to the text color legend.}
+    \item{\code{show_legend}}{Whether the layer contributes to legends for mapped colors and fills.}
 
     \item{\code{geom}}{Type of region text or label.}
 
     \item{\code{mapped_colors}}{Color values of visible labels, used to share scales across slices.}
+
+    \item{\code{mapped_fills}}{Background values of visible labels for scale training.}
 
     \item{\code{min_px}}{A positive integer indicating the minimum number of pixels present on slice that will generate a label}
   }
@@ -70,7 +74,8 @@ The dim1 and dim2 columns control where the labels will appear on the panel}
   avoid_leader_lines = FALSE,
   color_scale = NULL,
   show_legend = NULL,
-  colour_scale = NULL
+  colour_scale = NULL,
+  fill_scale = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -81,13 +86,14 @@ The dim1 and dim2 columns control where the labels will appear on the panel}
 The dim1 and dim2 columns control where the labels will appear on the panel}
       \item{\code{geom}}{The geom type to be plotted. One of text, label, text_repel, or label_repel.}
       \item{\code{image}}{A string specifying the image to which these labels pertain}
-      \item{\code{mapping}}{A \code{\link[ggplot2:aes]{ggplot2::aes()}} mapping for label and optional color.}
+      \item{\code{mapping}}{A \code{\link[ggplot2:aes]{ggplot2::aes()}} mapping for label, optional text color and box fill.}
       \item{\code{min_px}}{the minimum number of pixels on a slice required to display label. Default: 1}
       \item{\code{...}}{All other arguments that will be passed directly to geom_text or geom_label such as hjust, size, and color}
       \item{\code{avoid_leader_lines}}{Whether to check straight leader lines for obstruction when placing repelled labels.}
       \item{\code{color_scale}}{A ggplot2 color scale for mapped text colors.}
-      \item{\code{show_legend}}{Whether to include mapped colors in the legend. Defaults to automatic.}
+      \item{\code{show_legend}}{Whether to include mapped colors and fills in the legend. Defaults to automatic.}
       \item{\code{colour_scale}}{Alternate spelling of \code{color_scale}.}
+      \item{\code{fill_scale}}{A ggplot2 fill scale for mapped label backgrounds.}
     }
     \if{html}{\out{</div>}}
   }
@@ -112,7 +118,7 @@ The dim1 and dim2 columns control where the labels will appear on the panel}
   add this text layer to an existing ggplot object
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{ggbrain_label$add_to_gg(base_gg, guide_order = NULL)}
+    \preformatted{ggbrain_label$add_to_gg(base_gg, guide_order = NULL, fill_guide_order = NULL)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -120,6 +126,7 @@ The dim1 and dim2 columns control where the labels will appear on the panel}
     \describe{
       \item{\code{base_gg}}{the ggplot object to which we add the layer}
       \item{\code{guide_order}}{Optional internal default legend order slot for a custom \code{color_scale}.}
+      \item{\code{fill_guide_order}}{Optional internal legend order for a custom \code{fill_scale}.}
     }
     \if{html}{\out{</div>}}
   }

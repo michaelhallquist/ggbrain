@@ -35,6 +35,7 @@ ggbrain_panel <- R6::R6Class(
     pvt_annotations = NULL, # a data.frame of annotations to add to this panel
     pvt_region_labels = NULL,
     pvt_label_color_scale = NULL,
+    pvt_label_fill_scale = NULL,
 
     # helper function to initialize default theme. needs to be executed after
     # private list is initialized to avoid failed cross-referencing
@@ -102,6 +103,8 @@ ggbrain_panel <- R6::R6Class(
       # aesthetic. Track which scale is active as the drawing order changes.
       active <- NULL
       default_legend_shown <- FALSE
+      default_fill_active <- FALSE
+      default_fill_shown <- FALSE
       has_image <- FALSE
       for (step in steps) {
         j <- step$index
@@ -112,7 +115,11 @@ ggbrain_panel <- R6::R6Class(
             gg <- layer$add_to_gg(gg, prepared[[j]], guide_order = plan$layers[[j]])
             if (length(gg$layers) > before) {
               has_image <- TRUE
-              if (is_mapped_contour(layer)) active <- "contour"
+              if (is_mapped_contour(layer)) {
+                active <- "contour"
+              } else if (!is.null(layer$fill_column)) {
+                default_fill_active <- FALSE
+              }
             }
           }
           next
@@ -123,10 +130,10 @@ ggbrain_panel <- R6::R6Class(
         }
 
         label <- private$pvt_region_labels[[j]]
+        shows_legend <- !isFALSE(label$show_legend) && !isFALSE(label$addl_args[["show.legend"]])
         apply_implicit_default_order <- FALSE
         if (length(label$mapped_colors)) {
           custom <- !is.null(label$color_scale)
-          shows_legend <- !isFALSE(label$show_legend) && !isFALSE(label$addl_args[["show.legend"]])
           if (custom || !identical(active, "default")) {
             if (!is.null(active)) gg <- gg + ggnewscale::new_scale_color()
             if (!custom && !is.null(private$pvt_label_color_scale)) {
@@ -154,7 +161,26 @@ ggbrain_panel <- R6::R6Class(
             default_legend_shown <- TRUE
           }
         }
-        gg <- label$add_to_gg(gg, guide_order = plan$labels[[j]])
+        # Raster fills and label backgrounds have independent domains. Resume
+        # the shared label palette after an image or a custom label scale.
+        if (length(label$mapped_fills)) {
+          custom <- !is.null(label$fill_scale)
+          if (custom || !default_fill_active) {
+            if (!is.null(gg$scales$get_scales("fill"))) gg <- gg + ggnewscale::new_scale_fill()
+            if (!custom && !is.null(private$pvt_label_fill_scale)) {
+              scale <- private$pvt_label_fill_scale$clone()
+              if (default_fill_shown) {
+                scale$guide <- "none"
+              } else {
+                scale <- set_default_guide_order(scale, plan$default_label_fill)
+              }
+              gg <- gg + scale
+            }
+            default_fill_active <- !custom
+          }
+          if (!custom && shows_legend) default_fill_shown <- TRUE
+        }
+        gg <- label$add_to_gg(gg, guide_order = plan$labels[[j]], fill_guide_order = plan$label_fills[[j]])
         if (apply_implicit_default_order) {
           default_guide <- if (is_discrete_colour(label$mapped_colors)) {
             ggplot2::guide_legend(order = plan$default_label)
@@ -386,6 +412,7 @@ ggbrain_panel <- R6::R6Class(
     #' @param base_size base font size used in ggplot theming for this panel. Default: 14.
     #' @param annotations a data.frame containing all annotations to be added to this plot. Each row is cleaned up
     #'   and passed to ggplot2::annotate()
+    #' @param label_fill_scale Optional fill scale shared by boxed region labels across panels.
     #' @param label_color_scale Optional ggplot2 color scale shared by region labels across panels.
     #' @param region_labels a list of ggbrain_label objects with data for plotting region labels on this panel
     #' @param clip Controls whether panel drawing is clipped to the panel box (\code{"off"} or \code{"on"}).
@@ -403,7 +430,8 @@ ggbrain_panel <- R6::R6Class(
       layers = NULL, title = NULL, bg_color = NULL, text_color = NULL, border_color = NULL, border_size = NULL,
       xlab = NULL, ylab = NULL, theme_custom = NULL, annotations = NULL, region_labels = NULL, base_size = NULL,
       clip = NULL, pixel_aspect = 1, base_theme = NULL, label_color_scale = NULL, shared_themes = list(),
-      subtitle = NULL, prepared = NULL, steps = NULL, guide_plan = NULL, fallback_grid = NULL
+      subtitle = NULL, prepared = NULL, steps = NULL, guide_plan = NULL, fallback_grid = NULL,
+      label_fill_scale = NULL
     ) {
       # convert singleton layer object into a list
       if (checkmate::test_class(layers, "ggbrain_layer")) {
@@ -502,6 +530,7 @@ ggbrain_panel <- R6::R6Class(
       }
 
       private$pvt_label_color_scale <- label_color_scale
+      private$pvt_label_fill_scale <- label_fill_scale
       if (!is.null(region_labels)) {
         checkmate::assert_list(region_labels)
         # populate default text color from panel (respecting British 'colour' spelling as well)
