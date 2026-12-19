@@ -462,20 +462,34 @@ The `text` versus `label` distinction matches ggplot2, such that "label" annotat
 
 The `repel` versions of these functions rely on [`ggrepel`](https://CRAN.R-project.org/package=ggrepel), a useful package for pushing labels away from their specified coordinates to avoid overplotting of labels and covering of relevant data points.
 
-Extending our plot above, perhaps we might like to label the Schaefer parcellation regions comprising the three DAN areas of MT+, PPC, and Premotor. These labels already exist in our `schaefer200_atlas_labels` data.frame. Let's use the MNI_Glasser_HCP_v1.0 labels. We can keep the text black and
-map each box's background to the DAN group with `aes(fill = dan_group)`.
+The full anatomical names in `MNI_Glasser_HCP_v1.0` are long enough to
+overlap on these slices. The Schaefer label table also contains shorter
+names for selected parcels in `custom_label`.
+
+```{r, echo=FALSE}
+knitr::kable(
+  schaefer200_atlas_labels %>%
+    filter(!is.na(custom_label)) %>%
+    select(MNI_Glasser_HCP_v1.0, custom_label) %>%
+    head(n = 6)
+)
+```
+
+On each slice, label only the DAN parcels that cover at least 25 pixels
+and have a short name. Keep the text black and map each box's background
+to the DAN group with `aes(fill = dan_group)`.
 Light versions of the outline colors keep the names readable over the
 statistical map. The outline legend already identifies the groups, so we
 hide the fill guide.
 
-```{r fig.height=4, fig.width=7}
+```{r region_box_fills, fig.height=4, fig.width=8.5}
 ann <- abspe_gg +
   geom_region_label(
-    "atlas", aes(label = MNI_Glasser_HCP_v1.0, fill = dan_group),
+    "atlas", aes(label = custom_label, fill = dan_group),
     fill_scale = scale_fill_manual(
       "DAN", values = c("MT+" = "#C8EDE2", "PPC" = "#FFE0BF", "Premotor" = "#DEDDF3")
     ),
-    size = 3, color = "black", show_legend = FALSE
+    min_px = 25, size = 3, color = "black", show_legend = FALSE
   )
 
 plot(ann)
@@ -501,18 +515,8 @@ Supply `fill_scale` for a palette specific to one label layer, or use
 When mapping both text and background, `show_legend = FALSE` hides both
 guides. Set `guide = "none"` on one scale to hide just that guide.
 
-That's clearly too busy! And those region labels are pretty long. We might instead use the automated labels alongside domain knowledge to create custom labels that are both potentially more accurate and also easier to read. Here, I've labeled a few of the regions in the DAN by looking at relevant literature and comparing it against anatomical labels. Although these labels are imperfect, they are more useful for visualization than the long labels.
-
-```{r, echo=FALSE}
-knitr::kable(
-  schaefer200_atlas_labels %>%
-    filter(!is.na(custom_label)) %>%
-    select(MNI_Glasser_HCP_v1.0, custom_label) %>%
-    head(n = 6)
-)
-```
-
-Reuse the outline scale `dan_scale` for the text. Its explicit group order
+To show more parcels, use repelled labels and move the group color to
+the text. Reuse the outline scale `dan_scale`. Its explicit group order
 keeps colors aligned even when a group has no visible text. The outline
 legend already identifies the groups, so hide the label legend.
 
