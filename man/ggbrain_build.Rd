@@ -64,7 +64,9 @@ before color lookup and text placement. For a custom \code{alpha_scale},
 \code{.ggbrain_alpha} gives the resulting opacity. Inspect \code{.ggbrain_fill} and
 \code{.ggbrain_alpha} for raster pixels, \code{.ggbrain_color} and (when grouped)
 \code{.ggbrain_group} for traced boundaries, and \code{.ggbrain_label} for visible
-region text. A signed raster remains one layer here. For annotations the
+region text. For region labels, \code{.ggbrain_color} and \code{.ggbrain_fill}
+contain the mapped text and background values before palette lookup.
+A signed raster remains one layer here. For annotations the
 result contains the settings for that slice, including any position
 keywords that are resolved at render time. An untargeted geom or annotation
 keeps its layer index and returns zero rows on that slice.

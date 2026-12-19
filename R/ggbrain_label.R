@@ -11,7 +11,7 @@ ggbrain_label <- R6::R6Class(
   classname = "ggbrain_label",
   private = list(
     deep_clone = function(name, value) {
-      if (name == "pvt_color_scale" && inherits(value, "Scale")) return(value$clone())
+      if (name %in% c("pvt_color_scale", "pvt_fill_scale") && inherits(value, "Scale")) return(value$clone())
       if (inherits(value, "R6")) return(value$clone(deep = TRUE))
       value
     },
@@ -21,9 +21,11 @@ ggbrain_label <- R6::R6Class(
     pvt_avoid_leader_lines = FALSE,
     pvt_mapping = NULL,
     pvt_color_scale = NULL,
+    pvt_fill_scale = NULL,
     pvt_show_legend = NULL,
     pvt_aesthetics = NULL,
     pvt_identity_color = FALSE,
+    pvt_identity_fill = FALSE,
     pvt_min_px = 1L, # minimum number of pixels on a slice required to display a label
 
     map_data = function(df, mapping) {
@@ -38,9 +40,21 @@ ggbrain_label <- R6::R6Class(
           stop("Use either literal colors in I() or color_scale, not both.", call. = FALSE)
         }
       }
+      fills <- NULL
+      if (!is.null(mapping$fill)) {
+        fills <- rlang::eval_tidy(mapping$fill, df)
+        if (!is.null(dim(fills)) || !(is.numeric(fills) || is_discrete_colour(fills)) ||
+            !length(fills) %in% c(1L, nrow(df))) {
+          stop("The fill mapping must return one value per region or one constant value.", call. = FALSE)
+        }
+        if (!is.null(private$pvt_fill_scale) && inherits(fills, "AsIs")) {
+          stop("Use either literal fills in I() or fill_scale.", call. = FALSE)
+        }
+      }
       tibble::tibble(
         label = labels,
         color = colors,
+        fill = fills,
         has_label = !is.na(label) & nzchar(as.character(label)),
         .rows = nrow(df)
       )
@@ -80,15 +94,23 @@ ggbrain_label <- R6::R6Class(
       }
     },
 
-    #' @field mapping A ggplot2 aesthetic mapping for label text and optional text color.
+    #' @field mapping A ggplot2 aesthetic mapping for label text and optional text color and box fill.
     mapping = function(value) {
       if (missing(value)) return(private$pvt_mapping)
       if (!inherits(value, "uneval")) {
         stop("Supply a ggplot2 mapping such as aes(label = region).", call. = FALSE)
       }
-      unknown <- setdiff(names(value), c("label", "colour"))
+      boxed <- private$pvt_geom %in% c("label", "label_repel")
+      unknown <- setdiff(names(value), c("label", "colour", if (boxed) "fill"))
       if (length(unknown)) stop("Unsupported region label mapping: ", paste(unknown, collapse = ", "),
-                                ". Use aes(label = ..., color = ...).", call. = FALSE)
+                                if (boxed) ". Use aes(label = ..., color = ..., fill = ...)." else
+                                  ". Use aes(label = ..., color = ...).", call. = FALSE)
+      if (!is.null(value$fill) && !is.null(self$addl_args[["fill"]])) {
+        stop("Supply either a fixed fill or aes(fill = ...).", call. = FALSE)
+      }
+      if (is.null(value$fill) && !is.null(private$pvt_fill_scale)) {
+        stop("fill_scale requires a mapping in aes(fill = ...).", call. = FALSE)
+      }
       if (!is.null(value$colour) &&
           (!is.null(self$addl_args[["color"]]) || !is.null(self$addl_args[["colour"]]))) {
         stop("Supply either a fixed color or aes(color = ...).", call. = FALSE)
@@ -122,13 +144,36 @@ ggbrain_label <- R6::R6Class(
       private$pvt_color_scale <- value
     },
 
+    #' @field fill_scale Optional ggplot2 fill scale for label backgrounds.
+    fill_scale = function(value) {
+      if (missing(value)) return(private$pvt_fill_scale)
+      if (!is.null(value)) {
+        if (!private$pvt_geom %in% c("label", "label_repel")) {
+          stop("fill_scale is only available for boxed region labels.", call. = FALSE)
+        }
+        if (is.null(private$pvt_mapping$fill)) {
+          stop("fill_scale requires a mapping in aes(fill = ...).", call. = FALSE)
+        }
+        if (!inherits(value, "Scale") || !"fill" %in% value$aesthetics || inherits(value, "ScaleBisided")) {
+          stop("fill_scale must be a ggplot2 scale_fill_*() scale for labels. For signed values use scale_fill_gradient2().",
+               call. = FALSE)
+        }
+        if (inherits(private$pvt_aesthetics$fill, "AsIs")) {
+          stop("Use either literal fills in I() or fill_scale.", call. = FALSE)
+        }
+        value <- value$clone()
+        value$aesthetics <- "fill"
+      }
+      private$pvt_fill_scale <- value
+    },
+
     #' @field colour_scale Alternate spelling of `color_scale`.
     colour_scale = function(value) {
       if (missing(value)) return(self$color_scale)
       self$color_scale <- value
     },
 
-    #' @field show_legend Whether the layer contributes to the text color legend.
+    #' @field show_legend Whether the layer contributes to legends for mapped colors and fills.
     show_legend = function(value) {
       if (missing(value)) return(private$pvt_show_legend)
       checkmate::assert_flag(value, null.ok = TRUE, .var.name = "show_legend")
@@ -146,6 +191,13 @@ ggbrain_label <- R6::R6Class(
       mapped <- private$pvt_aesthetics
       if (is.null(mapped[["color"]]) || inherits(mapped$color, "AsIs")) return(NULL)
       mapped$color[private$visible_rows()]
+    },
+
+    #' @field mapped_fills Background values of visible labels for scale training.
+    mapped_fills = function() {
+      fills <- private$pvt_aesthetics[["fill"]]
+      if (is.null(fills) || inherits(fills, "AsIs")) return(NULL)
+      fills[private$visible_rows()]
     },
 
     #' @field min_px A positive integer indicating the minimum number of pixels present on slice that will generate a label
@@ -173,16 +225,17 @@ ggbrain_label <- R6::R6Class(
     #'   The dim1 and dim2 columns control where the labels will appear on the panel
     #' @param geom The geom type to be plotted. One of text, label, text_repel, or label_repel.
     #' @param image A string specifying the image to which these labels pertain
-    #' @param mapping A [ggplot2::aes()] mapping for label and optional color.
+    #' @param mapping A [ggplot2::aes()] mapping for label, optional text color and box fill.
     #' @param min_px the minimum number of pixels on a slice required to display label. Default: 1
     #' @param ... All other arguments that will be passed directly to geom_text or geom_label such as hjust, size, and color
     #' @param avoid_leader_lines Whether to check straight leader lines for obstruction when placing repelled labels.
     #' @param color_scale A ggplot2 color scale for mapped text colors.
-    #' @param show_legend Whether to include mapped colors in the legend. Defaults to automatic.
+    #' @param fill_scale A ggplot2 fill scale for mapped label backgrounds.
+    #' @param show_legend Whether to include mapped colors and fills in the legend. Defaults to automatic.
     #' @param colour_scale Alternate spelling of `color_scale`.
     initialize = function(data = NULL, geom = "text", image = NULL, mapping = NULL, min_px = NULL, ...,
                           avoid_leader_lines = FALSE, color_scale = NULL, show_legend = NULL,
-                          colour_scale = NULL) {
+                          colour_scale = NULL, fill_scale = NULL) {
       checkmate::assert_flag(avoid_leader_lines)
       private$pvt_avoid_leader_lines <- avoid_leader_lines
       if (!is.null(color_scale) && !is.null(colour_scale)) {
@@ -199,6 +252,7 @@ ggbrain_label <- R6::R6Class(
       if (!is.null(image)) self$image <- image
       self$mapping <- mapping %||% ggplot2::aes()
       self$color_scale <- color_scale
+      self$fill_scale <- fill_scale
       self$show_legend <- show_legend
       self$data <- data
       if (!is.null(min_px)) self$min_px <- min_px
@@ -211,56 +265,62 @@ ggbrain_label <- R6::R6Class(
       df <- private$pvt_data[rows, , drop = FALSE]
       df$.ggbrain_label <- private$pvt_aesthetics$label[rows]
       if (!is.null(self$mapping$colour)) df$.ggbrain_color <- private$pvt_aesthetics$color[rows]
+      if (!is.null(self$mapping$fill)) df$.ggbrain_fill <- private$pvt_aesthetics$fill[rows]
       df
     },
 
     #' @description add this text layer to an existing ggplot object
     #' @param base_gg the ggplot object to which we add the layer
     #' @param guide_order Optional internal default legend order slot for a custom `color_scale`.
-    add_to_gg = function(base_gg, guide_order = NULL) {
+    #' @param fill_guide_order Optional internal legend order for a custom `fill_scale`.
+    add_to_gg = function(base_gg, guide_order = NULL, fill_guide_order = NULL) {
       # if no data are provided, then there is nothing to label
       if (is.null(private$pvt_data)) return(base_gg)
       checkmate::assert_class(base_gg, "gg")
 
       df <- self$get_data()
       if (!nrow(df)) return(base_gg)
-      mapped <- private$pvt_aesthetics
       args <- self$addl_args
       mapping <- ggplot2::aes(x = !!rlang::sym("dim1"), y = !!rlang::sym("dim2"),
                               label = !!rlang::sym(".ggbrain_label"))
-      mapped_color <- !is.null(self$mapping$colour)
-      literal_color <- mapped_color && inherits(mapped$color, "AsIs")
-      if (mapped_color) {
-        if (!literal_color) {
-          # Complete the color key on every slice. A single TRUE also opts in
-          # to unrelated guides, including other layers' fill and color scales.
-          if (is.null(args[["show.legend"]])) {
-            args[["show.legend"]] <- if (isFALSE(self$show_legend)) FALSE else c(colour = TRUE, fill = FALSE)
-          }
-          if (!is.null(self$color_scale)) {
-            scale <- self$color_scale$clone()
+      # Explicitly request complete keys for mapped aesthetics only. A bare
+      # TRUE would also add label glyphs to unrelated image and outline keys.
+      scaled <- c(colour = length(self$mapped_colors) > 0L, fill = length(self$mapped_fills) > 0L)
+      if (any(scaled) && is.null(args[["show.legend"]])) {
+        args[["show.legend"]] <- if (isFALSE(self$show_legend)) FALSE else scaled
+      }
+      titles <- list()
+      for (aes_name in c("colour", "fill")) {
+        expr <- self$mapping[[aes_name]]
+        if (is.null(expr)) next
+        column <- if (aes_name == "colour") ".ggbrain_color" else ".ggbrain_fill"
+        if (scaled[[aes_name]]) {
+          scale <- if (aes_name == "colour") self$color_scale else self$fill_scale
+          order <- if (aes_name == "colour") guide_order else fill_guide_order
+          if (!is.null(scale)) {
+            scale <- scale$clone()
             if (isFALSE(args[["show.legend"]])) {
               scale$guide <- "none"
-            } else if (!is.null(guide_order)) {
-              scale <- set_default_guide_order(scale, guide_order)
+            } else {
+              scale <- set_default_guide_order(scale, order)
             }
             base_gg <- base_gg + scale
           }
+          # A slice returning only logical NA can share a numeric domain.
+          if (is_untyped_na(df[[column]]) &&
+              inherits(base_gg$scales$get_scales(aes_name), "ScaleContinuous")) {
+            df[[column]] <- as.numeric(df[[column]])
+          }
+          titles[[aes_name]] <- rlang::as_label(expr)
         }
-        # ggplot2 3.5 treats an all-NA logical slice as discrete even when
-        # the other slices have already established a numeric color scale.
-        if (is_untyped_na(df$.ggbrain_color) && !literal_color &&
-            inherits(base_gg$scales$get_scales("colour"), "ScaleContinuous")) {
-          df$.ggbrain_color <- as.numeric(df$.ggbrain_color)
-        }
-        mapping$colour <- ggplot2::aes(color = !!rlang::sym(".ggbrain_color"))$colour
+        mapping[[aes_name]] <- ggplot2::aes(value = !!rlang::sym(column))$value
       }
       args$na.rm <- TRUE
       if (private$pvt_geom %in% c("text_repel", "label_repel") &&
           is.matrix(self$region_map) && "value" %in% names(df) &&
           !any(c("position", "nudge_x", "nudge_y", "stat") %in% names(args))) {
         # Even small named regions are obstacles for the repelled text.
-        values <- private$pvt_data$value[mapped$has_label]
+        values <- private$pvt_data$value[private$pvt_aesthetics$has_label]
         placement <- region_repel_positions(df, ".ggbrain_label", self$region_map, values, args,
                                             private$pvt_avoid_leader_lines)
         args$nudge_x <- placement$x - placement$anchor_x
@@ -270,45 +330,49 @@ ggbrain_label <- R6::R6Class(
       }
       
       geom <- do.call(paste0("geom_", private$pvt_geom), c(list(data = df, mapping = mapping), args))
-      if (mapped_color && !literal_color) {
-        geom <- list(geom, ggplot2::labs(colour = rlang::as_label(self$mapping$colour)))
-      }
+      if (length(titles)) geom <- list(geom, do.call(ggplot2::labs, titles))
       base_gg + geom
     }
   )
 )
 
 # Train on visible regions across the requested slices. Explicit scales belong
-# to one layer. Layers using ggplot2 defaults share a common color domain.
-shared_region_color_scale <- function(labels_by_slice, separate = FALSE) {
+# to one layer. Default scales share a domain within each aesthetic.
+shared_region_scale <- function(labels_by_slice, separate = FALSE, aesthetic = "color") {
+  scale_field <- paste0(aesthetic, "_scale")
+  identity_field <- paste0("pvt_identity_", aesthetic)
   if (!length(labels_by_slice)) return(NULL)
+  if (aesthetic == "fill" && !any(vapply(labels_by_slice[[1L]], function(x) !is.null(x$mapping$fill), logical(1)))) {
+    return(NULL)
+  }
   for (i in seq_along(labels_by_slice[[1L]])) {
     layers <- lapply(labels_by_slice, "[[", i)
     is_lit <- any(vapply(
       layers,
-      function(l) inherits(l$.__enclos_env__$private$pvt_aesthetics[["color"]], "AsIs"),
+      function(l) inherits(l$.__enclos_env__$private$pvt_aesthetics[[aesthetic]], "AsIs"),
       logical(1)
     ))
     if (is_lit) {
-      for (layer in layers) layer$.__enclos_env__$private$pvt_identity_color <- TRUE
+      for (layer in layers) layer$.__enclos_env__$private[[identity_field]] <- TRUE
     }
   }
-  custom <- vapply(labels_by_slice[[1L]], function(label) !is.null(label$color_scale), logical(1))
+  custom <- vapply(labels_by_slice[[1L]], function(label) !is.null(label[[scale_field]]), logical(1))
   # Only the per-render copies receive resolved limits. Keep the original
   # layer specifications reusable for other slice selections.
   for (i in which(custom)) {
     layers <- lapply(labels_by_slice, "[[", i)
-    trained <- train_region_color_scale(layers, layers[[1L]]$color_scale)
+    trained <- train_region_scale(layers, layers[[1L]][[scale_field]], aesthetic)
     if (!is.null(trained)) {
-      for (layer in layers) layer$color_scale <- trained
+      for (layer in layers) layer[[scale_field]] <- trained
     }
   }
+  # Fills always need an explicit scale to isolate them from raster layers.
   # Even a single slice needs an explicit text scale when a later contour
   # must start its own color scale, or another label must reuse this domain.
-  if (length(labels_by_slice) < 2L && !any(custom) && !separate) return(NULL)
+  if (aesthetic == "color" && length(labels_by_slice) < 2L && !any(custom) && !separate) return(NULL)
   defaults <- lapply(labels_by_slice, "[", !custom)
   defaults <- unlist(defaults, recursive = FALSE, use.names = FALSE)
-  scale <- train_region_color_scale(defaults)
+  scale <- train_region_scale(defaults, aesthetic = aesthetic)
   if (separate && is.null(scale) && any(vapply(defaults, function(x) length(x$mapped_colors) > 0L, logical(1)))) {
     # Numeric colors can all be missing on this slice.
     scale <- ggplot2::scale_color_continuous()
@@ -316,36 +380,42 @@ shared_region_color_scale <- function(labels_by_slice, separate = FALSE) {
   scale
 }
 
-train_region_color_scale <- function(layers, scale = NULL) {
-  colors <- Filter(length, lapply(layers, function(label) label$mapped_colors))
-  if (!length(colors)) return(NULL)
+train_region_scale <- function(layers, scale = NULL, aesthetic = "color") {
+  fill <- aesthetic == "fill"
+  inputs <- Filter(length, lapply(layers, function(label) {
+    if (fill) label$mapped_fills else label$mapped_colors
+  }))
+  if (!length(inputs)) return(NULL)
   # ifelse() can return logical NA on a slice of an otherwise numeric mapping.
-  typed <- Filter(Negate(is_untyped_na), colors)
-  if (length(typed)) colors <- typed
-  discrete <- vapply(colors, is_discrete_colour, logical(1))
+  typed <- Filter(Negate(is_untyped_na), inputs)
+  if (length(typed)) inputs <- typed
+  discrete <- vapply(inputs, is_discrete_colour, logical(1))
   if (is.null(scale)) {
     if (any(discrete) && !all(discrete)) {
-      stop("Region labels sharing a color scale must all use discrete or all use continuous values.", call. = FALSE)
+      stop("Region labels sharing a ", aesthetic, " scale must all use discrete or all use continuous values.", call. = FALSE)
     }
-    if (!any(discrete)) {
-      values <- do.call(c, colors)
+    if (!any(discrete) && !fill) {
+      values <- do.call(c, inputs)
       values <- values[is.finite(values)]
       if (length(values)) return(ggplot2::lims(colour = range(values)))
       return(NULL)
     }
-    scale <- if (any(vapply(colors, is.ordered, logical(1)))) {
-      ggplot2::scale_color_ordinal()
+    scale <- if (!any(discrete)) {
+      ggplot2::scale_fill_continuous()
+    } else if (any(vapply(inputs, is.ordered, logical(1)))) {
+      if (fill) ggplot2::scale_fill_ordinal() else ggplot2::scale_color_ordinal()
     } else {
-      ggplot2::scale_color_discrete()
+      if (fill) ggplot2::scale_fill_discrete() else ggplot2::scale_color_discrete()
     }
   } else {
     scale <- scale$clone()
     if (length(typed) && any(discrete != scale$is_discrete())) {
-      stop("Mapped region colors and color_scale must both be discrete or both be continuous.", call. = FALSE)
+      stop("Mapped region ", aesthetic, "s and ", aesthetic,
+           "_scale must both be discrete or both be continuous.", call. = FALSE)
     }
   }
 
-  train_mapped_scale(scale, colors)
+  train_mapped_scale(scale, inputs)
 }
 
 #' S3 method to support adding ggbrain_label objects to an existing ggplot object

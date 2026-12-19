@@ -456,33 +456,15 @@ labels that meet `min_px` contribute to the shared text color scale.
 To give every label the same color, set `color = "black"` outside
 `aes()`. For a boxed label, `fill = "white"` sets its background.
 
-When a montage is crowded, keep the outlines on every view and label only one plane. For example, add `geom_region_label_repel("atlas", aes(label = custom_label), plane = "axial", seed = 42)` to `abspe_gg` to label the axial view alone. All four region geoms also accept `coord` and `slice_index`. A skipped view contributes no text colors to the shared scale.
+When a montage is crowded, keep the outlines on every view and label only one plane. For example, add `geom_region_label_repel("atlas", aes(label = custom_label), plane = "axial", seed = 42)` to `abspe_gg` to label the axial view alone. All four region geoms also accept `coord` and `slice_index`. A skipped view contributes neither text colors nor background fills to the shared scales.
 
 The `text` versus `label` distinction matches ggplot2, such that "label" annotations have a rectangle behind them while "text" annotations do not.
 
 The `repel` versions of these functions rely on [`ggrepel`](https://CRAN.R-project.org/package=ggrepel), a useful package for pushing labels away from their specified coordinates to avoid overplotting of labels and covering of relevant data points.
 
-Extending our plot above, perhaps we might like to label the Schaefer parcellation regions comprising the three DAN areas of MT+, PPC, and Premotor. These labels already exist in our `schaefer200_atlas_labels` data.frame. Let's use the MNI_Glasser_HCP_v1.0 labels.
-
-```{r fig.height=4, fig.width=7}
-ann <- abspe_gg +
-  geom_region_label("atlas", aes(label = MNI_Glasser_HCP_v1.0), size = 3, color = "black")
-
-plot(ann)
-```
-
-To check why a particular name appears, inspect the rows that passed the label and `min_px` filters. The coordinates are the label anchors before any repulsion. The outline and label layers both use the atlas, so select the text layer by its name in `built$layers`.
-
-```{r inspect_region_labels}
-built <- ggbrain_build(ann)
-built$layers[c("index", "name", "source", "geom")]
-labels <- ggbrain_layer_data(built, layer = "region_label", slice = 1)
-head(labels[c(".ggbrain_label", "n", "dim1", "dim2")])
-```
-
-For a mapped text color, `.ggbrain_color` holds the value supplied to the scale. Fixed colors such as the black text above require no color scale.
-
-That's clearly too busy! And those region labels are pretty long. We might instead use the automated labels alongside domain knowledge to create custom labels that are both potentially more accurate and also easier to read. Here, I've labeled a few of the regions in the DAN by looking at relevant literature and comparing it against anatomical labels. Although these labels are imperfect, they are more useful for visualization than the long labels.
+The full anatomical names in `MNI_Glasser_HCP_v1.0` are long enough to
+overlap on these slices. The Schaefer label table also contains shorter
+names for selected parcels in `custom_label`.
 
 ```{r, echo=FALSE}
 knitr::kable(
@@ -493,7 +475,48 @@ knitr::kable(
 )
 ```
 
-Reuse the outline scale `dan_scale` for the text. Its explicit group order
+On each slice, label only the DAN parcels that cover at least 25 pixels
+and have a short name. Keep the text black and map each box's background
+to the DAN group with `aes(fill = dan_group)`.
+Light versions of the outline colors keep the names readable over the
+statistical map. The outline legend already identifies the groups, so we
+hide the fill guide.
+
+```{r region_box_fills, fig.height=4, fig.width=8.5}
+ann <- abspe_gg +
+  geom_region_label(
+    "atlas", aes(label = custom_label, fill = dan_group),
+    fill_scale = scale_fill_manual(
+      "DAN", values = c("MT+" = "#C8EDE2", "PPC" = "#FFE0BF", "Premotor" = "#DEDDF3")
+    ),
+    min_px = 25, size = 3, color = "black", show_legend = FALSE
+  )
+
+plot(ann)
+```
+
+To check why a particular name appears, inspect the rows that passed the label and `min_px` filters. The coordinates are the label anchors before any repulsion. The outline and label layers both use the atlas, so select the text layer by its name in `built$layers`.
+
+```{r inspect_region_labels}
+built <- ggbrain_build(ann)
+built$layers[c("index", "name", "source", "geom")]
+labels <- ggbrain_layer_data(built, layer = "region_label", slice = 1)
+head(labels[c(".ggbrain_label", ".ggbrain_fill", "n", "dim1", "dim2")])
+```
+
+The `.ggbrain_fill` column holds the group name before palette lookup.
+For a mapped text color, `.ggbrain_color` holds the corresponding input.
+Fixed colors such as the black text above require no color scale.
+
+Both boxed geoms share a default background scale across visible labels
+on selected slices. Image fills and text colors have separate scales.
+Supply `fill_scale` for a palette specific to one label layer, or use
+`aes(fill = I(hex))` if the table already contains literal colors.
+When mapping both text and background, `show_legend = FALSE` hides both
+guides. Set `guide = "none"` on one scale to hide just that guide.
+
+To show more parcels, use repelled labels and move the group color to
+the text. Reuse the outline scale `dan_scale`. Its explicit group order
 keeps colors aligned even when a group has no visible text. The outline
 legend already identifies the groups, so hide the label legend.
 

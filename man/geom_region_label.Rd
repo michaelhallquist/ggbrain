@@ -2,7 +2,7 @@
 % Please edit documentation in R/sugar.R
 \name{geom_region_label}
 \alias{geom_region_label}
-\title{Variant of geom_label used for plotting region labels on slices}
+\title{Draw boxed region labels on slices}
 \usage{
 geom_region_label(
   image,
@@ -10,6 +10,7 @@ geom_region_label(
   min_px = 1L,
   ...,
   color_scale = NULL,
+  fill_scale = NULL,
   show_legend = NULL,
   colour_scale = NULL,
   slice_index = NULL,
@@ -20,10 +21,10 @@ geom_region_label(
 \arguments{
 \item{image}{The name of the image within the underlying ggbrain_slices object that contains the labeled data positions}
 
-\item{mapping}{A \code{\link[ggplot2:aes]{ggplot2::aes()}} mapping. The default uses the column named
-\code{label}. Map \code{label} and optional \code{color} to columns or expressions in the
-region table (one row per region on each slice). A fixed \code{color} belongs
-outside \code{aes()}. Mapped colors share a scale across the displayed slices.}
+\item{mapping}{A \code{\link[ggplot2:aes]{ggplot2::aes()}} mapping evaluated in the region table on
+each slice. Map \code{label} (default column \code{label}), \code{color} for the text and
+border, and \code{fill} for the background. Set fixed colors outside \code{aes()}.
+Use \code{aes(fill = I(hex))} for literal colors without a scale or legend.}
 
 \item{min_px}{The minimum number of pixels present on a slice that will result in a text label. Default: 1}
 
@@ -36,9 +37,15 @@ Only nonempty labels meeting \code{min_px} contribute to automatic limits.
 Layers without an explicit scale share the default text color scale.
 For literal colors use \code{aes(color = I(hex))} without a scale.}
 
-\item{show_legend}{Whether this layer contributes to the color legend.
-By default mapped colors contribute a key. Use \code{FALSE} to hide it without
-changing the colors or the legends of other layers.}
+\item{fill_scale}{A ggplot2 fill scale for this layer's \code{aes(fill = ...)},
+such as \code{\link[ggplot2:scale_fill_manual]{ggplot2::scale_fill_manual()}} or \code{\link[ggplot2:scale_fill_gradient2]{ggplot2::scale_fill_gradient2()}}.
+By default, boxed labels share a fill scale separate from image fills
+and text colors. Only nonempty labels meeting \code{min_px} on selected slices
+train the scale. The resulting palette applies across those slices.}
+
+\item{show_legend}{Whether to include mapped colors and fills in legends.
+Use \code{FALSE} to hide both or \code{guide = "none"} on one scale to hide only
+that guide.}
 
 \item{colour_scale}{Alternate spelling of \code{color_scale}.}
 
@@ -57,5 +64,11 @@ it draws on every slice. See \code{\link[=ggbrain]{ggbrain()}} for how this affe
 a \code{ggb} object with the relevant ggbrain_label field and an action of "add_region_labels"
 }
 \description{
-Variant of geom_label used for plotting region labels on slices
+Draw boxed region labels on slices
+}
+\examples{
+geom_region_label(
+  "atlas", ggplot2::aes(label = parcel, fill = network), color = "black",
+  fill_scale = ggplot2::scale_fill_brewer("Network", palette = "Pastel1")
+)
 }

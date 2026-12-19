@@ -1,5 +1,9 @@
 # ggbrain (development version)
 
+* `geom_region_label()` and `geom_region_label_repel()` now map label
+  backgrounds with `aes(fill = ...)`. Use `fill_scale` for a layer-specific
+  palette. Boxed labels otherwise share a scale across selected slices,
+  independent of image fills and text colors.
 * All six geoms now accept `slice_index`, `plane` and `coord` with the
   same matching rules as `annotate_slice()`. Only matching slices train
   the layer's scales. Skipped layers keep their drawing order and return
